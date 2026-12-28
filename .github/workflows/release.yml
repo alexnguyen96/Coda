@@ -1257,6 +1257,13 @@ jobs:
             exit 0
           fi
 
+          # A build that waited long for a machine can end after a newer one.
+          CURRENT=$(jq -r '.apps[0].version // ""' apps.json)
+          if [ "$(printf '%s\n' "$CURRENT" "$VERSION_NUM" | sort -V | tail -1)" != "$VERSION_NUM" ]; then
+            echo "The source already has $CURRENT, newer than $VERSION_NUM."
+            exit 0
+          fi
+
           jq --arg ver "$VERSION_NUM" \
              --arg bundle "$BUNDLE_ID" \
              --arg date "$DATE" \

@@ -2,7 +2,8 @@ name: Retry release
 
 # GitHub drops a job that finds no free machine for a quarter of an hour,
 # which happens to the macOS and iOS builds. Such a job is run again; one
-# that started and failed is left as it is.
+# that started and failed is left as it is, and so is a version that a newer
+# tag has taken the place of.
 on:
   workflow_run:
     workflows: ["Release"]
@@ -10,6 +11,7 @@ on:
 
 permissions:
   actions: write
+  contents: read
 
 jobs:
   retry:
@@ -23,8 +25,21 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
+          replaced() {
+            local newest
+            newest=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/v" \
+              --jq '.[].ref | ltrimstr("refs/tags/v") | sub("-.*"; "")' | sort -V | tail -1)
+            local own=${TAG#v}
+            own=${own%%-*}
+            [ "$newest" != "$own" ] && [ "$(printf '%s\n' "$own" "$newest" | sort -V | tail -1)" = "$newest" ]
+          }
+          if replaced; then
+            echo "A newer version than $TAG is on its way."
+            exit 0
+          fi
           jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
             --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | [(if (.runner_name // "") == "" then "waited" else "ran" end), .name] | @tsv')
           printf '%s\n' "$jobs"
@@ -38,4 +53,8 @@ jobs:
           fi
           # Give the queue some time.
           sleep 600
+          if replaced; then
+            echo "A newer version than $TAG is on its way."
+            exit 0
+          fi
           gh run rerun "$RUN_ID" --failed
