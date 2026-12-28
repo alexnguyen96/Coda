@@ -497,6 +497,7 @@ class _DownloadRun {
         !shouldSkipExtensionSongLinkPrelookup &&
         trackToDownload.id.isNotEmpty &&
         !trackToDownload.id.startsWith('deezer:') &&
+        !trackToDownload.id.startsWith('apple-music:') &&
         !trackToDownload.id.startsWith('extension:') &&
         !trackToDownload.id.startsWith('tidal:') &&
         !trackToDownload.id.startsWith('qobuz:')) {

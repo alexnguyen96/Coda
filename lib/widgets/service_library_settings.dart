@@ -1,0 +1,244 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/providers/service_library_provider.dart';
+import 'package:mornye/services/service_library/apple_music_client.dart';
+import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_sign_in.dart';
+import 'package:mornye/widgets/account_keys_sheet.dart';
+import 'package:mornye/widgets/account_logo.dart';
+import 'package:mornye/widgets/app_alert_dialog.dart';
+import 'package:mornye/widgets/scrobble_settings.dart';
+import 'package:mornye/widgets/settings_group.dart';
+
+AccountLogo serviceLogo(LibraryService service) => switch (service) {
+  LibraryService.spotify => AccountLogo.spotify,
+  LibraryService.appleMusic => AccountLogo.appleMusic,
+};
+
+/// What to tell a person when [service] has failed with [problem].
+String serviceProblemText(
+  AppLocalizations l10n,
+  LibraryService service,
+  ServiceProblem problem, {
+  bool connected = true,
+}) => switch (problem) {
+  ServiceProblem.offline => l10n.serviceOffline(service.label),
+  ServiceProblem.signedOut
+      when service == LibraryService.appleMusic && !connected =>
+    l10n.serviceTokenRefused,
+  ServiceProblem.signedOut => l10n.serviceSignedOut(service.label),
+  ServiceProblem.refused => l10n.serviceRefused(service.label),
+  ServiceProblem.busy => l10n.serviceBusy(service.label),
+  ServiceProblem.unexpected => l10n.serviceUnexpected(service.label),
+};
+
+/// The account at a music service whose library shows up in the Library.
+class ServiceLibrarySettings extends ConsumerWidget {
+  const ServiceLibrarySettings({
+    super.key,
+    required this.service,
+    required this.onOpen,
+  });
+
+  final LibraryService service;
+
+  /// Opens what the service listed.
+  final VoidCallback onOpen;
+
+  Future<void> _connect(BuildContext context, WidgetRef ref) =>
+      switch (service) {
+        LibraryService.spotify => _connectSpotify(context, ref),
+        LibraryService.appleMusic => _connectAppleMusic(context, ref),
+      };
+
+  Future<void> _connectSpotify(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final account = ref.read(serviceLibraryProvider(service).notifier);
+    String? known;
+    try {
+      known = await account.spotifyApp();
+    } on Object {
+      // The person can enter it again.
+    }
+    if (!context.mounted) return;
+    final values = await showAccountKeysSheet(
+      context,
+      title: l10n.serviceConnect(service.label),
+      help: l10n.spotifyAppHelp,
+      page: Uri.https('developer.spotify.com', '/dashboard'),
+      pageLabel: l10n.spotifyDashboard,
+      handed: (
+        label: l10n.spotifyRedirect,
+        value: ServiceLibraryNotifier.spotifyRedirect,
+      ),
+      fields: [
+        AccountKeyField(
+          label: l10n.spotifyClientId,
+          value: known ?? '',
+          problem: (value) => SpotifySignIn.isClientId(value.toLowerCase())
+              ? null
+              : l10n.spotifyClientIdWrong,
+        ),
+      ],
+    );
+    if (values case [final clientId]) {
+      await account.beginSpotify(
+        clientId.toLowerCase(),
+        farewell: l10n.spotifySignInDone,
+      );
+    }
+  }
+
+  Future<void> _connectAppleMusic(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final account = ref.read(serviceLibraryProvider(service).notifier);
+    final values = await showAccountKeysSheet(
+      context,
+      title: l10n.serviceConnect(service.label),
+      help: l10n.appleTokenHelp,
+      page: Uri.https('music.apple.com'),
+      pageLabel: l10n.appleTokenPage,
+      fields: [
+        AccountKeyField(
+          label: l10n.appleTokenLabel,
+          secret: true,
+          problem: (value) =>
+              readMediaUserToken(value) == null ? l10n.appleTokenWrong : null,
+        ),
+      ],
+    );
+    if (values case [final token]) await account.useMediaUserToken(token);
+  }
+
+  Future<void> _disconnect(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final account = ref.read(serviceLibraryProvider(service).notifier);
+    final remove = await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AppAlertDialog(
+        title: Text(l10n.serviceDisconnectTitle(service.label)),
+        content: Text(l10n.serviceDisconnectText),
+        actions: [
+          AppDialogAction(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.dialogCancel),
+          ),
+          AppDialogAction(
+            isDestructive: true,
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.serviceRemovePlaylists),
+          ),
+          AppDialogAction(
+            filled: true,
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.serviceKeepPlaylists),
+          ),
+        ],
+      ),
+    );
+    if (remove != null) await account.signOut(removePlaylists: remove);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final state = ref.watch(serviceLibraryProvider(service));
+    final account = ref.read(serviceLibraryProvider(service).notifier);
+    final name = service.label;
+    final library = state.library;
+    final problem = state.problem;
+    final signIn = problem == ServiceProblem.signedOut && state.connected;
+    final last = library.syncedAt?.toLocal();
+    final locale = Localizations.localeOf(context).toString();
+    return accountRows([
+      SettingsItem(
+        leading: AccountLogoTile(serviceLogo(service)),
+        title: state.connecting
+            ? l10n.serviceConnecting(name)
+            : state.connected
+            ? state.user!
+            : l10n.serviceConnect(name),
+        subtitle: state.waiting
+            ? l10n.serviceFinishInBrowser
+            : state.connected && state.user != name
+            ? name
+            : state.connected
+            ? null
+            : l10n.serviceDescription(name),
+        busy: state.connecting,
+        onTap: !state.loaded || state.connected || state.waiting
+            ? null
+            : () => unawaited(_connect(context, ref)),
+        showDivider: state.connected || state.waiting || problem != null,
+      ),
+      if (state.waiting)
+        SettingsItem(
+          icon: Icons.close,
+          title: l10n.dialogCancel,
+          showChevron: false,
+          onTap: () => unawaited(account.cancelSignIn()),
+          showDivider: state.connected || problem != null,
+        ),
+      if (problem != null)
+        SettingsItem(
+          key: const ValueKey('service-problem'),
+          icon: Icons.error_outline,
+          iconColor: Theme.of(context).colorScheme.error,
+          title: signIn
+              ? l10n.serviceConnect(name)
+              : serviceProblemText(
+                  l10n,
+                  service,
+                  problem,
+                  connected: state.connected,
+                ),
+          subtitle: signIn ? l10n.serviceSignedOut(name) : null,
+          onTap: signIn && !state.waiting
+              ? () => unawaited(_connect(context, ref))
+              : null,
+          showDivider: state.connected,
+        ),
+      if (state.connected) ...[
+        SettingsItem(
+          icon: Icons.library_music_outlined,
+          title: l10n.serviceLibraryRow(name),
+          subtitle: l10n.serviceLibraryCounts(
+            library.playlists.length,
+            library.albums.length,
+            library.artists.length,
+          ),
+          onTap: onOpen,
+        ),
+        SettingsItem(
+          icon: Icons.sync,
+          title: l10n.serviceSyncNow,
+          subtitle: state.syncing
+              ? state.total == 0
+                    ? l10n.serviceReading
+                    : l10n.serviceReadingCount(state.done, state.total)
+              : last == null
+              ? null
+              : l10n.serviceLastSync(
+                  DateFormat.yMMMd(locale).add_jm().format(last),
+                ),
+          busy: state.syncing,
+          showChevron: false,
+          onTap: state.syncing ? null : () => unawaited(account.sync()),
+        ),
+        SettingsItem(
+          icon: Icons.logout,
+          title: l10n.serviceDisconnect(name),
+          titleColor: Theme.of(context).colorScheme.error,
+          showChevron: false,
+          onTap: () => unawaited(_disconnect(context, ref)),
+          showDivider: false,
+        ),
+      ],
+    ]);
+  }
+}

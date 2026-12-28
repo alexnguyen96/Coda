@@ -9,6 +9,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// One value of an account the person made with a service, such as an API key.
@@ -18,17 +19,25 @@ class AccountKeyField {
     this.value = '',
     this.secret = false,
     this.required = true,
+    this.problem,
   });
 
   final String label;
   final String value;
   final bool secret;
   final bool required;
+
+  /// What is wrong with a value, or null when it can be saved.
+  final String? Function(String value)? problem;
+
+  String? _problemOf(String value) =>
+      value.isEmpty ? null : problem?.call(value);
 }
 
 /// Asks for the keys a service gave the person, with a way to the page that
-/// hands them out. The answer has a value for each of [fields], or is null
-/// when the sheet was closed.
+/// hands them out. That page may need a value in turn, the [handed] one. The
+/// answer has a value for each of [fields], or is null when the sheet was
+/// closed.
 Future<List<String>?> showAccountKeysSheet(
   BuildContext context, {
   required String title,
@@ -36,17 +45,19 @@ Future<List<String>?> showAccountKeysSheet(
   required List<AccountKeyField> fields,
   required Uri page,
   required String pageLabel,
+  ({String label, String value})? handed,
   Future<bool> Function(Uri url)? openBrowser,
 }) => showAppScrollableBottomSheet<List<String>>(
   context: context,
   title: title,
-  subtitle: help,
   dialogSize: AppDialogSize.compact,
   builder: (_, scrollController) => _AccountKeysSheet(
     scrollController: scrollController,
+    help: help,
     fields: fields,
     page: page,
     pageLabel: pageLabel,
+    handed: handed,
     openBrowser:
         openBrowser ??
         (url) => launchUrl(url, mode: LaunchMode.externalApplication),
@@ -56,16 +67,20 @@ Future<List<String>?> showAccountKeysSheet(
 class _AccountKeysSheet extends StatefulWidget {
   const _AccountKeysSheet({
     required this.scrollController,
+    required this.help,
     required this.fields,
     required this.page,
     required this.pageLabel,
+    required this.handed,
     required this.openBrowser,
   });
 
   final ScrollController scrollController;
+  final String help;
   final List<AccountKeyField> fields;
   final Uri page;
   final String pageLabel;
+  final ({String label, String value})? handed;
   final Future<bool> Function(Uri url) openBrowser;
 
   @override
@@ -86,9 +101,77 @@ class _AccountKeysSheetState extends State<_AccountKeysSheet> {
     super.dispose();
   }
 
-  bool get _complete => widget.fields.indexed.every(
-    (entry) => !entry.$2.required || _values[entry.$1].text.trim().isNotEmpty,
+  bool get _complete => widget.fields.indexed.every((entry) {
+    final value = _values[entry.$1].text.trim();
+    return (!entry.$2.required || value.isNotEmpty) &&
+        entry.$2._problemOf(value) == null;
+  });
+
+  Widget _problem(int index) => ValueListenableBuilder(
+    valueListenable: _values[index],
+    builder: (context, value, _) {
+      final problem = widget.fields[index]._problemOf(value.text.trim());
+      final theme = Theme.of(context);
+      return problem == null
+          ? const SizedBox(height: 12)
+          : Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  problem,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+            );
+    },
   );
+
+  /// The value the person takes along to the page.
+  Widget _handed(({String label, String value}) handed) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  handed.label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                SelectableText(
+                  handed.value,
+                  style: theme.textTheme.bodyLarge,
+                  textDirection: TextDirection.ltr,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).copyButtonLabel,
+            icon: const AppIcon(Icons.copy_outlined),
+            onPressed: () => unawaited(_copy(handed.value)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _copy(String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      content: Text(context.l10n.trackCopiedToClipboard),
+    );
+  }
 
   void _save() {
     if (!_complete) return;
@@ -170,9 +253,18 @@ class _AccountKeysSheetState extends State<_AccountKeysSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Steps to follow, so all of them show.
+          Text(
+            widget.help,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (widget.handed case final handed?) _handed(handed),
           for (var index = 0; index < widget.fields.length; index++) ...[
             _field(index),
-            const SizedBox(height: 12),
+            _problem(index),
           ],
           if (_cannotOpen)
             Padding(

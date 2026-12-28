@@ -119,15 +119,19 @@ class ShareIntentService {
   /// [text] as one search line, or null when there is nothing to search for.
   String? _searchText(String text) {
     final line = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (line.isEmpty || line.toLowerCase().startsWith('mornye:')) return null;
+    if (line.isEmpty || _isAppLink(line)) return null;
     return line.characters.take(_maxSearchLength).toString().trim();
   }
+
+  /// Whether [text] is a link to the app itself, such as a sign-in's answer.
+  static bool _isAppLink(String text) =>
+      text.trimLeft().toLowerCase().startsWith(RegExp('mornye:|coda-music:'));
 
   String? _extractMusicUrl(String text) {
     if (text.isEmpty) return null;
     // Android may also deliver an app link as shared text. Its query must
     // never be extracted as an independent media URL.
-    if (text.trimLeft().toLowerCase().startsWith('mornye:')) return null;
+    if (_isAppLink(text)) return null;
 
     final uriMatch = _spotifyUriPattern.firstMatch(text);
     if (uriMatch != null) {

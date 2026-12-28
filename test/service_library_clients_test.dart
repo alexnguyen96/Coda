@@ -1,0 +1,554 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/models/track.dart';
+import 'package:mornye/services/service_library/apple_music_client.dart';
+import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_client.dart';
+import 'package:mornye/utils/request_pace.dart';
+
+typedef _Answer = Object? Function(http.Request request);
+
+/// Answers with what [answer] gives: a map as JSON, a text as it is, a
+/// number as a bare status.
+ServiceHttp _web(_Answer answer, [List<http.Request>? log]) => ServiceHttp(
+  pace: RequestPace(Duration.zero),
+  wait: (_) async {},
+  client: MockClient((request) async {
+    log?.add(request);
+    return switch (answer(request)) {
+      final http.Response response => response,
+      final int status => http.Response('', status),
+      final String text => http.Response(text, 200),
+      final Object json => http.Response.bytes(
+        utf8.encode(jsonEncode(json)),
+        200,
+      ),
+      null => http.Response('', 404),
+    };
+  }),
+);
+
+String _token({String issuer = 'AMPWebPlay', int end = 4102444800}) {
+  String part(Object json) =>
+      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  return '${part({'alg': 'ES256'})}.${part({'iss': issuer, 'exp': end})}.sig-1';
+}
+
+const _song = Track(
+  id: 'x',
+  name: 'Blue',
+  artistName: 'Ann',
+  albumName: '',
+  duration: 1,
+);
+
+void main() {
+  group('Spotify', () {
+    SpotifySession session({DateTime? expires}) => SpotifySession(
+      clientId: 'client',
+      access: 'old',
+      refresh: 'refresh',
+      expires: expires ?? DateTime.now().add(const Duration(hours: 1)),
+    );
+
+    SpotifyClient client(
+      _Answer answer, {
+      SpotifySession? as,
+      List<http.Request>? log,
+      List<SpotifySession>? kept,
+    }) => SpotifyClient(
+      session: as ?? session(),
+      onSession: (session) async => kept?.add(session),
+      web: _web(answer, log),
+    );
+
+    Map<String, Object?> track(String id) => {
+      'id': id,
+      'type': 'track',
+      'name': 'Song $id',
+      'duration_ms': 61500,
+      'artists': [
+        {'name': 'Ann'},
+        {'name': 'Bob'},
+      ],
+      'external_ids': {'isrc': 'USABC1234567'},
+      'album': {
+        'name': 'Blue',
+        'images': [
+          {'url': 'https://i.scdn.co/small', 'width': 64},
+          {'url': 'https://i.scdn.co/large', 'width': 640},
+        ],
+      },
+    };
+
+    test('reads every page of a playlist and leaves out episodes', () async {
+      final spotify = client(
+        (request) => switch (request.url.queryParameters['offset']) {
+          null => {
+            'items': [
+              {'item': track('1')},
+              {
+                'item': {'id': 'e', 'type': 'episode', 'name': 'Talk'},
+              },
+              {'item': null},
+            ],
+            'next': 'https://api.spotify.com/v1/playlists/p/items?offset=100',
+          },
+          // The name of the field before 2026.
+          _ => {
+            'items': [
+              {'track': track('2')},
+            ],
+            'next': null,
+          },
+        },
+      );
+      final songs = await spotify.playlistTracks(
+        const ServicePlaylist(id: 'p', name: 'P'),
+      );
+      expect(songs!.map((song) => song.id), [
+        'spotify:track:1',
+        'spotify:track:2',
+      ]);
+      expect(songs.first.artistName, 'Ann, Bob');
+      expect(songs.first.coverUrl, 'https://i.scdn.co/large');
+      expect(songs.first.isrc, 'USABC1234567');
+      expect(songs.first.duration, 62);
+    });
+
+    test('lists the liked songs as a playlist before the others', () async {
+      final spotify = client(
+        (request) => switch (request.url.path) {
+          '/v1/me/tracks' => {
+            'total': 7,
+            'items': [
+              {'added_at': '2026-01-01'},
+            ],
+          },
+          _ => {
+            'items': [
+              null,
+              {
+                'id': 'p',
+                'name': 'Road',
+                'snapshot_id': 's1',
+                'owner': {'display_name': 'Ann'},
+                'items': {'total': 3},
+              },
+            ],
+          },
+        },
+      );
+      final playlists = await spotify.playlists();
+      expect(playlists.map((row) => row.id), [SpotifyClient.likedId, 'p']);
+      expect(playlists.last.count, 3);
+      expect(playlists.last.revision, 's1');
+      expect(playlists.last.owner, 'Ann');
+    });
+
+    test('a playlist whose songs are kept back is no failure', () async {
+      final spotify = client((_) => 403);
+      expect(
+        await spotify.playlistTracks(const ServicePlaylist(id: 'p', name: 'P')),
+        isNull,
+      );
+    });
+
+    test('renews a session that has run out and keeps the new one', () async {
+      final kept = <SpotifySession>[];
+      final log = <http.Request>[];
+      final spotify = client(
+        (request) => request.url.host == 'accounts.spotify.com'
+            ? {'access_token': 'new', 'expires_in': 3600}
+            : {'display_name': 'Ann'},
+        as: session(expires: DateTime.now()),
+        kept: kept,
+        log: log,
+      );
+      expect(await spotify.account(), 'Ann');
+      expect(kept.single.access, 'new');
+      expect(kept.single.refresh, 'refresh');
+      expect(log.last.headers['authorization'], 'Bearer new');
+    });
+
+    test('says that it is signed out when the renewal is refused', () async {
+      final spotify = client(
+        (request) => request.url.host == 'accounts.spotify.com' ? 400 : 401,
+      );
+      await expectLater(
+        spotify.account(),
+        throwsA(
+          isA<ServiceException>().having(
+            (error) => error.problem,
+            'problem',
+            ServiceProblem.signedOut,
+          ),
+        ),
+      );
+    });
+
+    test('never takes the token to another host', () async {
+      final log = <http.Request>[];
+      final spotify = client(
+        (_) => {'items': <Object>[], 'next': 'https://example.com/v1/more'},
+        log: log,
+      );
+      await expectLater(
+        spotify.playlistTracks(const ServicePlaylist(id: 'p', name: 'P')),
+        throwsA(isA<ServiceException>()),
+      );
+      expect(log.map((request) => request.url.host).toSet(), {
+        'api.spotify.com',
+      });
+    });
+
+    test('finds a song by its code, else by its names', () async {
+      final spotify = client((request) {
+        final query = request.url.queryParameters['q']!;
+        return {
+          'tracks': {
+            'items': [
+              if (query.startsWith('isrc:'))
+                {'uri': 'spotify:track:code'}
+              else ...[
+                {
+                  'uri': 'spotify:track:cover',
+                  'name': 'Blue',
+                  'artists': [
+                    {'name': 'Tribute Band'},
+                  ],
+                },
+                {
+                  'uri': 'spotify:track:names',
+                  'name': 'Blue - Remastered 2011',
+                  'artists': [
+                    {'name': 'Ann'},
+                  ],
+                },
+              ],
+            ],
+          },
+        };
+      });
+      expect(
+        await spotify.find([
+          _song.copyWith(isrc: 'USABC1234567'),
+          _song,
+          _song.copyWith(name: 'Red'),
+          _song.copyWith(id: 'spotify:track:own'),
+        ]),
+        [
+          'spotify:track:code',
+          'spotify:track:names',
+          null,
+          'spotify:track:own',
+        ],
+      );
+    });
+
+    test('fills a new private playlist in parts of a hundred', () async {
+      final log = <http.Request>[];
+      final spotify = client((_) => {'id': 'new'}, log: log);
+      await spotify.createPlaylist('Mix', [
+        for (var i = 0; i < 230; i++) 'spotify:track:$i',
+      ]);
+      expect(jsonDecode(log.first.body), {'name': 'Mix', 'public': false});
+      expect(
+        [
+          for (final request in log.skip(1))
+            ((jsonDecode(request.body) as Map)['uris'] as List).length,
+        ],
+        [100, 100, 30],
+      );
+    });
+  });
+
+  group('Apple Music', () {
+    const user = 'AuserToken+with/letters=and0123456789and0123456789';
+    final app = _token();
+
+    AppleMusicClient client(
+      _Answer answer, {
+      String? kept,
+      List<http.Request>? log,
+      List<AppleMusicSession>? sessions,
+    }) => AppleMusicClient(
+      session: AppleMusicSession(user: user, app: kept),
+      onSession: (session) async => sessions?.add(session),
+      web: _web(
+        (request) => switch (request.url.path) {
+          '/us/search' =>
+            '<script src="/assets/index~abc-12.js"></script>'
+                '<script src="/assets/index-legacy~x.js"></script>',
+          '/assets/index~abc-12.js' =>
+            'a="${_token(issuer: 'Other')}",b="${_token(end: 1)}",c="$app"',
+          '/v1/me/storefront' => {
+            'data': [
+              {'id': 'de'},
+            ],
+          },
+          _ => answer(request),
+        },
+        log,
+      ),
+    );
+
+    test('the token is found in whatever was copied', () {
+      for (final pasted in [
+        user,
+        '  "$user"\n',
+        'media-user-token=$user',
+        'geo=DE; media-user-token=$user; itua=DE',
+        'media-user-token\t$user\t.music.apple.com\t/',
+        'media-user-token=${Uri.encodeComponent(user)}; path=/',
+        '"media-user-token": "$user",',
+      ]) {
+        expect(readMediaUserToken(pasted), user, reason: pasted);
+      }
+      for (final wrong in ['', 'hello', 'https://music.apple.com/', '%zz']) {
+        expect(readMediaUserToken(wrong), isNull, reason: wrong);
+      }
+    });
+
+    test("reads the web player's token once and keeps it", () async {
+      final log = <http.Request>[];
+      final sessions = <AppleMusicSession>[];
+      final apple = client((_) => null, log: log, sessions: sessions);
+      expect(await apple.account(), 'Apple Music');
+      await apple.playlists();
+      expect(sessions.single.app, app);
+      final pages = log.where((request) => request.url.path == '/us/search');
+      expect(pages, hasLength(1));
+      // The person's token goes to the library only.
+      for (final request in log) {
+        final library = request.url.host == 'amp-api.music.apple.com';
+        expect(request.headers['media-user-token'], library ? user : isNull);
+        expect(
+          request.headers['authorization'],
+          library ? 'Bearer $app' : isNull,
+        );
+      }
+    });
+
+    test('a kept token is used until it is refused', () async {
+      final kept = _token(end: 4102444000);
+      final log = <http.Request>[];
+      final apple = client(
+        (request) =>
+            request.headers['authorization'] == 'Bearer $kept' ? 401 : null,
+        kept: kept,
+        log: log,
+      );
+      expect(await apple.playlists(), isEmpty);
+      expect(
+        [
+          for (final request in log)
+            if (request.url.host == 'amp-api.music.apple.com')
+              request.headers['authorization'],
+        ],
+        ['Bearer $kept', 'Bearer $app'],
+      );
+    });
+
+    test('says that it is signed out when the token has run out', () async {
+      final apple = client((_) => 403, kept: app);
+      await expectLater(
+        apple.playlists(),
+        throwsA(
+          isA<ServiceException>().having(
+            (error) => error.problem,
+            'problem',
+            ServiceProblem.signedOut,
+          ),
+        ),
+      );
+    });
+
+    Map<String, Object?> song(String id, {String? catalogId}) => {
+      'id': id,
+      'type': 'library-songs',
+      'attributes': {
+        'name': 'Song $id',
+        'artistName': 'Ann',
+        'albumName': 'Blue',
+        'durationInMillis': 200400,
+        'trackNumber': 2,
+        'contentRating': 'explicit',
+        'artwork': {
+          'url': 'https://is1-ssl.mzstatic.com/a/{w}x{h}bb.jpg',
+          'width': 3000,
+          'height': 600,
+        },
+        'playParams': {'catalogId': ?catalogId},
+      },
+    };
+
+    test('reads albums with their songs and the codes of those', () async {
+      final log = <http.Request>[];
+      final apple = client(
+        (request) => switch (request.url.path) {
+          '/v1/me/library/albums' => {
+            'data': [
+              {
+                'id': 'l.1',
+                'attributes': {
+                  'name': 'Blue',
+                  'artistName': 'Ann',
+                  'releaseDate': '2014-10-27',
+                  'trackCount': 3,
+                },
+                'relationships': {
+                  'tracks': {
+                    'data': [song('i.1', catalogId: '11'), song('i.2')],
+                    'next': '/v1/me/library/albums/l.1/tracks?offset=2',
+                  },
+                },
+              },
+            ],
+          },
+          '/v1/me/library/albums/l.1/tracks' => {
+            'data': [song('i.3', catalogId: '13')],
+          },
+          '/v1/catalog/de/songs' => {
+            'data': [
+              {
+                'id': '11',
+                'attributes': {'isrc': 'USABC1234567'},
+              },
+            ],
+          },
+          _ => null,
+        },
+        kept: app,
+        log: log,
+      );
+      final album = (await apple.albums()).single;
+      expect(album.id, 'apple-music:album:l.1');
+      expect(album.year, '2014');
+      expect(album.tracks.map((song) => song.id), [
+        'apple-music:11',
+        'apple-music:i.2',
+        'apple-music:13',
+      ]);
+      final first = album.tracks.first;
+      expect(first.isrc, 'USABC1234567');
+      expect(first.duration, 200);
+      expect(first.explicit, isTrue);
+      expect(first.albumArtist, 'Ann');
+      expect(first.totalTracks, 3);
+      expect(first.coverUrl, 'https://is1-ssl.mzstatic.com/a/1000x600bb.jpg');
+      final codes = log.singleWhere(
+        (request) => request.url.path == '/v1/catalog/de/songs',
+      );
+      expect(codes.url.queryParameters['ids'], '11,13');
+    });
+
+    test('the next page is asked as the first was', () async {
+      final log = <http.Request>[];
+      final apple = client(
+        (request) => {
+          'data': [
+            {
+              'id': 'r.${request.url.queryParameters['offset'] ?? 0}',
+              'attributes': {'name': 'Ann'},
+            },
+          ],
+          if (!request.url.queryParameters.containsKey('offset'))
+            'next': '/v1/me/library/artists?offset=100',
+        },
+        kept: app,
+        log: log,
+      );
+      expect(await apple.artists(), hasLength(2));
+      expect(log.last.url.queryParameters, {
+        'limit': '100',
+        'include': 'catalog',
+        'offset': '100',
+      });
+    });
+
+    test('an empty playlist is empty, not kept back', () async {
+      final apple = client((_) => 404, kept: app);
+      expect(
+        await apple.playlistTracks(const ServicePlaylist(id: 'p.1', name: 'P')),
+        isEmpty,
+      );
+    });
+
+    test('finds songs by code in one request, else by name', () async {
+      final log = <http.Request>[];
+      final apple = client(
+        (request) => switch (request.url.path) {
+          '/v1/catalog/de/songs' => {
+            'data': [
+              {
+                'id': '1',
+                'attributes': {'isrc': 'USABC1234567'},
+              },
+            ],
+          },
+          _ => {
+            'results': {
+              'songs': {
+                'data': [
+                  {
+                    'id': '2',
+                    'attributes': {
+                      'name': 'Blue (Deluxe)',
+                      'artistName': 'Ann & Bob',
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+        kept: app,
+        log: log,
+      );
+      expect(
+        await apple.find([
+          _song.copyWith(isrc: 'USABC1234567'),
+          _song.copyWith(isrc: 'usabc1234567'),
+          _song,
+          _song.copyWith(name: 'Red'),
+          _song.copyWith(id: 'apple-music:99'),
+        ]),
+        ['1', '1', '2', null, '99'],
+      );
+      expect(
+        log.where((request) => request.url.path == '/v1/catalog/de/songs'),
+        hasLength(1),
+      );
+    });
+  });
+
+  test('waits as asked, then says that the service is busy', () async {
+    final waits = <Duration>[];
+    var asked = 0;
+    final web = ServiceHttp(
+      pace: RequestPace(Duration.zero),
+      wait: (time) async => waits.add(time),
+      client: MockClient((_) async {
+        asked++;
+        return http.Response('', 429, headers: {'retry-after': '3'});
+      }),
+    );
+    await expectLater(
+      web.send(() => http.Request('GET', Uri.https('example.com'))),
+      throwsA(
+        isA<ServiceException>().having(
+          (error) => error.problem,
+          'problem',
+          ServiceProblem.busy,
+        ),
+      ),
+    );
+    expect(asked, 4);
+    expect(waits, List.filled(3, const Duration(seconds: 3)));
+  });
+}

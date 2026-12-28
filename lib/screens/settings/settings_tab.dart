@@ -582,7 +582,18 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       iconColor: Colors.pink,
       title: l10n.accountsTitle,
       subtitle: l10n.accountsSubtitle,
-      keywords: const ['last.fm', 'lastfm', 'scrobble', 'login', 'sign in'],
+      keywords: const [
+        'last.fm',
+        'lastfm',
+        'scrobble',
+        'login',
+        'sign in',
+        'spotify',
+        'apple music',
+        'token',
+        'import',
+        'sync',
+      ],
       pageBuilder: () => const AccountsPage(),
     );
     final homePage = _Destination(

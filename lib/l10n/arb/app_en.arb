@@ -21906,5 +21906,278 @@
         "type": "String"
       }
     }
+  },
+  "serviceConnect": "Connect {service}",
+  "@serviceConnect": {
+    "description": "Settings row that signs in at a music service such as Spotify",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceConnecting": "Connecting to {service}...",
+  "@serviceConnecting": {
+    "description": "Settings row while the sign-in at a music service is checked",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceDescription": "Your {service} playlists, albums and artists show up in the Library. Nothing plays from {service}.",
+  "@serviceDescription": {
+    "description": "Explains what connecting a music service does",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceFinishInBrowser": "Allow access in your browser, then come back to Coda.",
+  "@serviceFinishInBrowser": {
+    "description": "Shown while the browser has a music service's sign-in page"
+  },
+  "serviceReading": "Reading your library...",
+  "@serviceReading": {
+    "description": "Shown while playlists, albums and artists are read from a music service"
+  },
+  "serviceReadingCount": "Reading your library: {done} of {total} playlists",
+  "@serviceReadingCount": {
+    "description": "Progress while a music service's library is read",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceSyncNow": "Sync Now",
+  "@serviceSyncNow": {
+    "description": "Settings row that reads a music service's library again"
+  },
+  "serviceLastSync": "Last synced {date}",
+  "@serviceLastSync": {
+    "description": "Subtitle of Sync Now; the date has the time with it",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceLibraryRow": "Your {service} Library",
+  "@serviceLibraryRow": {
+    "description": "Settings row that opens what a music service listed",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceLibraryCounts": "{playlists, plural, =1{1 playlist} other{{playlists} playlists}}, {albums, plural, =1{1 album} other{{albums} albums}}, {artists, plural, =1{1 artist} other{{artists} artists}}",
+  "@serviceLibraryCounts": {
+    "description": "How much a music service listed",
+    "placeholders": {
+      "playlists": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceDisconnect": "Disconnect {service}",
+  "@serviceDisconnect": {
+    "description": "Settings row that signs out of a music service",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceDisconnectTitle": "Disconnect {service}?",
+  "@serviceDisconnectTitle": {
+    "description": "Title of the question before signing out of a music service",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceDisconnectText": "Its albums and artists leave the Library. Do you want to keep the playlists? Playlists with songs you added yourself always stay.",
+  "@serviceDisconnectText": {
+    "description": "Text of the question before signing out of a music service"
+  },
+  "serviceKeepPlaylists": "Keep Playlists",
+  "@serviceKeepPlaylists": {
+    "description": "Button: sign out and keep the playlists that came from the service"
+  },
+  "serviceRemovePlaylists": "Remove Playlists",
+  "@serviceRemovePlaylists": {
+    "description": "Button: sign out and delete the playlists that came from the service"
+  },
+  "serviceOffline": "{service} could not be reached. Check your connection and try again.",
+  "@serviceOffline": {
+    "description": "A music service did not answer",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSignedOut": "Your sign-in at {service} is no longer valid. Connect again to keep the Library up to date.",
+  "@serviceSignedOut": {
+    "description": "The stored sign-in was refused",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceTokenRefused": "Apple Music did not accept the token. Copy a new one from music.apple.com and try again.",
+  "@serviceTokenRefused": {
+    "description": "The pasted media user token was refused"
+  },
+  "serviceRefused": "{service} refused access. The owner of the app at Spotify needs Premium, and your account has to be listed there under User Management.",
+  "@serviceRefused": {
+    "description": "Spotify answers this for an app in development mode",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceBusy": "{service} asked for a break. Try again in a few minutes.",
+  "@serviceBusy": {
+    "description": "Too many requests to a music service",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceUnexpected": "Something went wrong at {service}. Try again later.",
+  "@serviceUnexpected": {
+    "description": "A music service answered with an error",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyAppHelp": "Coda reads your library through an app of your own at Spotify. Spotify asks for a Premium account for this.\n\n1. Open the Spotify dashboard and choose Create App.\n2. Enter the address below as its Redirect URI and tick Web API.\n3. Copy the app's Client ID and paste it here.",
+  "@spotifyAppHelp": {
+    "description": "Help on the sheet that asks for a Spotify Client ID"
+  },
+  "spotifyClientId": "Client ID",
+  "@spotifyClientId": {
+    "description": "Field label; the name Spotify's dashboard uses"
+  },
+  "spotifyClientIdWrong": "A Client ID has 32 letters and digits.",
+  "@spotifyClientIdWrong": {
+    "description": "Shown under the field while its text cannot be a Spotify Client ID"
+  },
+  "spotifyRedirect": "Redirect URI",
+  "@spotifyRedirect": {
+    "description": "Label of an address to copy; the name Spotify's dashboard uses"
+  },
+  "spotifyDashboard": "Open Dashboard",
+  "@spotifyDashboard": {
+    "description": "Button that opens Spotify's page for developers"
+  },
+  "spotifySignInDone": "Spotify is connected. You can close this page and go back to Coda.",
+  "@spotifySignInDone": {
+    "description": "Shown in the browser on a computer after signing in at Spotify"
+  },
+  "appleTokenHelp": "Coda reads your library with the token that music.apple.com keeps in your browser.\n\n1. On a computer, open music.apple.com and sign in.\n2. Open the developer tools with F12, then Application (Storage in Firefox and Safari) and Cookies.\n3. Copy the value of media-user-token and paste it here.\n\nThe token stays on this device and works like a password for your Apple Music. When it runs out, Coda asks for a new one.",
+  "@appleTokenHelp": {
+    "description": "Help on the sheet that asks for the Apple Music media user token"
+  },
+  "appleTokenLabel": "Media user token",
+  "@appleTokenLabel": {
+    "description": "Field label"
+  },
+  "appleTokenWrong": "This does not look like a media user token.",
+  "@appleTokenWrong": {
+    "description": "Shown under the field while its text cannot be the token"
+  },
+  "appleTokenPage": "Open Apple Music",
+  "@appleTokenPage": {
+    "description": "Button that opens music.apple.com"
+  },
+  "serviceFrom": "From {service}",
+  "@serviceFrom": {
+    "description": "Heading over albums or artists that a music service listed",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceNotFollowed": "Not in the Library",
+  "@serviceNotFollowed": {
+    "description": "Subtitle of a service's playlist that the person deleted from the Library"
+  },
+  "serviceWithheld": "{service} does not share its songs",
+  "@serviceWithheld": {
+    "description": "Subtitle of a playlist whose songs a music service keeps to itself",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceBringBackTitle": "Add this playlist to the Library again?",
+  "@serviceBringBackTitle": {
+    "description": "Question after tapping a playlist the person had deleted"
+  },
+  "serviceBringBack": "Add",
+  "@serviceBringBack": {
+    "description": "Button: put the playlist back into the Library"
+  },
+  "serviceLibraryEmpty": "Nothing here yet",
+  "@serviceLibraryEmpty": {
+    "description": "Page of a music service without playlists, albums or artists"
+  },
+  "serviceCopyPlaylist": "Copy to {service}",
+  "@serviceCopyPlaylist": {
+    "description": "Menu action: make the same playlist at a music service",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceCopying": "Copying to {service}...",
+  "@serviceCopying": {
+    "description": "Shown while a playlist is being copied",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceCopied": "Copied to {service}",
+  "@serviceCopied": {
+    "description": "Shown once every song of a playlist was copied",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceCopiedSome": "{count, plural, =1{Copied to {service}. It does not have 1 song.} other{Copied to {service}. It does not have {count} songs.}}",
+  "@serviceCopiedSome": {
+    "description": "Shown after copying a playlist when some songs were not found",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceCopiedNone": "{service} has none of these songs",
+  "@serviceCopiedNone": {
+    "description": "Shown when no song of the playlist was found",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
   }
 }

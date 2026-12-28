@@ -17,6 +17,7 @@ import 'package:mornye/widgets/desktop/track_table.dart' show TrackTableLayout;
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
+import 'package:mornye/widgets/service_copy_action.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_icons.dart';
@@ -1899,6 +1900,14 @@ class _LibraryTracksFolderScreenState
             kind: MenuKind.send,
             onSelected: () => _exportAsM3u8(context, title, _savedEntries),
           ),
+          if (isPlaylistMode)
+            ...serviceCopyActions(
+              context,
+              ref,
+              playlistId: widget.playlistId ?? playlist?.id ?? '',
+              name: title,
+              tracks: [for (final entry in _savedEntries) entry.track],
+            ),
         ],
         if (isPlaylistMode) ?linkTrackTransferAction(context, ref, tracks),
         if (_keptCollection(playlist) case final collection?)

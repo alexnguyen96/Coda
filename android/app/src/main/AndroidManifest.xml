@@ -172,6 +172,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mornye" android:host="search" />
             </intent-filter>
+            <!-- The way back from Spotify's sign-in page (SpotifySignIn). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="coda-music" android:host="spotify" />
+            </intent-filter>
             <!-- Extension OAuth (PKCE) redirect with host-generated one-time state. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

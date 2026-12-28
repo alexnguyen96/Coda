@@ -5,10 +5,12 @@ import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/utils/album_track_metadata.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/recent_access_provider.dart';
+import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
@@ -222,6 +224,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       _error = null;
     });
     try {
+      if (await _showServiceAlbum()) return;
       final directProviderId = _directMetadataProviderId();
       if (directProviderId != null) {
         final metadata = await PlatformBridge.getProviderMetadata(
@@ -256,6 +259,26 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
         });
       }
     }
+  }
+
+  /// Shows an album of a Spotify or Apple Music library as it was read there,
+  /// which needs no catalog. False when it is not one.
+  Future<bool> _showServiceAlbum() async {
+    if (widget.extensionId != null) return false;
+    final service = LibraryService.of(widget.albumId);
+    if (service == null) return false;
+    final album = await ref
+        .read(serviceLibraryProvider(service).notifier)
+        .album(widget.albumId);
+    if (album == null || album.tracks.isEmpty) return false;
+    if (mounted) {
+      setState(() {
+        _tracks = album.tracks;
+        _albumTotalTracks = album.tracks.first.totalTracks;
+        _isLoading = false;
+      });
+    }
+    return true;
   }
 
   /// Parses tracks + header metadata from either the direct-provider payload

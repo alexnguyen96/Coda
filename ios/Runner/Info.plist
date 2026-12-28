@@ -147,6 +147,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mornye</string>
+				<string>coda-music</string>
 				<string>discord-1549854098801692862</string>
 			</array>
 		</dict>

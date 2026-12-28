@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:mornye/services/platform_bridge.dart';
+import 'package:mornye/services/service_library/spotify_sign_in.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/utils/logger.dart';
 
@@ -17,12 +18,16 @@ class DesktopDeepLinks {
     Stream<Uri>? links,
     Future<bool> Function(String url)? queueCallback,
     this.handleCallbacks = true,
+    this.onSignIn,
   }) : _links = links,
        _queueCallback =
            queueCallback ?? PlatformBridge.queueExtensionCallbackUrl;
 
   final Stream<Uri>? _links;
   final bool handleCallbacks;
+
+  /// Takes the answer of a music service's sign-in page.
+  final void Function(Uri answer)? onSignIn;
   final Future<bool> Function(String url) _queueCallback;
   StreamSubscription<Uri>? _subscription;
 
@@ -74,6 +79,10 @@ class DesktopDeepLinks {
   }
 
   Future<bool> handle(Uri uri) async {
+    if (uri.scheme.toLowerCase() == SpotifySignIn.appScheme) {
+      onSignIn?.call(uri);
+      return onSignIn != null;
+    }
     if (!isAppLink(uri)) return false;
     if (uri.host == 'search') {
       final query = searchQuery(uri);

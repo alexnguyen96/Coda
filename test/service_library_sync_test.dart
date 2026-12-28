@@ -1,0 +1,588 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/models/track.dart';
+import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/service_library_provider.dart';
+import 'package:mornye/providers/service_library_sync.dart';
+import 'package:mornye/services/library_collections_database.dart';
+import 'package:mornye/services/service_library/service_account_store.dart';
+import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/request_pace.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+Track _song(String id) => Track(
+  id: 'spotify:track:$id',
+  name: id,
+  artistName: 'Ann',
+  albumName: 'Blue',
+  duration: 100,
+);
+
+/// A service that lists what a test puts in.
+class _Service implements ServiceClient {
+  final lists = <String, List<String>?>{};
+  final names = <String, String>{};
+  final revisions = <String, String>{};
+  int reads = 0;
+  bool breaks = false;
+
+  @override
+  Future<String> account() async => 'Ann';
+
+  @override
+  Future<List<ServicePlaylist>> playlists() async => [
+    for (final id in lists.keys)
+      ServicePlaylist(id: id, name: names[id] ?? id, revision: revisions[id]),
+  ];
+
+  @override
+  Future<List<Track>?> playlistTracks(ServicePlaylist playlist) async {
+    reads++;
+    if (breaks) throw const ServiceException(ServiceProblem.offline);
+    return lists[playlist.id]?.map(_song).toList();
+  }
+
+  @override
+  Future<List<ServiceAlbum>> albums() async => const [
+    ServiceAlbum(id: 'spotify:album:1', name: 'Blue', artist: 'Ann'),
+  ];
+
+  @override
+  Future<List<ServiceArtist>> artists() async => const [
+    ServiceArtist(id: 'spotify:artist:1', name: 'Ann'),
+  ];
+
+  @override
+  Future<List<String?>> find(List<Track> tracks) => throw UnimplementedError();
+
+  @override
+  Future<void> createPlaylist(String name, List<String> songs) =>
+      throw UnimplementedError();
+
+  @override
+  void close() {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Database db;
+  late Directory folder;
+  late ProviderContainer container;
+
+  LibraryCollectionsNotifier library() =>
+      container.read(libraryCollectionsProvider.notifier);
+  UserPlaylistCollection? playlist(String id) => container
+      .read(libraryCollectionsProvider)
+      .playlistById(LibraryService.spotify.localPlaylistId(id));
+  List<String> songs(String id) => [
+    for (final entry in playlist(id)!.tracks) entry.track.name,
+  ];
+
+  ProviderContainer open([ServiceHttp Function()? web]) => ProviderContainer(
+    overrides: [
+      libraryCollectionsProvider.overrideWith(
+        () => LibraryCollectionsNotifier(
+          database: LibraryCollectionsDatabase.withDatabase(db),
+        ),
+      ),
+      serviceAccountStoreProvider.overrideWithValue(
+        ServiceAccountStore(directory: () async => folder),
+      ),
+      if (web != null) serviceHttpProvider.overrideWithValue(web),
+    ],
+  );
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    sqfliteFfiInit();
+    folder = await Directory.systemTemp.createTemp('coda_service');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => folder.path,
+        );
+    db = await LibraryCollectionsDatabase.openWithFactory(
+      databaseFactoryFfi,
+      inMemoryDatabasePath,
+    );
+    container = open();
+  });
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+    await folder.delete(recursive: true);
+  });
+
+  group('a sync', () {
+    late _Service service;
+    var kept = ServiceLibrary.empty;
+
+    setUp(() {
+      service = _Service();
+      kept = ServiceLibrary.empty;
+    });
+
+    Future<void> sync() async {
+      await ServiceLibrarySync(
+        service: LibraryService.spotify,
+        client: service,
+        collections: library(),
+        playlistById: (id) =>
+            container.read(libraryCollectionsProvider).playlistById(id),
+        fetchPicture: (_) async => null,
+        now: () => DateTime(2026),
+      ).run(
+        kept,
+        // What is stored between two syncs has been through JSON.
+        (library) => kept = ServiceLibrary.fromJson(
+          jsonDecode(jsonEncode(library)) as Map<String, dynamic>,
+        ),
+      );
+    }
+
+    test('makes the playlists in the order of the service', () async {
+      service.lists.addAll({
+        'one': ['a', 'b', 'a'],
+        'two': ['c'],
+      });
+      await sync();
+      expect(
+        [
+          for (final row
+              in container.read(libraryCollectionsProvider).playlists)
+            row.name,
+        ],
+        ['one', 'two'],
+      );
+      expect(songs('one'), ['a', 'b', 'a']);
+      expect(kept.albums.single.name, 'Blue');
+      expect(kept.artists.single.name, 'Ann');
+      expect(kept.syncedAt, DateTime(2026));
+    });
+
+    test('does nothing twice', () async {
+      service.lists['one'] = ['a', 'b'];
+      await sync();
+      final before = playlist('one')!.updatedAt;
+      await sync();
+      expect(playlist('one')!.updatedAt, before);
+      expect(
+        container.read(libraryCollectionsProvider).playlists,
+        hasLength(1),
+      );
+    });
+
+    test('reads the songs of a playlist only when it has changed', () async {
+      service.lists['one'] = ['a'];
+      service.revisions['one'] = '1';
+      await sync();
+      await sync();
+      expect(service.reads, 1);
+      service
+        ..lists['one'] = ['b', 'a']
+        ..revisions['one'] = '2';
+      await sync();
+      expect(service.reads, 2);
+      expect(songs('one'), ['b', 'a']);
+    });
+
+    test('leaves alone what the person changed here', () async {
+      service.lists['one'] = ['a', 'b', 'c'];
+      await sync();
+      final id = playlist('one')!.id;
+      await library().addTrackToPlaylist(id, _song('mine'));
+      await library().removeTracksFromPlaylist(id, [
+        trackCollectionKey(_song('b')),
+      ]);
+      await library().renamePlaylist(id, 'My name');
+      service
+        ..lists['one'] = ['d', 'a', 'b', 'c']
+        ..names['one'] = 'Their name';
+      await sync();
+      expect(playlist('one')!.name, 'My name');
+      expect(songs('one'), ['d', 'a', 'c', 'mine']);
+      await sync();
+      expect(songs('one'), ['d', 'a', 'c', 'mine']);
+    });
+
+    test('takes over a new name', () async {
+      service.lists['one'] = ['a'];
+      await sync();
+      service.names['one'] = 'Uno';
+      await sync();
+      expect(playlist('one')!.name, 'Uno');
+    });
+
+    test('a playlist deleted here stays away', () async {
+      service.lists['one'] = ['a'];
+      await sync();
+      await library().deletePlaylists([playlist('one')!.id]);
+      await sync();
+      await sync();
+      expect(playlist('one'), isNull);
+      expect(kept.playlists.single.link, PlaylistLink.removed);
+    });
+
+    test('a playlist deleted there goes, one with own songs stays', () async {
+      service.lists.addAll({
+        'one': ['a'],
+        'two': ['b'],
+        'three': ['c'],
+      });
+      await sync();
+      await library().addTrackToPlaylist(playlist('two')!.id, _song('mine'));
+      service.lists
+        ..remove('one')
+        ..remove('two');
+      await sync();
+      expect(playlist('one'), isNull);
+      expect(songs('two'), ['b', 'mine']);
+      expect(kept.playlists.single.id, 'three');
+    });
+
+    test('an empty answer deletes nothing', () async {
+      service.lists['one'] = ['a'];
+      await sync();
+      service.lists.clear();
+      await sync();
+      expect(songs('one'), ['a']);
+      expect(kept.playlists, hasLength(1));
+    });
+
+    test('one that breaks off goes on without a second copy', () async {
+      service.lists.addAll({
+        'one': ['a'],
+        'two': ['b'],
+      });
+      service.breaks = true;
+      await expectLater(sync(), throwsA(isA<ServiceException>()));
+      service.breaks = false;
+      await sync();
+      // As when the app was closed before anything was kept.
+      kept = ServiceLibrary.empty;
+      await sync();
+      expect(
+        container.read(libraryCollectionsProvider).playlists,
+        hasLength(2),
+      );
+      expect(songs('one'), ['a']);
+    });
+
+    test('a playlist whose songs are kept back is named, not made', () async {
+      service.lists['one'] = null;
+      await sync();
+      expect(playlist('one'), isNull);
+      expect(kept.playlists.single.link, PlaylistLink.withheld);
+      service.lists['one'] = ['a'];
+      await sync();
+      expect(songs('one'), ['a']);
+    });
+
+    test('holds on after the Library was opened anew', () async {
+      service.lists['one'] = ['a', 'b'];
+      await sync();
+      container.dispose();
+      container = open();
+      service.lists['one'] = ['b'];
+      await sync();
+      expect(songs('one'), ['b']);
+    });
+  });
+
+  group('the account', () {
+    const service = LibraryService.appleMusic;
+    const token = 'AuserToken+with/letters=and0123456789and0123456789';
+    late int status;
+    late Completer<void> gate;
+
+    final app = [
+      for (final part in [
+        {'alg': 'ES256'},
+        {'iss': 'AMPWebPlay', 'exp': 4102444800},
+      ])
+        base64Url.encode(utf8.encode(jsonEncode(part))).replaceAll('=', ''),
+      'sig',
+    ].join('.');
+
+    ServiceHttp web() => ServiceHttp(
+      pace: RequestPace(Duration.zero),
+      wait: (_) async {},
+      client: MockClient((request) async {
+        http.Response json(Object body) => http.Response(jsonEncode(body), 200);
+        switch (request.url.path) {
+          case '/us/search':
+            return http.Response('/assets/index~a.js', 200);
+          case '/assets/index~a.js':
+            return http.Response('"$app"', 200);
+        }
+        if (status != 200) return http.Response('', status);
+        await gate.future;
+        return switch (request.url.path) {
+          '/v1/me/storefront' => json({
+            'data': [
+              {'id': 'de'},
+            ],
+          }),
+          '/v1/me/library/playlists' => json({
+            'data': [
+              {
+                'id': 'p.1',
+                'attributes': {'name': 'Road'},
+              },
+            ],
+          }),
+          '/v1/me/library/playlists/p.1/tracks' => json({
+            'data': [
+              {
+                'id': 'i.1',
+                'attributes': {'name': 'Song', 'artistName': 'Ann'},
+              },
+            ],
+          }),
+          _ => http.Response('', 404),
+        };
+      }),
+    );
+
+    ServiceLibraryNotifier account() =>
+        container.read(serviceLibraryProvider(service).notifier);
+    ServiceLibraryState state() =>
+        container.read(serviceLibraryProvider(service));
+    List<String> names() => [
+      for (final row in container.read(libraryCollectionsProvider).playlists)
+        row.name,
+    ];
+
+    setUp(() {
+      status = 200;
+      gate = Completer()..complete();
+      container.dispose();
+      container = open(web);
+    });
+
+    test('signs in, reads the library and is still there later', () async {
+      expect(
+        await account().useMediaUserToken('media-user-token=$token;'),
+        true,
+      );
+      expect(state().user, 'Apple Music');
+      await account().sync();
+      expect(state().syncing, isFalse);
+      expect(state().problem, isNull);
+      expect(names(), ['Road']);
+
+      container.dispose();
+      container = open(web);
+      await account().refresh();
+      expect(state().connected, isTrue);
+      expect(state().library.playlists.single.name, 'Road');
+    });
+
+    test('a refused token signs nobody in', () async {
+      status = 403;
+      expect(await account().useMediaUserToken(token), isFalse);
+      expect(state().connected, isFalse);
+      expect(state().problem, ServiceProblem.signedOut);
+      expect(await const FlutterSecureStorage().readAll(), isEmpty);
+    });
+
+    test('a wrong token leaves the one before in place', () async {
+      await account().useMediaUserToken(token);
+      await account().sync();
+      status = 403;
+      expect(await account().useMediaUserToken(token), isFalse);
+      expect(state().connected, isTrue);
+      status = 200;
+      await account().sync();
+      expect(state().problem, isNull);
+    });
+
+    test('without a connection the library stays as it was', () async {
+      await account().useMediaUserToken(token);
+      await account().sync();
+      status = 500;
+      await account().sync();
+      expect(state().problem, ServiceProblem.unexpected);
+      expect(state().library.playlists, hasLength(1));
+      expect(names(), ['Road']);
+    });
+
+    for (final remove in [false, true]) {
+      test('signs out and forgets, removing playlists: $remove', () async {
+        await account().useMediaUserToken(token);
+        await account().sync();
+        await account().signOut(removePlaylists: remove);
+        expect(state().connected, isFalse);
+        expect(state().library.isEmpty, isTrue);
+        expect(await const FlutterSecureStorage().readAll(), isEmpty);
+        expect(
+          await const ServiceAccountStore().readLibrary(service),
+          isA<ServiceLibrary>().having((l) => l.isEmpty, 'empty', isTrue),
+        );
+        expect(names(), remove ? isEmpty : ['Road']);
+      });
+    }
+
+    test('signing out ends a sync under way', () async {
+      await account().useMediaUserToken(token);
+      await account().sync();
+      gate = Completer();
+      final sync = account().sync();
+      await pumpEventQueue();
+      expect(state().syncing, isTrue);
+      await account().signOut(removePlaylists: false);
+      gate.complete();
+      await sync;
+      expect(state().connected, isFalse);
+      expect(state().syncing, isFalse);
+      expect(state().library.isEmpty, isTrue);
+    });
+
+    test('a deleted playlist can be brought back', () async {
+      await account().useMediaUserToken(token);
+      await account().sync();
+      await library().deletePlaylists([service.localPlaylistId('p.1')]);
+      await account().sync();
+      expect(names(), isEmpty);
+      await account().bringBack('p.1');
+      expect(names(), ['Road']);
+    });
+  });
+
+  group('Spotify signs in through the browser', () {
+    late List<http.Request> log;
+    late Uri page;
+
+    setUp(() {
+      log = [];
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          libraryCollectionsProvider.overrideWith(
+            () => LibraryCollectionsNotifier(
+              database: LibraryCollectionsDatabase.withDatabase(db),
+            ),
+          ),
+          serviceAccountStoreProvider.overrideWithValue(
+            ServiceAccountStore(directory: () async => folder),
+          ),
+          serviceBrowserProvider.overrideWithValue((uri) async {
+            page = uri;
+            return true;
+          }),
+          serviceHttpProvider.overrideWithValue(
+            () => ServiceHttp(
+              pace: RequestPace(Duration.zero),
+              wait: (_) async {},
+              client: MockClient((request) async {
+                log.add(request);
+                return http.Response(
+                  jsonEncode(
+                    request.url.host == 'accounts.spotify.com'
+                        ? {
+                            'access_token': 'access',
+                            'refresh_token': 'refresh',
+                            'expires_in': 3600,
+                          }
+                        : {'display_name': 'Ann', 'items': <Object>[]},
+                  ),
+                  200,
+                );
+              }),
+            ),
+          ),
+        ],
+      );
+    });
+
+    const service = LibraryService.spotify;
+    ServiceLibraryNotifier account() =>
+        container.read(serviceLibraryProvider(service).notifier);
+    ServiceLibraryState state() =>
+        container.read(serviceLibraryProvider(service));
+
+    Uri answer(Map<String, String> query) => Uri.parse(
+      page.queryParameters['redirect_uri']!,
+    ).replace(queryParameters: query);
+
+    test('and takes only the answer it asked for', () async {
+      await account().beginSpotify('c' * 32, farewell: 'Done');
+      expect(state().waiting, isTrue);
+      expect(page.host, 'accounts.spotify.com');
+      expect(page.queryParameters['code_challenge_method'], 'S256');
+      final asked = page.queryParameters['state']!;
+
+      expect(
+        await account().finishSpotify(answer({'code': 'x', 'state': 'other'})),
+        isFalse,
+      );
+      expect(state().waiting, isTrue);
+
+      expect(
+        await account().finishSpotify(answer({'code': 'x', 'state': asked})),
+        isTrue,
+      );
+      expect(state().user, 'Ann');
+      expect(state().waiting, isFalse);
+      final sent = log.first.bodyFields;
+      expect(sent['code'], 'x');
+      expect(sent['client_id'], 'c' * 32);
+      expect(sent['code_verifier'], hasLength(greaterThan(42)));
+      await account().sync();
+
+      // A second time the code is nothing new.
+      expect(
+        await account().finishSpotify(answer({'code': 'x', 'state': asked})),
+        isFalse,
+      );
+      expect(await account().spotifyApp(), 'c' * 32);
+    });
+
+    test('and comes back to a computer over its own door', () async {
+      debugDesktopPlatformOverride = true;
+      addTearDown(() => debugDesktopPlatformOverride = null);
+      await account().beginSpotify('c' * 32, farewell: 'Done & over');
+      final asked = page.queryParameters['state']!;
+      Future<String> visit(String query) async {
+        final socket = await Socket.connect('127.0.0.1', 43879);
+        socket.write(
+          'GET /spotify?$query HTTP/1.1\r\nHost: 127.0.0.1:43879\r\n'
+          'Connection: close\r\n\r\n',
+        );
+        return utf8.decodeStream(socket);
+      }
+
+      expect(await visit('code=x&state=other'), startsWith('HTTP/1.1 404'));
+      final said = await visit('code=x&state=$asked');
+      expect(said, startsWith('HTTP/1.1 200'));
+      expect(said, contains('Done &amp; over'));
+      await pumpEventQueue();
+      expect(state().user, 'Ann');
+      await expectLater(visit('code=x'), throwsA(isA<SocketException>()));
+    }, skip: !Platform.isLinux && !Platform.isMacOS);
+
+    test('and a no is no failure', () async {
+      await account().beginSpotify('c' * 32, farewell: 'Done');
+      final asked = page.queryParameters['state']!;
+      await account().finishSpotify(
+        answer({'error': 'access_denied', 'state': asked}),
+      );
+      expect(state().waiting, isFalse);
+      expect(state().connected, isFalse);
+      expect(state().problem, isNull);
+      expect(log, isEmpty);
+    });
+  });
+}

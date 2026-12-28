@@ -1,0 +1,244 @@
+import 'package:flutter/foundation.dart';
+import 'package:mornye/models/track.dart';
+
+/// A music service a person already keeps a library at. Coda reads that
+/// library to show it beside its own and never plays from the service.
+enum LibraryService {
+  spotify('Spotify', 'spotify'),
+  appleMusic('Apple Music', 'apple-music');
+
+  const LibraryService(this.label, this.scheme);
+
+  final String label;
+
+  /// Where the album or the artist called [id] was read, or null when it is
+  /// from elsewhere.
+  static LibraryService? of(String id) => values
+      .where((service) => id.startsWith('${service.scheme}:'))
+      .firstOrNull;
+
+  /// Starts the ids of what came from here, as in `spotify:album:...`.
+  final String scheme;
+
+  /// The id of the Library's own playlist that follows playlist [id]. Always
+  /// the same one, so a sync that broke off never makes a second.
+  String localPlaylistId(String id) => 'pl_${name}_$id';
+}
+
+/// How a playlist of the service stands in the Library.
+enum PlaylistLink {
+  /// The Library has a playlist that follows it.
+  followed,
+
+  /// The person deleted the Library's playlist, so it stays away.
+  removed,
+
+  /// The service names the playlist and keeps its songs to itself.
+  withheld,
+}
+
+@immutable
+class ServicePlaylist {
+  const ServicePlaylist({
+    required this.id,
+    required this.name,
+    this.owner = '',
+    this.cover,
+    this.count = 0,
+    this.revision,
+    this.link = PlaylistLink.followed,
+    this.keys = const [],
+    this.shownCover,
+  });
+
+  static ServicePlaylist? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'], name = json['name'];
+    if (id is! String || name is! String) return null;
+    return ServicePlaylist(
+      id: id,
+      name: name,
+      owner: json['owner'] as String? ?? '',
+      cover: json['cover'] as String?,
+      count: json['count'] as int? ?? 0,
+      revision: json['revision'] as String?,
+      link:
+          PlaylistLink.values.asNameMap()[json['link']] ??
+          PlaylistLink.followed,
+      keys: [...?(json['keys'] as List?)?.whereType<String>()],
+      shownCover: json['shownCover'] as String?,
+    );
+  }
+
+  final String id;
+  final String name;
+  final String owner;
+  final String? cover;
+  final int count;
+
+  /// Changes when the songs do; null when the service does not tell.
+  final String? revision;
+  final PlaylistLink link;
+
+  /// The songs the service listed last, as the Library's entry keys. They
+  /// tell the person's own changes from the service's.
+  final List<String> keys;
+
+  /// The picture last given to the Library's playlist.
+  final String? shownCover;
+
+  ServicePlaylist copyWith({
+    PlaylistLink? link,
+    List<String>? keys,
+    String? Function()? shownCover,
+    String? Function()? revision,
+  }) => ServicePlaylist(
+    id: id,
+    name: name,
+    owner: owner,
+    cover: cover,
+    count: count,
+    revision: revision == null ? this.revision : revision(),
+    link: link ?? this.link,
+    keys: keys ?? this.keys,
+    shownCover: shownCover == null ? this.shownCover : shownCover(),
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    if (owner.isNotEmpty) 'owner': owner,
+    'cover': ?cover,
+    'count': count,
+    'revision': ?revision,
+    'link': link.name,
+    'keys': keys,
+    'shownCover': ?shownCover,
+  };
+}
+
+@immutable
+class ServiceAlbum {
+  const ServiceAlbum({
+    required this.id,
+    required this.name,
+    required this.artist,
+    this.cover,
+    this.year = '',
+    this.tracks = const [],
+  });
+
+  static ServiceAlbum? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'], name = json['name'];
+    if (id is! String || name is! String) return null;
+    return ServiceAlbum(
+      id: id,
+      name: name,
+      artist: json['artist'] as String? ?? '',
+      cover: json['cover'] as String?,
+      year: json['year'] as String? ?? '',
+      tracks: [
+        for (final track in json['tracks'] as List? ?? const [])
+          if (track is Map) Track.fromJson(Map<String, dynamic>.from(track)),
+      ],
+    );
+  }
+
+  /// With the service's scheme, as in `spotify:album:...`.
+  final String id;
+  final String name;
+  final String artist;
+  final String? cover;
+  final String year;
+  final List<Track> tracks;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'artist': artist,
+    'cover': ?cover,
+    if (year.isNotEmpty) 'year': year,
+    'tracks': [
+      for (final track in tracks)
+        track.toJson()..removeWhere((_, value) => value == null),
+    ],
+  };
+}
+
+@immutable
+class ServiceArtist {
+  const ServiceArtist({required this.id, required this.name, this.picture});
+
+  static ServiceArtist? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'], name = json['name'];
+    if (id is! String || name is! String) return null;
+    return ServiceArtist(
+      id: id,
+      name: name,
+      picture: json['picture'] as String?,
+    );
+  }
+
+  final String id;
+  final String name;
+  final String? picture;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'picture': ?picture,
+  };
+}
+
+/// What a person keeps at one service, as it was at [syncedAt].
+@immutable
+class ServiceLibrary {
+  const ServiceLibrary({
+    this.syncedAt,
+    this.playlists = const [],
+    this.albums = const [],
+    this.artists = const [],
+  });
+
+  factory ServiceLibrary.fromJson(Map<String, dynamic> json) {
+    List<T> read<T>(String key, T? Function(Object? json) of) => [
+      for (final row in json[key] as List? ?? const []) ?of(row),
+    ];
+    return ServiceLibrary(
+      syncedAt: DateTime.tryParse('${json['syncedAt']}'),
+      playlists: read('playlists', ServicePlaylist.fromJson),
+      albums: read('albums', ServiceAlbum.fromJson),
+      artists: read('artists', ServiceArtist.fromJson),
+    );
+  }
+
+  static const empty = ServiceLibrary();
+
+  final DateTime? syncedAt;
+  final List<ServicePlaylist> playlists;
+  final List<ServiceAlbum> albums;
+  final List<ServiceArtist> artists;
+
+  bool get isEmpty => playlists.isEmpty && albums.isEmpty && artists.isEmpty;
+
+  ServiceLibrary copyWith({
+    DateTime? syncedAt,
+    List<ServicePlaylist>? playlists,
+    List<ServiceAlbum>? albums,
+    List<ServiceArtist>? artists,
+  }) => ServiceLibrary(
+    syncedAt: syncedAt ?? this.syncedAt,
+    playlists: playlists ?? this.playlists,
+    albums: albums ?? this.albums,
+    artists: artists ?? this.artists,
+  );
+
+  Map<String, Object?> toJson() => {
+    'syncedAt': ?syncedAt?.toIso8601String(),
+    'playlists': [for (final row in playlists) row.toJson()],
+    'albums': [for (final row in albums) row.toJson()],
+    'artists': [for (final row in artists) row.toJson()],
+  };
+}

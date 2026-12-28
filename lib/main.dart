@@ -17,6 +17,7 @@ import 'package:mornye/controllers/extension_auth_launcher.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/app_icon_variant.dart';
 import 'package:mornye/models/library_database_models.dart';
+import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart' show kPaperModeKey;
 import 'package:mornye/lock_screen_main.dart';
@@ -30,6 +31,7 @@ import 'package:mornye/providers/moving_cover_wiring.dart';
 import 'package:mornye/providers/system_search_wiring.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
+import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
@@ -772,8 +774,14 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
             (_) => unawaited(_completeExtensionCallback()),
           );
       // After the callback subscription, so a launch URL is not missed.
-      _deepLinks = DesktopDeepLinks(handleCallbacks: isDesktopPlatform)
-        ..start();
+      _deepLinks = DesktopDeepLinks(
+        handleCallbacks: isDesktopPlatform,
+        onSignIn: (answer) => unawaited(
+          ref
+              .read(serviceLibraryProvider(LibraryService.spotify).notifier)
+              .finishSpotify(answer),
+        ),
+      )..start();
       if (isDesktopPlatform) {
         listenDesktopWindowFullScreen();
         bindDesktopFullScreenLyrics();

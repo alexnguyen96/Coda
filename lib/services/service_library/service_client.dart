@@ -1,0 +1,142 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/models/track.dart';
+import 'package:mornye/utils/request_pace.dart';
+
+/// Why a service did not answer as hoped.
+enum ServiceProblem {
+  /// No connection, or no answer in time.
+  offline,
+
+  /// The sign-in no longer counts.
+  signedOut,
+
+  /// Signed in, and still not allowed.
+  refused,
+
+  /// Asked too often; it has to rest.
+  busy,
+
+  /// An answer that makes no sense.
+  unexpected,
+}
+
+/// Never carries what was sent or answered, as either can hold a token.
+class ServiceException implements Exception {
+  const ServiceException(this.problem, [this.status]);
+
+  final ServiceProblem problem;
+  final int? status;
+
+  @override
+  String toString() =>
+      'Service request failed (${problem.name}${status == null ? '' : ', $status'})';
+}
+
+/// Reads one person's library at a service and writes a playlist to it.
+abstract interface class ServiceClient {
+  /// The name to show for the account.
+  Future<String> account();
+
+  Future<List<ServicePlaylist>> playlists();
+
+  /// The songs of [playlist] in order, or null when the service keeps them
+  /// to itself.
+  Future<List<Track>?> playlistTracks(ServicePlaylist playlist);
+
+  Future<List<ServiceAlbum>> albums();
+
+  Future<List<ServiceArtist>> artists();
+
+  /// What the service calls [track], or null when it does not have it.
+  Future<List<String?>> find(List<Track> tracks);
+
+  /// Makes a playlist of what [find] found.
+  Future<void> createPlaylist(String name, List<String> songs);
+
+  void close();
+}
+
+/// The requests both services share: a pause between them, patience when
+/// asked to wait, and errors that say what to do.
+class ServiceHttp {
+  ServiceHttp({
+    http.Client? client,
+    RequestPace? pace,
+    Future<void> Function(Duration time)? wait,
+  }) : client = client ?? http.Client(),
+       _pace = pace ?? RequestPace(const Duration(milliseconds: 80)),
+       _wait = wait ?? Future<void>.delayed;
+
+  final http.Client client;
+  final RequestPace _pace;
+  final Future<void> Function(Duration time) _wait;
+
+  static const _timeout = Duration(seconds: 30);
+
+  /// The longest a service may ask to wait before it counts as busy.
+  static const _patience = Duration(seconds: 45);
+
+  /// Sends the request made by [build] anew for each try. Answers of a
+  /// server in trouble or a busy one are tried again; the rest come back.
+  Future<http.Response> send(http.Request Function() build) async {
+    for (var tries = 1; ; tries++) {
+      final http.Response response;
+      try {
+        response = await _pace.run(
+          () async => http.Response.fromStream(
+            await client.send(build()).timeout(_timeout),
+          ).timeout(_timeout),
+        );
+      } on Object catch (error) {
+        if (error is! TimeoutException &&
+            error is! IOException &&
+            error is! http.ClientException) {
+          rethrow;
+        }
+        if (tries < 3) {
+          await _wait(Duration(seconds: tries));
+          continue;
+        }
+        throw const ServiceException(ServiceProblem.offline);
+      }
+      final status = response.statusCode;
+      if (status != 429 && status < 500) return response;
+      final asked = int.tryParse(response.headers['retry-after'] ?? '');
+      final rest = Duration(seconds: asked ?? tries * 2);
+      if (tries >= 4 || rest > _patience) {
+        throw ServiceException(
+          status == 429 ? ServiceProblem.busy : ServiceProblem.unexpected,
+          status,
+        );
+      }
+      await _wait(rest);
+    }
+  }
+
+  static Map<String, dynamic> json(http.Response response) {
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic>) return decoded;
+    } on FormatException {
+      // Reported below, without the text.
+    }
+    throw ServiceException(ServiceProblem.unexpected, response.statusCode);
+  }
+
+  void close() => client.close();
+}
+
+/// The maps in [list], skipping the holes services leave in theirs.
+Iterable<Map<String, dynamic>> serviceRows(Object? list) =>
+    list is List ? list.whereType<Map<String, dynamic>>() : const [];
+
+/// [value] cut to the letters and digits that tell one title from another.
+String plainTitle(String value) => value
+    .toLowerCase()
+    .replaceAll(RegExp(r'\s*[(\[].*?[)\]]|\s+-\s+.*$'), '')
+    .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');

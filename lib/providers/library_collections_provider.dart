@@ -484,9 +484,14 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
         dbDelete: _db.deleteLovedTracks,
       );
 
-  Future<String> createPlaylist(String name) => _mutate(() async {
+  Future<String> createPlaylist(String name) =>
+      createPlaylistAs('pl_${DateTime.now().microsecondsSinceEpoch}', name);
+
+  /// Makes a playlist under an [id] of the caller's, which keeps it to one
+  /// however often it is asked for.
+  Future<String> createPlaylistAs(String id, String name) => _mutate(() async {
+    if (state.playlistById(id) != null) return id;
     final now = DateTime.now();
-    final id = 'pl_${now.microsecondsSinceEpoch}';
     final trimmedName = name.trim();
 
     final playlist = UserPlaylistCollection(
@@ -689,6 +694,25 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
     String playlistId,
     Iterable<Track> tracks, {
     bool preserveOccurrences = false,
+  }) => _addTracks(
+    playlistId,
+    tracks,
+    preserveOccurrences: preserveOccurrences,
+    chosen: true,
+  );
+
+  /// Adds the songs a playlist elsewhere has, each as often as it is in
+  /// there. They say nothing about what the listener likes.
+  Future<PlaylistAddBatchResult> addMirroredTracks(
+    String playlistId,
+    Iterable<Track> tracks,
+  ) => _addTracks(playlistId, tracks, preserveOccurrences: true, chosen: false);
+
+  Future<PlaylistAddBatchResult> _addTracks(
+    String playlistId,
+    Iterable<Track> tracks, {
+    required bool preserveOccurrences,
+    required bool chosen,
   }) => _mutate(() async {
     final playlist = state.playlistById(playlistId);
     if (playlist == null) {
@@ -760,9 +784,11 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
       }, allPlaylistTrackKeys: nextAllKeys);
       if (changed) {
         _invalidatePlaylistPickerSummaries();
-        _endorse([
-          for (final entry in prepared.entries) entry.track,
-        ], AutoplayFeedbackKind.playlisted);
+        if (chosen) {
+          _endorse([
+            for (final entry in prepared.entries) entry.track,
+          ], AutoplayFeedbackKind.playlisted);
+        }
       }
       return PlaylistAddBatchResult(
         addedCount: changed ? prepared.entries.length : 0,
@@ -1036,15 +1062,21 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
     return true;
   });
 
+  /// Gives the playlist the picture at [sourceFilePath], kept as [fileName]
+  /// where it has to be told from one the person chose.
   Future<void> setPlaylistCover(
     String playlistId,
-    String sourceFilePath,
-  ) => _mutate(() async {
+    String sourceFilePath, {
+    String? fileName,
+  }) => _mutate(() async {
     final playlist = state.playlistById(playlistId);
     if (playlist == null) return;
 
     final previousCoverPath = playlist.coverImagePath;
-    final destPath = await _coverStore.normalize(playlistId, sourceFilePath);
+    final destPath = await _coverStore.normalize(
+      fileName ?? playlistId,
+      sourceFilePath,
+    );
 
     final now = DateTime.now();
     await _db.updatePlaylistCover(

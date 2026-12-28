@@ -76,6 +76,11 @@ import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/shelf_tile_ink.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 import 'package:mornye/widgets/track_card.dart';
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/screens/service_library_screen.dart';
+import 'package:mornye/widgets/service_library_row.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 
 /// [recent] is the desktop's Library root: albums by when they were added,
 /// in periods, as the reference app's Recently Added.
@@ -461,6 +466,19 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
               ),
             );
           },
+        ),
+      ),
+      SliverPadding(
+        padding: padding,
+        sliver: SliverList.list(
+          children: [
+            for (final service in LibraryService.values)
+              ServiceLibraryRow(
+                service: service,
+                edit: _edit,
+                editing: _editing,
+              ),
+          ],
         ),
       ),
       // Plays files without adding them to the Library; not a section.
@@ -1517,7 +1535,23 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                           ),
                         ),
                       ),
-                    if (_overview && !restHidden)
+                    if (_overview && !restHidden && codaHeaders(context))
+                      rest(
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: CodaSectionBand(
+                              title: _query.isEmpty
+                                  ? context.l10n.libraryRecentlyAdded
+                                  : context.l10n.searchAlbums,
+                              onOpen: _query.isEmpty
+                                  ? () => _openPage(MornyeLibraryPage.recent)
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      )
+                    else if (_overview && !restHidden)
                       rest(
                         SliverToBoxAdapter(
                           child: Padding(
@@ -1585,6 +1619,17 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                           ),
                         ),
                       ),
+                    if (_query.isEmpty &&
+                        !restHidden &&
+                        widget.artist == null &&
+                        (_artists || widget.page == MornyeLibraryPage.albums) &&
+                        codaHeaders(context))
+                      for (final service in LibraryService.values)
+                        SliverToBoxAdapter(
+                          child: _artists
+                              ? ServiceArtistShelf(service: service)
+                              : ServiceAlbumShelf(service: service),
+                        ),
                     // The rows, or why there are none, fade in as one once read. A
                     // quick read shows no mark first.
                     LoadedSliverFadeIn(

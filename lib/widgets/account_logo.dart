@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
 
+part 'account_logo_paths.dart';
+
 /// The services a person can connect, each with its own mark. The outlines
 /// are the services' published artwork; see `assets/licenses/logos.txt`.
 enum AccountLogo {
@@ -11,7 +13,9 @@ enum AccountLogo {
   librefm(ground: Color(0xFFC2291C)),
 
   /// Two colours of its own, which ask for a plain ground.
-  listenBrainz(ground: Colors.white);
+  listenBrainz(ground: Colors.white),
+  spotify(ground: Color(0xFF1DB954)),
+  appleMusic(ground: Color(0xFFFA243C));
 
   const AccountLogo({required this.ground});
 
@@ -127,9 +131,11 @@ enum AccountLogo {
   /// where one is given. A mark of [words] paints nothing.
   void paint(Canvas canvas, Offset center, double size, {Color? ink}) {
     if (size <= 0 || words.isNotEmpty) return;
-    final box = this == listenBrainz
-        ? _hexagon
-        : const Rect.fromLTWH(0, 0, _drawing, _drawing);
+    final box = switch (this) {
+      listenBrainz => _hexagon,
+      appleMusic => _appleMusic.getBounds(),
+      _ => const Rect.fromLTWH(0, 0, _drawing, _drawing),
+    };
     Paint fill(Color color) => Paint()..color = ink ?? color;
     canvas
       ..save()
@@ -145,6 +151,10 @@ enum AccountLogo {
         canvas
           ..drawPath(_listenLeft, fill(const Color(0xFF353070)))
           ..drawPath(_listenRight, fill(const Color(0xFFEB743B)));
+      case spotify:
+        canvas.drawPath(_spotify, fill(Colors.white));
+      case appleMusic:
+        canvas.drawPath(_appleMusic, fill(Colors.white));
       case librefm:
         break;
     }

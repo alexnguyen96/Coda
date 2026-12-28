@@ -185,6 +185,7 @@ class MornyeLibrarySectionRow extends StatelessWidget {
     this.onToggle,
     this.badge = 0,
     this.editable = true,
+    this.leading,
     this.onMoveUp,
     this.onMoveDown,
   });
@@ -219,6 +220,9 @@ class MornyeLibrarySectionRow extends StatelessWidget {
 
   /// A row that is not a section, such as an action, leaves while editing.
   final bool editable;
+
+  /// Stands in for [icon], such as a service's mark.
+  final Widget? leading;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
 
@@ -254,7 +258,17 @@ class MornyeLibrarySectionRow extends StatelessWidget {
                   ),
                 ),
               ),
-              AppIcon.adaptive(icon, color: colors.onSurface, size: _iconSize),
+              if (leading case final leading?)
+                SizedBox.square(
+                  dimension: _iconSize,
+                  child: FittedBox(child: leading),
+                )
+              else
+                AppIcon.adaptive(
+                  icon,
+                  color: colors.onSurface,
+                  size: _iconSize,
+                ),
             ],
           ),
           title: Text(label, style: const TextStyle(fontSize: _labelSize)),
