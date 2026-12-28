@@ -8,6 +8,7 @@ class _ThemePreviewCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    if (context.isCoda) return const CodaPreview();
     if (context.isMornye) {
       return ExcludeSemantics(
         child: IgnorePointer(
@@ -618,7 +619,10 @@ class _MornyeAccentPicker extends StatelessWidget {
     String label,
     double size,
   ) {
-    final color = MornyeTheme.accentColor(accent, Theme.of(context).brightness);
+    final brightness = Theme.of(context).brightness;
+    final color = context.isCoda
+        ? CodaTheme.accentColor(accent, brightness)
+        : MornyeTheme.accentColor(accent, brightness);
     final foreground =
         ThemeData.estimateBrightnessForColor(color) == Brightness.dark
         ? Colors.white
