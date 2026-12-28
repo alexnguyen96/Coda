@@ -27,6 +27,8 @@ class CodaSearchField extends StatelessWidget {
   final TextEditingController controller;
   final String hintText;
   final String clearTooltip;
+
+  /// Called once the cross has emptied the field.
   final VoidCallback onClear;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -61,72 +63,82 @@ class CodaSearchField extends StatelessWidget {
       letterSpacing: -0.2,
       color: scheme.onSurface,
     );
-    return Semantics(
-      container: true,
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: fill(context),
-          borderRadius: BorderRadius.circular(Corners.control),
-          border: context.isPaper
-              ? Border.all(color: CodaTheme.paperInk)
-              : null,
-        ),
-        child: Row(
-          children: [
-            leading ??
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8, end: 7),
-                  child: Icon(
-                    CupertinoIcons.search,
-                    size: 17,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                autofocus: autofocus,
-                textInputAction: TextInputAction.search,
-                keyboardType: TextInputType.text,
-                textCapitalization: TextCapitalization.none,
-                style: style,
-                cursorColor: scheme.primary,
-                cursorWidth: context.isPaper ? 2 : 2,
-                maxLines: 1,
-                inputFormatters: [
-                  FilteringTextInputFormatter.singleLineFormatter,
-                ],
-                decoration: InputDecoration.collapsed(
-                  hintText: hintText,
-                  hintStyle: style.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                onChanged: onChanged,
-                onSubmitted: onSubmitted,
-              ),
-            ),
-            ValueListenableBuilder(
-              valueListenable: controller,
-              builder: (context, value, _) => value.text.isEmpty
-                  ? trailing ?? const SizedBox(width: 8)
-                  : IconButton(
-                      tooltip: clearTooltip,
-                      padding: EdgeInsets.zero,
-                      constraints: BoxConstraints.tightFor(
-                        width: 36,
-                        height: height,
-                      ),
-                      iconSize: 17,
+    // The cross and the magnifier are part of the field: a tap on them keeps
+    // the keyboard.
+    return TextFieldTapRegion(
+      child: Semantics(
+        container: true,
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: fill(context),
+            borderRadius: BorderRadius.circular(Corners.control),
+            border: context.isPaper
+                ? Border.all(color: CodaTheme.paperInk)
+                : null,
+          ),
+          child: Row(
+            children: [
+              leading ??
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8, end: 7),
+                    child: Icon(
+                      CupertinoIcons.search,
+                      size: 17,
                       color: scheme.onSurfaceVariant,
-                      icon: const Icon(CupertinoIcons.clear_circled_solid),
-                      onPressed: onClear,
                     ),
-            ),
-          ],
+                  ),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  autofocus: autofocus,
+                  textInputAction: TextInputAction.search,
+                  keyboardType: TextInputType.text,
+                  textCapitalization: TextCapitalization.none,
+                  style: style,
+                  cursorColor: scheme.primary,
+                  cursorWidth: context.isPaper ? 2 : 2,
+                  maxLines: 1,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.singleLineFormatter,
+                  ],
+                  decoration: InputDecoration.collapsed(
+                    hintText: hintText,
+                    hintStyle: style.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  onChanged: onChanged,
+                  onSubmitted: onSubmitted,
+                  onTapOutside: (_) =>
+                      (focusNode ?? FocusManager.instance.primaryFocus)
+                          ?.unfocus(),
+                ),
+              ),
+              ValueListenableBuilder(
+                valueListenable: controller,
+                builder: (context, value, _) => value.text.isEmpty
+                    ? trailing ?? const SizedBox(width: 8)
+                    : IconButton(
+                        tooltip: clearTooltip,
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints.tightFor(
+                          width: 36,
+                          height: height,
+                        ),
+                        iconSize: 17,
+                        color: scheme.onSurfaceVariant,
+                        icon: const Icon(CupertinoIcons.clear_circled_solid),
+                        onPressed: () {
+                          controller.clear();
+                          onClear();
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
