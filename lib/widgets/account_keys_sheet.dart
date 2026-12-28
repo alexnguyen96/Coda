@@ -10,6 +10,7 @@ import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// One value of an account the person made with a service, such as an API key.
@@ -220,8 +221,9 @@ class _AccountKeysSheetState extends State<_AccountKeysSheet> {
         placeholder: field.label,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: MornyeTheme.controlFill(context),
+          color: MornyeTheme.cardFill(context),
           borderRadius: Corners.circular(12),
+          border: CodaPaperEdge.border(context),
         ),
         style: Theme.of(context).textTheme.bodyLarge,
         suffix: paste,

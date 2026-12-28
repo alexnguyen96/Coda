@@ -95,7 +95,7 @@ abstract final class CodaTheme {
     onTertiaryContainer: paperInk,
     error: paperInk,
     onError: Colors.white,
-    errorContainer: const Color(0xffeeeeee),
+    errorContainer: Colors.white,
     onErrorContainer: paperInk,
     surface: Colors.white,
     onSurface: paperInk,

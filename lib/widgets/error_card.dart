@@ -120,7 +120,12 @@ class ErrorCard extends StatelessWidget {
       elevation: 0,
       color: background,
       mornyeSurface: false,
-      shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusCard),
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.borderRadiusCard,
+        side: context.isPaper
+            ? BorderSide(color: colorScheme.outline)
+            : BorderSide.none,
+      ),
       child: Padding(
         padding: EdgeInsets.all(tokens.gapLg),
         child: Row(

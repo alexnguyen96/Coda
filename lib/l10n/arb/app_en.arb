@@ -22269,5 +22269,17 @@
         "type": "String"
       }
     }
+  },
+  "codaSetupAllow": "Allow",
+  "@codaSetupAllow": {
+    "description": "Word at the end of a permission row in the first run; a tap asks the system for the permission"
+  },
+  "codaSetupAccounts": "Bring your library along",
+  "@codaSetupAccounts": {
+    "description": "Title of the row about music accounts on the last page of the first run"
+  },
+  "codaSetupAccountsNote": "Sign in to Last.fm, Spotify or Apple Music in Settings › Accounts.",
+  "@codaSetupAccountsNote": {
+    "description": "Note of the row about music accounts on the last page of the first run"
   }
 }

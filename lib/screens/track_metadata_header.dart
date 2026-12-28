@@ -287,6 +287,8 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
     final scheme = HeaderPalette.of(header);
     final mornye = header.isMornye;
     final info = desktopInfoLayout(header);
+    // Coda sets the words beside the picture, so they start at one edge.
+    final start = isDesktopPlatform || codaHeaders(header);
     final artistStyle = info
         ? desktopDetailSubtitleStyle(
             header,
@@ -305,11 +307,11 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
       style: style,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      textAlign: isDesktopPlatform ? TextAlign.start : TextAlign.center,
+      textAlign: start ? TextAlign.start : TextAlign.center,
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: isDesktopPlatform
+      crossAxisAlignment: start
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
@@ -427,15 +429,18 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
   }) {
     if (desktopInfoLayout(context)) return child;
     if (context.isMornye) {
-      return Material(
-        color: MornyeTheme.controlFill(context),
-        borderRadius: Corners.circular(28),
-        clipBehavior: Clip.antiAlias,
-        child: DividerTheme(
-          data: DividerTheme.of(
-            context,
-          ).copyWith(color: MornyeTheme.metadataDividerColor(context)),
-          child: child,
+      return CodaPaperEdge(
+        radius: Corners.circular(28),
+        child: Material(
+          color: MornyeTheme.cardFill(context),
+          borderRadius: Corners.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: DividerTheme(
+            data: DividerTheme.of(
+              context,
+            ).copyWith(color: MornyeTheme.metadataDividerColor(context)),
+            child: child,
+          ),
         ),
       );
     }

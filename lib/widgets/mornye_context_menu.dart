@@ -139,7 +139,10 @@ Future<T?> showMornyeContextMenu<T>({
           : overlay.localToGlobal(target.center));
   final reduce = MediaQuery.disableAnimationsOf(context);
   final route = _MenuRoute<T>(
-    barrierColor: Colors.black.withValues(alpha: 0.12),
+    barrierColor: MornyeTheme.scrim(
+      context,
+      Colors.black.withValues(alpha: 0.12),
+    ),
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     transitionDuration: reduce
         ? Duration.zero

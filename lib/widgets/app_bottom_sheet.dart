@@ -1092,9 +1092,9 @@ Future<T?> showAppModalBottomSheet<T>({
         barrierOnTapHint: localizations.scrimOnTapHint(
           localizations.bottomSheetLabel,
         ),
-        modalBarrierColor: CupertinoDynamicColor.resolve(
-          kCupertinoModalBarrierColor,
+        modalBarrierColor: MornyeTheme.scrim(
           context,
+          CupertinoDynamicColor.resolve(kCupertinoModalBarrierColor, context),
         ),
         builder: (_) {
           final content = Builder(builder: builder);

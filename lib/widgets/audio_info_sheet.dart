@@ -29,6 +29,7 @@ import 'package:mornye/utils/usb_output_status_label.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/audio_analysis_widget.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/desktop/desktop_page_controls.dart';
 import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -462,11 +463,14 @@ class _FactGroup extends StatelessWidget {
         horizontal: _groupInset(context),
         vertical: 4,
       ),
-      child: Material(
-        color: MornyeTheme.controlFill(context),
-        borderRadius: Corners.circular(28),
-        clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      child: CodaPaperEdge(
+        radius: Corners.circular(28),
+        child: Material(
+          color: MornyeTheme.cardFill(context),
+          borderRadius: Corners.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
       ),
     );
   }

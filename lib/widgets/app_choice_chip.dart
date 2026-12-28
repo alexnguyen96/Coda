@@ -16,6 +16,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/control_surface.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart'
     show DesktopScopeCapsule;
@@ -271,52 +272,64 @@ class AppChoiceChip extends StatelessWidget {
         ),
       );
     }
+    // A tint says nothing on paper: the chosen chip is black.
+    final paper = context.isPaper;
     final foreground = onSelected == null
         ? scheme.onSurfaceVariant
         : selected
-        ? scheme.primary
+        ? (paper ? scheme.onPrimary : scheme.primary)
         : scheme.onSurface;
     return _announced(
       context,
       Semantics(
         selected: selected,
-        child: CupertinoButton(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          borderRadius: Corners.circular(24),
-          color: selected
-              ? scheme.primary.withValues(alpha: 0.12)
-              : MornyeTheme.controlFill(context),
-          disabledColor: MornyeTheme.controlFill(context, enabled: false),
-          onPressed: onSelected == null ? null : () => onSelected!(!selected),
-          child: DefaultTextStyle(
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              color: foreground,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (leading != null) ...[
-                  leading!,
-                  const SizedBox(width: 8),
-                ] else if (icon != null) ...[
-                  icon!,
-                  const SizedBox(width: 8),
+        child: CodaPaperEdge(
+          radius: Corners.circular(24),
+          ink: true,
+          child: CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            borderRadius: Corners.circular(24),
+            color: selected
+                ? (paper
+                      ? scheme.primary
+                      : scheme.primary.withValues(alpha: 0.12))
+                : MornyeTheme.cardFill(context),
+            disabledColor: MornyeTheme.cardFill(context, enabled: false),
+            onPressed: onSelected == null ? null : () => onSelected!(!selected),
+            child: DefaultTextStyle(
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                color: foreground,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 8),
+                  ] else if (icon != null) ...[
+                    icon!,
+                    const SizedBox(width: 8),
+                  ],
+                  if (selected) ...[
+                    Icon(
+                      CupertinoIcons.check_mark,
+                      size: 18,
+                      color: foreground,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(child: label),
+                  if (count != null) ...[
+                    const SizedBox(width: 6),
+                    Text('$count'),
+                  ],
+                  if (recommended) ...[
+                    const SizedBox(width: 6),
+                    _star(context, size: 12, color: foreground),
+                  ],
                 ],
-                if (selected) ...[
-                  Icon(CupertinoIcons.check_mark, size: 18, color: foreground),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(child: label),
-                if (count != null) ...[
-                  const SizedBox(width: 6),
-                  Text('$count'),
-                ],
-                if (recommended) ...[
-                  const SizedBox(width: 6),
-                  _star(context, size: 12, color: foreground),
-                ],
-              ],
+              ),
             ),
           ),
         ),

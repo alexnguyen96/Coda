@@ -14,6 +14,7 @@ import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_text_field.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_reveal_group.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -377,8 +378,9 @@ class _ListenBrainzConnectSheetState extends State<_ListenBrainzConnectSheet> {
       onPressed: _paste,
     );
     final fieldDecoration = BoxDecoration(
-      color: mornye ? MornyeTheme.controlFill(context) : null,
+      color: mornye ? MornyeTheme.cardFill(context) : null,
       borderRadius: Corners.circular(12),
+      border: CodaPaperEdge.border(context),
     );
     // The token keeps a dedicated secret field, as other credentials do.
     final token = mornye

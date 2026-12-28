@@ -16,14 +16,16 @@ import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/widgets/album_detail_header.dart'
     show HeaderCircleButton;
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_glass_press.dart';
 import 'package:mornye/widgets/player_underlay.dart';
 
 /// The page sheet's fill: the elevated grouped background, a step above the
 /// black page in dark mode so the sheet reads as a layer.
-Color mornyePageSheetColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
+Color mornyePageSheetColor(BuildContext context) => context.isPaper
+    ? Colors.white
+    : Theme.of(context).brightness == Brightness.dark
     ? const Color(0xff1c1c1e)
     : const Color(0xfff2f2f7);
 
@@ -59,9 +61,9 @@ Future<T?> showMornyePageSheet<T>({
   final navigator = Navigator.of(context, rootNavigator: true);
   final route = _PageSheetRoute<T>(
     builder: builder,
-    barrierColor: CupertinoDynamicColor.resolve(
-      kCupertinoModalBarrierColor,
+    barrierColor: MornyeTheme.scrim(
       context,
+      CupertinoDynamicColor.resolve(kCupertinoModalBarrierColor, context),
     ),
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     reducedMotion: MediaQuery.disableAnimationsOf(context),
@@ -414,33 +416,37 @@ class _PageSheetState extends State<_PageSheet> {
       padding: EdgeInsets.only(top: media.padding.top + _topGap),
       child: ClipRSuperellipse(
         borderRadius: BorderRadius.vertical(top: Corners.radius(_radius)),
-        child: ColoredBox(
-          color: color,
-          child: LayoutBuilder(
-            builder: (context, constraints) => MediaQuery(
-              // Pages lay out in the sheet, below the status bar.
-              data: media
-                  .removePadding(removeTop: true)
-                  .removeViewPadding(removeTop: true)
-                  .copyWith(size: constraints.biggest),
-              child: Theme(
-                data: sheetTheme,
-                child: MornyePageSheetScope(
-                  close: _close,
-                  child: HeroControllerScope.none(
-                    child: NavigatorPopHandler<Object?>(
-                      onPopWithResult: (_) =>
-                          _navigatorKey.currentState?.maybePop(),
-                      child: Navigator(
-                        key: _navigatorKey,
-                        onGenerateInitialRoutes: (_, _) => [
-                          SteadyPageRoute<void>(
-                            builder: (context) => PrimaryScrollController(
-                              controller: _scroll,
-                              child: widget.route.builder(context),
+        child: CodaPaperEdge(
+          radius: BorderRadius.vertical(top: Corners.radius(_radius)),
+          ink: true,
+          child: ColoredBox(
+            color: color,
+            child: LayoutBuilder(
+              builder: (context, constraints) => MediaQuery(
+                // Pages lay out in the sheet, below the status bar.
+                data: media
+                    .removePadding(removeTop: true)
+                    .removeViewPadding(removeTop: true)
+                    .copyWith(size: constraints.biggest),
+                child: Theme(
+                  data: sheetTheme,
+                  child: MornyePageSheetScope(
+                    close: _close,
+                    child: HeroControllerScope.none(
+                      child: NavigatorPopHandler<Object?>(
+                        onPopWithResult: (_) =>
+                            _navigatorKey.currentState?.maybePop(),
+                        child: Navigator(
+                          key: _navigatorKey,
+                          onGenerateInitialRoutes: (_, _) => [
+                            SteadyPageRoute<void>(
+                              builder: (context) => PrimaryScrollController(
+                                controller: _scroll,
+                                child: widget.route.builder(context),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -680,14 +686,26 @@ class _SheetHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) => DecoratedBox(
     // The scroll edge effect: content fades out as it passes under the
     // controls, and nothing at rest is covered.
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: [0, 1 - MornyePageSheetHeader._bottom / extent, 1],
-        colors: [color, color, color.withValues(alpha: 0)],
-      ),
-    ),
+    // Paper has no shades to fade through: a line ends the page there.
+    decoration: context.isPaper
+        ? BoxDecoration(
+            color: color,
+            border: shrinkOffset > 0
+                ? Border(
+                    bottom: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  )
+                : null,
+          )
+        : BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0, 1 - MornyePageSheetHeader._bottom / extent, 1],
+              colors: [color, color, color.withValues(alpha: 0)],
+            ),
+          ),
     child: child,
   );
 

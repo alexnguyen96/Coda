@@ -6,6 +6,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/expressive_pressable.dart' show PhonePressGive;
 
@@ -173,8 +174,7 @@ class ExpressiveButton extends StatelessWidget {
               : scheme.primary);
     } else if (tonal) {
       background =
-          customBg ??
-          MornyeTheme.controlFill(context, enabled: onPressed != null);
+          customBg ?? MornyeTheme.cardFill(context, enabled: onPressed != null);
       foreground =
           customFg ??
           (onPressed == null
@@ -184,7 +184,7 @@ class ExpressiveButton extends StatelessWidget {
       background =
           customBg ??
           (onPressed == null
-              ? MornyeTheme.controlFill(context, enabled: false)
+              ? MornyeTheme.cardFill(context, enabled: false)
               : scheme.primary);
       foreground =
           customFg ??
@@ -213,7 +213,7 @@ class ExpressiveButton extends StatelessWidget {
       color: background == Colors.transparent ? null : background,
       disabledColor: text || outlined
           ? Colors.transparent
-          : MornyeTheme.controlFill(context, enabled: false),
+          : MornyeTheme.cardFill(context, enabled: false),
       padding: padding,
       borderRadius: Corners.circular(radius),
       minimumSize: minSize == null || minSize == Size.zero
@@ -238,6 +238,12 @@ class ExpressiveButton extends StatelessWidget {
           borderRadius: Corners.circular(radius),
           border: Border.fromBorderSide(side),
         ),
+        child: button,
+      );
+    } else if (!text && (tonal || onPressed == null)) {
+      button = CodaPaperEdge(
+        radius: Corners.circular(radius),
+        ink: onPressed != null,
         child: button,
       );
     }

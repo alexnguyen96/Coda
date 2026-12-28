@@ -28,6 +28,7 @@ import 'package:mornye/services/saf_migration_prompt_store.dart';
 import 'package:mornye/services/setup_progress_store.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
+import 'package:mornye/screens/onboarding/coda_onboarding.dart';
 import 'package:mornye/screens/onboarding/onboarding_flow.dart';
 import 'package:mornye/screens/onboarding/onboarding_step.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -35,6 +36,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/constants/language_choices.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/platform_bridge.dart';
+import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/desktop_folders.dart';
@@ -988,6 +990,14 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   @override
   Widget build(BuildContext context) {
     if (!isAndroidTv) {
+      if (context.isCoda && !_isDesktop) {
+        if (_initializing) return const Scaffold();
+        return CodaOnboarding(
+          setup: this,
+          firstPage: _page,
+          onDone: _finishOnboarding,
+        );
+      }
       if (_initializing) {
         return const Scaffold(backgroundColor: OnboardingFlow.firstBackground);
       }

@@ -11,6 +11,7 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
     show DesktopGlyphButton, DesktopTextAction;
 import 'package:mornye/widgets/desktop/desktop_selection_line.dart';
@@ -680,15 +681,19 @@ class SelectionBottomBar extends StatelessWidget {
                     message: MaterialLocalizations.of(
                       context,
                     ).closeButtonTooltip,
-                    child: CupertinoButton(
-                      color: MornyeTheme.controlFill(context),
-                      borderRadius: Corners.circular(28),
-                      padding: const EdgeInsets.all(12),
-                      onPressed: onClose,
-                      child: Icon(
-                        CupertinoIcons.xmark,
-                        color: colorScheme.onSurface,
-                        size: 24,
+                    child: CodaPaperEdge(
+                      radius: Corners.circular(28),
+                      ink: true,
+                      child: CupertinoButton(
+                        color: MornyeTheme.cardFill(context),
+                        borderRadius: Corners.circular(28),
+                        padding: const EdgeInsets.all(12),
+                        onPressed: onClose,
+                        child: Icon(
+                          CupertinoIcons.xmark,
+                          color: colorScheme.onSurface,
+                          size: 24,
+                        ),
                       ),
                     ),
                   )

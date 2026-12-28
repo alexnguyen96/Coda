@@ -13,6 +13,7 @@ import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_checkbox.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_text_field.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/desktop/desktop_info_section.dart'
     show desktopInfoLabelGap, desktopInfoNoteStyle, desktopInfoValueStyle;
 import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
@@ -682,8 +683,9 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
                                 vertical: 12,
                               ),
                               decoration: BoxDecoration(
-                                color: MornyeTheme.controlFill(context),
+                                color: MornyeTheme.cardFill(context),
                                 borderRadius: Corners.circular(16),
+                                border: CodaPaperEdge.border(context),
                               ),
                             ),
                           ],
@@ -884,53 +886,56 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
             ),
           ),
           const SizedBox(height: 6),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: MornyeTheme.controlFill(context),
-              borderRadius: Corners.circular(16),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: CupertinoButton(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-                    alignment: AlignmentDirectional.centerStart,
-                    onPressed: onPick,
-                    child: Row(
-                      children: [
-                        _coverThumbnail(scheme),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodyLarge?.copyWith(
-                              color: cover == null
-                                  ? scheme.primary
-                                  : scheme.onSurface,
+          CodaPaperEdge(
+            radius: Corners.circular(16),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: MornyeTheme.cardFill(context),
+                borderRadius: Corners.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CupertinoButton(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+                      alignment: AlignmentDirectional.centerStart,
+                      onPressed: onPick,
+                      child: Row(
+                        children: [
+                          _coverThumbnail(scheme),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: cover == null
+                                    ? scheme.primary
+                                    : scheme.onSurface,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (cover != null)
-                  Semantics(
-                    button: true,
-                    label: l10n.trackCoverClearSelected,
-                    child: CupertinoButton(
-                      padding: const EdgeInsets.all(12),
-                      onPressed: _clearCover,
-                      child: Icon(
-                        CupertinoIcons.xmark_circle_fill,
-                        color: scheme.onSurfaceVariant,
-                        size: 22,
+                        ],
                       ),
                     ),
                   ),
-              ],
+                  if (cover != null)
+                    Semantics(
+                      button: true,
+                      label: l10n.trackCoverClearSelected,
+                      child: CupertinoButton(
+                        padding: const EdgeInsets.all(12),
+                        onPressed: _clearCover,
+                        child: Icon(
+                          CupertinoIcons.xmark_circle_fill,
+                          color: scheme.onSurfaceVariant,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           if (error != null)
@@ -994,11 +999,14 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: grouped ? 16 : 4, vertical: 4),
       child: grouped
-          ? Material(
-              color: MornyeTheme.controlFill(context),
-              borderRadius: Corners.circular(28),
-              clipBehavior: Clip.antiAlias,
-              child: content,
+          ? CodaPaperEdge(
+              radius: Corners.circular(28),
+              child: Material(
+                color: MornyeTheme.cardFill(context),
+                borderRadius: Corners.circular(28),
+                clipBehavior: Clip.antiAlias,
+                child: content,
+              ),
             )
           : content,
     );

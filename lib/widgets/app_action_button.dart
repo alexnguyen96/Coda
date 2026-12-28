@@ -4,6 +4,7 @@ import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -85,7 +86,9 @@ class AppActionButton extends StatelessWidget {
         child: label,
       );
     }
-    final destructiveColor = Theme.of(context).brightness == Brightness.dark
+    final destructiveColor = context.isPaper
+        ? scheme.error
+        : Theme.of(context).brightness == Brightness.dark
         ? CupertinoColors.systemRed.darkColor
         : CupertinoColors.systemRed.highContrastColor;
     final prominent = isDestructive || !outlined;
@@ -104,12 +107,14 @@ class AppActionButton extends StatelessWidget {
           : prominent
           ? scheme.primary
           : tonal
-          ? MornyeTheme.controlFill(context)
+          ? MornyeTheme.cardFill(context)
           : Colors.transparent,
       disabledColor: !prominent && !tonal && !glass
           ? Colors.transparent
           : tonal && !prominent
-          ? MornyeTheme.controlFill(context, enabled: false)
+          ? MornyeTheme.cardFill(context, enabled: false)
+          : context.isPaper
+          ? Colors.white
           : scheme.surfaceContainerHighest,
       onPressed: onPressed,
       child: DefaultTextStyle(
@@ -136,7 +141,13 @@ class AppActionButton extends StatelessWidget {
       ),
     );
     // These buttons sit inside glass sheets/groups; avoid another blur pass.
-    return prominent || tonal || !glass
+    return (tonal && !prominent) || (prominent && onPressed == null)
+        ? CodaPaperEdge(
+            radius: Corners.circular(28),
+            ink: onPressed != null,
+            child: action,
+          )
+        : prominent || tonal || !glass
         ? action
         : MornyeGlass.navigation(radius: 28, blurEnabled: false, child: action);
   }

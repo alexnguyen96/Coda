@@ -7,6 +7,7 @@ import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_content_card.dart';
 import 'package:mornye/widgets/app_switch.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/desktop/desktop_info_section.dart';
 import 'package:mornye/widgets/settings_form.dart'
     show SettingsFormPushButton, settingsFormButtonFace;
@@ -28,11 +29,14 @@ class MetadataEditorOptions extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Material(
-        color: MornyeTheme.controlFill(context),
-        borderRadius: Corners.circular(28),
-        clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      child: CodaPaperEdge(
+        radius: Corners.circular(28),
+        child: Material(
+          color: MornyeTheme.cardFill(context),
+          borderRadius: Corners.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
       ),
     );
   }
@@ -539,15 +543,18 @@ class MetadataEditorSectionCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: context.isMornye
-          ? Material(
-              color: MornyeTheme.controlFill(context),
-              borderRadius: Corners.circular(28),
-              clipBehavior: Clip.antiAlias,
-              child: DividerTheme(
-                data: DividerTheme.of(
-                  context,
-                ).copyWith(color: MornyeTheme.metadataDividerColor(context)),
-                child: content,
+          ? CodaPaperEdge(
+              radius: Corners.circular(28),
+              child: Material(
+                color: MornyeTheme.cardFill(context),
+                borderRadius: Corners.circular(28),
+                clipBehavior: Clip.antiAlias,
+                child: DividerTheme(
+                  data: DividerTheme.of(
+                    context,
+                  ).copyWith(color: MornyeTheme.metadataDividerColor(context)),
+                  child: content,
+                ),
               ),
             )
           : AppContentCard(

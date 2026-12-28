@@ -4,6 +4,7 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 
 /// One inline surface, matching the metadata groups and dialog controls.
@@ -142,13 +143,16 @@ class AppContentCard extends StatelessWidget {
       ).copyWith(color: MornyeTheme.metadataDividerColor(context)),
       child: child,
     );
-    final surface = Material(
-      color: preserveColor ? color : MornyeTheme.controlFill(context),
-      borderRadius: Corners.circular(28),
-      clipBehavior: Clip.antiAlias,
-      child: onTap != null || onLongPress != null
-          ? InkWell(onTap: onTap, onLongPress: onLongPress, child: content)
-          : content,
+    final surface = CodaPaperEdge(
+      radius: Corners.circular(28),
+      child: Material(
+        color: preserveColor ? color : MornyeTheme.cardFill(context),
+        borderRadius: Corners.circular(28),
+        clipBehavior: Clip.antiAlias,
+        child: onTap != null || onLongPress != null
+            ? InkWell(onTap: onTap, onLongPress: onLongPress, child: content)
+            : content,
+      ),
     );
     return margin == null ? surface : Padding(padding: margin!, child: surface);
   }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/screens/onboarding/coda_onboarding.dart';
 import 'package:mornye/screens/onboarding/onboarding_flow.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
@@ -10,6 +11,7 @@ import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/android_tv.dart';
+import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/scroll_edge_fade.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -81,12 +83,14 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
   Widget build(BuildContext context) {
     // Someone whose setup ended before the tour.
     if (!isAndroidTv) {
-      return OnboardingFlow(
-        onDone: () async {
-          _completeTutorial();
-          return true;
-        },
-      );
+      Future<bool> done() async {
+        _completeTutorial();
+        return true;
+      }
+
+      return context.isCoda && !isDesktopPlatform
+          ? CodaOnboarding(onDone: done)
+          : OnboardingFlow(onDone: done);
     }
     final l10n = context.l10n;
     final welcomeTips = [

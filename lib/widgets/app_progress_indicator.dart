@@ -111,7 +111,11 @@ class AppProgressIndicator extends StatelessWidget {
               // veil shows on all of them.
               backgroundColor:
                   trackColor ??
-                  (context.isMornye ? MornyeTheme.controlFill(context) : null),
+                  (context.isPaper
+                      ? Theme.of(context).colorScheme.surfaceContainerHighest
+                      : context.isMornye
+                      ? MornyeTheme.controlFill(context)
+                      : null),
               minHeight: minHeight,
               borderRadius: borderRadius,
               semanticsLabel: semanticsLabel,

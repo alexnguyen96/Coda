@@ -12,6 +12,8 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
+import 'package:mornye/widgets/coda/coda_alert.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/control_surface.dart';
 import 'package:mornye/widgets/desktop/desktop_alert_panel.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
@@ -284,9 +286,9 @@ class _MornyeDialogRoute<T> extends RawDialogRoute<T>
   }) : super(
          pageBuilder: (context, animation, secondaryAnimation) =>
              builder(context),
-         barrierColor: CupertinoDynamicColor.resolve(
-           kCupertinoModalBarrierColor,
+         barrierColor: MornyeTheme.scrim(
            context,
+           CupertinoDynamicColor.resolve(kCupertinoModalBarrierColor, context),
          ),
          barrierLabel: CupertinoLocalizations.of(
            context,
@@ -399,6 +401,7 @@ class AppAlertDialog extends StatelessWidget {
         actions: actions,
       );
     }
+    if (context.isCoda && !isDesktopPlatform) return _coda(context);
     final theme = Theme.of(context);
     final primaryActions = actions.where(
       (action) =>
@@ -471,6 +474,33 @@ class AppAlertDialog extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// iOS 9's alert: two short answers share a row in the order they were
+  /// passed, others stack with the one that acts on top.
+  Widget _coda(BuildContext context) {
+    bool acts(Widget action) =>
+        action is AppDialogAction && (action.isDestructive || action.filled);
+    final labels = [
+      for (final action in actions)
+        if (action case AppDialogAction(child: Text(:final data?))) data,
+    ];
+    final sideBySide =
+        actions.length == 2 &&
+        labels.length == 2 &&
+        CodaAlert.fits(context, labels);
+    return CodaAlert(
+      icon: icon,
+      title: title,
+      content: content,
+      sideBySide: sideBySide,
+      actions: sideBySide
+          ? actions
+          : [
+              ...actions.where(acts),
+              ...actions.where((action) => !acts(action)),
+            ],
     );
   }
 
@@ -991,10 +1021,20 @@ class AppDialogAction extends StatelessWidget {
         child: child,
       );
     }
+    if (CodaAlertButton.within(context)) {
+      return CodaAlertButton(
+        onPressed: onPressed,
+        destructive: isDestructive || _dangerous(Theme.of(context).colorScheme),
+        strong: filled || isDefault,
+        child: child,
+      );
+    }
     if (context.isMornye) {
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
-      final destructiveColor = theme.brightness == Brightness.dark
+      final destructiveColor = context.isPaper
+          ? scheme.error
+          : theme.brightness == Brightness.dark
           ? CupertinoColors.systemRed.darkColor
           : CupertinoColors.systemRed.highContrastColor;
       final emphasized = filled && !isDestructive && onPressed != null;
@@ -1005,24 +1045,28 @@ class AppDialogAction extends StatelessWidget {
           : emphasized
           ? scheme.onPrimary
           : scheme.onSurface;
-      return CupertinoButton(
-        onPressed: onPressed,
-        color: emphasized ? scheme.primary : MornyeTheme.controlFill(context),
-        disabledColor: MornyeTheme.controlFill(context, enabled: false),
-        borderRadius: Corners.circular(28),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: DefaultTextStyle(
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge!.copyWith(
-            color: color,
-            fontSize: 17,
-            fontWeight: isDestructive || isDefault || filled
-                ? FontWeight.w600
-                : FontWeight.w500,
-          ),
-          child: IconTheme(
-            data: IconThemeData(color: color, size: 20),
-            child: child,
+      return CodaPaperEdge(
+        radius: Corners.circular(28),
+        ink: true,
+        child: CupertinoButton(
+          onPressed: onPressed,
+          color: emphasized ? scheme.primary : MornyeTheme.cardFill(context),
+          disabledColor: MornyeTheme.cardFill(context, enabled: false),
+          borderRadius: Corners.circular(28),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: DefaultTextStyle(
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge!.copyWith(
+              color: color,
+              fontSize: 17,
+              fontWeight: isDestructive || isDefault || filled
+                  ? FontWeight.w600
+                  : FontWeight.w500,
+            ),
+            child: IconTheme(
+              data: IconThemeData(color: color, size: 20),
+              child: child,
+            ),
           ),
         ),
       );

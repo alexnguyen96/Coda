@@ -74,9 +74,20 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     );
   }
 
+  /// [controlFill] for what `CodaPaperEdge` outlines on paper: white there,
+  /// where a light gray comes out as speckle.
+  static Color cardFill(BuildContext context, {bool enabled = true}) =>
+      context.isPaper ? Colors.white : controlFill(context, enabled: enabled);
+
+  /// What dims the page under a sheet or a dialog: [color], and nothing on
+  /// paper, which would have to redraw the whole page as speckle.
+  static Color scrim(BuildContext context, Color color) =>
+      context.isPaper ? Colors.transparent : color;
+
   /// Separators blend with their group, keeping definition on pages and sheets.
   static Color metadataDividerColor(BuildContext context) {
     final theme = Theme.of(context);
+    if (context.isPaper) return theme.colorScheme.outlineVariant;
     return theme.colorScheme.onSurface.withValues(
       alpha: theme.brightness == Brightness.dark ? 0.14 : 0.17,
     );
@@ -336,6 +347,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         ? const Color(0xff2c2c2c)
         : dark
         ? const Color(0xff1c1c1e)
+        : paper
+        ? Colors.white
         : const Color(0xfff2f2f7);
     final secondary = dark ? const Color(0xff98989f) : const Color(0xff6c6c70);
     var scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
@@ -464,8 +477,14 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     final small = coda && !isDesktopPlatform;
     final controlCorners = BorderRadius.circular(small ? Corners.control : 12);
     final controlShape = RoundedRectangleBorder(borderRadius: controlCorners);
-    RoundedRectangleBorder shaped(double radius) =>
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
+    // On paper an outline sets off what a gray does elsewhere.
+    final edge = paper
+        ? const BorderSide(color: CodaTheme.paperInk)
+        : BorderSide.none;
+    RoundedRectangleBorder shaped(double radius) => RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: edge,
+    );
     return base.copyWith(
       cupertinoOverrideTheme: text.fontFamily == type.textStyle.fontFamily
           ? null
@@ -531,14 +550,14 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         fillColor: grouped,
         border: OutlineInputBorder(
           borderRadius: controlCorners,
-          borderSide: BorderSide.none,
+          borderSide: edge,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: grouped,
         surfaceTintColor: Colors.transparent,
         constraints: const BoxConstraints(maxWidth: 640),
-        shape: tokens.sheetShape,
+        shape: tokens.sheetShape.copyWith(side: edge),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: grouped,
@@ -783,6 +802,8 @@ class MornyeSettingsTheme extends StatelessWidget {
         ? mornyePageSheetColor(context)
         : dark
         ? Colors.black
+        : context.isPaper
+        ? Colors.white
         : const Color(0xfff2f2f7);
     final group = dark
         ? (inSheet ? const Color(0xff2c2c2e) : const Color(0xff1c1c1e))

@@ -19,6 +19,7 @@ import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/app_text_field.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/lyrics_options_button.dart';
 import 'package:mornye/widgets/settings_choice_item.dart';
@@ -713,8 +714,9 @@ class _TextSheetBodyState extends State<_TextSheetBody> {
             placeholder: widget.hint,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: MornyeTheme.controlFill(context),
+              color: MornyeTheme.cardFill(context),
               borderRadius: Corners.circular(12),
+              border: CodaPaperEdge.border(context),
             ),
             style: theme.textTheme.bodyLarge,
             suffix: paste,
@@ -928,8 +930,9 @@ class _ModelSheetState extends State<_ModelSheet> {
                     placeholder: widget.defaultModel ?? l10n.lyricsAiModelHint,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: MornyeTheme.controlFill(context),
+                      color: MornyeTheme.cardFill(context),
                       borderRadius: Corners.circular(12),
+                      border: CodaPaperEdge.border(context),
                     ),
                     style: theme.textTheme.bodyLarge,
                     onChanged: (_) => setState(() {}),

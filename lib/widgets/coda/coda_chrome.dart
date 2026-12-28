@@ -163,16 +163,16 @@ class CodaSegmentedControl extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onChanged;
 
+  static TextStyle? labelStyle(BuildContext context) => Theme.of(
+    context,
+  ).textTheme.bodyMedium?.copyWith(fontSize: 13, height: 1.2, letterSpacing: 0);
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final scaler = MediaQuery.textScalerOf(context);
     final height = math.max(29.0, scaler.scale(13) + 14);
-    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      fontSize: 13,
-      height: 1.2,
-      letterSpacing: 0,
-    );
+    final style = labelStyle(context);
     const corner = Radius.circular(5);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // The control is 29 high; its target is a finger's.

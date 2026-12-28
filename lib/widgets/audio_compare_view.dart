@@ -1019,11 +1019,14 @@ class _CompareGroup extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Material(
-        color: MornyeTheme.controlFill(context),
-        borderRadius: Corners.circular(28),
-        clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      child: CodaPaperEdge(
+        radius: Corners.circular(28),
+        child: Material(
+          color: MornyeTheme.cardFill(context),
+          borderRadius: Corners.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
       ),
     );
   }

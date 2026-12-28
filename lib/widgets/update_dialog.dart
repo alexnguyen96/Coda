@@ -14,6 +14,7 @@ import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
+import 'package:mornye/widgets/coda/coda_paper_edge.dart';
 import 'package:mornye/widgets/settings_group.dart'
     show materialRefreshedLayout;
 import 'package:mornye/widgets/desktop/desktop_alert_panel.dart';
@@ -440,8 +441,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 // the row is not boxed a second time.
                 decoration: context.isMornye
                     ? BoxDecoration(
-                        color: MornyeTheme.controlFill(context),
+                        color: MornyeTheme.cardFill(context),
                         borderRadius: Corners.circular(16),
+                        border: CodaPaperEdge.border(context),
                       )
                     : null,
                 child: Row(
@@ -481,8 +483,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       : EdgeInsets.zero,
                   decoration: context.isMornye
                       ? BoxDecoration(
-                          color: MornyeTheme.controlFill(context),
+                          color: MornyeTheme.cardFill(context),
                           borderRadius: Corners.circular(16),
+                          border: CodaPaperEdge.border(context),
                         )
                       : null,
                   child: Column(
@@ -555,9 +558,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   // dialog surface.
                   decoration: BoxDecoration(
                     color: context.isMornye
-                        ? MornyeTheme.controlFill(context)
+                        ? MornyeTheme.cardFill(context)
                         : colorScheme.surfaceContainerHighest,
                     borderRadius: Corners.circular(16),
+                    border: CodaPaperEdge.border(context),
                   ),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),

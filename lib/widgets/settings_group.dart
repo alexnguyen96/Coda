@@ -11,6 +11,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_switch.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/control_surface.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart'
     show DesktopScopeCapsule;
@@ -717,7 +718,9 @@ class SettingsGroup extends StatelessWidget {
       borderRadius: context.isMornye
           ? BorderRadius.all(_mornyeCorner)
           : Corners.circular(context.tokens.radiusCard),
-      border: context.isMornye
+      border: context.isPaper
+          ? Border.all(color: colorScheme.outlineVariant)
+          : context.isMornye
           ? null
           : Border.all(
               color: colorScheme.outlineVariant.withValues(alpha: 0.5),
@@ -1663,7 +1666,11 @@ class SettingsChoiceChip extends StatelessWidget {
     final tokens = context.tokens;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final borderRadius = Corners.circular(tokens.radiusCover);
+    // Coda fills the chosen one with its tint, as iOS 9 does a segment.
+    final coda = context.isCoda && !isDesktopPlatform;
+    final borderRadius = Corners.circular(
+      coda ? tokens.radiusControl : tokens.radiusCover,
+    );
 
     final unselectedColor = context.isMornye
         ? Colors.transparent
@@ -1674,7 +1681,7 @@ class SettingsChoiceChip extends StatelessWidget {
     Color foregroundFor(bool isSelected) => !enabled
         ? colorScheme.onSurface.withValues(alpha: 0.38)
         : context.isMornye && isSelected
-        ? colorScheme.primary
+        ? (coda ? colorScheme.onPrimary : colorScheme.primary)
         : isSelected
         ? colorScheme.onPrimaryContainer
         : colorScheme.onSurfaceVariant;
@@ -1682,6 +1689,8 @@ class SettingsChoiceChip extends StatelessWidget {
         ? unselectedColor
         : !enabled
         ? colorScheme.onSurface.withValues(alpha: 0.12)
+        : coda
+        ? colorScheme.primary
         : context.isMornye
         ? colorScheme.surfaceContainerHighest
         : colorScheme.primaryContainer;
@@ -1702,7 +1711,7 @@ class SettingsChoiceChip extends StatelessWidget {
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           // Like an iOS segment, the filled chip marks the choice; accent text
           // on Mornye's grey fill falls below readable contrast.
-          color: enabled && context.isMornye && isSelected
+          color: enabled && context.isMornye && isSelected && !coda
               ? colorScheme.onSurface
               : foreground,
         ),
@@ -1870,7 +1879,7 @@ class SettingsSegmentedChoice<T> extends StatelessWidget {
         ),
       );
     }
-    return Row(
+    final chips = Row(
       children: [
         for (final (index, option) in options.indexed) ...[
           if (index > 0) SizedBox(width: context.tokens.gapSm),
@@ -1885,6 +1894,37 @@ class SettingsSegmentedChoice<T> extends StatelessWidget {
           ),
         ],
       ],
+    );
+    if (!context.isCoda || options.any((option) => option.icon != null)) {
+      return chips;
+    }
+    // Labels too long for iOS 9's segments keep the chips' two lines.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final slot = constraints.maxWidth / options.length;
+        final widths = _labelWidths(
+          context,
+          CodaSegmentedControl.labelStyle(context),
+        );
+        if (widths.any((width) => width + 10 > slot)) return chips;
+        return Semantics(
+          container: semanticLabel != null,
+          label: semanticLabel,
+          child: IgnorePointer(
+            ignoring: !enabled,
+            child: Opacity(
+              opacity: enabled ? 1 : 0.4,
+              child: CodaSegmentedControl(
+                labels: [for (final option in options) option.label],
+                selectedIndex: options.indexWhere(
+                  (option) => option.value == selected,
+                ),
+                onChanged: (index) => onChanged(options[index].value),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
