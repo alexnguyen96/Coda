@@ -430,7 +430,7 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
         final musicDir = Directory(
           '${externalDir.parent.parent.parent.parent.path}'
           '${Platform.pathSeparator}Music'
-          '${Platform.pathSeparator}Mornye',
+          '${Platform.pathSeparator}Coda',
         );
         await musicDir.create(recursive: true);
         return musicDir;
@@ -439,7 +439,7 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
 
     final docsDir = await getApplicationDocumentsDirectory();
     final fallbackDir = Directory(
-      '${docsDir.path}${Platform.pathSeparator}Mornye',
+      '${docsDir.path}${Platform.pathSeparator}Coda',
     );
     await fallbackDir.create(recursive: true);
     return fallbackDir;

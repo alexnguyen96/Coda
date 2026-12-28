@@ -13,7 +13,7 @@ struct AccessoryPlayerView: View {
 
     // Without the app group the song is unknown, but the button still works.
     private var knowsSong: Bool { state.canPlay || PlayerWidgetState.container != nil }
-    private var title: String { state.title.isEmpty ? "Mornye" : state.title }
+    private var title: String { state.title.isEmpty ? "Coda" : state.title }
     private var detail: String {
         if state.canPlay { return entry.configuration.showArtist ? state.artist : state.album }
         return knowsSong ? "Choose music in the app" : "Play or pause"

@@ -173,7 +173,7 @@
   "audioInfoBitPerfectUnverified": "Doğrulanmadı",
   "audioInfoBitPerfectProcessed": "Hayır, ses işleme etkin",
   "audioInfoBluetoothUnavailable": "Bu uygulama tarafından kullanılamıyor",
-  "audioInfoBluetoothUnavailableHint": "Android, etkin kodlayıcıyı Bluetooth ayarlarında gösterebilir ancak bu bilgiyi Mornye'ye sunmayabilir. Bu, şarkının dosya biçiminden ayrıdır.",
+  "audioInfoBluetoothUnavailableHint": "Android, etkin kodlayıcıyı Bluetooth ayarlarında gösterebilir ancak bu bilgiyi Coda'ya sunmayabilir. Bu, şarkının dosya biçiminden ayrıdır.",
   "audioAnalysisFileBitrate": "Ortalama dosya bit hızı",
   "audioAnalysisFileBitrateHint": "Etiketler ve kapsayıcı ek yükü dahildir. Ses akışının bit hızından farklı olabilir ve Bluetooth bit hızı değildir.",
   "desktopShortcutForward": "İleri",
@@ -191,7 +191,7 @@
   "lastfmDisconnect": "Last.fm Bağlantısını Kes",
   "lastfmConnectionError": "Last.fm'e ulaşılamadı. Kaydedilen dinleme kayıtları otomatik olarak yeniden gönderilecek.",
   "lastfmStorageError": "Last.fm ayarları kaydedilemedi. Bu cihazın güvenli depolamasına erişimi kontrol edip yeniden deneyin.",
-  "lastfmAuthorizationPending": "Erişim henüz onaylanmadı. Tarayıcınızda Mornye'ye yetki vermeyi tamamlayın.",
+  "lastfmAuthorizationPending": "Erişim henüz onaylanmadı. Tarayıcınızda Coda'ya yetki vermeyi tamamlayın.",
   "lastfmAuthorizationExpired": "Bu bağlantı isteğinin süresi doldu. Devam etmek için yeniden bağlanın.",
   "lastfmReauthenticate": "Last.fm bağlantınızın süresi doldu. Dinleme kaydı göndermeye devam etmek için yeniden bağlanın.",
   "lastfmUnavailable": "Last.fm bu sürümde kullanılamıyor.",
@@ -365,7 +365,7 @@
   "@linkFileJobsView": {
     "description": "Snackbar action that opens the file changes list to see which songs failed"
   },
-  "linkFileJobsUnsupported": "Müzik dosyalarını bu telefondan yönetmek için bilgisayarınızda Mornye'yi güncelleyin.",
+  "linkFileJobsUnsupported": "Müzik dosyalarını bu telefondan yönetmek için bilgisayarınızda Coda'yı güncelleyin.",
   "linkFileSelectionOneDevice": "Şarkıları aynı anda tek bir bağlı bilgisayardan seçin (en fazla 100 şarkı).",
   "linkFileJobProgress": "{finished} / {total} {total, plural, =1{şarkı} other{şarkı}}",
   "@linkFileJobProgress": {
@@ -480,7 +480,7 @@
   "@networkErrorPermission": {
     "description": "Network access error when the server denies account permissions for a shared folder; distinct from the device's local network permission"
   },
-  "networkErrorLocalPermission": "Yerel ağ erişimine izin verilmiyor. Android uygulama ayarlarından Mornye için Yakındaki cihazlar iznini verin, ardından tekrar deneyin.",
+  "networkErrorLocalPermission": "Yerel ağ erişimine izin verilmiyor. Android uygulama ayarlarından Coda için Yakındaki cihazlar iznini verin, ardından tekrar deneyin.",
   "@networkErrorLocalPermission": {
     "description": "Network access error when Android denies local network permission; Nearby devices is the Android app permission setting"
   },
@@ -589,7 +589,7 @@
   "usbBitPerfectDescription": "Uyumlu çıkışlarda kaynağın hassasiyetini korur. Aşağıdan doğrudan USB veya AAudio özel modunu seçin; aksi halde Android USB çıkışı Android 14 veya üstünü gerektirir. AutoMix ve normalizasyon olmadan bir sonraki parçadan itibaren uygulanır. Sistem ses düzeyi doğrudan USB'yi kontrol etmeyebilir.",
   "usbHardwareVolume": "DAC donanım ses düzeyi",
   "usbVolumeWarningTitle": "Dinleme ses düzeyinizi kontrol edin",
-  "usbVolumeWarning": "Doğrudan USB sesi normal oynatmadan çok daha yüksek olabilir ve telefonun ses düğmeleri bunu denetlemeyebilir. Başlamadan önce DAC veya amplifikatör sesini kısın. Desteklendiğinde Mornye, bağlantı sırasında DAC'ı en fazla −40 dB'ye ayarlar; bu, her amplifikatörde veya kulaklıkta güvenli bir dinleme seviyesi garanti etmez.",
+  "usbVolumeWarning": "Doğrudan USB sesi normal oynatmadan çok daha yüksek olabilir ve telefonun ses düğmeleri bunu denetlemeyebilir. Başlamadan önce DAC veya amplifikatör sesini kısın. Desteklendiğinde Coda, bağlantı sırasında DAC'ı en fazla −40 dB'ye ayarlar; bu, her amplifikatörde veya kulaklıkta güvenli bir dinleme seviyesi garanti etmez.",
   "usbVolumeAccept": "Anladım",
   "usbVolumeUnavailable": "Bu DAC'te doğrulanmış donanım ses kontrolü olmadığı için oynatma duraklatıldı. DAC veya amplifikatör sesini düşürün, gerekirse sabit ses düzeyli çıkışı etkinleştirin ve parçayı yeniden seçin.",
   "usbFixedVolume": "Sabit ses düzeyli USB çıkışına izin ver",
@@ -601,8 +601,8 @@
   "exclusiveOutputWindows": "WASAPI özel modu",
   "exclusiveOutputMacos": "Özel erişim (hog modu)",
   "exclusiveOutputLinux": "Doğrudan ALSA çıkışı",
-  "exclusiveOutputDescriptionWindows": "Çıkışın her parçanın örnekleme hızını ve bit derinliğini izlemesi için Windows mikserini atlayın. Mornye aygıtı tutarken diğer uygulamalar ses çalamaz. Bu modda AutoMix ve önizlemeler kapalıdır. Bit-perfect çıkış için sesi %100'de tutun ve ekolayzer ile normalizasyonu kapatın.",
-  "exclusiveOutputDescriptionMacos": "Çıkış aygıtını yalnızca Mornye için tutun ve her parçanın örnekleme hızına ve bit derinliğine geçirin; böylece Core Audio yeniden örnekleme yapmaz. Mornye aygıtı tutarken diğer uygulamalar ses çalamaz. Bu modda AutoMix ve önizlemeler kapalıdır. Bit-perfect çıkış için sesi %100'de tutun ve ekolayzer ile normalizasyonu kapatın.",
+  "exclusiveOutputDescriptionWindows": "Çıkışın her parçanın örnekleme hızını ve bit derinliğini izlemesi için Windows mikserini atlayın. Coda aygıtı tutarken diğer uygulamalar ses çalamaz. Bu modda AutoMix ve önizlemeler kapalıdır. Bit-perfect çıkış için sesi %100'de tutun ve ekolayzer ile normalizasyonu kapatın.",
+  "exclusiveOutputDescriptionMacos": "Çıkış aygıtını yalnızca Coda için tutun ve her parçanın örnekleme hızına ve bit derinliğine geçirin; böylece Core Audio yeniden örnekleme yapmaz. Coda aygıtı tutarken diğer uygulamalar ses çalamaz. Bu modda AutoMix ve önizlemeler kapalıdır. Bit-perfect çıkış için sesi %100'de tutun ve ekolayzer ile normalizasyonu kapatın.",
   "exclusiveOutputDescriptionLinux": "PipeWire veya PulseAudio'yu atlayarak doğrudan bir ALSA donanım aygıtına çalın; böylece çıkış her parçanın örnekleme hızını ve bit derinliğini izler. Aygıt boşta olmalıdır: ses sunucusu boştaki kartı birkaç saniye sonra bırakır veya profilini Kapalı olarak ayarlayın. Bu modda AutoMix ve önizlemeler kapalıdır.",
   "exclusiveOutputPending": "Bir parça çalındığında aygıtı alır.",
   "exclusiveOutputActive": "Özel modda çalıyor.",
@@ -669,7 +669,7 @@
   },
   "@@locale": "tr",
   "@@last_modified": "2026-04-28",
-  "appName": "Mornye",
+  "appName": "Coda",
   "@appName": {
     "description": "App name - DO NOT TRANSLATE"
   },
@@ -1391,7 +1391,7 @@
   "@setupStorageRequired": {
     "description": "Title when storage permission needed"
   },
-  "setupStorageDescription": "Mornye'nin şarkılarınızı kaydetmek için depolama iznine ihtiyacı var.",
+  "setupStorageDescription": "Coda'nın şarkılarınızı kaydetmek için depolama iznine ihtiyacı var.",
   "@setupStorageDescription": {
     "description": "Explanation for storage permission"
   },
@@ -1434,7 +1434,7 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Mornye Link bunu aynı ağdaki bilgisayarınızı bulmak için, ağ depolaması ise evdeki bir sunucuya ulaşmak için kullanır.",
+  "setupNearbyDescription": "Coda Link bunu aynı ağdaki bilgisayarınızı bulmak için, ağ depolaması ise evdeki bir sunucuya ulaşmak için kullanır.",
   "@setupNearbyDescription": {
     "description": "Setup step explaining why Android's Nearby devices permission is needed"
   },
@@ -1458,7 +1458,7 @@
   "@whatsNewNearbyTitle": {
     "description": "Title of the What's New page that asks for Android's Nearby devices permission; use Android's name for this permission"
   },
-  "whatsNewNearbyDesc": "Android artık bir uygulama ağınızdaki diğer cihazlara erişmeden önce izin istiyor. Mornye buna şunlar için ihtiyaç duyar:",
+  "whatsNewNearbyDesc": "Android artık bir uygulama ağınızdaki diğer cihazlara erişmeden önce izin istiyor. Coda buna şunlar için ihtiyaç duyar:",
   "@whatsNewNearbyDesc": {
     "description": "Description on the Nearby devices page of the What's New tour, followed by a list of uses"
   },
@@ -1466,7 +1466,7 @@
   "@whatsNewNearbyLinkTitle": {
     "description": "Use of the Nearby devices permission: Mornye Link finds the computer"
   },
-  "whatsNewNearbyLinkBody": "Mornye Link, bilgisayarınızı aynı Wi-Fi'de arar ve bağlantıyı sürdürür.",
+  "whatsNewNearbyLinkBody": "Coda Link, bilgisayarınızı aynı Wi-Fi'de arar ve bağlantıyı sürdürür.",
   "@whatsNewNearbyLinkBody": {
     "description": "Explains how Mornye Link uses the Nearby devices permission"
   },
@@ -1482,11 +1482,11 @@
   "@whatsNewNearbyPrivateTitle": {
     "description": "Reassurance on the Nearby devices page of the What's New tour"
   },
-  "whatsNewNearbyPrivateBody": "Mornye bunu yalnızca ağınızdaki cihazlara ulaşmak için kullanır, konumunuzu bulmak için asla.",
+  "whatsNewNearbyPrivateBody": "Coda bunu yalnızca ağınızdaki cihazlara ulaşmak için kullanır, konumunuzu bulmak için asla.",
   "@whatsNewNearbyPrivateBody": {
     "description": "Explains that the Nearby devices permission is not used for location"
   },
-  "whatsNewNearbyRefused": "İzin verilmedi. Android ayarlarından Mornye için Yakındaki cihazlar iznini verene kadar Mornye Link ve ağ depolaması kapalı kalır.",
+  "whatsNewNearbyRefused": "İzin verilmedi. Android ayarlarından Coda için Yakındaki cihazlar iznini verene kadar Coda Link ve ağ depolaması kapalı kalır.",
   "@whatsNewNearbyRefused": {
     "description": "Shown on the Nearby devices page of the What's New tour after the permission is refused"
   },
@@ -2138,15 +2138,15 @@
   "@updateStartingInstaller": {
     "description": "Update status on Windows - the downloaded installer is starting and the app will close"
   },
-  "updateMacInstallHint": "Disk görüntüsü Finder'da açıldı. Mornye'den çıkın, ardından Mornye'yi disk görüntüsünden Uygulamalar'a sürükleyip eski kopyanın yerine koyun.",
+  "updateMacInstallHint": "Disk görüntüsü Finder'da açıldı. Coda'dan çıkın, ardından Coda'yı disk görüntüsünden Uygulamalar'a sürükleyip eski kopyanın yerine koyun.",
   "@updateMacInstallHint": {
     "description": "Update instructions on macOS after the downloaded disk image opens"
   },
-  "updateQuitApp": "Mornye'den Çık",
+  "updateQuitApp": "Coda'dan Çık",
   "@updateQuitApp": {
     "description": "Update button on macOS - quit the app so the new version can replace it"
   },
-  "updateReadyToRestart": "Güncelleme yüklendi. Kullanmak için Mornye'yi yeniden başlatın.",
+  "updateReadyToRestart": "Güncelleme yüklendi. Kullanmak için Coda'yı yeniden başlatın.",
   "@updateReadyToRestart": {
     "description": "Update status on Linux after the AppImage was replaced"
   },
@@ -3441,7 +3441,7 @@
   "@libraryRemoveFolder": {
     "description": "Action to remove one indexed library source"
   },
-  "libraryRemoveFolderMessage": "Bu klasör ve dizinlenmiş parçaları Mornye'den kaldırılsın mı? Depolamadaki ses dosyaları silinmez.",
+  "libraryRemoveFolderMessage": "Bu klasör ve dizinlenmiş parçaları Coda'dan kaldırılsın mı? Depolamadaki ses dosyaları silinmez.",
   "@libraryRemoveFolderMessage": {
     "description": "Confirmation shown before removing a library source"
   },
@@ -3631,7 +3631,7 @@
   "@libraryStorageAccessRequired": {
     "description": "Dialog title for storage permission"
   },
-  "libraryStorageAccessMessage": "Mornye, müzik kitaplığınızı tarayabilmek için depolama alanına erişime ihtiyaç duyar. Lütfen ayarlar bölümünden izin verin.",
+  "libraryStorageAccessMessage": "Coda, müzik kitaplığınızı tarayabilmek için depolama alanına erişime ihtiyaç duyar. Lütfen ayarlar bölümünden izin verin.",
   "@libraryStorageAccessMessage": {
     "description": "Dialog message for storage permission"
   },
@@ -3789,11 +3789,11 @@
       }
     }
   },
-  "tutorialWelcomeTitle": "Mornye'ye hoş geldiniz!",
+  "tutorialWelcomeTitle": "Coda'ya hoş geldiniz!",
   "@tutorialWelcomeTitle": {
     "description": "Tutorial welcome page title"
   },
-  "tutorialWelcomeDesc": "Uzantılarla müzik bulmayı, istediğiniz kaliteyi seçmeyi ve Mornye'de indirmeleri yönetmeyi öğrenin.",
+  "tutorialWelcomeDesc": "Uzantılarla müzik bulmayı, istediğiniz kaliteyi seçmeyi ve Coda'da indirmeleri yönetmeyi öğrenin.",
   "@tutorialWelcomeDesc": {
     "description": "Tutorial welcome page description"
   },
@@ -3889,7 +3889,7 @@
   "@tutorialReadyMessage": {
     "description": "Tutorial completion message"
   },
-  "whatsNewIntroTitle": "Mornye {version} geldi",
+  "whatsNewIntroTitle": "Coda {version} geldi",
   "@whatsNewIntroTitle": {
     "description": "First page of the tour shown once after updating; version is like 5.3",
     "placeholders": {
@@ -3899,8 +3899,8 @@
     }
   },
   "whatsNewIntroDesc": "Şimdiye kadarki en büyük güncellememiz. Yeniliklerimize hızlıca bir göz atın.",
-  "whatsNewLinkTitle": "Mornye Link",
-  "whatsNewLinkDesc": "Telefonunuzu ve bilgisayarınızı aynı ağda eşleştirin. Mornye Link beta aşamasındadır.",
+  "whatsNewLinkTitle": "Coda Link",
+  "whatsNewLinkDesc": "Telefonunuzu ve bilgisayarınızı aynı ağda eşleştirin. Coda Link beta aşamasındadır.",
   "whatsNewLinkPlayTitle": "Cihazlar arasında çalın",
   "whatsNewLinkPlayBody": "Bilgisayarınızın kitaplığına telefonunuzdan göz atın, ne çaldığını denetleyin ve kaldığınız yeri kaybetmeden oynatmayı devredin.",
   "whatsNewLinkTransferTitle": "Şarkıları iki yönde taşıyın",
@@ -3914,7 +3914,7 @@
   "whatsNewHomeAutoplayTitle": "Daha akıllı otomatik oynatma",
   "whatsNewHomeAutoplayBody": "Otomatik oynatma dinleme oturumunuzu izler ve favorilerinizden, çalma listelerinizden ve tekrarlarınızdan öğrenir.",
   "whatsNewHomeAnalysisTitle": "Şarkı analizi",
-  "whatsNewHomeAnalysisBody": "Mornye daha isabetli seçimler için şarkılarınızın nasıl kulağa geldiğini analiz edebilir. Ayarlar'dan açana kadar kapalı kalır.",
+  "whatsNewHomeAnalysisBody": "Coda daha isabetli seçimler için şarkılarınızın nasıl kulağa geldiğini analiz edebilir. Ayarlar'dan açana kadar kapalı kalır.",
   "whatsNewPlayerTitle": "Oynatıcı ve şarkı sözleri",
   "whatsNewPlayerDesc": "Daha akıcı oynatma ve her dilde şarkı sözleri.",
   "whatsNewPlayerGaplessTitle": "Gapless oynatma",
@@ -5000,7 +5000,7 @@
   "@safMigrationTitle": {
     "description": "Title of SAF migration dialog"
   },
-  "safMigrationMessage1": "Mornye artık indirmeler için Android Depolama Erişim Çerçevesi'ni (SAF) kullanıyor. Bu, Android 10+ sürümlerindeki \"izin reddedildi\" hatalarını giderir.",
+  "safMigrationMessage1": "Coda artık indirmeler için Android Depolama Erişim Çerçevesi'ni (SAF) kullanıyor. Bu, Android 10+ sürümlerindeki \"izin reddedildi\" hatalarını giderir.",
   "@safMigrationMessage1": {
     "description": "First paragraph of SAF migration dialog"
   },
@@ -5080,7 +5080,7 @@
   "@backupRestoreFailed": {
     "description": "Snackbar when restore fails"
   },
-  "backupInvalidFile": "Bu dosya geçerli bir Mornye yedeği değil",
+  "backupInvalidFile": "Bu dosya geçerli bir Coda yedeği değil",
   "@backupInvalidFile": {
     "description": "Snackbar when the chosen file is not a valid backup"
   },
@@ -5264,9 +5264,9 @@
     "description": "Subtitle shown in the download location picker sheet"
   },
   "storageAutomaticFolder": "Otomatik klasör",
-  "storageAutomaticDownloadFolder": "Yazılabilirse Download/Mornye kullanılır, aksi halde uygulama depolaması",
+  "storageAutomaticDownloadFolder": "Yazılabilirse Download/Coda kullanılır, aksi halde uygulama depolaması",
   "storageSafRecommended": "Klasör seç (Önerilen)",
-  "storageDownloadFolderHint": "Android klasör seçicide Download klasörünü açıp Mornye'yi seçin. Yoksa Yeni klasör ile oluşturun, ardından erişim vermek için Bu klasörü kullan'a dokunun.",
+  "storageDownloadFolderHint": "Android klasör seçicide Download klasörünü açıp Coda'yı seçin. Yoksa Yeni klasör ile oluşturun, ardından erişim vermek için Bu klasörü kullan'a dokunun.",
   "downloadFolderAccessLostTitle": "İndirme klasörü erişimi kaybedildi",
   "@downloadFolderAccessLostTitle": {
     "description": "Title of the warning banner shown in Files settings when the saved SAF folder grant is no longer valid"
@@ -6231,7 +6231,7 @@
       }
     }
   },
-  "notifDownloadingUpdate": "Mornye v{version} indiriliyor",
+  "notifDownloadingUpdate": "Coda v{version} indiriliyor",
   "@notifDownloadingUpdate": {
     "description": "Notification title while downloading an app update",
     "placeholders": {
@@ -6259,7 +6259,7 @@
   "@notifUpdateReady": {
     "description": "Notification title when app update download is complete"
   },
-  "notifUpdateReadyBody": "Mornye v{version} indirildi. Yüklemek için dokunun.",
+  "notifUpdateReadyBody": "Coda v{version} indirildi. Yüklemek için dokunun.",
   "@notifUpdateReadyBody": {
     "description": "Notification body when app update is ready to install",
     "placeholders": {
@@ -7027,7 +7027,7 @@
   "@extensionCustomUrlHandlingSubtitle": {
     "description": "Extension detail subtitle for custom URL handling"
   },
-  "extensionCustomUrlHandlingShareHint": "Bu sitelerdeki bağlantıları Mornye ile paylaşın; bu uzantı onları işleyecektir.",
+  "extensionCustomUrlHandlingShareHint": "Bu sitelerdeki bağlantıları Coda ile paylaşın; bu uzantı onları işleyecektir.",
   "@extensionCustomUrlHandlingShareHint": {
     "description": "Extension detail hint explaining share-to-app URL handling"
   },
@@ -7237,7 +7237,7 @@
   "@libraryBuiltInPreviewPlayer": {
     "description": "Setting option to use the built-in preview player"
   },
-  "libraryBuiltInPreviewPlayerSubtitle": "Müziğinizi doğrudan Mornye içinde çalın",
+  "libraryBuiltInPreviewPlayerSubtitle": "Müziğinizi doğrudan Coda içinde çalın",
   "@libraryBuiltInPreviewPlayerSubtitle": {
     "description": "Subtitle for built-in preview player option"
   },
@@ -8299,11 +8299,11 @@
   "@extensionVerificationHelpTitleWaiting": {
     "description": "Dialog title when verification is taking longer than expected"
   },
-  "extensionVerificationHelpMessageManual": "Mornye tarayıcıyı otomatik açamadı. Bu bağlantıyı tarayıcınızda açın veya elle kopyalayın.",
+  "extensionVerificationHelpMessageManual": "Coda tarayıcıyı otomatik açamadı. Bu bağlantıyı tarayıcınızda açın veya elle kopyalayın.",
   "@extensionVerificationHelpMessageManual": {
     "description": "Dialog message when automatic browser launch for verification fails"
   },
-  "extensionVerificationHelpMessageWaiting": "Tarayıcı açılmadıysa veya doğrulama tamamlanıp Mornye'ye dönmediyse bu bağlantıyı tekrar açın ya da elle kopyalayın.",
+  "extensionVerificationHelpMessageWaiting": "Tarayıcı açılmadıysa veya doğrulama tamamlanıp Coda'ya dönmediyse bu bağlantıyı tekrar açın ya da elle kopyalayın.",
   "@extensionVerificationHelpMessageWaiting": {
     "description": "Dialog message when verification may need manual browser help"
   },
@@ -9204,7 +9204,7 @@
   "equalizerPresetName": "Ön ayar adı",
   "equalizerImport": "Ön ayar içe aktar",
   "equalizerExport": "Ön ayarı paylaş",
-  "equalizerImportInvalid": "Geçerli bir Mornye ekolayzer ön ayarı seçin (JSON, en fazla 64 KB).",
+  "equalizerImportInvalid": "Geçerli bir Coda ekolayzer ön ayarı seçin (JSON, en fazla 64 KB).",
   "equalizerSaved": "Ön ayar kaydedildi",
   "equalizerResetTitle": "Ekolayzer sıfırlansın mı?",
   "equalizerResetDescription": "Düz bir eğri ile varsayılan ton ve dinamik ayarlarını geri yükleyin. Kaydedilen ön ayarlar korunur.",
@@ -9284,7 +9284,7 @@
   "audioInfoLocationLocal": "Cihaz depolaması",
   "audioInfoLocationShared": "Paylaşılan klasör",
   "audioInfoLocationNetwork": "Ağ depolaması",
-  "audioInfoLocationLink": "{device} (Mornye Link üzerinden)",
+  "audioInfoLocationLink": "{device} (Coda Link üzerinden)",
   "@audioInfoLocationLink": {
     "description": "Audio info location of a song played from a paired computer or phone over Mornye Link; device is that device's name",
     "placeholders": {
@@ -9321,7 +9321,7 @@
   "audioInfoOff": "Kapalı",
   "audioInfoBypassed": "Doğrudan çıkış tarafından atlandı",
   "audioInfoPlayer": "Oynatıcı",
-  "audioInfoPlayerValue": "Mornye yerleşik oynatıcısı",
+  "audioInfoPlayerValue": "Coda yerleşik oynatıcısı",
   "audioInfoSignalPath": "Sinyal yolu",
   "audioInfoPathSystem": "Sistem mikseri",
   "audioInfoPathDirect": "Doğrudan USB, sistem mikserini atlar",
@@ -9566,7 +9566,7 @@
   "@desktopDownloadsCancel": {
     "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
   },
-  "linkDesktopSettingsTitle": "Telefonunuzdaki Mornye",
+  "linkDesktopSettingsTitle": "Telefonunuzdaki Coda",
   "@linkDesktopSettingsTitle": {
     "description": "Desktop Settings page that shares this computer's library with the Mornye phone app over the local network"
   },
@@ -9574,7 +9574,7 @@
   "@linkDesktopSettingsSubtitle": {
     "description": "Subtitle of the Mornye on your phone entry in desktop Settings"
   },
-  "linkDesktopEnableTitle": "Telefonunuzdaki Mornye ile paylaş",
+  "linkDesktopEnableTitle": "Telefonunuzdaki Coda ile paylaş",
   "@linkDesktopEnableTitle": {
     "description": "Switch that turns on the local server phones connect to"
   },
@@ -9604,7 +9604,7 @@
       }
     }
   },
-  "linkDesktopFirewallHint": "Bilgisayarınız Mornye'nin gelen ağ bağlantılarını kabul edip edemeyeceğini sorabilir. Telefonunuzun bağlanabilmesi için izin verin.",
+  "linkDesktopFirewallHint": "Bilgisayarınız Coda'nın gelen ağ bağlantılarını kabul edip edemeyeceğini sorabilir. Telefonunuzun bağlanabilmesi için izin verin.",
   "@linkDesktopFirewallHint": {
     "description": "Hint shown while the phone link server is on, about the operating system firewall prompt"
   },
@@ -9767,7 +9767,7 @@
       }
     }
   },
-  "linkDesktopPairInstructions": "Telefonunuzda Mornye'yi açın, bu bilgisayarı seçin ve bu kodu girin.",
+  "linkDesktopPairInstructions": "Telefonunuzda Coda'yı açın, bu bilgisayarı seçin ve bu kodu girin.",
   "@linkDesktopPairInstructions": {
     "description": "Instructions in the pairing dialog above the code"
   },
@@ -9961,7 +9961,7 @@
   "@desktopShortcutToggleSidebar": {
     "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
-  "linkSettingsTitle": "Diğer cihazlardaki Mornye",
+  "linkSettingsTitle": "Diğer cihazlardaki Coda",
   "@linkSettingsTitle": {
     "description": "Phone Settings entry that pairs the phone with the Mornye desktop app on the local network"
   },
@@ -9973,7 +9973,7 @@
   "@linkPageTitle": {
     "description": "Title of the page listing computers running Mornye that the phone can pair with; kept short for the large title"
   },
-  "linkPageDescription": "Kitaplığını bu telefonda çalmak ve ne çaldığını denetlemek için bir bilgisayardaki veya başka bir telefondaki Mornye ile eşleştirin. Her iki cihaz da aynı ağda olmalıdır.",
+  "linkPageDescription": "Kitaplığını bu telefonda çalmak ve ne çaldığını denetlemek için bir bilgisayardaki veya başka bir telefondaki Coda ile eşleştirin. Her iki cihaz da aynı ağda olmalıdır.",
   "@linkPageDescription": {
     "description": "Introduction at the top of the computers page"
   },
@@ -10013,7 +10013,7 @@
   "@linkNoneFoundTitle": {
     "description": "Row shown when the phone is not searching and found no computer"
   },
-  "linkNoneFound": "Diğer cihazda Mornye Link paylaşımını açın. Cihaz görünmüyorsa QR kodunu tarayın veya yerel adresini ve bağlantı noktasını girin.",
+  "linkNoneFound": "Diğer cihazda Coda Link paylaşımını açın. Cihaz görünmüyorsa QR kodunu tarayın veya yerel adresini ve bağlantı noktasını girin.",
   "@linkNoneFound": {
     "description": "Hint under the search row when no computer was found yet; Share with Mornye on your phone is the name of the desktop setting"
   },
@@ -10029,7 +10029,7 @@
   "@linkManualPort": {
     "description": "Field label for the network port of the Mornye desktop server"
   },
-  "linkManualMessage": "Diğer cihazdaki Mornye, paylaşımı açtığınız yerde adresini ve bağlantı noktasını gösterir.",
+  "linkManualMessage": "Diğer cihazdaki Coda, paylaşımı açtığınız yerde adresini ve bağlantı noktasını gösterir.",
   "@linkManualMessage": {
     "description": "Explains where to find the address and port to type"
   },
@@ -10096,7 +10096,7 @@
       }
     }
   },
-  "linkPinNotOpen": "Eşleştirme henüz açık değil. PIN göstermek için diğer cihazdaki Mornye'de eşleştirmeyi başlatın.",
+  "linkPinNotOpen": "Eşleştirme henüz açık değil. PIN göstermek için diğer cihazdaki Coda'da eşleştirmeyi başlatın.",
   "@linkPinNotOpen": {
     "description": "Note in the PIN dialog when the computer reports that no pairing window is open"
   },
@@ -10388,11 +10388,11 @@
   "@linkErrorCertificate": {
     "description": "Warning shown when the certificate seen during the connection differs from the computer's reported fingerprint"
   },
-  "linkErrorIncompatible": "O cihaz, bu telefonla eşleşemeyen bir Mornye sürümü çalıştırıyor. Mornye'yi her iki cihazda da güncelleyin.",
+  "linkErrorIncompatible": "O cihaz, bu telefonla eşleşemeyen bir Coda sürümü çalıştırıyor. Coda'yı her iki cihazda da güncelleyin.",
   "@linkErrorIncompatible": {
     "description": "Pairing error when the computer is not a compatible Mornye desktop"
   },
-  "linkErrorUnreachable": "Cihaza ulaşılamadı. Orada Mornye'nin açık olduğunu ve iki cihazın da aynı ağda olduğunu kontrol edin.",
+  "linkErrorUnreachable": "Cihaza ulaşılamadı. Orada Coda'nın açık olduğunu ve iki cihazın da aynı ağda olduğunu kontrol edin.",
   "@linkErrorUnreachable": {
     "description": "Pairing error when the computer cannot be reached"
   },
@@ -10412,7 +10412,7 @@
   "@linkLocalNetworkTitle": {
     "description": "Title of the notice shown when the phone is not allowed to use the local network"
   },
-  "linkLocalNetworkMessage": "Mornye'nin diğer cihazlarınızı bulmak ve onlara bağlanmak için yerel ağ erişimine ihtiyacı var.",
+  "linkLocalNetworkMessage": "Coda'nın diğer cihazlarınızı bulmak ve onlara bağlanmak için yerel ağ erişimine ihtiyacı var.",
   "@linkLocalNetworkMessage": {
     "description": "Explains why local network access is needed"
   },
@@ -10437,7 +10437,7 @@
       }
     }
   },
-  "linkIssueCertificate": "{name} farklı bir güvenlik sertifikası sundu. Yalnızca o cihazda Mornye'yi yeniden yüklediyseniz veya sıfırladıysanız tekrar eşleştirin.",
+  "linkIssueCertificate": "{name} farklı bir güvenlik sertifikası sundu. Yalnızca o cihazda Coda'yı yeniden yüklediyseniz veya sıfırladıysanız tekrar eşleştirin.",
   "@linkIssueCertificate": {
     "description": "Warning when a paired computer's certificate changed",
     "placeholders": {
@@ -10446,7 +10446,7 @@
       }
     }
   },
-  "linkIssueIncompatible": "Bağlanmak için Mornye'yi bu telefonda ve {name} cihazında güncelleyin.",
+  "linkIssueIncompatible": "Bağlanmak için Coda'yı bu telefonda ve {name} cihazında güncelleyin.",
   "@linkIssueIncompatible": {
     "description": "Notice when the paired computer speaks another protocol version",
     "placeholders": {
@@ -10637,7 +10637,7 @@
   "@recognizePermissionTitle": {
     "description": "Title when microphone permission was denied"
   },
-  "recognizePermissionMessage": "Mornye mikrofonu yalnızca bir şarkıyı tanımlarken kullanır.",
+  "recognizePermissionMessage": "Coda mikrofonu yalnızca bir şarkıyı tanımlarken kullanır.",
   "@recognizePermissionMessage": {
     "description": "Explanation when microphone permission was denied"
   },
@@ -10645,11 +10645,11 @@
   "@recognizePermissionAllow": {
     "description": "Button that asks for microphone permission again"
   },
-  "recognizePlay": "Mornye'de çal",
+  "recognizePlay": "Coda'da çal",
   "@recognizePlay": {
     "description": "Button that plays the identified song from the downloads or library"
   },
-  "recognizeSearch": "Mornye'de ara",
+  "recognizeSearch": "Coda'da ara",
   "@recognizeSearch": {
     "description": "Button that searches for the identified song when it is not in the library"
   },
@@ -10736,7 +10736,7 @@
   "@reorganizeLibraryNothingTitle": {
     "description": "Dialog title when every downloaded file already follows the rules"
   },
-  "reorganizeLibraryNothingMessage": "{count, plural, =0{İndirme klasörünüzde yeniden düzenlenecek parça yok. Mornye tarafından indirilmeyen dosyalar, klasörleri Yerel Arşiv'e eklenip tarandıktan sonra dahil edilir.} =1{İndirme klasörünüzdeki parça zaten geçerli kurallara uyuyor.} other{İndirme klasörünüzdeki {count} parçanın tamamı zaten geçerli kurallara uyuyor.}}",
+  "reorganizeLibraryNothingMessage": "{count, plural, =0{İndirme klasörünüzde yeniden düzenlenecek parça yok. Coda tarafından indirilmeyen dosyalar, klasörleri Yerel Arşiv'e eklenip tarandıktan sonra dahil edilir.} =1{İndirme klasörünüzdeki parça zaten geçerli kurallara uyuyor.} other{İndirme klasörünüzdeki {count} parçanın tamamı zaten geçerli kurallara uyuyor.}}",
   "@reorganizeLibraryNothingMessage": {
     "description": "Dialog message when there is nothing to move",
     "placeholders": {
@@ -10807,15 +10807,15 @@
       }
     }
   },
-  "reorganizeLibraryScanHint": "Mornye'nin indirmediği dosyalar, yalnızca klasörleri Yerel Arşiv'e eklenip tarandıktan sonra dahil edilir.",
+  "reorganizeLibraryScanHint": "Coda'nın indirmediği dosyalar, yalnızca klasörleri Yerel Arşiv'e eklenip tarandıktan sonra dahil edilir.",
   "@reorganizeLibraryScanHint": {
     "description": "Hint in the reorganize confirmation dialog about which files are covered"
   },
-  "reorganizeLibraryKeepsPlaylistFolders": "Klasör kuralınız çalma listesi adını kullanıyor, ancak Mornye eski indirmelerin hangi listeden geldiğini saklamıyor. Bu nedenle dosyalar geçerli klasörlerinde kalacak, yalnızca yeniden adlandırılacak.",
+  "reorganizeLibraryKeepsPlaylistFolders": "Klasör kuralınız çalma listesi adını kullanıyor, ancak Coda eski indirmelerin hangi listeden geldiğini saklamıyor. Bu nedenle dosyalar geçerli klasörlerinde kalacak, yalnızca yeniden adlandırılacak.",
   "@reorganizeLibraryKeepsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when the folder rule depends on the playlist"
   },
-  "reorganizeLibraryDropsPlaylistFolders": "Mornye geçmişte indirilen parçaların hangi çalma listesinden geldiğini saklamadığından, çalma listesi klasörlerindeki parçalar bu klasörlerin dışına taşınacak.",
+  "reorganizeLibraryDropsPlaylistFolders": "Coda geçmişte indirilen parçaların hangi çalma listesinden geldiğini saklamadığından, çalma listesi klasörlerindeki parçalar bu klasörlerin dışına taşınacak.",
   "@reorganizeLibraryDropsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when playlist folders are enabled"
   },
@@ -10867,7 +10867,7 @@
       }
     }
   },
-  "onboardingWelcomeTitle": "Mornye’ye\nhoş geldin",
+  "onboardingWelcomeTitle": "Coda’ya\nhoş geldin",
   "onboardingWelcomeMessage": "Müziğini hazırlayalım.",
   "onboardingLanguageTitle": "Dilini seç",
   "onboardingLanguageMessage": "Daha sonra Ayarlar’dan değiştirebilirsin.",
@@ -10899,7 +10899,7 @@
   "onboardingLookMessage": "Bir renk seç. Tüm uygulama ona uyar.",
   "onboardingReadyTitle": "Sen hazırsan\nbaşlayalım",
   "onboardingReadyMessage": "Her şey hazır.",
-  "onboardingOpenApp": "Mornye’yi aç",
+  "onboardingOpenApp": "Coda’yı aç",
   "onboardingSkip": "Atla",
   "onboardingFolderChange": "Değiştir",
   "onboardingFolderDropHint": "Ya da bu pencereye bir klasör bırak.",
@@ -10987,7 +10987,7 @@
   "listeningStatsRewindHint": "Yılını bir hikâye olarak çal",
   "listeningStatsRecordShort": "Yalnızca bu cihazda saklanır. Bir şarkı 30 saniye sonra sayılır.",
   "linkPairFindTitle": "Diğer cihazınızı\nbulun",
-  "linkPairFindMessage": "Aynı yerel ağdaki iki cihazda da Mornye’yi açın.",
+  "linkPairFindMessage": "Aynı yerel ağdaki iki cihazda da Coda’yı açın.",
   "linkPairTapDevice": "Bağlamak için bir cihaza dokunun.",
   "linkPairFailedTitle": "Bu sefer\nolmadı",
   "linkPairAskingTitle": "Bir\nsaniye",
@@ -11009,7 +11009,7 @@
   "linkDeviceKindComputer": "Bilgisayar",
   "linkDeviceKindPhone": "Telefon",
   "linkErrorCodeExpired": "Bu kod artık geçerli değil. Diğer cihazda yeni bir kod gösterin ve onu tarayın.",
-  "linkErrorHostOutdated": "Eşleştirme için diğer cihazda Mornye’nin güncel sürümü gerekli. Orada güncelleyin, sonra tekrar deneyin.",
+  "linkErrorHostOutdated": "Eşleştirme için diğer cihazda Coda’nın güncel sürümü gerekli. Orada güncelleyin, sonra tekrar deneyin.",
   "linkPairCompareAsking": "{name} cihazına soruluyor...",
   "linkPairCompareMatch": "Kodlar aynı",
   "linkPairCompareMessage": "{name} cihazında da bu kodun göründüğünü kontrol edin, sonra orada bu telefona izin verin.",
@@ -11023,9 +11023,9 @@
   "linkPlayTogether": "Birlikte çal",
   "linkScanCode": "Kodu tara",
   "linkScanFailed": "Tarayıcı açılmadı. Tekrar deneyin veya PIN ile eşleştirin.",
-  "linkScanPermission": "Mornye kamerayı kullanamıyor. Sistem ayarlarından izin verin veya PIN ile eşleştirin.",
-  "linkScanUnknown": "Bu bir eşleştirme kodu değil ya da Mornye’nin başka bir sürümünden geliyor.",
-  "linkScanHint": "Kamerayı Mornye’nin diğer cihazda gösterdiği koda tutun",
+  "linkScanPermission": "Coda kamerayı kullanamıyor. Sistem ayarlarından izin verin veya PIN ile eşleştirin.",
+  "linkScanUnknown": "Bu bir eşleştirme kodu değil ya da Coda’nın başka bir sürümünden geliyor.",
+  "linkScanHint": "Kamerayı Coda’nın diğer cihazda gösterdiği koda tutun",
   "upNextSongCount": "{count} şarkı",
   "upNextEndsAt": "{songs}, bitiş {time}",
   "upNextStopsAt": "{songs}, duruş {time}",
@@ -11075,7 +11075,7 @@
   "songFewerNumbers": "Daha az sayı",
   "songSavePicture": "Resmi kaydet",
   "songCompare": "Karşılaştır",
-  "songLyricsLookHint": "Mornye çevrimiçi arayabilir.",
+  "songLyricsLookHint": "Coda çevrimiçi arayabilir.",
   "songLyricsLook": "Çevrimiçi ara",
   "songLooking": "Aranıyor…",
   "songNoWords": "Bu şarkının sözü yok.",
@@ -11120,8 +11120,8 @@
   "linkDeviceWhyTogether": "Şu anda birlikte çalıyor",
   "linkDeviceMoveWaiting": "Başlaması bekleniyor",
   "linkDeviceMoveNoAnswer": "{name} yanıt vermedi, oynatma olduğu yerde kaldı.",
-  "linkDeviceMoveRefused": "{name} buna izin vermiyor. {name} cihazındaki Mornye Link'ten izin verilebilir.",
-  "linkDeviceMoveSourceRefused": "{name}, müziğinin taşınmasına izin vermiyor. {name} cihazındaki Mornye Link'ten izin verilebilir.",
+  "linkDeviceMoveRefused": "{name} buna izin vermiyor. {name} cihazındaki Coda Link'ten izin verilebilir.",
+  "linkDeviceMoveSourceRefused": "{name}, müziğinin taşınmasına izin vermiyor. {name} cihazındaki Coda Link'ten izin verilebilir.",
   "linkDeviceMoveLocked": "{name} cihazının kuyruğu kilitli, bu yüzden hiçbir şey taşınmadı.",
   "linkDeviceMoveAway": "{name} şu anda bağlı değil.",
   "linkDeviceTakesOver": "{name} cihazından devralır",
@@ -11135,17 +11135,17 @@
   "linkPlayTogetherLater": "Daha geç",
   "linkPlayTogetherTimingHint": "Bu telefonun sesi, örneğin Bluetooth'ta olduğu gibi geç geliyorsa daha erkene alın",
   "linkPlayTogetherFailed": "{name} ile birlikte çalınamadı",
-  "linkPlayTogetherNeedsUpdate": "Birlikte çalmak için {name} cihazında Mornye'yi güncelleyin",
-  "linkRefusedPlayer": "{name}, oynatıcısının bu cihazdan denetlenmesine izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedCatalog": "{name}, Kitaplığına bu cihazdan göz atılmasına izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedStream": "{name}, şarkılarının bu cihazda çalınmasına izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedTransfers": "{name}, bu cihazın şarkı kopyalamasına izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedCollections": "{name}, bu cihazın çalma listelerini, sevilen şarkıları ve geçmişi senkronize etmesine izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedSettings": "{name}, bu cihazın ayarları senkronize etmesine izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedFiles": "{name}, dosyalarının bu cihazdan değiştirilmesine veya silinmesine izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedOther": "{name}, bu cihazın bunu yapmasına izin vermiyor. {name} cihazındaki Mornye Link'ten izin verebilirsiniz.",
-  "linkRefusedHereTransfers": "Bu cihaz, {name} cihazının buraya şarkı kopyalamasına izin vermiyor. Mornye Link'te {name} sayfasından izin verebilirsiniz.",
-  "linkRefusedHereOther": "Bu cihaz, {name} cihazının bunu yapmasına izin vermiyor. Mornye Link'te {name} sayfasından izin verebilirsiniz.",
+  "linkPlayTogetherNeedsUpdate": "Birlikte çalmak için {name} cihazında Coda'yı güncelleyin",
+  "linkRefusedPlayer": "{name}, oynatıcısının bu cihazdan denetlenmesine izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedCatalog": "{name}, Kitaplığına bu cihazdan göz atılmasına izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedStream": "{name}, şarkılarının bu cihazda çalınmasına izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedTransfers": "{name}, bu cihazın şarkı kopyalamasına izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedCollections": "{name}, bu cihazın çalma listelerini, sevilen şarkıları ve geçmişi senkronize etmesine izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedSettings": "{name}, bu cihazın ayarları senkronize etmesine izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedFiles": "{name}, dosyalarının bu cihazdan değiştirilmesine veya silinmesine izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedOther": "{name}, bu cihazın bunu yapmasına izin vermiyor. {name} cihazındaki Coda Link'ten izin verebilirsiniz.",
+  "linkRefusedHereTransfers": "Bu cihaz, {name} cihazının buraya şarkı kopyalamasına izin vermiyor. Coda Link'te {name} sayfasından izin verebilirsiniz.",
+  "linkRefusedHereOther": "Bu cihaz, {name} cihazının bunu yapmasına izin vermiyor. Coda Link'te {name} sayfasından izin verebilirsiniz.",
   "linkKeepOnPhone": "Bu telefonda tut",
   "linkKeepOnPhoneStop": "Artık bu telefonda tutma",
   "linkKeptOnPhone": "Bu telefonda tutuluyor",
@@ -11155,7 +11155,7 @@
   "homeSectionAboutLink": "Bu cihaza başka bir cihaz bağlıyken görünür",
   "linkPermissionsIntro": "{name} cihazının burada yapabilecekleri. Değişiklikler, cihaz bağlıyken bile hemen geçerli olur.",
   "linkPermissionsLimited": "Sınırlı erişim",
-  "linkPermissionsSubsonicOnly": "Subsonic uygulaması yalnızca buradaki müziğe erişir. Oynatıcıyı denetleme, şarkı kopyalama ve senkronizasyon yalnızca Mornye uygulamasında kullanılabilir.",
+  "linkPermissionsSubsonicOnly": "Subsonic uygulaması yalnızca buradaki müziğe erişir. Oynatıcıyı denetleme, şarkı kopyalama ve senkronizasyon yalnızca Coda uygulamasında kullanılabilir.",
   "linkPermissionsSectionPlayback": "Oynatma",
   "linkPermissionsSectionLibrary": "Kitaplık",
   "linkPermissionsSectionSync": "Senkronizasyon",
@@ -11183,7 +11183,7 @@
   "linkPermissionNeeds": "Önce \"{name}\" seçeneğini açın",
   "linkComputerPermissionsTitle": "{name} neler yapabilir",
   "linkComputerPermissionsSubtitle": "Bu telefonda neler yapabileceğini seçin",
-  "linkComputerPermissionsIntro": "{name} cihazının bu telefonda yapabilecekleri. Değişiklikler, cihaz bağlıyken bile hemen geçerli olur. Mornye Link sayfasındaki seçenekler geçerliliğini korur.",
+  "linkComputerPermissionsIntro": "{name} cihazının bu telefonda yapabilecekleri. Değişiklikler, cihaz bağlıyken bile hemen geçerli olur. Coda Link sayfasındaki seçenekler geçerliliğini korur.",
   "linkComputerPermissionsSectionSongs": "Bu telefondaki şarkılar",
   "linkComputerPermissionsUnreadable": "{name} için yapılan seçimler okunamadı, bu yüzden bu telefonda hiçbir şey yapamaz. Seçimleri aşağıda yeniden yapın.",
   "linkComputerPermissionsNotSaved": "Değişiklik kaydedilmedi. {name} için önceki izinler geçerli.",
@@ -11202,7 +11202,7 @@
   "linkComputerPermissionTransfersSubtitle": "{name} cihazındaki şarkıları bu telefona kaydetme ve gönderdiği bağlantıları açma",
   "linkComputerPermissionCollectionsSubtitle": "Çalma listelerini, sevilen şarkıları, favori sanatçıları ve dinleme geçmişini bu telefonda ve {name} cihazında aynı tutma",
   "linkComputerPermissionSettingsSubtitle": "Ad, fotoğraf, ses ve uygulama ayarlarını bu telefonda ve {name} cihazında aynı tutma",
-  "linkDesktopPairScan": "Ya da eşleştirmek istediğiniz telefonda Mornye Link'teki \"Kodu tara\" seçeneğine dokunun.",
+  "linkDesktopPairScan": "Ya da eşleştirmek istediğiniz telefonda Coda Link'teki \"Kodu tara\" seçeneğine dokunun.",
   "linkDesktopPairQrLabel": "Taranacak eşleştirme kodu",
   "linkPhoneQueueChanged": "{name} cihazındaki kuyruk değişti. Tekrar deneyin.",
   "linkPhoneNoAnswer": "{name} henüz yanıt vermedi",
@@ -11219,7 +11219,7 @@
   "linkCompressUploadsTitle": "Kayıpsız şarkıları küçülterek gönder",
   "linkCompressUploadsSubtitle": "FLAC, ALAC, WAV ve AIFF şarkılar bilgisayara AAC 256 kbps kopyalar olarak gider: ses kalitesinden biraz ödün vererek daha küçük dosyalar ve daha az veri. Bu telefon şarkıyı dönüştürürken çalmaya başlaması daha uzun sürebilir",
   "linkShowComputerSongsTitle": "Eşleştirilmiş cihazların şarkılarını göster",
-  "linkShowComputerSongsSubtitle": "Mornye Link bağlantısını kesmeden eşleştirilmiş cihazların şarkılarını gizleyin. Bu telefona kaydedilen şarkılar Kitaplıkta kalır.",
+  "linkShowComputerSongsSubtitle": "Coda Link bağlantısını kesmeden eşleştirilmiş cihazların şarkılarını gizleyin. Bu telefona kaydedilen şarkılar Kitaplıkta kalır.",
   "linkHideDisconnectedTitle": "Bağlı değilken şarkıları gizle",
   "linkHideDisconnectedSubtitle": "Eşleştirilmiş bir cihazın şarkıları, cihaz bağlı değilken Kitaplıktan çıkar ve bağlandığında geri gelir",
   "linkSyncLibraryTitle": "Çalma listesi ve favori senkronizasyonu",
@@ -11243,13 +11243,13 @@
   "dlnaLinkSubtitle": "Bir bilgisayara veya telefona bağlanın ya da indirilenleri TV ile paylaşın",
   "linkPhoneHostSection": "Bu telefonu paylaş",
   "linkPhoneHostTitle": "Diğer telefonlarla paylaş",
-  "linkPhoneHostSubtitle": "Mornye açıkken veya müzik çalarken diğer telefonlar şarkılarınıza göz atabilir ve onları çalabilir",
+  "linkPhoneHostSubtitle": "Coda açıkken veya müzik çalarken diğer telefonlar şarkılarınıza göz atabilir ve onları çalabilir",
   "linkPhoneHostAndroidSubtitle": "Bu telefonun ekranı kapalıyken bile eşleştirilmiş telefonlar şarkılarınıza göz atabilir ve onları çalabilir",
   "linkPhoneHostActive": "Diğer telefonlarla paylaşılıyor",
   "linkPhoneHostNameHint": "Diğer telefonlar bu telefonu bulduklarında bu adı gösterir",
   "linkPhoneHostSecurityCodeHint": "Eşleştirirken diğer telefon aynı kodu gösterir",
   "linkPhoneHostPairSubtitle": "Diğer telefonda gireceğiniz bir kod gösterin",
-  "linkPhoneHostPairInstructions": "Diğer telefonda Mornye'yi açın, bu telefonu seçin ve bu kodu girin.",
+  "linkPhoneHostPairInstructions": "Diğer telefonda Coda'yı açın, bu telefonu seçin ve bu kodu girin.",
   "linkPhoneHostPairCheckCode": "Diğer telefonun {code} güvenlik kodunu gösterdiğini kontrol edin.",
   "linkPhoneHostRevokeMessage": "Bu telefona bağlanabilmesi için yeniden eşleştirilmesi gerekir.",
   "linkMetadataUpdateTitle": "Meta verileri güncelle",
@@ -11281,7 +11281,7 @@
   "linkPublicUrlError": "https:// ile başlayan ve addan sonra başka bir şey içermeyen bir adres girin.",
   "linkStateConnectedInternet": "İnternet üzerinden bağlı",
   "linkPublicIdentityTitle": "Genel adres başka bir yere gidiyor",
-  "linkPublicIdentityMessage": "{name} cihazının genel adresi artık başka bir cihaza gidiyor, bu yüzden Mornye ev ağınızı kullanıyor. Adresi değiştirin veya kaldırın.",
+  "linkPublicIdentityMessage": "{name} cihazının genel adresi artık başka bir cihaza gidiyor, bu yüzden Coda ev ağınızı kullanıyor. Adresi değiştirin veya kaldırın.",
   "linkPublicUrlChange": "Adresi değiştir",
   "linkDesktopTrustNetworkTitle": "Bu ağa güven",
   "linkDesktopTrustNetworkSubtitle": "Bu ağdaki yeni telefonlar PIN istenmeden ve size sorulmadan eşleşir. Yalnızca bunu açtığınız anda bu bilgisayarın bağlı olduğu ağa güvenilir; diğer ağlarda size sorulur. Başka bir ağa güvenmek için kapatıp yeniden açın.",
@@ -11384,7 +11384,7 @@
   "downloadFromAdd": "Eklenti ekle",
   "downloadFromAll": "Tüm eklentiler",
   "settingsPodcastNotice": "Yeni bölümler",
-  "noticeVersionOut": "Mornye {version} çıktı",
+  "noticeVersionOut": "Coda {version} çıktı",
   "noticeVersionText": "Neyin değiştiğini görmek için aç",
   "noticeVersionSkip": "Bunu atla",
   "noticeNewEpisode": "Yeni bölüm",
@@ -11407,7 +11407,7 @@
   "outsideNotices": "Bana şunları bildir",
   "outsideNoticeDownloads": "Biten indirmeler",
   "outsideNoticeLibrary": "Kitaplıktaki yeni şarkılar",
-  "outsideNoticeVersions": "Yeni Mornye sürümleri",
+  "outsideNoticeVersions": "Yeni Coda sürümleri",
   "outsideNoticeVersionsOff": "Önce “{setting}” ayarını aç",
   "outsideWidgets": "Widget'lar",
   "outsideDownloadsWidget": "İndirmeler widget'ını özelleştir",
@@ -11428,33 +11428,33 @@
   "updateStoppedAnew": "Sonuna kadar gelemedi. Sonraki deneme baştan başlar.",
   "updateReadyTitle": "Yüklemeye hazır",
   "updateReadyAndroid": "Android bir kez daha sorar. Şarkılarınız, çalma listeleriniz ve ayarlarınız olduğu gibi kalır.",
-  "updateReadyComputer": "Mornye kısa süreliğine kapanıp yeniden açılır. Şarkılarınız, çalma listeleriniz ve ayarlarınız olduğu gibi kalır.",
-  "updateReadyMac": "Mornye kapanır ve yeni sürümü ayrı bir pencerede gösterir. Orada Uygulamalar'a sürükleyin, sonra Mornye'yi yeniden açın.",
+  "updateReadyComputer": "Coda kısa süreliğine kapanıp yeniden açılır. Şarkılarınız, çalma listeleriniz ve ayarlarınız olduğu gibi kalır.",
+  "updateReadyMac": "Coda kapanır ve yeni sürümü ayrı bir pencerede gösterir. Orada Uygulamalar'a sürükleyin, sonra Coda'yı yeniden açın.",
   "updateCloseAndInstall": "Kapat ve yükle",
   "updateNotInstalled": "Yükleme başlamadı. Bir kez daha deneyin.",
   "updateCatchUpTitle": "Arayı kapatma zamanı",
-  "updateCatchUpText": "{count, plural, other{Mornye {current} artık desteklenmiyor. Tek bir güncelleme sizi {count} sürüm ileri taşır, şarkılarınız ve çalma listeleriniz olduğu gibi kalır.}}",
+  "updateCatchUpText": "{count, plural, other{Coda {current} artık desteklenmiyor. Tek bir güncelleme sizi {count} sürüm ileri taşır, şarkılarınız ve çalma listeleriniz olduğu gibi kalır.}}",
   "updateNewIn": "{version} sürümündeki yenilikler",
   "updateMissed": "Kaçırdıklarınız",
   "updateMore": "Devamı",
   "folderLostTitle": "Klasörünüze ulaşılamıyor",
-  "folderLostText": "Mornye artık {folder} klasörüne kaydedemiyor. Klasörü yeniden seçin ya da Mornye kendi klasörünü kullansın.",
+  "folderLostText": "Coda artık {folder} klasörüne kaydedemiyor. Klasörü yeniden seçin ya da Coda kendi klasörünü kullansın.",
   "folderChoose": "Klasörü seç",
-  "folderLetChoose": "Mornye seçsin",
+  "folderLetChoose": "Coda seçsin",
   "folderBackTitle": "Yine yerinde",
   "folderBackText": "İndirilenler {folder} klasörüne gider.",
   "folderAgainTitle": "Klasörünüzü bir kez daha seçin",
-  "folderAgainText": "Android, Mornye'nin hangi klasörü kullanabileceğini sizden duymak istiyor. Müzik klasörünüzü bir kez seçin, indirmeler çalışmaya devam etsin.",
+  "folderAgainText": "Android, Coda'nın hangi klasörü kullanabileceğini sizden duymak istiyor. Müzik klasörünüzü bir kez seçin, indirmeler çalışmaya devam etsin.",
   "folderAgainDone": "Hepsi bu kadardı",
   "announcementGotIt": "Anladım",
   "verificationTitle": "Tarayıcınızda tamamlayın",
-  "verificationText": "{extension} robot olmadığınızı bilmek istiyor. Sayfa tarayıcınızda açık, Mornye burada bekliyor.",
+  "verificationText": "{extension} robot olmadığınızı bilmek istiyor. Sayfa tarayıcınızda açık, Coda burada bekliyor.",
   "verificationTextClosed": "{extension} robot olmadığınızı bilmek istiyor. Sayfa kendiliğinden açılmadı; buradan açın ya da bağlantısını kopyalayın.",
   "verificationPaste": "Tarayıcıdaki yanıtı yapıştır",
   "verificationOpen": "Sayfayı aç",
   "verificationAgain": "Sayfayı yeniden aç",
   "verificationDoneTitle": "Onaylandı",
-  "verificationDoneText": "Mornye kendiliğinden devam eder.",
+  "verificationDoneText": "Coda kendiliğinden devam eder.",
   "batchAllDone": "Hepsi tamam",
   "batchRunInBackground": "Arka planda sürdür",
   "updateInstall": "Yükle",
@@ -11468,7 +11468,7 @@
   "outputUsbDacHint": "Android’in bit-perfect mikser modu: yeniden örnekleme ve karıştırma yok",
   "outputUsbDacNeedsAndroid": "Android 14 veya sonrası gerekir",
   "outputUsbDirect": "USB DAC, doğrudan",
-  "outputUsbDirectHint": "Mornye’nin kendi USB sürücüsü: PCM, DoP ve yerel DSD",
+  "outputUsbDirectHint": "Coda’nın kendi USB sürücüsü: PCM, DoP ve yerel DSD",
   "outputHiResPlayer": "Hi-res oynatıcı",
   "outputHiResPlayerHint": "AAudio, her şarkının kendi örnekleme hızında açılır",
   "outputConnected": "{name} bağlı",
@@ -11552,16 +11552,16 @@
   "lockPlayerWhilePaused": "Duraklatılmışken de göster",
   "lockPlayerSwipe": "Kaydırarak şarkı değiştir",
   "lockPlayerUnlock": "Kilidi aç",
-  "lockPlayerAllowTitle": "Mornye kilit ekranında gösterilsin mi?",
-  "lockPlayerAllowMessage": "Android bir izin istiyor: “Diğer uygulamaların üzerinde göster”. Sonraki sayfada Mornye'yi bul ve izni aç. Mornye bunu yalnızca bu oynatıcı için kullanır.",
+  "lockPlayerAllowTitle": "Coda kilit ekranında gösterilsin mi?",
+  "lockPlayerAllowMessage": "Android bir izin istiyor: “Diğer uygulamaların üzerinde göster”. Sonraki sayfada Coda'yı bul ve izni aç. Coda bunu yalnızca bu oynatıcı için kullanır.",
   "lockPlayerNotAllowed": "İzin gerekli",
-  "lockPlayerNotAllowedMessage": "Mornye için “Diğer uygulamaların üzerinde göster” iznini aç. O zamana kadar oynatıcı kilit ekranında görünmez.",
+  "lockPlayerNotAllowedMessage": "Coda için “Diğer uygulamaların üzerinde göster” iznini aç. O zamana kadar oynatıcı kilit ekranında görünmez.",
   "lockPlayerMaker": "Görünmüyor mu?",
   "lockPlayerMakerAllow": "“Kilit ekranında göster” iznini ver",
   "lockPlayerMakerAllowSubtitle": "Bu telefonda bunun için bir izin daha var, uygulamanın izinleri arasında",
   "lockPlayerIdleTitle": "Boşta ekranı",
   "lockPlayerIdleSubtitle": "Kimse bilgisayarı kullanmazken çalan şarkı",
   "lockPlayerIdleShow": "Bilgisayar boştayken göster",
-  "lockPlayerIdleShowSubtitle": "Mornye penceresinde bir şarkı çalarken. Herhangi bir hareket kapatır.",
+  "lockPlayerIdleShowSubtitle": "Coda penceresinde bir şarkı çalarken. Herhangi bir hareket kapatır.",
   "lockPlayerIdleAfter": "Şu süre sonra göster"
 }

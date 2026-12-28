@@ -399,7 +399,7 @@ void main() {
         await tester.pumpWidget(host(theme: theme, client: client));
         await open(tester);
 
-        expect(row(tester, 'link-device-desktop-server-1').title, 'Mornye');
+        expect(row(tester, 'link-device-desktop-server-1').title, 'Coda');
       });
 
       testWidgets(
@@ -488,7 +488,7 @@ void main() {
         await open(tester);
 
         expect(row(tester, 'link-device-desktop-server-2').onTap, isNull);
-        expect(row(tester, 'link-device-desktop-server-2').title, 'Mornye');
+        expect(row(tester, 'link-device-desktop-server-2').title, 'Coda');
       });
 
       testWidgets(
@@ -1478,7 +1478,7 @@ void main() {
           (
             LinkDeviceErrors.sourceRefused,
             "Studio PC doesn't let its music move. It can be allowed in "
-                'Mornye Link on Studio PC.',
+                'Coda Link on Studio PC.',
           ),
         ]) {
           answer = LinkException(code, 'No');
@@ -2107,9 +2107,7 @@ void main() {
         await pumpFrames(tester);
 
         expect(find.byType(LinkDevicesSheet), findsNothing);
-        final message = find.text(
-          'Update Mornye on Studio PC to play together',
-        );
+        final message = find.text('Update Coda on Studio PC to play together');
         expect(message, findsOneWidget);
         // The message wears the style's own chrome.
         expect(

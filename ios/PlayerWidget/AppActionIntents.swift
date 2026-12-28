@@ -21,7 +21,7 @@ extension ShuffleLibraryIntent: AudioPlaybackIntent {}
 /// A control can open the app only through an OpenIntent.
 @available(iOS 18.0, *)
 struct OpenAppActionIntent: OpenIntent {
-    static let title: LocalizedStringResource = "Open in Mornye"
+    static let title: LocalizedStringResource = "Open in Coda"
     static let isDiscoverable = false
 
     @Parameter(title: "Action") var target: OpenAppAction

@@ -3,7 +3,7 @@
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <pe-file path="Mornye-*-windows-*-setup.exe" product-name="Mornye"
+    <pe-file path="Coda-*-windows-*-setup.exe" product-name="Coda"
              product-version="${version}">
       <authenticode-sign />
     </pe-file>

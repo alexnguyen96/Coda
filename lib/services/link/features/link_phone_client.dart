@@ -11,7 +11,7 @@ bool get isLinkPhonePlatform => !isDesktopPlatform;
 /// The paired server's display name, with the shared fallback when unnamed.
 String linkServerName(LinkServerRecord server) {
   final name = server.name.trim();
-  return name.isEmpty ? 'Mornye' : name;
+  return name.isEmpty ? 'Coda' : name;
 }
 
 /// The paired desktop's name for labels such as "Play on Studio PC".

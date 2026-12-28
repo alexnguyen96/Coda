@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/screens/onboarding/desk/desk_step.dart';
 import 'package:mornye/screens/onboarding/onboarding_look.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
+import 'package:mornye/widgets/motion/brand_mark.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/screens/onboarding/onboarding_stage.dart';
 import 'package:mornye/screens/onboarding/onboarding_step.dart';
 import 'package:mornye/screens/onboarding/steps/look_step.dart';
-import 'package:mornye/screens/onboarding/steps/welcome_step.dart';
 
 /// A colour floods the whole window from where it was chosen, and a small
 /// window of the app takes it on. It is the real setting of the app.
@@ -189,7 +189,7 @@ class DeskLookStep extends LookStep with DeskStep {
       )
       ..box(const Rect.fromLTWH(23, 46, 26, 26), 9, scheme.primary)
       ..text(
-        'Mornye',
+        'Coda',
         const Offset(58, 59),
         size: 15,
         color: scheme.onSurface,
@@ -201,15 +201,7 @@ class DeskLookStep extends LookStep with DeskStep {
       ..translate(36, 59)
       ..scale(.34)
       ..translate(-50, -48)
-      ..drawPath(
-        WelcomeStep.mark,
-        Paint()
-          ..color = scheme.onPrimary
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 8
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
-      )
+      ..drawPath(BrandMark.shape(), Paint()..color = scheme.onPrimary)
       ..restore();
     final places = [
       (Icons.home, l10n.navHome),

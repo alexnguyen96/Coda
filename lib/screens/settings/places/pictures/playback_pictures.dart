@@ -454,7 +454,7 @@ class PlaybackPictures {
     final words = mixes
         ? _facts.words.mixer
         : app
-        ? 'Mornye'
+        ? 'Coda'
         : 'Android';
     final shown = _facts.hasDirectOutput && (mixes || !_hasOwnJack);
     final low = kit.spring('below', mixes ? 0 : 1, stiffness: 200, damping: .7);

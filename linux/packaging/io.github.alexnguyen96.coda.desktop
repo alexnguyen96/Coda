@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
 Version=1.4
-Name=Mornye
+Name=Coda
 GenericName=Music Player
 Comment=Play, organize and download your music library
-Exec=mornye %U
-Icon=com.zarz.mornye
+Exec=coda %U
+Icon=io.github.alexnguyen96.coda
 Terminal=false
 StartupNotify=true
-StartupWMClass=com.zarz.mornye
+StartupWMClass=io.github.alexnguyen96.coda
 Categories=AudioVideo;Audio;Player;Music;
 Keywords=music;player;audio;flac;library;
 MimeType=x-scheme-handler/mornye;audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/opus;application/ogg;audio/x-wav;audio/wav;audio/aac;audio/mp4;audio/x-aiff;
@@ -16,16 +16,16 @@ Actions=shuffle;loved;recognize;search;
 
 [Desktop Action shuffle]
 Name=Shuffle library
-Exec=mornye --action=shuffle
+Exec=coda --action=shuffle
 
 [Desktop Action loved]
 Name=Play Loved
-Exec=mornye --action=loved
+Exec=coda --action=loved
 
 [Desktop Action recognize]
 Name=Identify a song
-Exec=mornye --action=recognize
+Exec=coda --action=recognize
 
 [Desktop Action search]
 Name=Search
-Exec=mornye --action=search
+Exec=coda --action=search

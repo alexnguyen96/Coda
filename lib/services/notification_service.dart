@@ -122,7 +122,7 @@ class NotificationService {
     'resume': _l10n?.actionResume ?? 'Resume',
     'cancel': _l10n?.dialogCancel ?? 'Cancel',
     'paused': _l10n?.homeDownloadsPaused ?? 'Downloads paused',
-    'waiting': _l10n?.liveActivityWaiting ?? 'Open Mornye to go on',
+    'waiting': _l10n?.liveActivityWaiting ?? 'Open Coda to go on',
     // The system puts the numbers in as it counts.
     'of': _l10n?.liveActivityOf(r'%1$@', r'%2$@') ?? r'%1$@ of %2$@',
   };
@@ -379,7 +379,7 @@ class NotificationService {
 
   /// Windows toast identity. Keep both values stable: Windows ties the
   /// notification settings and activation callback to them.
-  static const String windowsAppUserModelId = 'com.zarz.mornye';
+  static const String windowsAppUserModelId = 'io.github.alexnguyen96.coda';
   static const String windowsNotificationGuid =
       '1a458cb1-f396-4430-8ee3-23d66b56e12f';
 

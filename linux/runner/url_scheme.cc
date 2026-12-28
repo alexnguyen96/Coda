@@ -6,9 +6,9 @@
 #include <string.h>
 
 static const char kSchemeType[] = "x-scheme-handler/mornye";
-static const char kHandlerName[] = "Mornye";
+static const char kHandlerName[] = "Coda";
 // GIO names the entry it writes userapp-<name>-XXXXXX.desktop.
-static const char kEntryPrefix[] = "userapp-Mornye-";
+static const char kEntryPrefix[] = "userapp-Coda-";
 static const char kEntrySuffix[] = ".desktop";
 static const size_t kEntryRandomLength = 6;
 

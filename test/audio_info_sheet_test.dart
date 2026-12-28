@@ -619,7 +619,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Studio Mac via Mornye Link'), findsOneWidget);
+    expect(find.text('Studio Mac via Coda Link'), findsOneWidget);
     expect(find.text('Network storage'), findsNothing);
   });
 

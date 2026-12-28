@@ -183,7 +183,7 @@ class BackgroundWorkService : Service() {
         if (stopping) return START_NOT_STICKY
         // startForegroundService requires startForeground even when the work
         // already ended before this command arrived.
-        val current = latestWork() ?: ("" to Work("Mornye", "", -1, batch = false, live = false))
+        val current = latestWork() ?: ("" to Work("Coda", "", -1, batch = false, live = false))
         if (!inForeground) {
             val notification = buildNotification(current.first, current.second)
             try {

@@ -1,18 +1,28 @@
 {
-  "name": "Mornye Source",
-  "identifier": "com.zarz.mornye.source",
-  "subtitle": "FLAC Downloader for iOS",
+  "name": "Coda",
+  "identifier": "io.github.alexnguyen96.coda.source",
+  "sourceURL": "https://raw.githubusercontent.com/alexnguyen96/Coda/main/apps.json",
+  "subtitle": "Mornye in the look of Apple Music on iOS 9",
+  "description": "Coda plays your own music, your servers, radio and podcasts, looks like Apple Music on iOS 9, and has a paper mode for e-ink screens. It is made from Mornye.",
+  "iconURL": "https://raw.githubusercontent.com/alexnguyen96/Coda/main/assets/images/logo.png",
+  "website": "https://github.com/alexnguyen96/Coda",
+  "tintColor": "#FF2D55",
   "apps": [
     {
-      "name": "Mornye",
-      "bundleIdentifier": "com.zarz.mornye",
-      "developerName": "zarzet",
-      "version": "5.6.1",
-      "versionDate": "2026-12-28",
-      "downloadURL": "https://github.com/mornyeapp/Mornye/releases/download/v5.6.1/Mornye-v5.6.1-ios-unsigned.ipa",
-      "localizedDescription": "Mornye is written in Flutter and uses installable extensions for metadata and audio downloads.",
-      "iconURL": "https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/images/logo.png",
-      "size": 44161778
+      "name": "Coda",
+      "bundleIdentifier": "io.github.alexnguyen96.coda",
+      "developerName": "alexnguyen96",
+      "subtitle": "Apple Music as it was on iOS 9",
+      "localizedDescription": "Coda is Mornye with the player, tabs and pages of Apple Music on iOS 9.\n\n• Your library, folders, servers, live radio, podcasts and audiobooks\n• Home from your Last.fm listening, in the order you choose\n• AirPlay, Google Cast and more from the player\n• Light, dark and paper mode for e-ink screens\n• Everything Mornye and its extensions do",
+      "iconURL": "https://raw.githubusercontent.com/alexnguyen96/Coda/main/assets/images/logo.png",
+      "tintColor": "#FF2D55",
+      "category": "entertainment",
+      "version": "",
+      "versionDate": "",
+      "downloadURL": "",
+      "size": 0,
+      "versions": []
     }
-  ]
+  ],
+  "news": []
 }

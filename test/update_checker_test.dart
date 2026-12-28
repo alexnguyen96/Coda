@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/services/update_checker.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
@@ -71,6 +72,7 @@ void main() {
   ]) {
     test('5.0.0 discovers 5.0.5 despite a recent cache ($abi)', () async {
       SharedPreferences.setMockInitialValues({
+        'update_checker_releases_repo': AppInfo.githubRepo,
         'update_checker_releases_json': jsonEncode([release('5.0.0')]),
         'update_checker_releases_fetched_at':
             DateTime.now().millisecondsSinceEpoch,
@@ -168,6 +170,7 @@ void main() {
 
   test('a delayed 304 preserves a newer body and its matching ETag', () async {
     SharedPreferences.setMockInitialValues({
+      'update_checker_releases_repo': AppInfo.githubRepo,
       'update_checker_releases_json': jsonEncode([release('5.0.1')]),
       'update_checker_releases_etag': '"old"',
     });
@@ -209,6 +212,7 @@ void main() {
     'replacing a body without an ETag removes the previous validator',
     () async {
       SharedPreferences.setMockInitialValues({
+        'update_checker_releases_repo': AppInfo.githubRepo,
         'update_checker_releases_json': jsonEncode([release('5.0.0')]),
         'update_checker_releases_etag': '"old"',
       });
@@ -229,6 +233,7 @@ void main() {
     test('$failure does not claim cached 5.0.0 is the latest online', () async {
       final cachedBody = jsonEncode([release('5.0.0')]);
       SharedPreferences.setMockInitialValues({
+        'update_checker_releases_repo': AppInfo.githubRepo,
         'update_checker_releases_json': cachedBody,
         'update_checker_releases_etag': '"cached"',
       });
@@ -259,6 +264,7 @@ void main() {
     'an offline check can still offer a previously discovered update',
     () async {
       SharedPreferences.setMockInitialValues({
+        'update_checker_releases_repo': AppInfo.githubRepo,
         'update_checker_releases_json': jsonEncode([release('5.0.5')]),
       });
       final checker = UpdateChecker(
@@ -275,6 +281,7 @@ void main() {
     'invalid stored JSON does not send its ETag or block fresh releases',
     () async {
       SharedPreferences.setMockInitialValues({
+        'update_checker_releases_repo': AppInfo.githubRepo,
         'update_checker_releases_json': '{broken',
         'update_checker_releases_etag': '"broken"',
       });

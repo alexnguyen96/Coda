@@ -192,7 +192,7 @@ void _followOutputVolume(Map<Object?, Object?> state) {
     final share = hardware ? 'half of the' : 'the';
     _log.i(
       'The output reports a $kind volume; exclusive mode applies $share '
-      'Windows volume in Mornye',
+      'Windows volume in Coda',
     );
   }
   final slider = state['volumeScalar'];

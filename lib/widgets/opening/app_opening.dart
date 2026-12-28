@@ -20,6 +20,7 @@ import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon_mark.dart';
 import 'package:mornye/widgets/collection_hero/hero_shapes.dart';
+import 'package:mornye/widgets/motion/brand_ground.dart';
 import 'package:mornye/widgets/opening/opening_beat.dart';
 import 'package:mornye/widgets/opening/opening_keep.dart';
 import 'package:mornye/widgets/opening/opening_places.dart';
@@ -804,13 +805,14 @@ class _OpeningPainter extends CustomPainter {
       case OpeningPlace.home:
         canvas.drawRect(landing.rect.inflate(3), Paint()..color = surface);
       case OpeningPlace.icon:
-        canvas.drawRect(
-          Rect.fromCenter(
-            center: landing.rect.center,
-            width: landing.height,
-            height: landing.height * 1.1,
+        BrandGround.paint(
+          canvas,
+          RRect.fromRectAndRadius(
+            landing.rect,
+            Radius.circular(
+              AppIconMark.cornerRadius(landing.rect.shortestSide),
+            ),
           ),
-          Paint()..color = AppIconVariant.brand.background,
         );
       case OpeningPlace.tab:
     }
@@ -851,15 +853,15 @@ class _OpeningPainter extends CustomPainter {
       case OpeningPlace.icon:
         final tile = smooth(segment(flown, .35, .85)) * passed;
         final side = height / AppIconMark.markHeight * (.7 + .3 * tile);
-        canvas.drawRRect(
+        BrandGround.paint(
+          canvas,
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: center, width: side, height: side),
             Radius.circular(AppIconMark.cornerRadius(side)),
           ),
-          Paint()
-            ..color = AppIconVariant.brand.background.withValues(alpha: tile),
+          opacity: tile,
         );
-        color = Color.lerp(color, AppIconVariant.brand.mark, tile)!;
+        color = Color.lerp(color, BrandGround.mark, tile)!;
       case OpeningPlace.home:
     }
     paintPlayingMark(

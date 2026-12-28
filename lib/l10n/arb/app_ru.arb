@@ -154,7 +154,7 @@
     "description": "Mornye Home: small label on a mix banner"
   },
   "audioInfoBluetoothUnavailable": "Недоступно для этого приложения",
-  "audioInfoBluetoothUnavailableHint": "Android может показывать активный кодек в настройках Bluetooth, но не открывать его Mornye. Это не связано с форматом файла песни.",
+  "audioInfoBluetoothUnavailableHint": "Android может показывать активный кодек в настройках Bluetooth, но не открывать его Coda. Это не связано с форматом файла песни.",
   "audioAnalysisFileBitrate": "Средний битрейт файла",
   "desktopShortcutForward": "Вперёд",
   "@desktopShortcutForward": {
@@ -171,7 +171,7 @@
   "lastfmDisconnect": "Отключить Last.fm",
   "lastfmConnectionError": "Не удалось связаться с Last.fm. Сохраненные скробблы будут отправлены повторно автоматически.",
   "lastfmStorageError": "Не удалось сохранить настройки Last.fm. Проверьте доступ к защищенному хранилищу этого устройства и повторите попытку.",
-  "lastfmAuthorizationPending": "Доступ еще не подтвержден. Завершите авторизацию Mornye в браузере.",
+  "lastfmAuthorizationPending": "Доступ еще не подтвержден. Завершите авторизацию Coda в браузере.",
   "lastfmAuthorizationExpired": "Запрос на подключение истёк. Подключитесь снова, чтобы продолжить.",
   "lastfmReauthenticate": "Подключение к Last.fm истекло. Подключитесь снова, чтобы возобновить скробблинг.",
   "lastfmUnavailable": "Last.fm недоступен в этой сборке.",
@@ -326,7 +326,7 @@
   "@linkFileJobsView": {
     "description": "Snackbar action that opens the file changes list to see which songs failed"
   },
-  "linkFileJobsUnsupported": "Обновите Mornye на компьютере для управления музыкальными файлами с этого телефона.",
+  "linkFileJobsUnsupported": "Обновите Coda на компьютере для управления музыкальными файлами с этого телефона.",
   "linkFileSelectionOneDevice": "Выберите песни только с одного подключённого компьютера за раз (до 100 песен).",
   "linkFileJobProgress": "{finished} из {total} {total, plural, one{песни} few{песен} many{песен} other{песен}}",
   "@linkFileJobProgress": {
@@ -441,7 +441,7 @@
   "@networkErrorPermission": {
     "description": "Network access error when the server denies account permissions for a shared folder; distinct from the device's local network permission"
   },
-  "networkErrorLocalPermission": "Доступ из локальной сети не разрешен. Разрешите \"Устройства поблизости\" для Mornye в настройках Android и повторите попытку.",
+  "networkErrorLocalPermission": "Доступ из локальной сети не разрешен. Разрешите \"Устройства поблизости\" для Coda в настройках Android и повторите попытку.",
   "@networkErrorLocalPermission": {
     "description": "Network access error when Android denies local network permission; Nearby devices is the Android app permission setting"
   },
@@ -550,7 +550,7 @@
   "usbBitPerfectDescription": "Сохранение исходной точности для поддерживаемых выходов. Ниже выберите прямой USB-выход или эксклюзивный режим AAudio; в противном случае для вывода USB требуется Android 14 или новее. Параметр применяется со следующего трека без учета AutoMix и нормализации. Системная громкость может не регулировать прямой вывод USB.",
   "usbHardwareVolume": "Аппаратная громкость ЦАПа",
   "usbVolumeWarningTitle": "Проверьте уровень громкости",
-  "usbVolumeWarning": "Прямое воспроизведение через USB-аудио может быть намного громче стандартного, а аппаратные кнопки громкости могут его не регулировать. Снизьте громкость на вашем ЦАП или усилителе до начала воспроизведения. Когда устройство поддерживается, Mornye при подключении выставляет на ЦАП уровень не выше −40 дБ, но это не гарантирует безопасную громкость на каждом усилителе или наушниках.",
+  "usbVolumeWarning": "Прямое воспроизведение через USB-аудио может быть намного громче стандартного, а аппаратные кнопки громкости могут его не регулировать. Снизьте громкость на вашем ЦАП или усилителе до начала воспроизведения. Когда устройство поддерживается, Coda при подключении выставляет на ЦАП уровень не выше −40 дБ, но это не гарантирует безопасную громкость на каждом усилителе или наушниках.",
   "usbVolumeAccept": "Я понимаю",
   "usbVolumeUnavailable": "Воспроизведение приостановлено, так как у данного ЦАП не обнаружено проверенного аппаратного управления громкостью. Уменьшите громкость на ЦАП или усилителе, при необходимости включите вывод с фиксированной громкостью и выберите трек заново.",
   "usbFixedVolume": "Разрешить вывод по USB с фиксированной громкостью",
@@ -562,12 +562,12 @@
   "exclusiveOutputWindows": "Эксклюзивный режим WASAPI",
   "exclusiveOutputMacos": "Эксклюзивный доступ (режим удержания)",
   "exclusiveOutputLinux": "Прямой выход ALSA",
-  "exclusiveOutputDescriptionWindows": "Bypass the Windows mixer so the output follows each track's sample rate and bit depth. Other apps cannot play sound while Mornye holds the device. The Windows volume still works: where the mixer would set it, Mornye does. AutoMix and previews are off in this mode. For bit-perfect output, keep Mornye's and Windows' volume at 100% with the equalizer and normalization off.",
-  "exclusiveOutputDescriptionMacos": "Захватить выходное устройство только для Mornye и настраивать частоту и разрядность под каждый трек, чтобы избежать ресемплинга Core Audio. Другие приложения не смогут проигрывать аудио, пока выход удерживает Mornye. AutoMix и превью в этом режиме отключены. Для точного выхода, оставьте громкость на 100% с выключенными нормализацией и эквалайзером.",
+  "exclusiveOutputDescriptionWindows": "Bypass the Windows mixer so the output follows each track's sample rate and bit depth. Other apps cannot play sound while Coda holds the device. The Windows volume still works: where the mixer would set it, Coda does. AutoMix and previews are off in this mode. For bit-perfect output, keep Coda's and Windows' volume at 100% with the equalizer and normalization off.",
+  "exclusiveOutputDescriptionMacos": "Захватить выходное устройство только для Coda и настраивать частоту и разрядность под каждый трек, чтобы избежать ресемплинга Core Audio. Другие приложения не смогут проигрывать аудио, пока выход удерживает Coda. AutoMix и превью в этом режиме отключены. Для точного выхода, оставьте громкость на 100% с выключенными нормализацией и эквалайзером.",
   "exclusiveOutputDescriptionLinux": "Играть прямиком из ALSA устройства, обходя PipeWire или PulseAudio, так чтобы вывод совпадал с частотой и разрядностью каждого трека. Устройство должно быть свободно: аудиосервер отпускает незанятые устройства через пару секунд, или выключите его профиль. AutoMix и превью в этом режиме не работают.",
   "exclusiveOutputPending": "Занимает устройство, пока играет песня.",
   "exclusiveOutputActive": "Воспроизведение в эксклюзивном режиме.",
-  "exclusiveOutputUnavailableWindows": "This device refused exclusive access or played nothing in it, so songs play through the Windows mixer on it. Mornye tries again when another output device takes over. Bluetooth headphones may refuse it; for other devices, close apps using the device, allow exclusive control in its Windows sound properties, or turn off its spatial audio.",
+  "exclusiveOutputUnavailableWindows": "This device refused exclusive access or played nothing in it, so songs play through the Windows mixer on it. Coda tries again when another output device takes over. Bluetooth headphones may refuse it; for other devices, close apps using the device, allow exclusive control in its Windows sound properties, or turn off its spatial audio.",
   "exclusiveOutputUnavailableMacos": "Другое приложение удерживает вывод, так что трек играет через системный микшер.",
   "exclusiveOutputUnavailableLinux": "Устройство ALSA занято, скорее всего аудиосервером, так что трек играет через него. Выключите профиль аудиокарты в настройках звука или выберите другое устройство.",
   "exclusiveOutputDevice": "Устройство вывода",
@@ -630,7 +630,7 @@
   },
   "@@locale": "ru",
   "@@last_modified": "2026-04-28",
-  "appName": "Mornye",
+  "appName": "Coda",
   "@appName": {
     "description": "App name - DO NOT TRANSLATE"
   },
@@ -1352,7 +1352,7 @@
   "@setupStorageRequired": {
     "description": "Title when storage permission needed"
   },
-  "setupStorageDescription": "Mornye требуется разрешение на хранение для сохранения скачанных файлов.",
+  "setupStorageDescription": "Coda требуется разрешение на хранение для сохранения скачанных файлов.",
   "@setupStorageDescription": {
     "description": "Explanation for storage permission"
   },
@@ -1395,7 +1395,7 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Mornye Link uses it to find your other devices on the same network, and network storage needs it to reach a server at home.",
+  "setupNearbyDescription": "Coda Link uses it to find your other devices on the same network, and network storage needs it to reach a server at home.",
   "@setupNearbyDescription": {
     "description": "Setup step explaining why Android's Nearby devices permission is needed"
   },
@@ -1419,7 +1419,7 @@
   "@whatsNewNearbyTitle": {
     "description": "Title of the What's New page that asks for Android's Nearby devices permission; use Android's name for this permission"
   },
-  "whatsNewNearbyDesc": "Android now asks before an app can reach other devices on your network. Mornye needs this for:",
+  "whatsNewNearbyDesc": "Android now asks before an app can reach other devices on your network. Coda needs this for:",
   "@whatsNewNearbyDesc": {
     "description": "Description on the Nearby devices page of the What's New tour, followed by a list of uses"
   },
@@ -1427,7 +1427,7 @@
   "@whatsNewNearbyLinkTitle": {
     "description": "Use of the Nearby devices permission: Mornye Link finds the computer"
   },
-  "whatsNewNearbyLinkBody": "Mornye Link looks for your computer on the same Wi-Fi and stays connected to it.",
+  "whatsNewNearbyLinkBody": "Coda Link looks for your computer on the same Wi-Fi and stays connected to it.",
   "@whatsNewNearbyLinkBody": {
     "description": "Explains how Mornye Link uses the Nearby devices permission"
   },
@@ -1443,11 +1443,11 @@
   "@whatsNewNearbyPrivateTitle": {
     "description": "Reassurance on the Nearby devices page of the What's New tour"
   },
-  "whatsNewNearbyPrivateBody": "Mornye uses it only to reach devices on your network, never to find where you are.",
+  "whatsNewNearbyPrivateBody": "Coda uses it only to reach devices on your network, never to find where you are.",
   "@whatsNewNearbyPrivateBody": {
     "description": "Explains that the Nearby devices permission is not used for location"
   },
-  "whatsNewNearbyRefused": "Not allowed. Mornye Link and network storage stay off until you allow Nearby devices for Mornye in Android settings.",
+  "whatsNewNearbyRefused": "Not allowed. Coda Link and network storage stay off until you allow Nearby devices for Coda in Android settings.",
   "@whatsNewNearbyRefused": {
     "description": "Shown on the Nearby devices page of the What's New tour after the permission is refused"
   },
@@ -2099,15 +2099,15 @@
   "@updateStartingInstaller": {
     "description": "Update status on Windows - the downloaded installer is starting and the app will close"
   },
-  "updateMacInstallHint": "Образ диска открыт в Finder. Закройте Mornye, затем перенесите Mornye из образа диска в Приложения и замените старую версию.",
+  "updateMacInstallHint": "Образ диска открыт в Finder. Закройте Coda, затем перенесите Coda из образа диска в Приложения и замените старую версию.",
   "@updateMacInstallHint": {
     "description": "Update instructions on macOS after the downloaded disk image opens"
   },
-  "updateQuitApp": "Выйти из Mornye",
+  "updateQuitApp": "Выйти из Coda",
   "@updateQuitApp": {
     "description": "Update button on macOS - quit the app so the new version can replace it"
   },
-  "updateReadyToRestart": "Обновление установлено. Перезапустите Mornye чтобы им воспользоваться.",
+  "updateReadyToRestart": "Обновление установлено. Перезапустите Coda чтобы им воспользоваться.",
   "@updateReadyToRestart": {
     "description": "Update status on Linux after the AppImage was replaced"
   },
@@ -3404,7 +3404,7 @@
   "@libraryRemoveFolder": {
     "description": "Action to remove one indexed library source"
   },
-  "libraryRemoveFolderMessage": "Удалить эту папку и проиндексированные треки из Mornye? Аудио файлы на накопителе не будут удалены.",
+  "libraryRemoveFolderMessage": "Удалить эту папку и проиндексированные треки из Coda? Аудио файлы на накопителе не будут удалены.",
   "@libraryRemoveFolderMessage": {
     "description": "Confirmation shown before removing a library source"
   },
@@ -3594,7 +3594,7 @@
   "@libraryStorageAccessRequired": {
     "description": "Dialog title for storage permission"
   },
-  "libraryStorageAccessMessage": "Mornye требуется доступ к хранилищу для сканирования вашей медиатеки. Пожалуйста, предоставьте разрешение в настройках.",
+  "libraryStorageAccessMessage": "Coda требуется доступ к хранилищу для сканирования вашей медиатеки. Пожалуйста, предоставьте разрешение в настройках.",
   "@libraryStorageAccessMessage": {
     "description": "Dialog message for storage permission"
   },
@@ -3752,11 +3752,11 @@
       }
     }
   },
-  "tutorialWelcomeTitle": "Добро пожаловать в Mornye!",
+  "tutorialWelcomeTitle": "Добро пожаловать в Coda!",
   "@tutorialWelcomeTitle": {
     "description": "Tutorial welcome page title"
   },
-  "tutorialWelcomeDesc": "Узнайте, как находить музыку с помощью расширений, выбирать желаемое качество и управлять загрузками в Mornye.",
+  "tutorialWelcomeDesc": "Узнайте, как находить музыку с помощью расширений, выбирать желаемое качество и управлять загрузками в Coda.",
   "@tutorialWelcomeDesc": {
     "description": "Tutorial welcome page description"
   },
@@ -3852,7 +3852,7 @@
   "@tutorialReadyMessage": {
     "description": "Tutorial completion message"
   },
-  "whatsNewIntroTitle": "Mornye {version} is here",
+  "whatsNewIntroTitle": "Coda {version} is here",
   "@whatsNewIntroTitle": {
     "description": "First page of the tour shown once after updating; version is like 5.3",
     "placeholders": {
@@ -3862,8 +3862,8 @@
     }
   },
   "whatsNewIntroDesc": "Our biggest update yet. Here's a quick look at what's new.",
-  "whatsNewLinkTitle": "Mornye Link",
-  "whatsNewLinkDesc": "Pair your phone and computer on the same network. Mornye Link is in beta.",
+  "whatsNewLinkTitle": "Coda Link",
+  "whatsNewLinkDesc": "Pair your phone and computer on the same network. Coda Link is in beta.",
   "whatsNewLinkPlayTitle": "Play across devices",
   "whatsNewLinkPlayBody": "Browse your computer's library on your phone, control what it plays, and hand playback over without losing your place.",
   "whatsNewLinkTransferTitle": "Move songs both ways",
@@ -3877,7 +3877,7 @@
   "whatsNewHomeAutoplayTitle": "Smarter autoplay",
   "whatsNewHomeAutoplayBody": "Autoplay follows your listening session and learns from your favorites, playlists and replays.",
   "whatsNewHomeAnalysisTitle": "Song analysis",
-  "whatsNewHomeAnalysisBody": "Mornye can analyze how your songs sound for closer picks. It stays off until you turn it on in Settings.",
+  "whatsNewHomeAnalysisBody": "Coda can analyze how your songs sound for closer picks. It stays off until you turn it on in Settings.",
   "whatsNewPlayerTitle": "Player and lyrics",
   "whatsNewPlayerDesc": "Smoother playback, and lyrics in any language.",
   "whatsNewPlayerGaplessTitle": "Gapless playback",
@@ -4963,7 +4963,7 @@
   "@safMigrationTitle": {
     "description": "Title of SAF migration dialog"
   },
-  "safMigrationMessage1": "Теперь Mornye использует Android Storage Access Framework (SAF) для загрузки файлов. Это устраняет ошибки «доступ запрещен» на устройствах с Android 10 и выше.",
+  "safMigrationMessage1": "Теперь Coda использует Android Storage Access Framework (SAF) для загрузки файлов. Это устраняет ошибки «доступ запрещен» на устройствах с Android 10 и выше.",
   "@safMigrationMessage1": {
     "description": "First paragraph of SAF migration dialog"
   },
@@ -5043,7 +5043,7 @@
   "@backupRestoreFailed": {
     "description": "Snackbar when restore fails"
   },
-  "backupInvalidFile": "Этот файл не является резервной копией Mornye",
+  "backupInvalidFile": "Этот файл не является резервной копией Coda",
   "@backupInvalidFile": {
     "description": "Snackbar when the chosen file is not a valid backup"
   },
@@ -5227,9 +5227,9 @@
     "description": "Subtitle shown in the download location picker sheet"
   },
   "storageAutomaticFolder": "Автоматическая папка",
-  "storageAutomaticDownloadFolder": "Использует папку «Download/Mornye», если она доступна для записи, в противном случае используется хранилище приложения",
+  "storageAutomaticDownloadFolder": "Использует папку «Download/Coda», если она доступна для записи, в противном случае используется хранилище приложения",
   "storageSafRecommended": "Выбрать папку (Рекомендуется)",
-  "storageDownloadFolderHint": "В окне выбора папок Android откройте папку «Загрузки» и выберите Mornye. Если этой папки нет, создайте её, нажав «Новая папка», а затем нажмите «Использовать эту папку», чтобы предоставить доступ.",
+  "storageDownloadFolderHint": "В окне выбора папок Android откройте папку «Загрузки» и выберите Coda. Если этой папки нет, создайте её, нажав «Новая папка», а затем нажмите «Использовать эту папку», чтобы предоставить доступ.",
   "downloadFolderAccessLostTitle": "Доступ к папке загрузок потерян",
   "@downloadFolderAccessLostTitle": {
     "description": "Title of the warning banner shown in Files settings when the saved SAF folder grant is no longer valid"
@@ -6194,7 +6194,7 @@
       }
     }
   },
-  "notifDownloadingUpdate": "Скачивание Mornye v{version}",
+  "notifDownloadingUpdate": "Скачивание Coda v{version}",
   "@notifDownloadingUpdate": {
     "description": "Notification title while downloading an app update",
     "placeholders": {
@@ -6222,7 +6222,7 @@
   "@notifUpdateReady": {
     "description": "Notification title when app update download is complete"
   },
-  "notifUpdateReadyBody": "Mornye v{version} скачана. Нажмите, чтобы установить.",
+  "notifUpdateReadyBody": "Coda v{version} скачана. Нажмите, чтобы установить.",
   "@notifUpdateReadyBody": {
     "description": "Notification body when app update is ready to install",
     "placeholders": {
@@ -6990,7 +6990,7 @@
   "@extensionCustomUrlHandlingSubtitle": {
     "description": "Extension detail subtitle for custom URL handling"
   },
-  "extensionCustomUrlHandlingShareHint": "Отправляйте ссылки с этих сайтов в Mornye, и это расширение обработает их.",
+  "extensionCustomUrlHandlingShareHint": "Отправляйте ссылки с этих сайтов в Coda, и это расширение обработает их.",
   "@extensionCustomUrlHandlingShareHint": {
     "description": "Extension detail hint explaining share-to-app URL handling"
   },
@@ -7200,7 +7200,7 @@
   "@libraryBuiltInPreviewPlayer": {
     "description": "Setting option to use the built-in preview player"
   },
-  "libraryBuiltInPreviewPlayerSubtitle": "Слушайте музыку прямо в Mornye",
+  "libraryBuiltInPreviewPlayerSubtitle": "Слушайте музыку прямо в Coda",
   "@libraryBuiltInPreviewPlayerSubtitle": {
     "description": "Subtitle for built-in preview player option"
   },
@@ -8262,11 +8262,11 @@
   "@extensionVerificationHelpTitleWaiting": {
     "description": "Dialog title when verification is taking longer than expected"
   },
-  "extensionVerificationHelpMessageManual": "Mornye не смог автоматически открыть браузер. Откройте эту ссылку в браузере или скопируйте её вручную.",
+  "extensionVerificationHelpMessageManual": "Coda не смог автоматически открыть браузер. Откройте эту ссылку в браузере или скопируйте её вручную.",
   "@extensionVerificationHelpMessageManual": {
     "description": "Dialog message when automatic browser launch for verification fails"
   },
-  "extensionVerificationHelpMessageWaiting": "Если окно браузера не открылось либо проверка завершилась, но приложение Mornye не открылось автоматически, перейдите по ссылке повторно или скопируйте её вручную.",
+  "extensionVerificationHelpMessageWaiting": "Если окно браузера не открылось либо проверка завершилась, но приложение Coda не открылось автоматически, перейдите по ссылке повторно или скопируйте её вручную.",
   "@extensionVerificationHelpMessageWaiting": {
     "description": "Dialog message when verification may need manual browser help"
   },
@@ -9167,7 +9167,7 @@
   "equalizerPresetName": "Название пресета",
   "equalizerImport": "Импорт пресета",
   "equalizerExport": "Поделиться пресетом",
-  "equalizerImportInvalid": "Choose a Mornye equalizer preset (JSON) or a filter list (text), up to 64 KB.",
+  "equalizerImportInvalid": "Choose a Coda equalizer preset (JSON) or a filter list (text), up to 64 KB.",
   "equalizerSaved": "Пресет сохранен",
   "equalizerResetTitle": "Сбросить эквалайзер?",
   "equalizerResetDescription": "Restore a flat curve, default tone and dynamics settings. Saved presets are kept.",
@@ -9247,7 +9247,7 @@
   "audioInfoLocationLocal": "Хранилище устройства",
   "audioInfoLocationShared": "Общая папка",
   "audioInfoLocationNetwork": "Сетевое хранилище",
-  "audioInfoLocationLink": "{device} через Mornye Link",
+  "audioInfoLocationLink": "{device} через Coda Link",
   "@audioInfoLocationLink": {
     "description": "Audio info location of a song played from a paired computer or phone over Mornye Link; device is that device's name",
     "placeholders": {
@@ -9284,7 +9284,7 @@
   "audioInfoOff": "Выкл",
   "audioInfoBypassed": "Обходится при прямом выводе",
   "audioInfoPlayer": "Плеер",
-  "audioInfoPlayerValue": "Встроенный плеер Mornye",
+  "audioInfoPlayerValue": "Встроенный плеер Coda",
   "audioInfoSignalPath": "Signal path",
   "audioInfoPathSystem": "System mixer",
   "audioInfoPathDirect": "Direct USB, bypasses the system mixer",
@@ -9529,7 +9529,7 @@
   "@desktopDownloadsCancel": {
     "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
   },
-  "linkDesktopSettingsTitle": "Mornye на вашем телефоне",
+  "linkDesktopSettingsTitle": "Coda на вашем телефоне",
   "@linkDesktopSettingsTitle": {
     "description": "Desktop Settings page that shares this computer's library with the Mornye phone app over the local network"
   },
@@ -9537,7 +9537,7 @@
   "@linkDesktopSettingsSubtitle": {
     "description": "Subtitle of the Mornye on your phone entry in desktop Settings"
   },
-  "linkDesktopEnableTitle": "Общий доступ для Mornye на телефоне",
+  "linkDesktopEnableTitle": "Общий доступ для Coda на телефоне",
   "@linkDesktopEnableTitle": {
     "description": "Switch that turns on the local server phones connect to"
   },
@@ -9567,7 +9567,7 @@
       }
     }
   },
-  "linkDesktopFirewallHint": "Компьютер может спросить, разрешить ли Mornye входящие сетевые подключения. Разрешите, чтобы телефон мог подключиться.",
+  "linkDesktopFirewallHint": "Компьютер может спросить, разрешить ли Coda входящие сетевые подключения. Разрешите, чтобы телефон мог подключиться.",
   "@linkDesktopFirewallHint": {
     "description": "Hint shown while the phone link server is on, about the operating system firewall prompt"
   },
@@ -9730,7 +9730,7 @@
       }
     }
   },
-  "linkDesktopPairInstructions": "Откройте Mornye на телефоне, выберите этот компьютер и введите этот код.",
+  "linkDesktopPairInstructions": "Откройте Coda на телефоне, выберите этот компьютер и введите этот код.",
   "@linkDesktopPairInstructions": {
     "description": "Instructions in the pairing dialog above the code"
   },
@@ -9924,7 +9924,7 @@
   "@desktopShortcutToggleSidebar": {
     "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
-  "linkSettingsTitle": "Mornye на других устройствах",
+  "linkSettingsTitle": "Coda на других устройствах",
   "@linkSettingsTitle": {
     "description": "Phone Settings entry that pairs the phone with the Mornye desktop app on the local network"
   },
@@ -9936,7 +9936,7 @@
   "@linkPageTitle": {
     "description": "Title of the page listing computers running Mornye that the phone can pair with; kept short for the large title"
   },
-  "linkPageDescription": "Выполните сопряжение с Mornye на компьютере или другом телефоне, чтобы слушать его медиатеку на этом телефоне и управлять его воспроизведением. Оба устройства должны быть в одной сети.",
+  "linkPageDescription": "Выполните сопряжение с Coda на компьютере или другом телефоне, чтобы слушать его медиатеку на этом телефоне и управлять его воспроизведением. Оба устройства должны быть в одной сети.",
   "@linkPageDescription": {
     "description": "Introduction at the top of the computers page"
   },
@@ -9976,7 +9976,7 @@
   "@linkNoneFoundTitle": {
     "description": "Row shown when the phone is not searching and found no computer"
   },
-  "linkNoneFound": "Включите общий доступ в Mornye Link на другом устройстве. Если оно не появится, отсканируйте QR-код или введите локальный адрес и порт.",
+  "linkNoneFound": "Включите общий доступ в Coda Link на другом устройстве. Если оно не появится, отсканируйте QR-код или введите локальный адрес и порт.",
   "@linkNoneFound": {
     "description": "Hint under the search row when no computer was found yet; Share with Mornye on your phone is the name of the desktop setting"
   },
@@ -9992,7 +9992,7 @@
   "@linkManualPort": {
     "description": "Field label for the network port of the Mornye desktop server"
   },
-  "linkManualMessage": "Адрес и порт показаны в Mornye на другом устройстве, там же, где включается общий доступ.",
+  "linkManualMessage": "Адрес и порт показаны в Coda на другом устройстве, там же, где включается общий доступ.",
   "@linkManualMessage": {
     "description": "Explains where to find the address and port to type"
   },
@@ -10059,7 +10059,7 @@
       }
     }
   },
-  "linkPinNotOpen": "Сопряжение ещё не начато. Начните его в Mornye на другом устройстве, чтобы увидеть PIN-код.",
+  "linkPinNotOpen": "Сопряжение ещё не начато. Начните его в Coda на другом устройстве, чтобы увидеть PIN-код.",
   "@linkPinNotOpen": {
     "description": "Note in the PIN dialog when the computer reports that no pairing window is open"
   },
@@ -10351,11 +10351,11 @@
   "@linkErrorCertificate": {
     "description": "Warning shown when the certificate seen during the connection differs from the computer's reported fingerprint"
   },
-  "linkErrorIncompatible": "Версия Mornye на том устройстве не поддерживает сопряжение с этим телефоном. Обновите Mornye на обоих устройствах.",
+  "linkErrorIncompatible": "Версия Coda на том устройстве не поддерживает сопряжение с этим телефоном. Обновите Coda на обоих устройствах.",
   "@linkErrorIncompatible": {
     "description": "Pairing error when the computer is not a compatible Mornye desktop"
   },
-  "linkErrorUnreachable": "Не удалось связаться с устройством. Проверьте, что Mornye на нём открыт и оба устройства в одной сети.",
+  "linkErrorUnreachable": "Не удалось связаться с устройством. Проверьте, что Coda на нём открыт и оба устройства в одной сети.",
   "@linkErrorUnreachable": {
     "description": "Pairing error when the computer cannot be reached"
   },
@@ -10375,7 +10375,7 @@
   "@linkLocalNetworkTitle": {
     "description": "Title of the notice shown when the phone is not allowed to use the local network"
   },
-  "linkLocalNetworkMessage": "Mornye нужен доступ к локальной сети, чтобы находить другие ваши устройства и подключаться к ним.",
+  "linkLocalNetworkMessage": "Coda нужен доступ к локальной сети, чтобы находить другие ваши устройства и подключаться к ним.",
   "@linkLocalNetworkMessage": {
     "description": "Explains why local network access is needed"
   },
@@ -10400,7 +10400,7 @@
       }
     }
   },
-  "linkIssueCertificate": "У {name} теперь другой сертификат безопасности. Выполняйте сопряжение заново, только если вы переустановили или сбросили Mornye на том устройстве.",
+  "linkIssueCertificate": "У {name} теперь другой сертификат безопасности. Выполняйте сопряжение заново, только если вы переустановили или сбросили Coda на том устройстве.",
   "@linkIssueCertificate": {
     "description": "Warning when a paired computer's certificate changed",
     "placeholders": {
@@ -10409,7 +10409,7 @@
       }
     }
   },
-  "linkIssueIncompatible": "Чтобы подключиться, обновите Mornye на этом телефоне и на {name}.",
+  "linkIssueIncompatible": "Чтобы подключиться, обновите Coda на этом телефоне и на {name}.",
   "@linkIssueIncompatible": {
     "description": "Notice when the paired computer speaks another protocol version",
     "placeholders": {
@@ -10596,7 +10596,7 @@
   "@recognizePermissionTitle": {
     "description": "Title when microphone permission was denied"
   },
-  "recognizePermissionMessage": "Mornye использует микрофон только во время распознавания песни.",
+  "recognizePermissionMessage": "Coda использует микрофон только во время распознавания песни.",
   "@recognizePermissionMessage": {
     "description": "Explanation when microphone permission was denied"
   },
@@ -10604,11 +10604,11 @@
   "@recognizePermissionAllow": {
     "description": "Button that asks for microphone permission again"
   },
-  "recognizePlay": "Играть в Mornye",
+  "recognizePlay": "Играть в Coda",
   "@recognizePlay": {
     "description": "Button that plays the identified song from the downloads or library"
   },
-  "recognizeSearch": "Искать в Mornye",
+  "recognizeSearch": "Искать в Coda",
   "@recognizeSearch": {
     "description": "Button that searches for the identified song when it is not in the library"
   },
@@ -10695,7 +10695,7 @@
   "@reorganizeLibraryNothingTitle": {
     "description": "Dialog title when every downloaded file already follows the rules"
   },
-  "reorganizeLibraryNothingMessage": "{count, plural, =0{В папке загрузок нет треков, которые можно переложить. Файлы, которые Mornye не скачивал, учитываются после того, как их папка добавлена и просканирована в локальной медиатеке.} one{{count} трек в папке загрузок уже соответствует текущим правилам.} few{Все {count} трека в папке загрузок уже соответствуют текущим правилам.} many{Все {count} треков в папке загрузок уже соответствуют текущим правилам.} other{Все {count} трека в папке загрузок уже соответствуют текущим правилам.}}",
+  "reorganizeLibraryNothingMessage": "{count, plural, =0{В папке загрузок нет треков, которые можно переложить. Файлы, которые Coda не скачивал, учитываются после того, как их папка добавлена и просканирована в локальной медиатеке.} one{{count} трек в папке загрузок уже соответствует текущим правилам.} few{Все {count} трека в папке загрузок уже соответствуют текущим правилам.} many{Все {count} треков в папке загрузок уже соответствуют текущим правилам.} other{Все {count} трека в папке загрузок уже соответствуют текущим правилам.}}",
   "@reorganizeLibraryNothingMessage": {
     "description": "Dialog message when there is nothing to move",
     "placeholders": {
@@ -10766,15 +10766,15 @@
       }
     }
   },
-  "reorganizeLibraryScanHint": "Files Mornye did not download are only included after their folder is added and scanned in Local Library.",
+  "reorganizeLibraryScanHint": "Files Coda did not download are only included after their folder is added and scanned in Local Library.",
   "@reorganizeLibraryScanHint": {
     "description": "Hint in the reorganize confirmation dialog about which files are covered"
   },
-  "reorganizeLibraryKeepsPlaylistFolders": "Your folder rule uses the playlist name, which Mornye doesn't keep for past downloads, so files stay in their current folder and are only renamed.",
+  "reorganizeLibraryKeepsPlaylistFolders": "Your folder rule uses the playlist name, which Coda doesn't keep for past downloads, so files stay in their current folder and are only renamed.",
   "@reorganizeLibraryKeepsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when the folder rule depends on the playlist"
   },
-  "reorganizeLibraryDropsPlaylistFolders": "Mornye doesn't keep which playlist a past download came from, so tracks inside playlist folders will be moved out of them.",
+  "reorganizeLibraryDropsPlaylistFolders": "Coda doesn't keep which playlist a past download came from, so tracks inside playlist folders will be moved out of them.",
   "@reorganizeLibraryDropsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when playlist folders are enabled"
   },
@@ -10826,7 +10826,7 @@
       }
     }
   },
-  "onboardingWelcomeTitle": "Приветствуем\nв Mornye",
+  "onboardingWelcomeTitle": "Приветствуем\nв Coda",
   "onboardingWelcomeMessage": "Подготовим вашу музыку.",
   "onboardingLanguageTitle": "Выберите язык",
   "onboardingLanguageMessage": "Его можно изменить позже в настройках.",
@@ -10858,7 +10858,7 @@
   "onboardingLookMessage": "Выберите цвет для всего приложения.",
   "onboardingReadyTitle": "Можно\nначинать",
   "onboardingReadyMessage": "Всё настроено.",
-  "onboardingOpenApp": "Открыть Mornye",
+  "onboardingOpenApp": "Открыть Coda",
   "onboardingSkip": "Пропустить",
   "onboardingFolderChange": "Изменить",
   "onboardingFolderDropHint": "Или перетащите папку в это окно.",
@@ -10946,7 +10946,7 @@
   "listeningStatsRewindHint": "Послушайте свой год как историю",
   "listeningStatsRecordShort": "Хранится только на этом устройстве. Песня засчитывается через 30 секунд.",
   "linkPairFindTitle": "Найдите другое\nустройство",
-  "linkPairFindMessage": "Откройте Mornye на обоих устройствах в одной локальной сети.",
+  "linkPairFindMessage": "Откройте Coda на обоих устройствах в одной локальной сети.",
   "linkPairTapDevice": "Нажмите на устройство, чтобы подключить его.",
   "linkPairFailedTitle": "Не\nполучилось",
   "linkPairAskingTitle": "Одну\nминуту",
@@ -10968,7 +10968,7 @@
   "linkDeviceKindComputer": "Компьютер",
   "linkDeviceKindPhone": "Телефон",
   "linkErrorCodeExpired": "Этот код больше не действует. Откройте новый на другом устройстве и отсканируйте его.",
-  "linkErrorHostOutdated": "Для сопряжения на другом устройстве нужна текущая версия Mornye. Обновите её там и попробуйте снова.",
+  "linkErrorHostOutdated": "Для сопряжения на другом устройстве нужна текущая версия Coda. Обновите её там и попробуйте снова.",
   "linkPairCompareAsking": "Запрос отправлен на {name}...",
   "linkPairCompareMatch": "Код совпадает",
   "linkPairCompareMessage": "Проверьте, что на {name} показан тот же код, и разрешите там этот телефон.",
@@ -10982,9 +10982,9 @@
   "linkPlayTogether": "Играть вместе",
   "linkScanCode": "Сканировать код",
   "linkScanFailed": "Сканер не открылся. Попробуйте снова или введите PIN-код.",
-  "linkScanPermission": "У Mornye нет доступа к камере. Разрешите его в настройках системы или введите PIN-код.",
-  "linkScanUnknown": "Это не код сопряжения, или он из другой версии Mornye.",
-  "linkScanHint": "Наведите камеру на код, который Mornye показывает на другом устройстве",
+  "linkScanPermission": "У Coda нет доступа к камере. Разрешите его в настройках системы или введите PIN-код.",
+  "linkScanUnknown": "Это не код сопряжения, или он из другой версии Coda.",
+  "linkScanHint": "Наведите камеру на код, который Coda показывает на другом устройстве",
   "upNextSongCount": "{count, plural, one{{count} песня} few{{count} песни} many{{count} песен} other{{count} песни}}",
   "upNextEndsAt": "{songs}, до {time}",
   "upNextStopsAt": "{songs}, остановка в {time}",
@@ -11034,7 +11034,7 @@
   "songFewerNumbers": "Меньше чисел",
   "songSavePicture": "Сохранить картинку",
   "songCompare": "Сравнить",
-  "songLyricsLookHint": "Mornye может поискать его в сети.",
+  "songLyricsLookHint": "Coda может поискать его в сети.",
   "songLyricsLook": "Искать в сети",
   "songLooking": "Поиск…",
   "songNoWords": "В этой песне нет слов.",
@@ -11079,8 +11079,8 @@
   "linkDeviceWhyTogether": "Занято: играет вместе с другим",
   "linkDeviceMoveWaiting": "Ожидание начала воспроизведения",
   "linkDeviceMoveNoAnswer": "{name} не отвечает, поэтому музыка осталась там, где была.",
-  "linkDeviceMoveRefused": "{name} не разрешает это. Разрешить можно в Mornye Link на {name}.",
-  "linkDeviceMoveSourceRefused": "{name} не разрешает переносить свою музыку. Разрешить это можно в Mornye Link на {name}.",
+  "linkDeviceMoveRefused": "{name} не разрешает это. Разрешить можно в Coda Link на {name}.",
+  "linkDeviceMoveSourceRefused": "{name} не разрешает переносить свою музыку. Разрешить это можно в Coda Link на {name}.",
   "linkDeviceMoveLocked": "Очередь на {name} заблокирована, поэтому ничего не перенесено.",
   "linkDeviceMoveAway": "Сейчас нет подключения к {name}.",
   "linkDeviceTakesOver": "Продолжит вместо {name}",
@@ -11094,17 +11094,17 @@
   "linkPlayTogetherLater": "Позже",
   "linkPlayTogetherTimingHint": "Сдвиньте раньше, если звук на этом телефоне запаздывает, например через Bluetooth",
   "linkPlayTogetherFailed": "Не удалось играть вместе с {name}",
-  "linkPlayTogetherNeedsUpdate": "Обновите Mornye на {name}, чтобы играть вместе",
-  "linkRefusedPlayer": "{name} не разрешает этому устройству управлять плеером. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedCatalog": "{name} не разрешает этому устройству просматривать медиатеку. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedStream": "{name} не разрешает этому устройству слушать песни оттуда. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedTransfers": "{name} не разрешает этому устройству копировать песни. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedCollections": "{name} не разрешает этому устройству синхронизировать плейлисты, любимые песни и историю. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedSettings": "{name} не разрешает этому устройству синхронизировать настройки. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedFiles": "{name} не разрешает этому устройству изменять и удалять файлы. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedOther": "{name} не разрешает этому устройству это сделать. Разрешить это можно в Mornye Link на {name}.",
-  "linkRefusedHereTransfers": "Это устройство не разрешает {name} копировать сюда песни. Разрешить это можно в Mornye Link, на странице {name}.",
-  "linkRefusedHereOther": "Это устройство не разрешает {name} это сделать. Разрешить это можно в Mornye Link, на странице {name}.",
+  "linkPlayTogetherNeedsUpdate": "Обновите Coda на {name}, чтобы играть вместе",
+  "linkRefusedPlayer": "{name} не разрешает этому устройству управлять плеером. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedCatalog": "{name} не разрешает этому устройству просматривать медиатеку. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedStream": "{name} не разрешает этому устройству слушать песни оттуда. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedTransfers": "{name} не разрешает этому устройству копировать песни. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedCollections": "{name} не разрешает этому устройству синхронизировать плейлисты, любимые песни и историю. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedSettings": "{name} не разрешает этому устройству синхронизировать настройки. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedFiles": "{name} не разрешает этому устройству изменять и удалять файлы. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedOther": "{name} не разрешает этому устройству это сделать. Разрешить это можно в Coda Link на {name}.",
+  "linkRefusedHereTransfers": "Это устройство не разрешает {name} копировать сюда песни. Разрешить это можно в Coda Link, на странице {name}.",
+  "linkRefusedHereOther": "Это устройство не разрешает {name} это сделать. Разрешить это можно в Coda Link, на странице {name}.",
   "linkKeepOnPhone": "Хранить на этом телефоне",
   "linkKeepOnPhoneStop": "Больше не хранить на телефоне",
   "linkKeptOnPhone": "Хранится на этом телефоне",
@@ -11114,7 +11114,7 @@
   "homeSectionAboutLink": "Видно, пока к этому устройству подключено другое",
   "linkPermissionsIntro": "Что {name} может делать здесь. Изменения действуют сразу, даже во время подключения.",
   "linkPermissionsLimited": "Ограниченный доступ",
-  "linkPermissionsSubsonicOnly": "Приложению Subsonic здесь доступна только музыка. Управление плеером, копирование песен и синхронизация есть только в приложении Mornye.",
+  "linkPermissionsSubsonicOnly": "Приложению Subsonic здесь доступна только музыка. Управление плеером, копирование песен и синхронизация есть только в приложении Coda.",
   "linkPermissionsSectionPlayback": "Воспроизведение",
   "linkPermissionsSectionLibrary": "Медиатека",
   "linkPermissionsSectionSync": "Синхронизация",
@@ -11142,7 +11142,7 @@
   "linkPermissionNeeds": "Сначала включите \"{name}\"",
   "linkComputerPermissionsTitle": "Что разрешено {name}",
   "linkComputerPermissionsSubtitle": "Выберите, что ему можно делать на этом телефоне",
-  "linkComputerPermissionsIntro": "Что {name} может делать на этом телефоне. Изменения действуют сразу, даже во время подключения. Переключатели на странице Mornye Link тоже учитываются.",
+  "linkComputerPermissionsIntro": "Что {name} может делать на этом телефоне. Изменения действуют сразу, даже во время подключения. Переключатели на странице Coda Link тоже учитываются.",
   "linkComputerPermissionsSectionSongs": "Песни на этом телефоне",
   "linkComputerPermissionsUnreadable": "Не удалось прочитать разрешения для {name}, поэтому на этом телефоне ему ничего нельзя. Задайте их ниже заново.",
   "linkComputerPermissionsNotSaved": "Изменение не сохранено. Для {name} действуют прежние разрешения.",
@@ -11161,7 +11161,7 @@
   "linkComputerPermissionTransfersSubtitle": "Сохранять песни с {name} на этот телефон и открывать присланные оттуда ссылки",
   "linkComputerPermissionCollectionsSubtitle": "Одинаковые плейлисты, любимые песни, избранные исполнители и история прослушивания на этом телефоне и {name}",
   "linkComputerPermissionSettingsSubtitle": "Одинаковые имя, фото, настройки звука и приложения на этом телефоне и {name}",
-  "linkDesktopPairScan": "Или нажмите \"Сканировать код\" в Mornye Link на телефоне, который хотите подключить.",
+  "linkDesktopPairScan": "Или нажмите \"Сканировать код\" в Coda Link на телефоне, который хотите подключить.",
   "linkDesktopPairQrLabel": "Код сопряжения для сканирования",
   "linkPhoneQueueChanged": "Очередь на {name} изменилась. Попробуйте снова.",
   "linkPhoneNoAnswer": "{name} пока не отвечает",
@@ -11178,7 +11178,7 @@
   "linkCompressUploadsTitle": "Отправлять сжатые копии lossless-песен",
   "linkCompressUploadsSubtitle": "Песни FLAC, ALAC, WAV и AIFF отправляются на компьютер как копии AAC 256 кбит/с: файлы меньше, трафика меньше, качество звука чуть ниже. Песня может начаться позже, пока телефон её конвертирует",
   "linkShowComputerSongsTitle": "Показывать песни с сопряжённых устройств",
-  "linkShowComputerSongsSubtitle": "Можно скрыть песни с сопряжённых устройств, не отключая Mornye Link. Песни, сохранённые на этом телефоне, останутся в медиатеке.",
+  "linkShowComputerSongsSubtitle": "Можно скрыть песни с сопряжённых устройств, не отключая Coda Link. Песни, сохранённые на этом телефоне, останутся в медиатеке.",
   "linkHideDisconnectedTitle": "Скрывать песни без подключения",
   "linkHideDisconnectedSubtitle": "Песни с сопряжённого устройства исчезают из медиатеки, пока оно не подключено, и возвращаются после подключения",
   "linkSyncLibraryTitle": "Плейлисты и избранное синхронизируются",
@@ -11202,13 +11202,13 @@
   "dlnaLinkSubtitle": "Подключение к компьютеру или телефону и доступ к загрузкам с телевизора",
   "linkPhoneHostSection": "Доступ к этому телефону",
   "linkPhoneHostTitle": "Общий доступ для других телефонов",
-  "linkPhoneHostSubtitle": "Другие телефоны могут просматривать и слушать ваши песни, пока Mornye открыт или играет",
+  "linkPhoneHostSubtitle": "Другие телефоны могут просматривать и слушать ваши песни, пока Coda открыт или играет",
   "linkPhoneHostAndroidSubtitle": "На сопряжённых телефонах можно просматривать и слушать ваши песни, даже когда экран этого телефона выключен",
   "linkPhoneHostActive": "Общий доступ для других телефонов включён",
   "linkPhoneHostNameHint": "Это имя увидят другие телефоны, когда найдут этот телефон",
   "linkPhoneHostSecurityCodeHint": "При сопряжении другой телефон показывает тот же код",
   "linkPhoneHostPairSubtitle": "Показать код для ввода на другом телефоне",
-  "linkPhoneHostPairInstructions": "Откройте Mornye на другом телефоне, выберите этот телефон и введите этот код.",
+  "linkPhoneHostPairInstructions": "Откройте Coda на другом телефоне, выберите этот телефон и введите этот код.",
   "linkPhoneHostPairCheckCode": "Проверьте, что на другом телефоне показан код безопасности {code}.",
   "linkPhoneHostRevokeMessage": "Чтобы снова подключиться к этому телефону, понадобится новое сопряжение.",
   "linkMetadataUpdateTitle": "Обновить метаданные",
@@ -11240,7 +11240,7 @@
   "linkPublicUrlError": "Введите адрес, который начинается с https:// и заканчивается именем сайта.",
   "linkStateConnectedInternet": "Подключено через интернет",
   "linkPublicIdentityTitle": "Публичный адрес ведёт не туда",
-  "linkPublicIdentityMessage": "По публичному адресу {name} теперь отвечает другое устройство, поэтому Mornye использует домашнюю сеть. Измените или удалите адрес.",
+  "linkPublicIdentityMessage": "По публичному адресу {name} теперь отвечает другое устройство, поэтому Coda использует домашнюю сеть. Измените или удалите адрес.",
   "linkPublicUrlChange": "Изменить адрес",
   "linkDesktopTrustNetworkTitle": "Доверять этой сети",
   "linkDesktopTrustNetworkSubtitle": "Новые телефоны в этой сети подключаются без PIN-кода и без вопросов. Доверенной становится только сеть, в которой компьютер находится при включении этой настройки; в любой другой сети вы получите запрос. Чтобы доверять другой сети, выключите настройку и включите её снова.",
@@ -11343,7 +11343,7 @@
   "downloadFromAdd": "Добавить расширение",
   "downloadFromAll": "Все расширения",
   "settingsPodcastNotice": "Новые выпуски",
-  "noticeVersionOut": "Вышла Mornye {version}",
+  "noticeVersionOut": "Вышла Coda {version}",
   "noticeVersionText": "Откройте, чтобы узнать, что изменилось",
   "noticeVersionSkip": "Пропустить эту",
   "noticeNewEpisode": "Новый выпуск",
@@ -11366,7 +11366,7 @@
   "outsideNotices": "Уведомлять о",
   "outsideNoticeDownloads": "Завершённые загрузки",
   "outsideNoticeLibrary": "Новые песни в медиатеке",
-  "outsideNoticeVersions": "Новые версии Mornye",
+  "outsideNoticeVersions": "Новые версии Coda",
   "outsideNoticeVersionsOff": "Сначала включите «{setting}»",
   "outsideWidgets": "Виджеты",
   "outsideDownloadsWidget": "Настроить виджет загрузок",
@@ -11387,33 +11387,33 @@
   "updateStoppedAnew": "Она не дошла до конца. Следующая попытка начнётся сначала.",
   "updateReadyTitle": "Готово к установке",
   "updateReadyAndroid": "Android спросит ещё раз. Песни, плейлисты и настройки останутся как есть.",
-  "updateReadyComputer": "Mornye закроется на минуту и откроется снова. Песни, плейлисты и настройки останутся как есть.",
-  "updateReadyMac": "Mornye закроется и покажет новую версию в отдельном окне. Перетащите её там в «Программы» и снова откройте Mornye.",
+  "updateReadyComputer": "Coda закроется на минуту и откроется снова. Песни, плейлисты и настройки останутся как есть.",
+  "updateReadyMac": "Coda закроется и покажет новую версию в отдельном окне. Перетащите её там в «Программы» и снова откройте Coda.",
   "updateCloseAndInstall": "Закрыть и установить",
   "updateNotInstalled": "Установка не началась. Попробуйте ещё раз.",
   "updateCatchUpTitle": "Пора наверстать",
-  "updateCatchUpText": "{count, plural, one{Mornye {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версию, а песни и плейлисты останутся как есть.} few{Mornye {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версии, а песни и плейлисты останутся как есть.} many{Mornye {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версий, а песни и плейлисты останутся как есть.} other{Mornye {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версии, а песни и плейлисты останутся как есть.}}",
+  "updateCatchUpText": "{count, plural, one{Coda {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версию, а песни и плейлисты останутся как есть.} few{Coda {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версии, а песни и плейлисты останутся как есть.} many{Coda {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версий, а песни и плейлисты останутся как есть.} other{Coda {current} больше не поддерживается. Одно обновление перенесёт вас через {count} версии, а песни и плейлисты останутся как есть.}}",
   "updateNewIn": "Новое в {version}",
   "updateMissed": "Что вы пропустили",
   "updateMore": "Ещё",
   "folderLostTitle": "Ваша папка недоступна",
-  "folderLostText": "Mornye больше не может сохранять в {folder}. Выберите папку снова или разрешите Mornye использовать свою.",
+  "folderLostText": "Coda больше не может сохранять в {folder}. Выберите папку снова или разрешите Coda использовать свою.",
   "folderChoose": "Выбрать папку",
-  "folderLetChoose": "Пусть выберет Mornye",
+  "folderLetChoose": "Пусть выберет Coda",
   "folderBackTitle": "Снова на месте",
   "folderBackText": "Загрузки сохраняются в {folder}.",
   "folderAgainTitle": "Выберите папку ещё раз",
-  "folderAgainText": "Android просит вас указать, какую папку может использовать Mornye. Выберите папку с музыкой один раз, и загрузки продолжат работать.",
+  "folderAgainText": "Android просит вас указать, какую папку может использовать Coda. Выберите папку с музыкой один раз, и загрузки продолжат работать.",
   "folderAgainDone": "Вот и всё",
   "announcementGotIt": "Понятно",
   "verificationTitle": "Завершите в браузере",
-  "verificationText": "{extension} проверяет, что вы не робот. Страница открыта в браузере, Mornye ждёт здесь.",
+  "verificationText": "{extension} проверяет, что вы не робот. Страница открыта в браузере, Coda ждёт здесь.",
   "verificationTextClosed": "{extension} проверяет, что вы не робот. Страница не открылась сама: откройте её здесь или скопируйте ссылку.",
   "verificationPaste": "Вставить ответ из браузера",
   "verificationOpen": "Открыть страницу",
   "verificationAgain": "Открыть страницу снова",
   "verificationDoneTitle": "Подтверждено",
-  "verificationDoneText": "Mornye продолжит без вашей помощи.",
+  "verificationDoneText": "Coda продолжит без вашей помощи.",
   "batchAllDone": "Всё готово",
   "batchRunInBackground": "Продолжить в фоне",
   "updateInstall": "Установить",
@@ -11427,7 +11427,7 @@
   "outputUsbDacHint": "Режим bit-perfect микшера Android: без передискретизации и смешивания",
   "outputUsbDacNeedsAndroid": "Нужен Android 14 или новее",
   "outputUsbDirect": "USB-ЦАП, напрямую",
-  "outputUsbDirectHint": "Собственный USB-драйвер Mornye: PCM, DoP и нативный DSD",
+  "outputUsbDirectHint": "Собственный USB-драйвер Coda: PCM, DoP и нативный DSD",
   "outputHiResPlayer": "Hi-Res-плеер",
   "outputHiResPlayerHint": "AAudio, открывается с частотой каждой песни",
   "outputConnected": "Подключено: {name}",
@@ -11511,16 +11511,16 @@
   "lockPlayerWhilePaused": "Показывать и на паузе",
   "lockPlayerSwipe": "Переключать песни смахиванием",
   "lockPlayerUnlock": "Разблокировать",
-  "lockPlayerAllowTitle": "Показывать Mornye на экране блокировки?",
-  "lockPlayerAllowMessage": "Android просит одно разрешение: «Поверх других приложений». На следующей странице найдите Mornye и включите его. Mornye использует его только для этого плеера.",
+  "lockPlayerAllowTitle": "Показывать Coda на экране блокировки?",
+  "lockPlayerAllowMessage": "Android просит одно разрешение: «Поверх других приложений». На следующей странице найдите Coda и включите его. Coda использует его только для этого плеера.",
   "lockPlayerNotAllowed": "Нужно разрешение",
-  "lockPlayerNotAllowedMessage": "Включите «Поверх других приложений» для Mornye. До этого плеер не появится на экране блокировки.",
+  "lockPlayerNotAllowedMessage": "Включите «Поверх других приложений» для Coda. До этого плеер не появится на экране блокировки.",
   "lockPlayerMaker": "Не появляется?",
   "lockPlayerMakerAllow": "Разрешить «Показывать на экране блокировки»",
   "lockPlayerMakerAllowSubtitle": "На этом телефоне есть ещё одно разрешение, среди разрешений приложения",
   "lockPlayerIdleTitle": "Экран простоя",
   "lockPlayerIdleSubtitle": "Играющая песня, пока компьютером никто не пользуется",
   "lockPlayerIdleShow": "Показывать, когда компьютер простаивает",
-  "lockPlayerIdleShowSubtitle": "Пока песня играет в окне Mornye. Любое движение закрывает его.",
+  "lockPlayerIdleShowSubtitle": "Пока песня играет в окне Coda. Любое движение закрывает его.",
   "lockPlayerIdleAfter": "Показывать через"
 }

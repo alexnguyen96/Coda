@@ -28,19 +28,21 @@ void main() {
     test('name the time to the minute and sort in time order', () {
       expect(
         autoBackupFileName(DateTime(2026, 12, 9, 8, 5)),
-        'Mornye-auto-2026-12-09-0805.sflb',
+        'Coda-auto-2026-12-09-0805.sflb',
       );
-      expect(isAutoBackupFileName('Mornye-auto-2026-12-09-0805.sflb'), isTrue);
+      expect(isAutoBackupFileName('Coda-auto-2026-12-09-0805.sflb'), isTrue);
     });
 
     test('anything else in the folder is not ours', () {
       for (final name in [
-        'Mornye-auto-2026-12-09-0805.sflb.part',
-        'Mornye-auto-2026-12-09-0805 (1).sflb',
-        'mornye-auto-2026-12-09-0805.sflb',
-        'Mornye-auto-2026-12-09.sflb',
-        'mornye_backup_20261209_080500.sflb',
-        'Mornye-auto-2026-12-09-0805.zip',
+        'Coda-auto-2026-12-09-0805.sflb.part',
+        'Coda-auto-2026-12-09-0805 (1).sflb',
+        'coda-auto-2026-12-09-0805.sflb',
+        'Coda-auto-2026-12-09.sflb',
+        'coda_backup_20261209_080500.sflb',
+        'Coda-auto-2026-12-09-0805.zip',
+        // Mornye may keep its own backups in the same folder.
+        'Mornye-auto-2026-12-09-0805.sflb',
         'notes.txt',
       ]) {
         expect(isAutoBackupFileName(name), isFalse, reason: name);
@@ -50,18 +52,18 @@ void main() {
 
   test('rotation deletes only our oldest files beyond the newest three', () {
     final names = [
-      'Mornye-auto-2026-12-05-0900.sflb',
+      'Coda-auto-2026-12-05-0900.sflb',
       'notes.txt',
-      'Mornye-auto-2026-12-08-0900.sflb',
-      'Mornye-auto-2026-12-01-0900.sflb',
-      'Mornye-auto-2026-12-07-0900.sflb',
-      'Mornye-auto-2026-11-30-0900.sflb (1)',
-      'mornye_backup_20261101_090000.sflb',
-      'Mornye-auto-2026-12-06-0900.sflb',
+      'Coda-auto-2026-12-08-0900.sflb',
+      'Coda-auto-2026-12-01-0900.sflb',
+      'Coda-auto-2026-12-07-0900.sflb',
+      'Coda-auto-2026-11-30-0900.sflb (1)',
+      'coda_backup_20261101_090000.sflb',
+      'Coda-auto-2026-12-06-0900.sflb',
     ];
     expect(autoBackupsToDelete(names), [
-      'Mornye-auto-2026-12-01-0900.sflb',
-      'Mornye-auto-2026-12-05-0900.sflb',
+      'Coda-auto-2026-12-01-0900.sflb',
+      'Coda-auto-2026-12-05-0900.sflb',
     ]);
     expect(autoBackupsToDelete(names.take(3)), isEmpty);
   });
@@ -164,10 +166,10 @@ void main() {
     test('saves into a folder, keeps three and leaves other files', () async {
       final folder = Directory(p.join(root.path, 'backups'))..createSync();
       for (final name in [
-        'Mornye-auto-2026-12-06-0900.sflb',
-        'Mornye-auto-2026-12-07-0900.sflb',
-        'Mornye-auto-2026-12-08-0900.sflb',
-        'Mornye-auto-2026-12-08-0900.sflb.part',
+        'Coda-auto-2026-12-06-0900.sflb',
+        'Coda-auto-2026-12-07-0900.sflb',
+        'Coda-auto-2026-12-08-0900.sflb',
+        'Coda-auto-2026-12-08-0900.sflb.part',
         'family photos.zip',
       ]) {
         File(p.join(folder.path, name)).writeAsStringSync('x');
@@ -178,15 +180,15 @@ void main() {
           folder.listSync().map((entry) => p.basename(entry.path)).toList()
             ..sort();
       expect(names, [
-        'Mornye-auto-2026-12-07-0900.sflb',
-        'Mornye-auto-2026-12-08-0900.sflb',
-        'Mornye-auto-2026-12-08-0900.sflb.part',
-        'Mornye-auto-2026-12-09-0730.sflb',
+        'Coda-auto-2026-12-07-0900.sflb',
+        'Coda-auto-2026-12-08-0900.sflb',
+        'Coda-auto-2026-12-08-0900.sflb.part',
+        'Coda-auto-2026-12-09-0730.sflb',
         'family photos.zip',
       ]);
       expect(
         File(
-          p.join(folder.path, 'Mornye-auto-2026-12-09-0730.sflb'),
+          p.join(folder.path, 'Coda-auto-2026-12-09-0730.sflb'),
         ).readAsStringSync(),
         'zip',
       );
@@ -213,7 +215,7 @@ void main() {
         folder: folder,
       ).check();
       expect(writes, 1);
-      expect(folder.files, ['Mornye-auto-2026-12-10-0700.sflb']);
+      expect(folder.files, ['Coda-auto-2026-12-10-0700.sflb']);
     });
 
     test('a lost folder is recorded and the last success kept', () async {

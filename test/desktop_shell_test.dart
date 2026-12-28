@@ -2616,7 +2616,7 @@ void main() {
         tester.getCenter(appIcon).dx,
         closeTo(tester.getCenter(findByTooltip('library (Ctrl+2)')).dx, 0.5),
       );
-      expect(find.text('Mornye'), findsNothing);
+      expect(find.text('Coda'), findsNothing);
       // No labels under the icons: tooltips and semantics name them, and
       // the whole 56dp square around an icon takes the click.
       expect(find.text('library'), findsNothing);
@@ -2657,7 +2657,7 @@ void main() {
       expect(railWidth(), closeTo(desktopSidebarWidth, 0.5));
       // The same picture in both states, with the app's name over the labels.
       expect(appIcon, findsOneWidget);
-      final name = tester.getRect(find.text('Mornye'));
+      final name = tester.getRect(find.text('Coda'));
       expect(name.center.dy, closeTo(tester.getCenter(appIcon).dy, 0.5));
       expect(name.left, tester.getTopLeft(find.text('library')).dx + 8);
 

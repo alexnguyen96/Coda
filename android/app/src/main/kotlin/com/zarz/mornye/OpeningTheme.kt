@@ -12,8 +12,8 @@ import androidx.annotation.RequiresApi
  * theme for the next start from version 12; older versions always show the brand one.
  */
 internal object OpeningTheme {
-    /** The holiday icon has the brand's colors. */
     val themes: Map<String, Int> = mapOf(
+        "teal" to R.style.LaunchTheme_Teal,
         "green" to R.style.LaunchTheme_Green,
         "purple" to R.style.LaunchTheme_Purple,
         "blue" to R.style.LaunchTheme_Blue,
@@ -22,6 +22,7 @@ internal object OpeningTheme {
         "pink" to R.style.LaunchTheme_Pink,
         "ink" to R.style.LaunchTheme_Ink,
         "white" to R.style.LaunchTheme_White,
+        "holiday" to R.style.LaunchTheme_Holiday,
     )
 
     fun themeOf(icon: String): Int = themes[icon] ?: R.style.LaunchTheme

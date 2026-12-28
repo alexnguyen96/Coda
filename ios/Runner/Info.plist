@@ -25,7 +25,7 @@
 		<string>zh-Hant</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Mornye</string>
+	<string>Coda</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleDocumentTypes</key>
@@ -51,7 +51,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Mornye</string>
+	<string>Coda</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -135,7 +135,7 @@
 	<true/>
 	
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Mornye needs access to save album artwork</string>
+	<string>Coda needs access to save album artwork</string>
 	
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -143,7 +143,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string>com.zarz.mornye</string>
+			<string>io.github.alexnguyen96.coda</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mornye</string>

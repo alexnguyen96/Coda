@@ -100,18 +100,18 @@ void main() {
         0xFFBA1A1A: AppIconVariant.red,
         0xFF984061: AppIconVariant.pink,
         0xFF7D5260: AppIconVariant.pink,
-        0xFF006874: AppIconVariant.brand,
+        0xFF006874: AppIconVariant.teal,
       };
       for (final MapEntry(:key, :value) in expected.entries) {
         expect(appIconForColor(Color(key)), value, reason: key.toHex());
       }
     });
 
-    test('each Mornye accent has its own icon, teal the brand one', () {
+    test('each Mornye accent has its own icon', () {
       expect({
         for (final accent in MornyeAccent.values) appIconForAccent(accent),
       }, hasLength(MornyeAccent.values.length));
-      expect(appIconForAccent(MornyeAccent.teal), AppIconVariant.brand);
+      expect(appIconForAccent(MornyeAccent.teal), AppIconVariant.teal);
       expect(appIconForAccent(MornyeAccent.pink), AppIconVariant.pink);
       expect(appIconForAccent(MornyeAccent.red), AppIconVariant.red);
     });
@@ -122,18 +122,18 @@ void main() {
       expect(appIconForColor(_hex('E65100')), AppIconVariant.red);
       expect(appIconForColor(_hex('1E88E5')), AppIconVariant.blue);
       expect(appIconForColor(_hex('8E24AA')), AppIconVariant.purple);
-      expect(appIconForColor(_hex('00897B')), AppIconVariant.brand);
+      expect(appIconForColor(_hex('00897B')), AppIconVariant.teal);
       expect(appIconForColor(_hex('757575')), AppIconVariant.ink);
       expect(appIconForColor(_hex('000000')), AppIconVariant.ink);
     });
 
     test('each icon is the nearest one to its own colour', () {
       for (final icon in AppIconVariant.values) {
-        // The holiday icon wears the brand's colors and is never matched.
-        // Neither is the white one: greys take the Ink icon.
+        // The holiday icon wears the teal one's colors and is never matched.
+        // Neither are those on white: greys take the Ink icon.
         expect(appIconForColor(icon.background), switch (icon) {
-          AppIconVariant.holiday => AppIconVariant.brand,
-          AppIconVariant.white => AppIconVariant.ink,
+          AppIconVariant.holiday => AppIconVariant.teal,
+          AppIconVariant.brand || AppIconVariant.white => AppIconVariant.ink,
           _ => icon,
         }, reason: icon.id);
       }
@@ -165,6 +165,10 @@ void main() {
       expect(
         matchingAppIcon(mornye, dynamicPrimary: purple),
         AppIconVariant.orange,
+      );
+      expect(
+        matchingAppIcon(mornye.copyWith(style: AppThemeStyle.coda)),
+        AppIconVariant.brand,
       );
     });
 
@@ -198,16 +202,11 @@ void main() {
           reason: icon.id,
         );
       }
+      // Coda's own is a picture.
       final brand = File(
-        'android/app/src/main/res/values/colors.xml',
+        'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
       ).readAsStringSync();
-      expect(
-        brand,
-        contains(
-          '<color name="ic_launcher_background">'
-          '#${AppIconVariant.brand.background.toHex()}</color>',
-        ),
-      );
+      expect(brand, contains('@drawable/ic_launcher_background'));
     });
 
     testWidgets('iOS has one icon set per colour, drawn in its colours', (
@@ -521,11 +520,6 @@ void main() {
 }
 
 String _capitalized(String id) => id[0].toUpperCase() + id.substring(1);
-
-extension on Color {
-  String toHex() =>
-      toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase();
-}
 
 extension on int {
   String toHex() => toRadixString(16).toUpperCase();

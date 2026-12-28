@@ -234,13 +234,16 @@ void main() {
     tester,
   ) async {
     const early = Offset(200, 330);
-    final field = AppIconVariant.brand.background;
+    // A field that the light page does not share.
+    const icon = AppIconVariant.teal;
+    final field = icon.background;
     for (final tells in [true, false]) {
       final shown = Completer<void>();
       await tester.pumpWidget(const SizedBox());
       await _open(
         tester,
         const _Home(hasMusic: false),
+        icon: icon,
         mornye: true,
         shown: shown.future,
       );
@@ -763,14 +766,15 @@ void main() {
     ) async {
       final image = await _picture(tester);
       final keep = _Keep(List.filled(4, image));
-      await _open(tester, const _Home(), mornye: true, keep: keep);
+      const icon = AppIconVariant.teal;
+      await _open(tester, const _Home(), icon: icon, mornye: true, keep: keep);
       await _pass(tester, 500);
       // Under the mark, on the icon.
       const tile = Offset(200, 464);
       for (var at = 500; at < 1700; at += 32) {
         expect(
           await _colorAt(tester, tile),
-          isNot(AppIconVariant.brand.background),
+          isNot(icon.background),
           reason: 'after $at ms',
         );
         await _pass(tester, 32);
@@ -846,10 +850,11 @@ void main() {
       // One of the three has no picture yet, then another may still change.
       await _open(tester, home(loaded: false), mornye: true, keep: keep);
       await _pass(tester, 300);
-      expect((await _colorAt(tester, beside.first)).r, lessThan(.5));
+      // The white field, not the red cover.
+      expect((await _colorAt(tester, beside.first)).g, greaterThan(.5));
       await _open(tester, home(settled: false), mornye: true, keep: keep);
       await _pass(tester, 200);
-      expect((await _colorAt(tester, beside.first)).r, lessThan(.5));
+      expect((await _colorAt(tester, beside.first)).g, greaterThan(.5));
       await _open(tester, home(), mornye: true, keep: keep);
       await _pass(tester, 850);
       // Landed, still drawn by the opening.
@@ -931,18 +936,12 @@ void main() {
         'android/app/src/main/res/drawable/opening_mark.xml',
       ).readAsStringSync(),
     );
-    double length(String name) {
-      final path = drawing
-          .findAllElements('path')
-          .firstWhere((path) => path.getAttribute('android:name') == name)
-          .getAttribute('android:pathData')!;
-      final numbers = [
-        for (final match in RegExp(r'[\d.]+').allMatches(path))
-          double.parse(match[0]!),
-      ];
-      return numbers[3] - numbers[1];
-    }
-
+    // The artwork's own units, 1000 to a side, in the mark's half units.
+    const unit = 38 / (731 - 192);
+    final groups = {
+      for (final group in drawing.findAllElements('group'))
+        ?group.getAttribute('android:name'),
+    };
     final targets = vector.findAllElements('target').toList();
     expect(targets, hasLength(3));
     for (final target in targets) {
@@ -952,18 +951,16 @@ void main() {
         'right' => OpeningBeat.right,
         _ => OpeningBeat.stem,
       };
-      // The strokes are drawn ten units longer than they show at rest.
+      expect(groups, contains(name));
       for (final values in target.findAllElements('propertyValuesHolder')) {
-        final end =
-            values.getAttribute('android:propertyName') == 'trimPathEnd';
+        expect(values.getAttribute('android:propertyName'), 'translateY');
         final frames = values.findAllElements('keyframe').toList();
         expect(frames, hasLength(keys.length));
         for (final (index, (at, reach)) in keys.indexed) {
           double read(String key) =>
               double.parse(frames[index].getAttribute('android:$key')!);
           expect(read('fraction'), closeTo(at / OpeningBeat.length, 1e-4));
-          final trim = (10 - reach) / length(name);
-          expect(read('value'), closeTo(end ? 1 - trim : trim, 1e-4));
+          expect(read('value'), closeTo(-reach * .5 / unit, .01));
         }
       }
     }

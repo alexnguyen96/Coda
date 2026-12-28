@@ -85,7 +85,7 @@ void main() {
       await _tap(tester, 'Covers in notifications');
       await _tap(tester, 'Finished downloads');
       await _tap(tester, 'New songs in the Library');
-      await _tap(tester, 'New versions of Mornye');
+      await _tap(tester, 'New versions of Coda');
       expect(
         look(),
         const OutsideLook(
@@ -157,14 +157,14 @@ void main() {
       settings: const AppSettings(checkForUpdates: false),
     );
     expect(find.text('Turn on “Check for Updates” first'), findsOneWidget);
-    await _tap(tester, 'New versions of Mornye');
+    await _tap(tester, 'New versions of Coda');
     expect(container.read(settingsProvider).outsideLook.versions, isTrue);
   });
 
   testWidgets('an iPhone has no notice of versions and edits its widgets '
       'where they stand', (tester) async {
     await _pump(tester);
-    expect(find.text('New versions of Mornye'), findsNothing);
+    expect(find.text('New versions of Coda'), findsNothing);
     expect(find.text('Widgets'), findsNothing);
     expect(find.text('In the Dynamic Island'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
@@ -175,7 +175,7 @@ void main() {
     await _pump(tester, computer: true);
     expect(find.text('Count while downloading'), findsNothing);
     expect(find.text('Widgets'), findsNothing);
-    expect(find.text('New versions of Mornye'), findsOneWidget);
+    expect(find.text('New versions of Coda'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('without the own player its rows are gone', (tester) async {

@@ -16,7 +16,7 @@ import 'support/pump_frames.dart';
 
 /// What a screen reader hears first on each step.
 const _titles = {
-  OnboardingPage.welcome: 'Welcome to Mornye',
+  OnboardingPage.welcome: 'Welcome to Coda',
   OnboardingPage.language: 'Choose your language',
   OnboardingPage.permissions: 'Three quick permissions',
   OnboardingPage.folder: 'Give your music a home',
@@ -138,7 +138,7 @@ void main() {
     }
     expect(_step(OnboardingPage.ready), findsOneWidget);
     expect(done, 0);
-    await tap(tester, find.text('Open Mornye'));
+    await tap(tester, find.text('Open Coda'));
     expect(done, 1);
     expect(setup.remembered.last, OnboardingPage.ready);
     // The picture above the app is gone again.
@@ -187,7 +187,7 @@ void main() {
     final setup = FakeOnboardingSetup(backupRestored: true)..folder = 'Music';
     await open(tester, setup: setup, page: OnboardingPage.folder);
     expect(find.text('Next'), findsNothing);
-    await tap(tester, find.text('Open Mornye'));
+    await tap(tester, find.text('Open Coda'));
     expect(setup.saves, 1);
     expect(done, 1);
     await tester.pumpWidget(const SizedBox());

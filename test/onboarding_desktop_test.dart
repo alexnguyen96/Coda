@@ -21,7 +21,7 @@ import 'support/fake_onboarding_setup.dart';
 import 'support/pump_frames.dart';
 
 const _titles = {
-  OnboardingPage.welcome: 'Welcome to Mornye',
+  OnboardingPage.welcome: 'Welcome to Coda',
   OnboardingPage.language: 'Choose your language',
   OnboardingPage.folder: 'Give your music a home',
   OnboardingPage.extensions: 'Add what you need',

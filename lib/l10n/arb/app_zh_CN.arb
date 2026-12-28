@@ -63,7 +63,7 @@
   "@linkFileJobsView": {
     "description": "Snackbar action that opens the file changes list to see which songs failed"
   },
-  "linkFileJobsUnsupported": "请更新电脑上的 Mornye，才能从此手机管理其音乐文件。",
+  "linkFileJobsUnsupported": "请更新电脑上的 Coda，才能从此手机管理其音乐文件。",
   "linkFileSelectionOneDevice": "一次只能选择一台已连接电脑上的歌曲（最多 100 首）。",
   "linkFileJobProgress": "{finished} / {total} {total, plural, =1{首歌曲} other{首歌曲}}",
   "@linkFileJobProgress": {
@@ -178,7 +178,7 @@
   "@networkErrorPermission": {
     "description": "Network access error when the server denies account permissions for a shared folder; distinct from the device's local network permission"
   },
-  "networkErrorLocalPermission": "不允许访问本地网络。请在 Android 应用设置中为 Mornye 允许“附近设备”，然后重试。",
+  "networkErrorLocalPermission": "不允许访问本地网络。请在 Android 应用设置中为 Coda 允许“附近设备”，然后重试。",
   "@networkErrorLocalPermission": {
     "description": "Network access error when Android denies local network permission; Nearby devices is the Android app permission setting"
   },
@@ -287,7 +287,7 @@
   "usbBitPerfectDescription": "在兼容输出上保持源精度。选择直接USB或AAudio独占；否则Android USB输出需要Android 14及以上。从下一曲目生效，不使用AutoMix或标准化。系统音量可能无法控制直接USB。",
   "usbHardwareVolume": "DAC硬件音量",
   "usbVolumeWarningTitle": "检查你的聆听音量",
-  "usbVolumeWarning": "USB 直接音频可能比正常播放响得多，且手机音量按钮可能无法控制它。开始前请调低 DAC 或功放的音量。在支持的情况下，Mornye 会在连接时将 DAC 设置为至多 −40 dB；但这并不能保证在所有功放或耳机上都是安全的聆听音量。",
+  "usbVolumeWarning": "USB 直接音频可能比正常播放响得多，且手机音量按钮可能无法控制它。开始前请调低 DAC 或功放的音量。在支持的情况下，Coda 会在连接时将 DAC 设置为至多 −40 dB；但这并不能保证在所有功放或耳机上都是安全的聆听音量。",
   "usbVolumeAccept": "我知道了",
   "usbVolumeUnavailable": "播放已暂停，因为此DAC没有经过验证的硬件音量控制。降低DAC或放大器音量，然后在需要时启用固定音量输出并重新选择曲目。",
   "usbFixedVolume": "允许固定音量USB输出",
@@ -299,12 +299,12 @@
   "exclusiveOutputWindows": "WASAPI 独占模式",
   "exclusiveOutputMacos": "独占访问 (hog 模式)",
   "exclusiveOutputLinux": "ALSA 直接输出",
-  "exclusiveOutputDescriptionWindows": "绕过 Windows 混音器，使输出跟随每首曲目的采样率和位深。Mornye 占用设备期间，其他应用无法播放声音。Windows 音量仍然有效：原本由混音器设置的地方，改由 Mornye 设置。此模式下 AutoMix 和预览会关闭。如需位完美输出，请将 Mornye 和 Windows 的音量都保持在 100%，并关闭均衡器和音量标准化。",
-  "exclusiveOutputDescriptionMacos": "让 Mornye 独占输出设备，并将其切换到每首曲目的采样率和位深，以免 Core Audio 重新采样。Mornye 占用设备期间，其他应用无法播放声音。此模式下 AutoMix 和预览已关闭。如需位完美输出，请将音量保持在 100%，并关闭均衡器和音量标准化。",
+  "exclusiveOutputDescriptionWindows": "绕过 Windows 混音器，使输出跟随每首曲目的采样率和位深。Coda 占用设备期间，其他应用无法播放声音。Windows 音量仍然有效：原本由混音器设置的地方，改由 Coda 设置。此模式下 AutoMix 和预览会关闭。如需位完美输出，请将 Coda 和 Windows 的音量都保持在 100%，并关闭均衡器和音量标准化。",
+  "exclusiveOutputDescriptionMacos": "让 Coda 独占输出设备，并将其切换到每首曲目的采样率和位深，以免 Core Audio 重新采样。Coda 占用设备期间，其他应用无法播放声音。此模式下 AutoMix 和预览已关闭。如需位完美输出，请将音量保持在 100%，并关闭均衡器和音量标准化。",
   "exclusiveOutputDescriptionLinux": "直接播放到 ALSA 硬件设备，绕过 PipeWire 或 PulseAudio，使输出跟随每首曲目的采样率和位深。设备必须空闲：声音服务器会在几秒后释放空闲声卡，或将其配置文件设置为“关闭”。此模式下 AutoMix 和预览已关闭。",
   "exclusiveOutputPending": "曲目播放时占用设备。",
   "exclusiveOutputActive": "正在以独占模式播放。",
-  "exclusiveOutputUnavailableWindows": "此设备拒绝了独占访问，或在独占模式下没有声音，因此歌曲会通过 Windows 混音器在该设备上播放。切换到其他输出设备时，Mornye 会再次尝试。蓝牙耳机可能会拒绝独占；其他设备请关闭正在使用该设备的应用、在其 Windows 声音属性中允许独占控制，或关闭其空间音频。",
+  "exclusiveOutputUnavailableWindows": "此设备拒绝了独占访问，或在独占模式下没有声音，因此歌曲会通过 Windows 混音器在该设备上播放。切换到其他输出设备时，Coda 会再次尝试。蓝牙耳机可能会拒绝独占；其他设备请关闭正在使用该设备的应用、在其 Windows 声音属性中允许独占控制，或关闭其空间音频。",
   "exclusiveOutputUnavailableMacos": "另一应用占用了输出设备，因此此曲目通过系统混音器播放。",
   "exclusiveOutputUnavailableLinux": "ALSA 设备正忙，通常被声音服务器占用，因此此曲目通过它播放。请在声音设置中将声卡的配置文件设置为“关闭”，或选择其他设备。",
   "exclusiveOutputDevice": "输出设备",
@@ -330,7 +330,7 @@
   "@windowsDolbyLoudnessHomeTheaterDescription": {
     "description": "Description of the Dolby loudness choice while Home theater is selected"
   },
-  "windowsDolbyLoudnessNormalized": "开启音量标准化后，Mornye 会在 Windows 播放每首 Dolby 歌曲时测量一次，并将其调低至标准化目标，就像带有 ReplayGain 标签的歌曲一样。",
+  "windowsDolbyLoudnessNormalized": "开启音量标准化后，Coda 会在 Windows 播放每首 Dolby 歌曲时测量一次，并将其调低至标准化目标，就像带有 ReplayGain 标签的歌曲一样。",
   "@windowsDolbyLoudnessNormalized": {
     "description": "Added to the Dolby loudness description while volume normalization is on and Like my music is selected"
   },
@@ -397,7 +397,7 @@
   },
   "@@locale": "zh_CN",
   "@@last_modified": "2026-04-28",
-  "appName": "Mornye",
+  "appName": "Coda",
   "@appName": {
     "description": "App name - DO NOT TRANSLATE"
   },
@@ -1209,7 +1209,7 @@
   "@setupStorageRequired": {
     "description": "Title when storage permission needed"
   },
-  "setupStorageDescription": "Mornye 需要存储权限来保存下载的音乐文件。",
+  "setupStorageDescription": "Coda 需要存储权限来保存下载的音乐文件。",
   "@setupStorageDescription": {
     "description": "Explanation for storage permission"
   },
@@ -1251,7 +1251,7 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Mornye Link 用它在同一网络中查找你的其他设备，网络存储也需要它来连接家中的服务器。",
+  "setupNearbyDescription": "Coda Link 用它在同一网络中查找你的其他设备，网络存储也需要它来连接家中的服务器。",
   "@setupNearbyDescription": {
     "description": "Setup step explaining why Android's Nearby devices permission is needed"
   },
@@ -1275,7 +1275,7 @@
   "@whatsNewNearbyTitle": {
     "description": "Title of the What's New page that asks for Android's Nearby devices permission; use Android's name for this permission"
   },
-  "whatsNewNearbyDesc": "Android now asks before an app can reach other devices on your network. Mornye needs this for:",
+  "whatsNewNearbyDesc": "Android now asks before an app can reach other devices on your network. Coda needs this for:",
   "@whatsNewNearbyDesc": {
     "description": "Description on the Nearby devices page of the What's New tour, followed by a list of uses"
   },
@@ -1283,7 +1283,7 @@
   "@whatsNewNearbyLinkTitle": {
     "description": "Use of the Nearby devices permission: Mornye Link finds the computer"
   },
-  "whatsNewNearbyLinkBody": "Mornye Link looks for your computer on the same Wi-Fi and stays connected to it.",
+  "whatsNewNearbyLinkBody": "Coda Link looks for your computer on the same Wi-Fi and stays connected to it.",
   "@whatsNewNearbyLinkBody": {
     "description": "Explains how Mornye Link uses the Nearby devices permission"
   },
@@ -1299,11 +1299,11 @@
   "@whatsNewNearbyPrivateTitle": {
     "description": "Reassurance on the Nearby devices page of the What's New tour"
   },
-  "whatsNewNearbyPrivateBody": "Mornye uses it only to reach devices on your network, never to find where you are.",
+  "whatsNewNearbyPrivateBody": "Coda uses it only to reach devices on your network, never to find where you are.",
   "@whatsNewNearbyPrivateBody": {
     "description": "Explains that the Nearby devices permission is not used for location"
   },
-  "whatsNewNearbyRefused": "Not allowed. Mornye Link and network storage stay off until you allow Nearby devices for Mornye in Android settings.",
+  "whatsNewNearbyRefused": "Not allowed. Coda Link and network storage stay off until you allow Nearby devices for Coda in Android settings.",
   "@whatsNewNearbyRefused": {
     "description": "Shown on the Nearby devices page of the What's New tour after the permission is refused"
   },
@@ -1503,11 +1503,11 @@
   "@duplicatesKeep": {
     "description": "Label above the file paths the duplicate review will keep"
   },
-  "duplicatesVerificationNote": "删除是永久性的。如果 Mornye 无法确认匹配，也无法播放剩余文件中的音频，它会跳过该副本。",
+  "duplicatesVerificationNote": "删除是永久性的。如果 Coda 无法确认匹配，也无法播放剩余文件中的音频，它会跳过该副本。",
   "@duplicatesVerificationNote": {
     "description": "Safety notice above the list of files to keep and delete"
   },
-  "duplicatesVerificationFailed": "有些文件被保留在原处，因为 Mornye 无法验证匹配或读取剩余音频。请检查文件夹访问权限，并尝试“查找已移动的下载”。",
+  "duplicatesVerificationFailed": "有些文件被保留在原处，因为 Coda 无法验证匹配或读取剩余音频。请检查文件夹访问权限，并尝试“查找已移动的下载”。",
   "@duplicatesVerificationFailed": {
     "description": "Shown when the duplicate check cannot establish a safe remaining copy"
   },
@@ -1979,15 +1979,15 @@
   "@updateStartingInstaller": {
     "description": "Update status on Windows - the downloaded installer is starting and the app will close"
   },
-  "updateMacInstallHint": "磁盘映像已在 Finder 中打开。请退出 Mornye，然后将 Mornye 从磁盘映像拖到“应用程序”并替换旧副本。",
+  "updateMacInstallHint": "磁盘映像已在 Finder 中打开。请退出 Coda，然后将 Coda 从磁盘映像拖到“应用程序”并替换旧副本。",
   "@updateMacInstallHint": {
     "description": "Update instructions on macOS after the downloaded disk image opens"
   },
-  "updateQuitApp": "退出 Mornye",
+  "updateQuitApp": "退出 Coda",
   "@updateQuitApp": {
     "description": "Update button on macOS - quit the app so the new version can replace it"
   },
-  "updateReadyToRestart": "更新已安装。重启 Mornye 即可使用。",
+  "updateReadyToRestart": "更新已安装。重启 Coda 即可使用。",
   "@updateReadyToRestart": {
     "description": "Update status on Linux after the AppImage was replaced"
   },
@@ -3282,7 +3282,7 @@
   "@libraryRemoveFolder": {
     "description": "Action to remove one indexed library source"
   },
-  "libraryRemoveFolderMessage": "要从 Mornye 中移除此文件夹及其已索引的曲目吗？存储中的音频文件不会被删除。",
+  "libraryRemoveFolderMessage": "要从 Coda 中移除此文件夹及其已索引的曲目吗？存储中的音频文件不会被删除。",
   "@libraryRemoveFolderMessage": {
     "description": "Confirmation shown before removing a library source"
   },
@@ -3472,7 +3472,7 @@
   "@libraryStorageAccessRequired": {
     "description": "Dialog title for storage permission"
   },
-  "libraryStorageAccessMessage": "Mornye 需要存储访问权限才能扫描你的音乐乐库。请在设置中授予权限。",
+  "libraryStorageAccessMessage": "Coda 需要存储访问权限才能扫描你的音乐乐库。请在设置中授予权限。",
   "@libraryStorageAccessMessage": {
     "description": "Dialog message for storage permission"
   },
@@ -3660,11 +3660,11 @@
       }
     }
   },
-  "tutorialWelcomeTitle": "欢迎使用 Mornye！",
+  "tutorialWelcomeTitle": "欢迎使用 Coda！",
   "@tutorialWelcomeTitle": {
     "description": "Tutorial welcome page title"
   },
-  "tutorialWelcomeDesc": "了解如何在 Mornye 中通过扩展查找音乐、选择想要的音质并管理下载。",
+  "tutorialWelcomeDesc": "了解如何在 Coda 中通过扩展查找音乐、选择想要的音质并管理下载。",
   "@tutorialWelcomeDesc": {
     "description": "Tutorial welcome page description"
   },
@@ -3760,7 +3760,7 @@
   "@tutorialReadyMessage": {
     "description": "Tutorial completion message"
   },
-  "whatsNewIntroTitle": "Mornye {version} is here",
+  "whatsNewIntroTitle": "Coda {version} is here",
   "@whatsNewIntroTitle": {
     "description": "First page of the tour shown once after updating; version is like 5.3",
     "placeholders": {
@@ -3770,8 +3770,8 @@
     }
   },
   "whatsNewIntroDesc": "Our biggest update yet. Here's a quick look at what's new.",
-  "whatsNewLinkTitle": "Mornye Link",
-  "whatsNewLinkDesc": "Pair your phone and computer on the same network. Mornye Link is in beta.",
+  "whatsNewLinkTitle": "Coda Link",
+  "whatsNewLinkDesc": "Pair your phone and computer on the same network. Coda Link is in beta.",
   "whatsNewLinkPlayTitle": "Play across devices",
   "whatsNewLinkPlayBody": "Browse your computer's library on your phone, control what it plays, and hand playback over without losing your place.",
   "whatsNewLinkTransferTitle": "Move songs both ways",
@@ -3785,7 +3785,7 @@
   "whatsNewHomeAutoplayTitle": "Smarter autoplay",
   "whatsNewHomeAutoplayBody": "Autoplay follows your listening session and learns from your favorites, playlists and replays.",
   "whatsNewHomeAnalysisTitle": "Song analysis",
-  "whatsNewHomeAnalysisBody": "Mornye can analyze how your songs sound for closer picks. It stays off until you turn it on in Settings.",
+  "whatsNewHomeAnalysisBody": "Coda can analyze how your songs sound for closer picks. It stays off until you turn it on in Settings.",
   "whatsNewPlayerTitle": "Player and lyrics",
   "whatsNewPlayerDesc": "Smoother playback, and lyrics in any language.",
   "whatsNewPlayerGaplessTitle": "Gapless playback",
@@ -4871,7 +4871,7 @@
   "@safMigrationTitle": {
     "description": "Title of SAF migration dialog"
   },
-  "safMigrationMessage1": "Mornye 现在对下载使用 Android 存储访问框架（SAF）。这解决了 Android 10+ 上的“权限被拒绝”错误。",
+  "safMigrationMessage1": "Coda 现在对下载使用 Android 存储访问框架（SAF）。这解决了 Android 10+ 上的“权限被拒绝”错误。",
   "@safMigrationMessage1": {
     "description": "First paragraph of SAF migration dialog"
   },
@@ -4951,7 +4951,7 @@
   "@backupRestoreFailed": {
     "description": "Snackbar when restore fails"
   },
-  "backupInvalidFile": "此文件不是有效的 Mornye 备份",
+  "backupInvalidFile": "此文件不是有效的 Coda 备份",
   "@backupInvalidFile": {
     "description": "Snackbar when the chosen file is not a valid backup"
   },
@@ -5135,9 +5135,9 @@
     "description": "Subtitle shown in the download location picker sheet"
   },
   "storageAutomaticFolder": "自动文件夹",
-  "storageAutomaticDownloadFolder": "可写时使用 Download/Mornye，否则使用应用存储",
+  "storageAutomaticDownloadFolder": "可写时使用 Download/Coda，否则使用应用存储",
   "storageSafRecommended": "选择文件夹（推荐）",
-  "storageDownloadFolderHint": "在 Android 文件夹选择器中，打开 Download 并选择 Mornye。如果它不存在，请使用“新建文件夹”创建它，然后点按“使用此文件夹”授予访问权限。",
+  "storageDownloadFolderHint": "在 Android 文件夹选择器中，打开 Download 并选择 Coda。如果它不存在，请使用“新建文件夹”创建它，然后点按“使用此文件夹”授予访问权限。",
   "downloadFolderAccessLostTitle": "下载文件夹访问丢失",
   "@downloadFolderAccessLostTitle": {
     "description": "Title of the warning banner shown in Files settings when the saved SAF folder grant is no longer valid"
@@ -6102,7 +6102,7 @@
       }
     }
   },
-  "notifDownloadingUpdate": "正在下载 Mornye v{version}",
+  "notifDownloadingUpdate": "正在下载 Coda v{version}",
   "@notifDownloadingUpdate": {
     "description": "Notification title while downloading an app update",
     "placeholders": {
@@ -6130,7 +6130,7 @@
   "@notifUpdateReady": {
     "description": "Notification title when app update download is complete"
   },
-  "notifUpdateReadyBody": "Mornye v{version} 已下载。点按以安装。",
+  "notifUpdateReadyBody": "Coda v{version} 已下载。点按以安装。",
   "@notifUpdateReadyBody": {
     "description": "Notification body when app update is ready to install",
     "placeholders": {
@@ -6898,7 +6898,7 @@
   "@extensionCustomUrlHandlingSubtitle": {
     "description": "Extension detail subtitle for custom URL handling"
   },
-  "extensionCustomUrlHandlingShareHint": "将这些网站的链接分享到 Mornye，此扩展会处理它们。",
+  "extensionCustomUrlHandlingShareHint": "将这些网站的链接分享到 Coda，此扩展会处理它们。",
   "@extensionCustomUrlHandlingShareHint": {
     "description": "Extension detail hint explaining share-to-app URL handling"
   },
@@ -7108,7 +7108,7 @@
   "@libraryBuiltInPreviewPlayer": {
     "description": "Setting option to use the built-in preview player"
   },
-  "libraryBuiltInPreviewPlayerSubtitle": "直接在 Mornye 中播放你的音乐",
+  "libraryBuiltInPreviewPlayerSubtitle": "直接在 Coda 中播放你的音乐",
   "@libraryBuiltInPreviewPlayerSubtitle": {
     "description": "Subtitle for built-in preview player option"
   },
@@ -8165,11 +8165,11 @@
   "@extensionVerificationHelpTitleWaiting": {
     "description": "Dialog title when verification is taking longer than expected"
   },
-  "extensionVerificationHelpMessageManual": "Mornye 无法自动打开浏览器。请在浏览器中打开此链接，或手动复制它。",
+  "extensionVerificationHelpMessageManual": "Coda 无法自动打开浏览器。请在浏览器中打开此链接，或手动复制它。",
   "@extensionVerificationHelpMessageManual": {
     "description": "Dialog message when automatic browser launch for verification fails"
   },
-  "extensionVerificationHelpMessageWaiting": "如果浏览器没有打开，或验证已完成但未返回 Mornye，请再次打开此链接，或手动复制它。",
+  "extensionVerificationHelpMessageWaiting": "如果浏览器没有打开，或验证已完成但未返回 Coda，请再次打开此链接，或手动复制它。",
   "@extensionVerificationHelpMessageWaiting": {
     "description": "Dialog message when verification may need manual browser help"
   },
@@ -9093,7 +9093,7 @@
   "equalizerPresetName": "预设名称",
   "equalizerImport": "导入预设",
   "equalizerExport": "分享预设",
-  "equalizerImportInvalid": "请选择 Mornye 均衡器预设（JSON）或滤波器列表（文本），文件大小不能超过 64 KB。",
+  "equalizerImportInvalid": "请选择 Coda 均衡器预设（JSON）或滤波器列表（文本），文件大小不能超过 64 KB。",
   "equalizerReplacePresetTitle": "替换“{name}”？",
   "equalizerReplacePresetMessage": "已有同名预设。替换后，当前音效将保存到这个预设。",
   "equalizerReplacePreset": "替换",
@@ -9202,7 +9202,7 @@
   "audioInfoLocationLocal": "设备存储",
   "audioInfoLocationShared": "共享文件夹",
   "audioInfoLocationNetwork": "网络存储",
-  "audioInfoLocationLink": "{device}（通过 Mornye Link）",
+  "audioInfoLocationLink": "{device}（通过 Coda Link）",
   "@audioInfoLocationLink": {
     "description": "Audio info location of a song played from a paired computer or phone over Mornye Link; device is that device's name",
     "placeholders": {
@@ -9239,7 +9239,7 @@
   "audioInfoOff": "关",
   "audioInfoBypassed": "被直接输出绕过",
   "audioInfoPlayer": "播放器",
-  "audioInfoPlayerValue": "Mornye 内置播放器",
+  "audioInfoPlayerValue": "Coda 内置播放器",
   "audioInfoSignalPath": "信号路径",
   "audioInfoPathSystem": "系统混音器",
   "audioInfoPathDirect": "直接USB，绕过系统混音器",
@@ -9514,7 +9514,7 @@
   "@desktopDownloadsCancel": {
     "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
   },
-  "linkDesktopSettingsTitle": "手机上的 Mornye",
+  "linkDesktopSettingsTitle": "手机上的 Coda",
   "@linkDesktopSettingsTitle": {
     "description": "Desktop Settings page that shares this computer's library with the Mornye phone app over the local network"
   },
@@ -9522,7 +9522,7 @@
   "@linkDesktopSettingsSubtitle": {
     "description": "Subtitle of the Mornye on your phone entry in desktop Settings"
   },
-  "linkDesktopEnableTitle": "与手机上的 Mornye 共享",
+  "linkDesktopEnableTitle": "与手机上的 Coda 共享",
   "@linkDesktopEnableTitle": {
     "description": "Switch that turns on the local server phones connect to"
   },
@@ -9552,7 +9552,7 @@
       }
     }
   },
-  "linkDesktopFirewallHint": "你的电脑可能会询问是否允许 Mornye 接受传入的网络连接。请允许，以便手机能够连接。",
+  "linkDesktopFirewallHint": "你的电脑可能会询问是否允许 Coda 接受传入的网络连接。请允许，以便手机能够连接。",
   "@linkDesktopFirewallHint": {
     "description": "Hint shown while the phone link server is on, about the operating system firewall prompt"
   },
@@ -9715,7 +9715,7 @@
       }
     }
   },
-  "linkDesktopPairInstructions": "在手机上打开 Mornye，选择这台电脑并输入此代码。",
+  "linkDesktopPairInstructions": "在手机上打开 Coda，选择这台电脑并输入此代码。",
   "@linkDesktopPairInstructions": {
     "description": "Instructions in the pairing dialog above the code"
   },
@@ -9895,13 +9895,13 @@
   },
   "settingsKeyboardShortcutsSubtitle": "用于播放、导航和面板的按键",
   "desktopRepeat": "循环切换重复模式",
-  "desktopLocalKeys": "在 Mornye 中",
+  "desktopLocalKeys": "在 Coda 中",
   "desktopGlobalKeys": "全局热键",
-  "desktopGlobalHint": "即使 Mornye 已最小化，也可控制播放。请选择未被占用的组合键或功能键。",
+  "desktopGlobalHint": "即使 Coda 已最小化，也可控制播放。请选择未被占用的组合键或功能键。",
   "desktopRecordKey": "请按下新的快捷键。按 Esc 取消。",
   "desktopUnassigned": "未分配",
   "desktopKeyReserved": "请使用其他快捷键。对于全局热键，请包含 Ctrl、Alt 或 Command，或使用功能键。",
-  "desktopKeyConflict": "Mornye 已在使用此快捷键。请先清除它，或选择其他快捷键。",
+  "desktopKeyConflict": "Coda 已在使用此快捷键。请先清除它，或选择其他快捷键。",
   "desktopKeyUnavailable": "系统无法注册此快捷键。请检查系统设置，或尝试其他组合。",
   "desktopPlayerApi": "本地播放器 API",
   "desktopPlayerApiHint": "让此电脑上的工具使用令牌读取当前歌曲并控制播放。",
@@ -9925,7 +9925,7 @@
   "@desktopShortcutToggleSidebar": {
     "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
-  "linkSettingsTitle": "其他设备上的 Mornye",
+  "linkSettingsTitle": "其他设备上的 Coda",
   "@linkSettingsTitle": {
     "description": "Phone Settings entry that pairs the phone with the Mornye desktop app on the local network"
   },
@@ -9937,7 +9937,7 @@
   "@linkPageTitle": {
     "description": "Title of the page listing computers running Mornye that the phone can pair with; kept short for the large title"
   },
-  "linkPageDescription": "与电脑或另一部手机上的 Mornye 配对，在本手机上播放其乐库并控制播放。两台设备需要位于同一网络。",
+  "linkPageDescription": "与电脑或另一部手机上的 Coda 配对，在本手机上播放其乐库并控制播放。两台设备需要位于同一网络。",
   "@linkPageDescription": {
     "description": "Introduction at the top of the computers page"
   },
@@ -9977,7 +9977,7 @@
   "@linkNoneFoundTitle": {
     "description": "Row shown when the phone is not searching and found no computer"
   },
-  "linkNoneFound": "在另一台设备的 Mornye Link 中开启共享。如果仍未显示该设备，请扫描二维码或输入其局域网地址和端口。",
+  "linkNoneFound": "在另一台设备的 Coda Link 中开启共享。如果仍未显示该设备，请扫描二维码或输入其局域网地址和端口。",
   "@linkNoneFound": {
     "description": "Hint under the search row when no computer was found yet; Share with Mornye on your phone is the name of the desktop setting"
   },
@@ -9993,7 +9993,7 @@
   "@linkManualPort": {
     "description": "Field label for the network port of the Mornye desktop server"
   },
-  "linkManualMessage": "另一台设备上的 Mornye 会在开启共享的位置显示其地址和端口。",
+  "linkManualMessage": "另一台设备上的 Coda 会在开启共享的位置显示其地址和端口。",
   "@linkManualMessage": {
     "description": "Explains where to find the address and port to type"
   },
@@ -10060,7 +10060,7 @@
       }
     }
   },
-  "linkPinNotOpen": "配对尚未开启。在另一台设备的 Mornye 中开始配对以显示 PIN 码。",
+  "linkPinNotOpen": "配对尚未开启。在另一台设备的 Coda 中开始配对以显示 PIN 码。",
   "@linkPinNotOpen": {
     "description": "Note in the PIN dialog when the computer reports that no pairing window is open"
   },
@@ -10352,11 +10352,11 @@
   "@linkErrorCertificate": {
     "description": "Warning shown when the certificate seen during the connection differs from the computer's reported fingerprint"
   },
-  "linkErrorIncompatible": "该设备运行的 Mornye 版本无法与本手机配对。请更新两台设备上的 Mornye。",
+  "linkErrorIncompatible": "该设备运行的 Coda 版本无法与本手机配对。请更新两台设备上的 Coda。",
   "@linkErrorIncompatible": {
     "description": "Pairing error when the computer is not a compatible Mornye desktop"
   },
-  "linkErrorUnreachable": "无法连接该设备。请确认 Mornye 已在该设备上打开，且两台设备位于同一网络。",
+  "linkErrorUnreachable": "无法连接该设备。请确认 Coda 已在该设备上打开，且两台设备位于同一网络。",
   "@linkErrorUnreachable": {
     "description": "Pairing error when the computer cannot be reached"
   },
@@ -10376,7 +10376,7 @@
   "@linkLocalNetworkTitle": {
     "description": "Title of the notice shown when the phone is not allowed to use the local network"
   },
-  "linkLocalNetworkMessage": "Mornye 需要本地网络访问权限，才能查找并连接你的其他设备。",
+  "linkLocalNetworkMessage": "Coda 需要本地网络访问权限，才能查找并连接你的其他设备。",
   "@linkLocalNetworkMessage": {
     "description": "Explains why local network access is needed"
   },
@@ -10401,7 +10401,7 @@
       }
     }
   },
-  "linkIssueCertificate": "{name} 提供了不同的安全证书。仅当你重新安装或重置了该设备上的 Mornye 时才重新配对。",
+  "linkIssueCertificate": "{name} 提供了不同的安全证书。仅当你重新安装或重置了该设备上的 Coda 时才重新配对。",
   "@linkIssueCertificate": {
     "description": "Warning when a paired computer's certificate changed",
     "placeholders": {
@@ -10410,7 +10410,7 @@
       }
     }
   },
-  "linkIssueIncompatible": "请更新此手机和 {name} 上的 Mornye 以进行连接。",
+  "linkIssueIncompatible": "请更新此手机和 {name} 上的 Coda 以进行连接。",
   "@linkIssueIncompatible": {
     "description": "Notice when the paired computer speaks another protocol version",
     "placeholders": {
@@ -10934,7 +10934,7 @@
   "@recognizePermissionTitle": {
     "description": "Title when microphone permission was denied"
   },
-  "recognizePermissionMessage": "Mornye 仅在你识别歌曲时使用麦克风。",
+  "recognizePermissionMessage": "Coda 仅在你识别歌曲时使用麦克风。",
   "@recognizePermissionMessage": {
     "description": "Explanation when microphone permission was denied"
   },
@@ -10942,11 +10942,11 @@
   "@recognizePermissionAllow": {
     "description": "Button that asks for microphone permission again"
   },
-  "recognizePlay": "在 Mornye 中播放",
+  "recognizePlay": "在 Coda 中播放",
   "@recognizePlay": {
     "description": "Button that plays the identified song from the downloads or library"
   },
-  "recognizeSearch": "在 Mornye 中搜索",
+  "recognizeSearch": "在 Coda 中搜索",
   "@recognizeSearch": {
     "description": "Button that searches for the identified song when it is not in the library"
   },
@@ -11033,7 +11033,7 @@
   "@reorganizeLibraryNothingTitle": {
     "description": "Dialog title when every downloaded file already follows the rules"
   },
-  "reorganizeLibraryNothingMessage": "{count, plural, =0{下载文件夹中没有需要整理的曲目。非 Mornye 下载的文件，需在本地乐库中添加其文件夹并扫描后才会纳入。} =1{下载文件夹中的曲目已符合当前规则。} other{下载文件夹中的全部 {count} 首曲目均已符合当前规则。}}",
+  "reorganizeLibraryNothingMessage": "{count, plural, =0{下载文件夹中没有需要整理的曲目。非 Coda 下载的文件，需在本地乐库中添加其文件夹并扫描后才会纳入。} =1{下载文件夹中的曲目已符合当前规则。} other{下载文件夹中的全部 {count} 首曲目均已符合当前规则。}}",
   "@reorganizeLibraryNothingMessage": {
     "description": "Dialog message when there is nothing to move",
     "placeholders": {
@@ -11104,15 +11104,15 @@
       }
     }
   },
-  "reorganizeLibraryScanHint": "非 Mornye 下载的文件，只有在其文件夹已添加到本地乐库并完成扫描后才会纳入。",
+  "reorganizeLibraryScanHint": "非 Coda 下载的文件，只有在其文件夹已添加到本地乐库并完成扫描后才会纳入。",
   "@reorganizeLibraryScanHint": {
     "description": "Hint in the reorganize confirmation dialog about which files are covered"
   },
-  "reorganizeLibraryKeepsPlaylistFolders": "你的文件夹规则使用了播放列表名称，而 Mornye 不会保留以往下载的该信息，因此文件将留在当前文件夹中，仅进行重命名。",
+  "reorganizeLibraryKeepsPlaylistFolders": "你的文件夹规则使用了播放列表名称，而 Coda 不会保留以往下载的该信息，因此文件将留在当前文件夹中，仅进行重命名。",
   "@reorganizeLibraryKeepsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when the folder rule depends on the playlist"
   },
-  "reorganizeLibraryDropsPlaylistFolders": "Mornye 不会保留以往下载来自哪个播放列表，因此播放列表文件夹中的曲目将被移出这些文件夹。",
+  "reorganizeLibraryDropsPlaylistFolders": "Coda 不会保留以往下载来自哪个播放列表，因此播放列表文件夹中的曲目将被移出这些文件夹。",
   "@reorganizeLibraryDropsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when playlist folders are enabled"
   },
@@ -11797,7 +11797,7 @@
   "@settingsPodcastFolder": {
     "description": "Settings row that picks the folder downloaded podcast episodes are saved to"
   },
-  "settingsPodcastFolderApp": "在应用内，仅 Mornye 可播放",
+  "settingsPodcastFolderApp": "在应用内，仅 Coda 可播放",
   "@settingsPodcastFolderApp": {
     "description": "Episode folder row when no folder is chosen and downloads stay in the app's private storage"
   },
@@ -11914,7 +11914,7 @@
   "@optionsStartupTab": {
     "description": "App setting for the tab selected when the app starts"
   },
-  "optionsStartupTabSubtitle": "选择启动 Mornye 时打开的标签页。",
+  "optionsStartupTabSubtitle": "选择启动 Coda 时打开的标签页。",
   "@optionsStartupTabSubtitle": {
     "description": "Explains when the startup tab preference takes effect"
   },
@@ -12235,7 +12235,7 @@
   "@lyricsLockScreenSubtitle": {
     "description": "Subtitle of the Lyrics on lock screen switch on Android"
   },
-  "lyricsLockScreenSubtitleIos": "Mornye 在后台时，用正在演唱的歌词行代替歌曲标题。车载设备和手表也会显示。",
+  "lyricsLockScreenSubtitleIos": "Coda 在后台时，用正在演唱的歌词行代替歌曲标题。车载设备和手表也会显示。",
   "@lyricsLockScreenSubtitleIos": {
     "description": "Subtitle of the Lyrics on lock screen switch on iOS, where it also shows in Control Center. Keep 'Mornye' as is: it is the app name"
   },
@@ -13973,8 +13973,8 @@
     "description": "Why a feed could not be read: it is larger than the app reads"
   },
   "podcastFeedErrorNotAFeed": "此链接并不指向播客订阅源。",
-  "podcastNoPublicFeed": "Mornye 找不到这个节目的公开 RSS 订阅源。你可以打开节目网站收听。",
-  "podcastEpisodeNotFound": "Mornye 无法将这一集与公开 RSS 订阅源中的单个条目匹配。你可以在该集页面收听。",
+  "podcastNoPublicFeed": "Coda 找不到这个节目的公开 RSS 订阅源。你可以打开节目网站收听。",
+  "podcastEpisodeNotFound": "Coda 无法将这一集与公开 RSS 订阅源中的单个条目匹配。你可以在该集页面收听。",
   "@podcastFeedErrorNotAFeed": {
     "description": "Why a feed could not be read: the page is not a feed"
   },
@@ -14564,7 +14564,7 @@
       }
     }
   },
-  "linkPlayTogetherNeedsUpdate": "请更新 {name} 上的 Mornye 以一起播放",
+  "linkPlayTogetherNeedsUpdate": "请更新 {name} 上的 Coda 以一起播放",
   "@linkPlayTogetherNeedsUpdate": {
     "description": "Mornye Link: the paired desktop runs a version without Play together",
     "placeholders": {
@@ -16111,7 +16111,7 @@
   "@playbackStopWhenCleared": {
     "description": "Android switch in Settings > Playback > Automatic playback: swiping the app away in the recent apps screen stops playback"
   },
-  "playbackStopWhenClearedDescription": "无论歌曲正在播放还是已暂停，从最近使用的应用中清除 Mornye 都会停止播放并移除播放器通知。关闭后，音乐将继续播放。仅限内置播放器。",
+  "playbackStopWhenClearedDescription": "无论歌曲正在播放还是已暂停，从最近使用的应用中清除 Coda 都会停止播放并移除播放器通知。关闭后，音乐将继续播放。仅限内置播放器。",
   "@playbackStopWhenClearedDescription": {
     "description": "Description of the Stop when cleared from recent apps switch; 'recent apps' is Android's app switcher"
   },
@@ -16168,7 +16168,7 @@
     "description": "Audio info sheet, Bit-perfect row: the USB DAC refused the song's sample rate, so the app converts the song to another rate"
   },
   "audioInfoBluetoothUnavailable": "此应用无法获取",
-  "audioInfoBluetoothUnavailableHint": "Android 可能会在蓝牙设置中显示当前编解码器，但不向 Mornye 提供此信息。这与歌曲的文件格式无关。",
+  "audioInfoBluetoothUnavailableHint": "Android 可能会在蓝牙设置中显示当前编解码器，但不向 Coda 提供此信息。这与歌曲的文件格式无关。",
   "audioAnalysisFileBitrate": "文件平均比特率",
   "audioAnalysisFileBitrateHint": "包含标签和容器开销。它可能与音频流比特率不同，也不是蓝牙比特率。",
   "audioCompareAction": "与另一个文件比较",
@@ -16332,7 +16332,7 @@
   "@linkShowComputerSongsTitle": {
     "description": "Switch title: songs from paired computers and phones appear in this phone's Library"
   },
-  "linkShowComputerSongsSubtitle": "在不断开 Mornye Link 的情况下隐藏配对设备上的歌曲。已保存到这部手机的歌曲会保留在乐库中。",
+  "linkShowComputerSongsSubtitle": "在不断开 Coda Link 的情况下隐藏配对设备上的歌曲。已保存到这部手机的歌曲会保留在乐库中。",
   "@linkShowComputerSongsSubtitle": {
     "description": "Switch subtitle: hiding a paired device's songs preserves the Link connection and songs saved on the phone"
   },
@@ -16397,7 +16397,7 @@
   "@linkPhoneHostTitle": {
     "description": "Switch that lets other phones running Mornye pair with this phone and play its songs"
   },
-  "linkPhoneHostSubtitle": "当 Mornye 处于打开状态或正在播放时，其他手机可以浏览并播放你的歌曲",
+  "linkPhoneHostSubtitle": "当 Coda 处于打开状态或正在播放时，其他手机可以浏览并播放你的歌曲",
   "linkPhoneHostAndroidSubtitle": "即使本机屏幕关闭，已配对的手机也能浏览和播放你的歌曲",
   "linkPhoneHostActive": "正在与其他手机共享",
   "@linkPhoneHostSubtitle": {
@@ -16415,7 +16415,7 @@
   "@linkPhoneHostPairSubtitle": {
     "description": "Subtitle of Pair a phone on a phone shared with other phones"
   },
-  "linkPhoneHostPairInstructions": "在另一台手机上打开 Mornye，选择此手机并输入此代码。",
+  "linkPhoneHostPairInstructions": "在另一台手机上打开 Coda，选择此手机并输入此代码。",
   "@linkPhoneHostPairInstructions": {
     "description": "Instruction in the pairing dialog of a phone shared with other phones"
   },
@@ -16469,7 +16469,7 @@
   "lastfmConnect": "连接 Last.fm",
   "lastfmConnecting": "正在连接 Last.fm...",
   "lastfmFinishConnection": "完成连接",
-  "lastfmAuthorizeHelp": "请在浏览器中批准访问，然后返回 Mornye。如果未自动连接，请选择“完成连接”。",
+  "lastfmAuthorizeHelp": "请在浏览器中批准访问，然后返回 Coda。如果未自动连接，请选择“完成连接”。",
   "lastfmScrobbling": "同步聆听记录",
   "lastfmScrobblingDescription": "将你在内置播放器中聆听的歌曲发送至 Last.fm。",
   "lastfmNowPlaying": "显示正在播放",
@@ -16477,7 +16477,7 @@
   "lastfmDisconnect": "断开 Last.fm 连接",
   "lastfmConnectionError": "无法连接 Last.fm。已保存的聆听记录将自动重试。",
   "lastfmStorageError": "无法保存 Last.fm 设置。请检查此设备安全存储的访问权限后重试。",
-  "lastfmAuthorizationPending": "尚未批准访问。请在浏览器中完成对 Mornye 的授权。",
+  "lastfmAuthorizationPending": "尚未批准访问。请在浏览器中完成对 Coda 的授权。",
   "lastfmAuthorizationExpired": "此连接请求已过期。请重新连接以继续。",
   "lastfmReauthenticate": "你的 Last.fm 连接已过期。请重新连接以恢复聆听记录同步。",
   "lastfmUnavailable": "此版本中无法使用 Last.fm。",
@@ -16573,7 +16573,7 @@
       }
     }
   },
-  "scrobbleServiceUnavailable": "{service} 目前不接受来自 Mornye 的聆听记录。",
+  "scrobbleServiceUnavailable": "{service} 目前不接受来自 Coda 的聆听记录。",
   "@scrobbleServiceUnavailable": {
     "placeholders": {
       "service": {
@@ -17287,7 +17287,7 @@
   "@linkPublicIdentityTitle": {
     "description": "Mornye Link settings: title of the notice shown when the saved public address answers as a different device"
   },
-  "linkPublicIdentityMessage": "{name} 的公开地址现在响应为另一台设备，因此 Mornye 使用你的家庭网络。请更改或移除该地址。",
+  "linkPublicIdentityMessage": "{name} 的公开地址现在响应为另一台设备，因此 Coda 使用你的家庭网络。请更改或移除该地址。",
   "@linkPublicIdentityMessage": {
     "description": "Mornye Link settings: notice shown when the saved public address answers as a different device; Mornye keeps using the home network until the address is changed. {name} is the paired device's name",
     "placeholders": {
@@ -17395,7 +17395,7 @@
   "@networkStreamQualityDescription": {
     "description": "Explains the streaming quality choices of a Subsonic connection"
   },
-  "onboardingWelcomeTitle": "欢迎使用\nMornye",
+  "onboardingWelcomeTitle": "欢迎使用\nCoda",
   "onboardingWelcomeMessage": "来准备你的音乐吧。",
   "onboardingLanguageTitle": "选择你的语言",
   "onboardingLanguageMessage": "之后可以在设置中更改。",
@@ -17427,7 +17427,7 @@
   "onboardingLookMessage": "选一种颜色，整个应用随之改变。",
   "onboardingReadyTitle": "随时\n可以开始",
   "onboardingReadyMessage": "一切都已设置好。",
-  "onboardingOpenApp": "打开 Mornye",
+  "onboardingOpenApp": "打开 Coda",
   "onboardingSkip": "跳过",
   "onboardingFolderChange": "更改",
   "onboardingFolderDropHint": "也可以把文件夹拖到这个窗口。",
@@ -17510,7 +17510,7 @@
   "listeningStatsRewindHint": "以故事的形式回放你的一年",
   "listeningStatsRecordShort": "仅保存在此设备上。歌曲播放 30 秒后计为一次。",
   "linkPairFindTitle": "找到你的\n另一台设备",
-  "linkPairFindMessage": "在同一局域网内的两台设备上打开 Mornye。",
+  "linkPairFindMessage": "在同一局域网内的两台设备上打开 Coda。",
   "linkPairTapDevice": "点一下设备即可连接。",
   "linkPairFailedTitle": "这次\n没成功",
   "linkPairAskingTitle": "稍等\n一下",
@@ -17530,7 +17530,7 @@
   "linkDevicePaused": "已暂停",
   "linkDeviceTapToPlay": "点一下在此播放",
   "linkErrorCodeExpired": "此代码已失效。请在另一台设备上显示新代码，然后扫描。",
-  "linkErrorHostOutdated": "另一台设备需要当前版本的 Mornye 才能配对。请在那里更新，然后重试。",
+  "linkErrorHostOutdated": "另一台设备需要当前版本的 Coda 才能配对。请在那里更新，然后重试。",
   "linkPairCompareAsking": "正在询问 {name}...",
   "linkPairCompareMatch": "代码一样",
   "linkPairCompareMessage": "请确认 {name} 也显示此代码，然后在那里允许本手机。",
@@ -17538,9 +17538,9 @@
   "linkPairUncompared": "{name} 未经询问就允许了本手机，因此没有核对代码。仅当那里已开启\"信任此网络\"时才配对。",
   "linkScanCode": "扫描代码",
   "linkScanFailed": "扫描器未能打开。请重试，或使用 PIN 码配对。",
-  "linkScanPermission": "Mornye 无法使用相机。请在系统设置中允许，或使用 PIN 码配对。",
-  "linkScanUnknown": "这不是配对代码，或来自其他版本的 Mornye。",
-  "linkScanHint": "将相机对准另一台设备上 Mornye 显示的代码",
+  "linkScanPermission": "Coda 无法使用相机。请在系统设置中允许，或使用 PIN 码配对。",
+  "linkScanUnknown": "这不是配对代码，或来自其他版本的 Coda。",
+  "linkScanHint": "将相机对准另一台设备上 Coda 显示的代码",
   "upNextSongCount": "{count} 首歌曲",
   "upNextEndsAt": "{songs}，{time} 结束",
   "upNextStopsAt": "{songs}，{time} 停止",
@@ -17590,7 +17590,7 @@
   "songFewerNumbers": "收起部分数值",
   "songSavePicture": "保存图片",
   "songCompare": "比较",
-  "songLyricsLookHint": "Mornye 可以在线查找。",
+  "songLyricsLookHint": "Coda 可以在线查找。",
   "songLyricsLook": "在线查找",
   "songLooking": "正在查找…",
   "songNoWords": "这首歌没有歌词。",
@@ -17625,27 +17625,27 @@
   "linkDeviceWhyTogether": "正在一起播放",
   "linkDeviceMoveWaiting": "正在等待开始播放",
   "linkDeviceMoveNoAnswer": "{name} 没有响应，因此仍在原设备上播放。",
-  "linkDeviceMoveRefused": "{name} 不允许此操作。可在 {name} 的 Mornye Link 中允许。",
-  "linkDeviceMoveSourceRefused": "{name} 不允许转移它的音乐。可在 {name} 的 Mornye Link 中允许。",
+  "linkDeviceMoveRefused": "{name} 不允许此操作。可在 {name} 的 Coda Link 中允许。",
+  "linkDeviceMoveSourceRefused": "{name} 不允许转移它的音乐。可在 {name} 的 Coda Link 中允许。",
   "linkDeviceMoveLocked": "{name} 的队列已锁定，因此未切换播放。",
   "linkDeviceMoveAway": "{name} 当前未连接。",
   "linkDeviceTakesOver": "接替 {name} 播放",
   "linkDeviceMoveBusy": "仍在将播放切换到另一台设备。请稍后重试。",
   "linkDeviceMoveNothing": "没有可切换的播放内容。",
   "linkDeviceMoveSkipped": "正在 {name} 上播放。那里没有的 {count} 首歌曲已跳过。",
-  "linkRefusedPlayer": "{name} 不允许此设备控制其播放器。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedCatalog": "{name} 不允许此设备浏览其乐库。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedStream": "{name} 不允许此设备播放其歌曲。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedTransfers": "{name} 不允许此设备复制歌曲。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedCollections": "{name} 不允许此设备同步播放列表、喜欢的歌曲和历史记录。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedSettings": "{name} 不允许此设备同步设置。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedFiles": "{name} 不允许此设备更改或删除其文件。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedOther": "{name} 不允许此设备执行该操作。你可以在 {name} 的 Mornye Link 中允许。",
-  "linkRefusedHereTransfers": "此设备不允许 {name} 将歌曲复制到这里。你可以在 Mornye Link 的 {name} 页面中允许。",
-  "linkRefusedHereOther": "此设备不允许 {name} 执行该操作。你可以在 Mornye Link 的 {name} 页面中允许。",
+  "linkRefusedPlayer": "{name} 不允许此设备控制其播放器。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedCatalog": "{name} 不允许此设备浏览其乐库。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedStream": "{name} 不允许此设备播放其歌曲。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedTransfers": "{name} 不允许此设备复制歌曲。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedCollections": "{name} 不允许此设备同步播放列表、喜欢的歌曲和历史记录。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedSettings": "{name} 不允许此设备同步设置。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedFiles": "{name} 不允许此设备更改或删除其文件。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedOther": "{name} 不允许此设备执行该操作。你可以在 {name} 的 Coda Link 中允许。",
+  "linkRefusedHereTransfers": "此设备不允许 {name} 将歌曲复制到这里。你可以在 Coda Link 的 {name} 页面中允许。",
+  "linkRefusedHereOther": "此设备不允许 {name} 执行该操作。你可以在 Coda Link 的 {name} 页面中允许。",
   "linkPermissionsIntro": "{name} 可以在这里做什么。更改会立即生效，即使它正处于连接状态。",
   "linkPermissionsLimited": "访问受限",
-  "linkPermissionsSubsonicOnly": "Subsonic 应用只能访问这里的音乐。控制播放器、复制歌曲和同步仅限 Mornye 应用使用。",
+  "linkPermissionsSubsonicOnly": "Subsonic 应用只能访问这里的音乐。控制播放器、复制歌曲和同步仅限 Coda 应用使用。",
   "linkPermissionsSectionPlayback": "播放",
   "linkPermissionsSectionLibrary": "乐库",
   "linkPermissionsSectionSync": "同步",
@@ -17673,7 +17673,7 @@
   "linkPermissionNeeds": "请先开启“{name}”",
   "linkComputerPermissionsTitle": "{name} 的权限",
   "linkComputerPermissionsSubtitle": "选择它可以在此手机上做什么",
-  "linkComputerPermissionsIntro": "{name} 可以在此手机上做什么。更改会立即生效，即使它正处于连接状态。Mornye Link 页面上的开关仍然有效。",
+  "linkComputerPermissionsIntro": "{name} 可以在此手机上做什么。更改会立即生效，即使它正处于连接状态。Coda Link 页面上的开关仍然有效。",
   "linkComputerPermissionsSectionSongs": "此手机上的歌曲",
   "linkComputerPermissionsUnreadable": "无法读取 {name} 的权限选择，因此它不能在此手机上执行任何操作。请在下方重新设置。",
   "linkComputerPermissionsNotSaved": "更改未保存。{name} 的权限与之前相同。",
@@ -17692,7 +17692,7 @@
   "linkComputerPermissionTransfersSubtitle": "将 {name} 的歌曲保存到此手机，并打开它发送的链接",
   "linkComputerPermissionCollectionsSubtitle": "让此手机和 {name} 上的播放列表、喜欢的歌曲、收藏的艺人和收听历史保持一致",
   "linkComputerPermissionSettingsSubtitle": "让此手机和 {name} 上的名称、头像、声音设置和应用设置保持一致",
-  "linkDesktopPairScan": "或在要配对的手机上，点按 Mornye Link 中的“扫描代码”。",
+  "linkDesktopPairScan": "或在要配对的手机上，点按 Coda Link 中的“扫描代码”。",
   "linkDesktopPairQrLabel": "供扫描的配对代码",
   "linkPhoneQueueChanged": "{name} 上的队列已更改。请重试。",
   "linkPhoneNoAnswer": "{name} 尚未响应",
@@ -17809,7 +17809,7 @@
   "downloadFromNamed": "从 {name} 下载",
   "downloadFromAdd": "添加扩展",
   "downloadFromAll": "所有扩展",
-  "noticeVersionOut": "Mornye {version} 已发布",
+  "noticeVersionOut": "Coda {version} 已发布",
   "noticeVersionText": "打开查看有哪些变化",
   "noticeVersionSkip": "跳过此版本",
   "noticeNewEpisode": "新单集",
@@ -17832,7 +17832,7 @@
   "outsideNotices": "通知我",
   "outsideNoticeDownloads": "下载完成",
   "outsideNoticeLibrary": "乐库中的新歌曲",
-  "outsideNoticeVersions": "Mornye 新版本",
+  "outsideNoticeVersions": "Coda 新版本",
   "outsideNoticeVersionsOff": "请先开启“{setting}”",
   "outsideWidgets": "小组件",
   "outsideDownloadsWidget": "自定义下载小组件",
@@ -17853,33 +17853,33 @@
   "updateStoppedAnew": "下载未能完成。下次会从头开始。",
   "updateReadyTitle": "可以安装了",
   "updateReadyAndroid": "Android 会再向你确认一次。你的歌曲、播放列表和设置都会保持原样。",
-  "updateReadyComputer": "Mornye 会关闭片刻，然后重新打开。你的歌曲、播放列表和设置都会保持原样。",
-  "updateReadyMac": "Mornye 会关闭，并在单独的窗口中显示新版本。请在那里将它拖到“应用程序”，然后重新打开 Mornye。",
+  "updateReadyComputer": "Coda 会关闭片刻，然后重新打开。你的歌曲、播放列表和设置都会保持原样。",
+  "updateReadyMac": "Coda 会关闭，并在单独的窗口中显示新版本。请在那里将它拖到“应用程序”，然后重新打开 Coda。",
   "updateCloseAndInstall": "关闭并安装",
   "updateNotInstalled": "安装没有开始。请再试一次。",
   "updateCatchUpTitle": "该更新了",
-  "updateCatchUpText": "{count, plural, other{Mornye {current} 已不再受支持。一次更新即可跨越 {count} 个版本，你的歌曲和播放列表都会保持原样。}}",
+  "updateCatchUpText": "{count, plural, other{Coda {current} 已不再受支持。一次更新即可跨越 {count} 个版本，你的歌曲和播放列表都会保持原样。}}",
   "updateNewIn": "{version} 的新内容",
   "updateMissed": "你错过的更新",
   "updateMore": "更多",
   "folderLostTitle": "无法访问你的文件夹",
-  "folderLostText": "Mornye 无法再保存到 {folder}。请重新选择该文件夹，或让 Mornye 使用自己的文件夹。",
+  "folderLostText": "Coda 无法再保存到 {folder}。请重新选择该文件夹，或让 Coda 使用自己的文件夹。",
   "folderChoose": "选择文件夹",
-  "folderLetChoose": "让 Mornye 选择",
+  "folderLetChoose": "让 Coda 选择",
   "folderBackTitle": "恢复正常了",
   "folderBackText": "下载内容会保存到 {folder}。",
   "folderAgainTitle": "请再选择一次文件夹",
-  "folderAgainText": "Android 需要由你指定 Mornye 可以使用哪个文件夹。选择一次你的音乐文件夹，下载即可继续使用。",
+  "folderAgainText": "Android 需要由你指定 Coda 可以使用哪个文件夹。选择一次你的音乐文件夹，下载即可继续使用。",
   "folderAgainDone": "这样就好了",
   "announcementGotIt": "知道了",
   "verificationTitle": "请在浏览器中完成",
-  "verificationText": "{extension} 需要确认你不是机器人。页面已在浏览器中打开，Mornye 会在这里等待。",
+  "verificationText": "{extension} 需要确认你不是机器人。页面已在浏览器中打开，Coda 会在这里等待。",
   "verificationTextClosed": "{extension} 需要确认你不是机器人。页面没有自动打开，请在此打开或复制链接。",
   "verificationPaste": "粘贴浏览器中的结果",
   "verificationOpen": "打开页面",
   "verificationAgain": "再次打开页面",
   "verificationDoneTitle": "已确认",
-  "verificationDoneText": "Mornye 会自动继续。",
+  "verificationDoneText": "Coda 会自动继续。",
   "batchAllDone": "全部完成",
   "updateInstall": "安装",
   "offlineAlreadySaving": "另一项保存仍在进行。请在完成后再保存这些歌曲。",
@@ -17891,7 +17891,7 @@
   "outputUsbDacHint": "Android 的 bit-perfect 混音模式：不重采样，不混音",
   "outputUsbDacNeedsAndroid": "需要 Android 14 或更高版本",
   "outputUsbDirect": "USB DAC（直连）",
-  "outputUsbDirectHint": "Mornye 自带的 USB 驱动：PCM、DoP 和原生 DSD",
+  "outputUsbDirectHint": "Coda 自带的 USB 驱动：PCM、DoP 和原生 DSD",
   "outputHiResPlayer": "Hi-Res 播放器",
   "outputHiResPlayerHint": "AAudio，以每首歌曲的原始采样率打开",
   "outputConnected": "已连接 {name}",
@@ -17971,16 +17971,16 @@
   "lockPlayerWhilePaused": "暂停时也显示",
   "lockPlayerSwipe": "滑动切歌",
   "lockPlayerUnlock": "解锁",
-  "lockPlayerAllowTitle": "让 Mornye 显示在锁屏上？",
-  "lockPlayerAllowMessage": "Android 需要一项权限：“显示在其他应用的上层”。请在下一页找到 Mornye 并开启。Mornye 只将它用于此播放器。",
+  "lockPlayerAllowTitle": "让 Coda 显示在锁屏上？",
+  "lockPlayerAllowMessage": "Android 需要一项权限：“显示在其他应用的上层”。请在下一页找到 Coda 并开启。Coda 只将它用于此播放器。",
   "lockPlayerNotAllowed": "需要权限",
-  "lockPlayerNotAllowedMessage": "请为 Mornye 开启“显示在其他应用的上层”。在此之前，播放器不会出现在锁屏上。",
+  "lockPlayerNotAllowedMessage": "请为 Coda 开启“显示在其他应用的上层”。在此之前，播放器不会出现在锁屏上。",
   "lockPlayerMaker": "没有出现？",
   "lockPlayerMakerAllow": "允许“锁屏显示”",
   "lockPlayerMakerAllowSubtitle": "这部手机还有一项相关权限，位于应用的权限列表中",
   "lockPlayerIdleTitle": "待机画面",
   "lockPlayerIdleSubtitle": "电脑无人使用时显示正在播放的歌曲",
   "lockPlayerIdleShow": "电脑闲置时显示",
-  "lockPlayerIdleShowSubtitle": "在 Mornye 窗口中播放歌曲时显示，任何操作都会将其关闭。",
+  "lockPlayerIdleShowSubtitle": "在 Coda 窗口中播放歌曲时显示，任何操作都会将其关闭。",
   "lockPlayerIdleAfter": "多久后显示"
 }

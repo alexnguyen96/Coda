@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Mornye</string>
+	<string>Coda</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleDocumentTypes</key>
@@ -57,7 +57,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string>com.zarz.mornye</string>
+			<string>io.github.alexnguyen96.coda</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mornye</string>
@@ -89,7 +89,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Let Mornye on your phone find this computer and play your library over your local network, and cast music to speakers and TVs.</string>
+	<string>Let Coda on your phone find this computer and play your library over your local network, and cast music to speakers and TVs.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSMicrophoneUsageDescription</key>

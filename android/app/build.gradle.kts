@@ -156,7 +156,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.zarz.mornye"
+        // The code keeps Mornye's namespace; the ID is Coda's own, so both
+        // apps can be installed together.
+        applicationId = "io.github.alexnguyen96.coda"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = flutter.minSdkVersion
         targetSdk = 37

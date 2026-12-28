@@ -199,7 +199,7 @@ void main() {
     )['short'];
     expect(short(12, 25), '12/25');
     expect(short(0, 1), '78%');
-    expect(service.activityLabels['waiting'], 'Buka Mornye untuk melanjutkan');
+    expect(service.activityLabels['waiting'], 'Buka Coda untuk melanjutkan');
   });
 
   test(

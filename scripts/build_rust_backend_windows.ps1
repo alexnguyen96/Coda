@@ -1,6 +1,6 @@
 # Build the Rust desktop backend (mornye_desktop.dll) on Windows and stage it
 # in rust_backend\target\desktop\windows\<arch>\, where windows\CMakeLists.txt
-# installs it next to mornye.exe. This is the Windows counterpart of
+# installs it next to coda.exe. This is the Windows counterpart of
 # `bash scripts/build_rust_backend.sh desktop`.
 #
 # Requirements: rustup (the toolchain is pinned by rust_backend\rust-toolchain.toml)

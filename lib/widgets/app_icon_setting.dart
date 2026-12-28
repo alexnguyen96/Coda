@@ -108,7 +108,8 @@ class AppIconChoices extends StatelessWidget {
   static String label(BuildContext context, AppIconVariant icon) {
     final l10n = context.l10n;
     return switch (icon) {
-      AppIconVariant.brand => l10n.appIconTeal,
+      AppIconVariant.brand => l10n.appIconCoda,
+      AppIconVariant.teal => l10n.appIconTeal,
       AppIconVariant.green => l10n.appIconGreen,
       AppIconVariant.purple => l10n.appIconPurple,
       AppIconVariant.blue => l10n.appIconBlue,
@@ -174,8 +175,8 @@ class AppIconChoices extends StatelessWidget {
   }
 }
 
-/// One launcher icon drawn from its color pair and the brand mark; the
-/// holiday icon is a picture.
+/// One launcher icon drawn from its color pair and the brand mark; Coda's own
+/// and the holiday icon are pictures.
 class AppIconTile extends StatelessWidget {
   const AppIconTile({
     super.key,
@@ -193,17 +194,22 @@ class AppIconTile extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _mark = 'assets/images/logo-transparent.png';
-  static const _holiday = 'assets/images/app_icon_holiday.png';
+
+  /// The icons that are pictures.
+  static const _pictures = {
+    AppIconVariant.brand: 'assets/images/app_icon_coda.png',
+    AppIconVariant.holiday: 'assets/images/app_icon_holiday.png',
+  };
   static const _still = AppMotionSpec(Duration.zero, Curves.linear);
 
   @override
   Widget build(BuildContext context) {
     final mornye = context.isMornye;
     final scheme = Theme.of(context).colorScheme;
-    // The mark's height in the launcher's view of the icon: 59 percent on
-    // Android, 55 on iOS (the asset adds two percent of padding).
-    final markHeight =
-        size * (defaultTargetPlatform == TargetPlatform.iOS ? 0.56 : 0.60);
+    final picture = _pictures[icon];
+    // The mark's height in the icon: 69 percent, and the asset adds three
+    // percent of padding.
+    final markHeight = size * 0.71;
     final scale = MediaQuery.devicePixelRatioOf(context);
     // The 608 by 800 mark is 19:25. Decode one size for all its tints,
     // keeping the intrinsic aspect ratio exact even at fractional scales.
@@ -234,9 +240,9 @@ class AppIconTile extends StatelessWidget {
           highlightColor: mornye ? Colors.transparent : null,
           child: SizedBox.square(
             dimension: size,
-            child: icon == AppIconVariant.holiday
+            child: picture != null
                 ? Image.asset(
-                    _holiday,
+                    picture,
                     cacheHeight: (size * scale).ceil().clamp(1, 256),
                     gaplessPlayback: true,
                     filterQuality: FilterQuality.medium,
@@ -257,7 +263,8 @@ class AppIconTile extends StatelessWidget {
     );
     // A check on a white disc, as on the color swatches, in the corner so
     // the chosen icon stays in view; in the icon's own color, which reads
-    // in dark mode too. The white icon swaps the two. Mornye uses its check
+    // in dark mode too. The white icon swaps the two, and Coda's, which has
+    // many colors, takes a dark red. Mornye uses its check
     // circle.
     final badge = Container(
       padding: EdgeInsets.all(mornye ? 1 : 3),
@@ -267,7 +274,13 @@ class AppIconTile extends StatelessWidget {
       ),
       child: mornye
           ? AppIcon(Icons.check_circle, size: 18, color: scheme.primary)
-          : AppIcon(Icons.check, size: 14, color: icon.background),
+          : AppIcon(
+              Icons.check,
+              size: 14,
+              color: icon == AppIconVariant.brand
+                  ? const Color(0xFFC8102E)
+                  : icon.background,
+            ),
     );
     final grow = AppMotion.spatialFast(
       context,

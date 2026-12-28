@@ -2,12 +2,16 @@ import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
 
-/// The launcher icons: the brand mark and background in other hues, at Deep
-/// Teal's and Mist's HCT chroma and tone. Ids are shared with the native side.
+/// The launcher icons: Coda's own and its notes in other hues, at one HCT
+/// chroma and tone. Ids are shared with the native side.
 enum AppIconVariant {
   // Artwork values, kept equal to android/.../values/app_icon_colors.xml and
   // the iOS AppIcon sets (test/launcher_icon_test.dart checks both).
-  brand('brand', 0xFF1E4E4F, 0xFFBBEBEC),
+
+  /// White notes on many colors, a picture of its own. The colors here are
+  /// those the app opens in and of the mark inside it.
+  brand('brand', 0xFFFFFFFF, 0xFFFF2D55),
+  teal('teal', 0xFF1E4E4F, 0xFFBBEBEC),
   green('green', 0xFF304E33, 0xFFC8EBC8),
   purple('purple', 0xFF4B4263, 0xFFE9DDFF),
   blue('blue', 0xFF324963, 0xFFD1E4FF),
@@ -16,10 +20,10 @@ enum AppIconVariant {
   pink('pink', 0xFF643B48, 0xFFFFD8E2),
   ink('ink', 0xFF121616, 0xFFBBEBEC),
 
-  /// The brand kit's Paper under a Deep Teal mark. Only ever a pick.
+  /// A deep teal mark on white. Only ever a pick.
   white('white', 0xFFFFFFFF, 0xFF1E4E4F),
 
-  /// The brand icon in a Santa hat, standing in snow. A drawing of its own,
+  /// The teal icon in a Santa hat, standing in snow. A drawing of its own,
   /// offered only while the holiday snow is in season.
   holiday('holiday', 0xFF1E4E4F, 0xFFBBEBEC);
 
@@ -55,14 +59,15 @@ double _hueDistance(double a, double b) {
 }
 
 /// The icon of the nearest hue. The preset colors land on their own icon:
-/// the two greens on Green, the two pinks on Pink, the teal on the brand icon.
+/// the two greens on Green, the two pinks on Pink, the teal on Teal.
 AppIconVariant appIconForColor(Color color) {
   final hct = Hct.fromInt(color.toARGB32());
   if (hct.chroma < kAppIconGreyChroma) return AppIconVariant.ink;
   AppIconVariant? best;
   var bestDistance = double.infinity;
   for (final icon in AppIconVariant.values) {
-    if (icon == AppIconVariant.ink ||
+    if (icon == AppIconVariant.brand ||
+        icon == AppIconVariant.ink ||
         icon == AppIconVariant.white ||
         icon == AppIconVariant.holiday) {
       continue;
@@ -83,7 +88,7 @@ AppIconVariant appIconForAccent(MornyeAccent accent) => switch (accent) {
   MornyeAccent.red => AppIconVariant.red,
   MornyeAccent.orange => AppIconVariant.orange,
   MornyeAccent.green => AppIconVariant.green,
-  MornyeAccent.teal => AppIconVariant.brand,
+  MornyeAccent.teal => AppIconVariant.teal,
   MornyeAccent.blue => AppIconVariant.blue,
   MornyeAccent.purple => AppIconVariant.purple,
   MornyeAccent.pink => AppIconVariant.pink,
@@ -92,6 +97,7 @@ AppIconVariant appIconForAccent(MornyeAccent accent) => switch (accent) {
 /// The icon for the app's color: the Mornye accent, else the wallpaper's
 /// color while Dynamic Color is on and known, else the chosen seed color.
 AppIconVariant matchingAppIcon(ThemeSettings theme, {Color? dynamicPrimary}) {
+  if (theme.style == AppThemeStyle.coda) return AppIconVariant.brand;
   if (theme.style.isCupertino) {
     return appIconForAccent(theme.activeAccent);
   }

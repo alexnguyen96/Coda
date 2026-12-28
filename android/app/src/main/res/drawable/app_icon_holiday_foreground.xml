@@ -9,23 +9,26 @@
         android:translateX="128"
         android:translateY="128">
         <group
-            android:scaleX="5.7344"
-            android:scaleY="5.7344"
-            android:translateX="-30.72"
-            android:translateY="20.749">
+            android:scaleX="0.40448"
+            android:scaleY="0.40448"
+            android:translateX="69.332"
+            android:translateY="96.389">
             <path
-                android:pathData="M50,27V68M38,57L50,69L62,57M35,36V46M65,36V46"
-                android:strokeColor="#BBEBEC"
-                android:strokeWidth="7"
-                android:strokeLineCap="round"
-                android:strokeLineJoin="round" />
+                android:fillColor="#BBEBEC"
+                android:pathData="M359,229 L731,149 V560 H695 V316 L388,378 V560 H359 Z" />
+            <path
+                android:fillColor="#BBEBEC"
+                android:pathData="M388,430 V745 C388,803 350,838 283,838 C229,838 192,808 192,763 C192,714 232,680 291,670 C330,663 359,655 359,622 V430 Z" />
+            <path
+                android:fillColor="#BBEBEC"
+                android:pathData="M731,430 V672 C731,729 693,765 626,765 C572,765 535,735 535,690 C535,641 575,607 634,597 C672,590 695,581 695,549 V430 Z" />
         </group>
         <group
-            android:rotation="-8"
+            android:rotation="-12"
             android:scaleX="0.86"
             android:scaleY="0.86"
-            android:translateX="254"
-            android:translateY="186">
+            android:translateX="290"
+            android:translateY="163">
             <!-- A gap in the background color parts the hat from the stem. -->
             <path
                 android:pathData="M-50,0C-50,-58 -22,-104 22,-104C64,-104 92,-70 98,-24L70,-10L50,0zM-44,-20H44a20,20 0 0,1 0,40H-44a20,20 0 0,1 0,-40zM64,-8a22,22 0 1,0 44,0a22,22 0 1,0 -44,0z"

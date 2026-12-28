@@ -35,8 +35,8 @@ final class TrayMenu: NSObject, NSMenuDelegate {
     super.init()
     guard let button = item.button else { return }
     button.image = MainFlutterWindow.makeMenuBarIcon(
-      accessibilityDescription: labels["show"] as? String ?? "Mornye")
-    button.toolTip = "Mornye"
+      accessibilityDescription: labels["show"] as? String ?? "Coda")
+    button.toolTip = "Coda"
     button.target = self
     button.action = #selector(open)
     button.sendAction(on: [.leftMouseDown, .rightMouseDown])

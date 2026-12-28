@@ -10,6 +10,7 @@ internal object AppIcons {
     /** Icon id to alias class name. The brand alias keeps the old activity name. */
     val aliases: Map<String, String> = linkedMapOf(
         BRAND to "com.zarz.mornye.MainActivity",
+        "teal" to "com.zarz.mornye.AppIconTeal",
         "green" to "com.zarz.mornye.AppIconGreen",
         "purple" to "com.zarz.mornye.AppIconPurple",
         "blue" to "com.zarz.mornye.AppIconBlue",

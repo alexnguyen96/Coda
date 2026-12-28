@@ -99,7 +99,7 @@ class DlnaCatalog {
     String albums = 'Albums',
     String artists = 'Artists',
   }) {
-    final root = _Folder('0', '-1', 'Mornye');
+    final root = _Folder('0', '-1', 'Coda');
     _folders[root.id] = root;
     _Folder child(_Folder parent, String id, String name) =>
         _folders.putIfAbsent(id, () {

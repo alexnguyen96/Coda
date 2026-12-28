@@ -55,7 +55,7 @@ final class LinkNowPlayingClient: Sendable {
         var components = URLComponents(url: connection.address.appendingPathComponent("rest/getCoverArt.view"),
                                        resolvingAgainstBaseURL: false)
         components?.queryItems = [
-            URLQueryItem(name: "v", value: "1.16.1"), URLQueryItem(name: "c", value: "Mornye"),
+            URLQueryItem(name: "v", value: "1.16.1"), URLQueryItem(name: "c", value: "Coda"),
             URLQueryItem(name: "id", value: songId), URLQueryItem(name: "size", value: "600"),
         ]
         return components?.url

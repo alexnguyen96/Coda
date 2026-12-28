@@ -131,21 +131,21 @@ void main() {
       );
     });
 
-    test('default output folder adds the Mornye subfolder', () async {
+    test('default output folder adds the Coda subfolder', () async {
       expect(
         await resolveDesktopDefaultOutputDirectory(
           operatingSystem: 'windows',
           environment: const {},
           windowsMusicFolder: () async => r'C:\Users/test/Music',
         ),
-        r'C:\Users\test\Music\Mornye',
+        r'C:\Users\test\Music\Coda',
       );
       expect(
         await resolveDesktopDefaultOutputDirectory(
           operatingSystem: 'macos',
           environment: {'HOME': '/Users/test'},
         ),
-        '/Users/test/Music/Mornye',
+        '/Users/test/Music/Coda',
       );
       expect(
         await resolveDesktopDefaultOutputDirectory(
@@ -197,12 +197,12 @@ void main() {
 
     test('uses the nearest existing parent without creating output', () async {
       final music = await Directory(p.join(root.path, 'Music')).create();
-      final output = Directory(p.join(music.path, 'Mornye', 'Albums'));
+      final output = Directory(p.join(music.path, 'Coda', 'Albums'));
       expect(
         await resolveDesktopPickerInitialDirectory(output.path),
         music.path,
       );
-      expect(await Directory(p.join(music.path, 'Mornye')).exists(), isFalse);
+      expect(await Directory(p.join(music.path, 'Coda')).exists(), isFalse);
     });
 
     test('uses the parent when the saved path is now a file', () async {
@@ -226,10 +226,7 @@ void main() {
     });
 
     test('does not pass a relative path to the native picker', () async {
-      expect(
-        await resolveDesktopPickerInitialDirectory('Music/Mornye'),
-        isNull,
-      );
+      expect(await resolveDesktopPickerInitialDirectory('Music/Coda'), isNull);
     });
   });
 

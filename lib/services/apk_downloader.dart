@@ -165,7 +165,7 @@ class ApkDownloader {
   static File _apkFile(Directory directory, String version) {
     final safeVersion = version.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     return File(
-      '${directory.path}${Platform.pathSeparator}Mornye-$safeVersion.apk',
+      '${directory.path}${Platform.pathSeparator}Coda-$safeVersion.apk',
     );
   }
 

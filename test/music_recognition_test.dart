@@ -827,7 +827,7 @@ void main() {
                     .first,
               )
               .opacity;
-          expect(shown('Search in Mornye'), 0);
+          expect(shown('Search in Coda'), 0);
           library.answer.complete(
             const RecognitionLibraryMatch(
               path: '/m.flac',
@@ -836,8 +836,8 @@ void main() {
             ),
           );
           await settle(tester);
-          expect(find.text('Search in Mornye'), findsNothing);
-          expect(shown('Play in Mornye'), 1);
+          expect(find.text('Search in Coda'), findsNothing);
+          expect(shown('Play in Coda'), 1);
         });
       }
 
@@ -911,7 +911,7 @@ void main() {
         expect(find.text('Open in Shazam'), findsOneWidget);
         expect(mic.stops, 1);
 
-        await tester.tap(find.text('Search in Mornye'));
+        await tester.tap(find.text('Search in Coda'));
         await settle(tester);
         expect(popped, ['Found Song Found Artist']);
         expect(tester.takeException(), isNull);
@@ -962,8 +962,8 @@ void main() {
         await settle(tester);
         recognizer.reply(RecognitionMatched(song(isrc: 'USX1')));
         await settle(tester);
-        expect(find.text('Play in Mornye'), findsOneWidget);
-        expect(find.text('Search in Mornye'), findsNothing);
+        expect(find.text('Play in Coda'), findsOneWidget);
+        expect(find.text('Search in Coda'), findsNothing);
       });
 
       testWidgets('with another player the button only says Play ($name)', (
@@ -981,7 +981,7 @@ void main() {
         recognizer.reply(RecognitionMatched(song(isrc: 'USX1')));
         await settle(tester);
         expect(find.text('Play'), findsOneWidget);
-        expect(find.text('Play in Mornye'), findsNothing);
+        expect(find.text('Play in Coda'), findsNothing);
       });
 
       testWidgets('shows no match, then cancel returns to idle ($name)', (
@@ -1109,7 +1109,7 @@ void main() {
         ),
       );
       await settle(tester);
-      expect(find.text('Search in Mornye'), findsOneWidget);
+      expect(find.text('Search in Coda'), findsOneWidget);
       // One line as an album page's actions: the capsule, then round
       // buttons named by their help tags.
       final shazam = findByTooltip('Open in Shazam');
@@ -1117,11 +1117,11 @@ void main() {
       expect(shazam, findsOneWidget);
       expect(again, findsOneWidget);
       expect(find.text('Open in Shazam'), findsNothing);
-      final line = tester.getCenter(find.text('Search in Mornye')).dy;
+      final line = tester.getCenter(find.text('Search in Coda')).dy;
       expect(tester.getCenter(shazam).dy, moreOrLessEquals(line, epsilon: 1));
       expect(tester.getCenter(again).dy, moreOrLessEquals(line, epsilon: 1));
       expect(
-        tester.getCenter(find.text('Search in Mornye')).dx,
+        tester.getCenter(find.text('Search in Coda')).dx,
         lessThan(tester.getCenter(shazam).dx),
       );
       expect(find.text('Found Album'), findsOneWidget);
@@ -1387,7 +1387,7 @@ void main() {
         expect(page.mic.stops, 1);
         await page.reply(RecognitionMatched(song()));
         expect(find.bySemanticsLabel('Song by Artist'), findsOneWidget);
-        expect(find.text('Search in Mornye'), findsOneWidget);
+        expect(find.text('Search in Coda'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -1418,7 +1418,7 @@ void main() {
       await page.hear(4);
       await page.reply(RecognitionMatched(song()));
       expect(find.text('Saved in Recently Identified'), findsOneWidget);
-      expect(find.text('Search in Mornye'), findsNothing);
+      expect(find.text('Search in Coda'), findsNothing);
       expect(find.text('Get extensions'), findsOneWidget);
       expect(
         tester.getSize(find.text('Open in Shazam')).height,
@@ -1525,7 +1525,7 @@ void main() {
           ),
         );
         expect(tester.takeException(), isNull);
-        await page.tap(find.text('Search in Mornye'));
+        await page.tap(find.text('Search in Coda'));
         expect(page.popped.single, startsWith('A long title'));
         expect(tester.takeException(), isNull);
       });

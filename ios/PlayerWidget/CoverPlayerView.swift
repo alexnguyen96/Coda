@@ -41,15 +41,31 @@ struct SoftCookie: Shape {
     }
 }
 
-/// The app's mark, the sign of its icon.
+/// The app's mark, the notes of its icon.
 struct MornyeMark: Shape {
     func path(in rect: CGRect) -> Path {
-        let scale = min(rect.width, rect.height) / 60
-        var lines = Path()
-        for line in [[(30, 9), (30, 50)], [(18, 39), (30, 51), (42, 39)], [(15, 18), (15, 28)], [(45, 18), (45, 28)]] {
-            lines.addLines(line.map { CGPoint(x: rect.midX + CGFloat($0.0 - 30) * scale, y: rect.midY + CGFloat($0.1 - 30) * scale) })
+        // Drawn on a square of 1000, its middle at (461.5, 493.5).
+        let scale = min(rect.width, rect.height) * 50 / 60 / 689
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.midX + (x - 461.5) * scale, y: rect.midY + (y - 493.5) * scale)
         }
-        return lines.strokedPath(StrokeStyle(lineWidth: 7 * scale, lineCap: .round, lineJoin: .round))
+        var path = Path()
+        path.move(to: at(359, 229))
+        path.addLine(to: at(731, 149))
+        path.addLine(to: at(731, 672))
+        path.addCurve(to: at(626, 765), control1: at(731, 729), control2: at(693, 765))
+        path.addCurve(to: at(535, 690), control1: at(572, 765), control2: at(535, 735))
+        path.addCurve(to: at(634, 597), control1: at(535, 641), control2: at(575, 607))
+        path.addCurve(to: at(695, 549), control1: at(672, 590), control2: at(695, 581))
+        path.addLine(to: at(695, 316))
+        path.addLine(to: at(388, 378))
+        path.addLine(to: at(388, 745))
+        path.addCurve(to: at(283, 838), control1: at(388, 803), control2: at(350, 838))
+        path.addCurve(to: at(192, 763), control1: at(229, 838), control2: at(192, 808))
+        path.addCurve(to: at(291, 670), control1: at(192, 714), control2: at(232, 680))
+        path.addCurve(to: at(359, 622), control1: at(330, 663), control2: at(359, 655))
+        path.closeSubpath()
+        return path
     }
 }
 
@@ -347,7 +363,7 @@ struct CoverPlayerContent: View {
             MornyeMark().fill(bare ? .white : palette.accent).padding(side * 0.24)
         }
         let words = VStack(alignment: isLarge ? .center : .leading, spacing: 3) {
-            Text("Mornye Player").font(.system(size: family == .systemSmall ? 15 : 18, weight: .semibold)).foregroundStyle(text)
+            Text("Coda Player").font(.system(size: family == .systemSmall ? 15 : 18, weight: .semibold)).foregroundStyle(text)
             Text(knowsSong ? "Choose music in the app" : "Play or pause")
                 .font(.system(size: family == .systemSmall ? 12 : 14, weight: .medium)).foregroundStyle(quiet)
         }
@@ -397,7 +413,7 @@ struct CoverPlayerContent: View {
     private func names(_ title: CGFloat, _ artist: CGFloat, spacing: CGFloat, lines: Int = 1) -> some View {
         let shows = entry.configuration.showArtist && !state.artist.isEmpty
         return VStack(alignment: .leading, spacing: spacing) {
-            Text(state.title.isEmpty ? "Mornye Player" : state.title)
+            Text(state.title.isEmpty ? "Coda Player" : state.title)
                 .font(.system(size: title, weight: family == .systemSmall ? .semibold : .bold))
                 .foregroundStyle(text)
                 .lineLimit(shows ? lines : 2)

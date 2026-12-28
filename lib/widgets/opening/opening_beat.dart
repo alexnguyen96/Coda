@@ -1,12 +1,13 @@
 import 'dart:ui';
 
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
+import 'package:mornye/widgets/motion/brand_mark.dart';
 
-/// How far the mark's strokes reach beyond their rest, in the units of its
-/// artwork: both ends of the two bars and the top of the stem.
+/// How far the mark's parts are moved, in half units of its artwork: the
+/// heads of both notes and the beam over them.
 typedef MarkReach = ({double left, double right, double stem});
 
-/// The bars of the mark while the app loads. The same beat as Android's
+/// The notes of the mark while the app loads. The same beat as Android's
 /// splash screen, `res/drawable/opening_mark_playing.xml`.
 abstract final class OpeningBeat {
   /// Seconds until the beat starts over.
@@ -62,7 +63,7 @@ abstract final class OpeningBeat {
 }
 
 /// Paints the mark [height] tall around [center], as `BrandMark.paint` does,
-/// with its strokes at [reach].
+/// with its parts at [reach].
 void paintPlayingMark(
   Canvas canvas,
   Offset center,
@@ -77,22 +78,12 @@ void paintPlayingMark(
     ..scale(height / 50)
     ..translate(-50, -48)
     ..drawPath(
-      Path()
-        ..moveTo(50, 27 - reach.stem)
-        ..lineTo(50, 68)
-        ..moveTo(38, 57)
-        ..lineTo(50, 69)
-        ..lineTo(62, 57)
-        ..moveTo(35, 36 - reach.left)
-        ..lineTo(35, 46 + reach.left)
-        ..moveTo(65, 36 - reach.right)
-        ..lineTo(65, 46 + reach.right),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
+      BrandMark.shape(
+        beam: reach.stem * .5,
+        left: reach.left * .5,
+        right: reach.right * .5,
+      ),
+      Paint()..color = color,
     )
     ..restore();
 }

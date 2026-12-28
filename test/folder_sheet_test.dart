@@ -132,7 +132,7 @@ void main() {
         onLetChoose: () => chosen++,
       ),
     );
-    await tester.tap(find.text('Let Mornye choose'));
+    await tester.tap(find.text('Let Coda choose'));
     await tester.pump(FolderSheet.farewell);
     await tester.pumpAndSettle();
     expect(chosen, 1);
@@ -141,7 +141,7 @@ void main() {
 
   testWidgets('a folder to choose once more can wait', (tester) async {
     await show(tester, FolderSheet(lost: false, onChoose: () async => null));
-    expect(find.text('Let Mornye choose'), findsNothing);
+    expect(find.text('Let Coda choose'), findsNothing);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
     expect(find.byType(FolderSheet), findsNothing);

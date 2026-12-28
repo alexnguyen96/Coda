@@ -377,7 +377,7 @@ void main() {
         final card = tester.getRect(find.byType(LyricsShareCard));
         for (final inside in [
           find.textContaining('Line 4'),
-          find.text('Mornye'),
+          find.text('Coda'),
         ]) {
           final rect = tester.getRect(inside);
           expect(card.contains(rect.topLeft), isTrue, reason: '$align');

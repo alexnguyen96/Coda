@@ -159,10 +159,7 @@ void main() {
         ],
       );
       AppSettings settings() => container.read(settingsProvider);
-      expect(
-        find.text('Inside the app, where only Mornye plays them'),
-        findsOne,
-      );
+      expect(find.text('Inside the app, where only Coda plays them'), findsOne);
 
       await _tap(tester, 'Episode folder');
       expect(find.textContaining('part of your library'), findsOneWidget);

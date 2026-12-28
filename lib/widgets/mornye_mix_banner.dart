@@ -5,8 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 
-const mornyeLockupAsset =
-    'assets/brand/logo/png/mornye-lockup-horizontal-white@1x.png';
+const mornyeLockupAsset = 'assets/brand/coda/coda-lockup-white.png';
 
 /// The colors of one banner: the two tones of its folds, the light they
 /// catch and their shade.

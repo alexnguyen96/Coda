@@ -45,7 +45,7 @@ constexpr UINT kTrayCardPatienceMs = 400;
 constexpr int kTrayCardCommand = 100;
 const UINT kTaskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
 
-constexpr wchar_t kSettingsKey[] = L"Software\\Mornye";
+constexpr wchar_t kSettingsKey[] = L"Software\\Coda";
 constexpr wchar_t kPlacementValue[] = L"WindowPlacement";
 
 // The window as kept between launches, in physical pixels.
@@ -538,7 +538,7 @@ void FlutterWindow::AddTrayIcon(HWND window) {
   icon.uCallbackMessage = kTrayMessage;
   icon.hIcon =
       LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
-  wcscpy_s(icon.szTip, L"Mornye");
+  wcscpy_s(icon.szTip, L"Coda");
   tray_visible_ = Shell_NotifyIconW(NIM_ADD, &icon) != FALSE;
 }
 

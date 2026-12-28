@@ -824,7 +824,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       return p.join(appDir.path, desktopOutputFolderName);
     }
     if (_platform == TargetPlatform.android) {
-      final downloadDir = Directory('/storage/emulated/0/Download/Mornye');
+      final downloadDir = Directory('/storage/emulated/0/Download/Coda');
       try {
         if (!await downloadDir.exists()) {
           await downloadDir.create(recursive: true);

@@ -359,8 +359,7 @@ LyricsAiRequest buildLyricsTranslationRequest(
           'Content-Type': 'application/json',
           if (config.apiKey.isNotEmpty)
             'Authorization': 'Bearer ${config.apiKey}',
-          if (config.provider == LyricsAiProvider.openRouter)
-            'X-Title': 'Mornye',
+          if (config.provider == LyricsAiProvider.openRouter) 'X-Title': 'Coda',
         },
         {
           'model': config.model,

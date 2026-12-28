@@ -32,7 +32,7 @@
 #
 # Bundle layout (the desktop bundling must place the staged files here; the
 # app resolves them in lib/services/ffmpeg_desktop.dart):
-#   macOS:   Mornye.app/Contents/Resources/ffmpeg/{ffmpeg,ffprobe}
+#   macOS:   Coda.app/Contents/Resources/ffmpeg/{ffmpeg,ffprobe}
 #            (Contents/MacOS/{ffmpeg,ffprobe} is also accepted)
 #   Windows: <folder of the .exe>\ffmpeg\{ffmpeg.exe,ffprobe.exe}
 #   Linux:   <folder of the executable>/lib/ffmpeg/{ffmpeg,ffprobe}

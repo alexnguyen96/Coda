@@ -15,13 +15,13 @@
 namespace {
 
 // Per user session, so two signed-in users each get their own instance.
-constexpr wchar_t kSingleInstanceMutex[] = L"Local\\com.zarz.mornye.instance";
+constexpr wchar_t kSingleInstanceMutex[] = L"Local\\io.github.alexnguyen96.coda.instance";
 
 HWND FindInstanceWindow() {
   HWND window = nullptr;
   // A second file-manager launch can arrive before the first window exists.
   for (int attempt = 0; attempt < 50 && window == nullptr; ++attempt) {
-    window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Mornye");
+    window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Coda");
     if (window == nullptr) ::Sleep(100);
   }
   return window;
@@ -91,7 +91,7 @@ void RegisterUrlScheme() {
       ::_wcsicmp(current, command.c_str()) == 0) {
     return;
   }
-  SetUserRegistryString(kUrlSchemeKey, nullptr, L"URL:Mornye Protocol");
+  SetUserRegistryString(kUrlSchemeKey, nullptr, L"URL:Coda Protocol");
   SetUserRegistryString(kUrlSchemeKey, L"URL Protocol", L"");
   SetUserRegistryString(L"Software\\Classes\\mornye\\DefaultIcon", nullptr,
                         executable + L",0");
@@ -151,7 +151,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   // Single instance. A second launch (for example a mornye:// callback from
   // the browser: the installer and RegisterUrlScheme register
-  // `"mornye.exe" "%1"` under HKCU\Software\Classes\mornye) hands its URL
+  // `"coda.exe" "%1"` under HKCU\Software\Classes\mornye) hands its URL
   // to the running window with WM_COPYDATA, raises that window and exits.
   // The installer closes the app before it replaces files, so a
   // /RELAUNCH=1 start finds no instance.
@@ -189,7 +189,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 800);
-  if (!window.Create(L"Mornye", origin, size)) {
+  if (!window.Create(L"Coda", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

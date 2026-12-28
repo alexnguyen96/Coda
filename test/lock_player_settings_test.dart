@@ -143,7 +143,7 @@ void main() {
     LockPlayerLook look() => container.read(settingsProvider).lockPlayer;
 
     await _tap(tester, 'Show on the lock screen');
-    expect(find.text('Let Mornye show on the lock screen?'), findsOneWidget);
+    expect(find.text('Let Coda show on the lock screen?'), findsOneWidget);
     await _tap(tester, 'Cancel');
     expect(look().enabled, isFalse);
     expect(phone.asked, isEmpty);

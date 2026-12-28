@@ -1,45 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mark of assets/brand/logo/svg/mornye-mark-white.svg, 96 dp high in
-     the middle of a splash screen icon. The stem and the bars are drawn
-     longer than they show, for opening_mark_playing to trim. -->
+<!-- The mark, 96 dp high in the middle of a splash screen icon. Each part has a name
+     for opening_mark_playing to move. Written by scripts/build_brand_art.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="288dp"
     android:height="288dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
     <group
-        android:scaleX="1.92"
-        android:scaleY="1.92"
-        android:translateX="48"
-        android:translateY="51.84">
-        <path
-            android:name="stem"
-            android:pathData="M50,17 L50,67"
-            android:strokeWidth="7"
-            android:strokeColor="?attr/openingMark"
-            android:strokeLineCap="round"
-            android:trimPathStart="0.2" />
-        <path
-            android:pathData="M38,57 L50,69 L62,57"
-            android:strokeWidth="7"
-            android:strokeColor="?attr/openingMark"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:name="left"
-            android:pathData="M35,26 L35,56"
-            android:strokeWidth="7"
-            android:strokeColor="?attr/openingMark"
-            android:strokeLineCap="round"
-            android:trimPathEnd="0.66667"
-            android:trimPathStart="0.33333" />
-        <path
-            android:name="right"
-            android:pathData="M65,26 L65,56"
-            android:strokeWidth="7"
-            android:strokeColor="?attr/openingMark"
-            android:strokeLineCap="round"
-            android:trimPathEnd="0.66667"
-            android:trimPathStart="0.33333" />
+        android:scaleX="0.13536"
+        android:scaleY="0.13536"
+        android:translateX="81.531"
+        android:translateY="77.199">
+        <group android:name="stem">
+            <path
+                android:fillColor="?attr/openingMark"
+                android:pathData="M359,229 L731,149 V560 H695 V316 L388,378 V560 H359 Z" />
+        </group>
+        <group android:name="left">
+            <path
+                android:fillColor="?attr/openingMark"
+                android:pathData="M388,430 V745 C388,803 350,838 283,838 C229,838 192,808 192,763 C192,714 232,680 291,670 C330,663 359,655 359,622 V430 Z" />
+        </group>
+        <group android:name="right">
+            <path
+                android:fillColor="?attr/openingMark"
+                android:pathData="M731,430 V672 C731,729 693,765 626,765 C572,765 535,735 535,690 C535,641 575,607 634,597 C672,590 695,581 695,549 V430 Z" />
+        </group>
     </group>
 </vector>

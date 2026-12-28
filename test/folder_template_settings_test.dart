@@ -408,8 +408,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
-    expect(find.text('Mornye/Nama Artis/Lagu.flac'), findsOneWidget);
-    expect(find.text('Mornye/Artis/Album/Lagu.flac'), findsOneWidget);
+    expect(find.text('Coda/Nama Artis/Lagu.flac'), findsOneWidget);
+    expect(find.text('Coda/Artis/Album/Lagu.flac'), findsOneWidget);
     expect(find.textContaining('Artist Name'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();

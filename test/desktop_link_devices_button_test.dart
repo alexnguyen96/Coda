@@ -493,7 +493,7 @@ void main() {
       expect(
         find.text(
           'Pixel does not allow this device to control its player. You can '
-          'allow it in Mornye Link on Pixel.',
+          'allow it in Coda Link on Pixel.',
         ),
         findsOneWidget,
       );
@@ -646,7 +646,7 @@ void main() {
       expect(sheet(), findsNothing);
       expect(
         find.text(
-          "Tablet doesn't allow this. It can be allowed in Mornye Link on "
+          "Tablet doesn't allow this. It can be allowed in Coda Link on "
           'Tablet.',
         ),
         findsOneWidget,
@@ -683,7 +683,7 @@ void main() {
       await settle(tester);
       expect(
         find.text(
-          "Pixel doesn't let its music move. It can be allowed in Mornye "
+          "Pixel doesn't let its music move. It can be allowed in Coda "
           'Link on Pixel.',
         ),
         findsOneWidget,

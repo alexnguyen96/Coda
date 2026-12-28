@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 class AppInfo {
-  static const String version = '5.6.1';
-  static const String buildNumber = '185';
+  static const String version = '5.6.2';
+  static const String buildNumber = '186';
 
   static const String gitCommit = String.fromEnvironment('GIT_COMMIT');
   static String get shortGitCommit =>
@@ -15,18 +15,24 @@ class AppInfo {
   static String versionLabel({bool debug = kDebugMode}) =>
       debug ? 'Internal' : version;
 
-  static const String appName = 'Mornye';
+  static const String appName = 'Coda';
+
+  /// The app Coda is made from, by [mobileAuthor].
+  static const String upstreamName = 'Mornye';
   static const String license = 'LGPL-3.0-only';
   static const String copyright = '© 2026 Zarz Eleutherius';
 
   static const String mobileAuthor = 'zarzet';
 
-  static const String githubRepo = 'mornyeapp/Mornye';
+  /// Coda's source and its releases for phones and computers.
+  static const String githubRepo = 'alexnguyen96/Coda';
   static const String githubUrl = 'https://github.com/$githubRepo';
 
-  /// Desktop packages are published here; the source stays in [githubRepo].
-  static const String desktopGithubRepo = 'mornyeapp/Mornye-Desktop';
-  // The server keeps the endpoint name from before the rename.
+  static const String upstreamRepo = 'mornyeapp/Mornye';
+  static const String upstreamUrl = 'https://github.com/$upstreamRepo';
+
+  // Mornye's messages and ways to support it. The server keeps the endpoint
+  // name from before the rename.
   static const String remoteConfigApiUrl =
       'https://api.zarz.moe/v1/spotiflac-mobile/config';
 

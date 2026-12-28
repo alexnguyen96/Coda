@@ -143,7 +143,7 @@ void main() {
         library: library,
       );
       expect(find.byType(OnboardingFlow), findsOneWidget);
-      expect(step('Welcome to Mornye'), findsOneWidget);
+      expect(step('Welcome to Coda'), findsOneWidget);
       // Past the languages, whose page speaks one after the other.
       for (var i = 0; i < 2; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -155,8 +155,8 @@ void main() {
       expect(step('Add what you need'), findsOneWidget);
       // The folder is made, but one without music is no Library folder.
       final settings = container.read(settingsProvider);
-      expect(settings.downloadDirectory, '${root.path}/Mornye');
-      expect(Directory('${root.path}/Mornye').existsSync(), isTrue);
+      expect(settings.downloadDirectory, '${root.path}/Coda');
+      expect(Directory('${root.path}/Coda').existsSync(), isTrue);
       expect(library.added, isEmpty);
       expect(settings.isFirstLaunch, isTrue);
       await tester.pumpWidget(const SizedBox());
@@ -231,7 +231,7 @@ void main() {
   testWidgets('the offered folder joins the Library when it holds songs', (
     tester,
   ) async {
-    final offered = folder('Mornye', songs: 2);
+    final offered = folder('Coda', songs: 2);
     resumeAtFolder();
     final library = _Library();
     await pumpSetup(tester, library: library);

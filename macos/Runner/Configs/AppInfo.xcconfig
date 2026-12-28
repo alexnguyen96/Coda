@@ -1,6 +1,6 @@
-PRODUCT_NAME = Mornye
+PRODUCT_NAME = Coda
 
-PRODUCT_BUNDLE_IDENTIFIER = com.zarz.mornye
+PRODUCT_BUNDLE_IDENTIFIER = io.github.alexnguyen96.coda
 
 SWIFT_OBJC_BRIDGING_HEADER = Runner/MornyeFlutterViewController.h
 SYSTEM_HEADER_SEARCH_PATHS = $(inherited) "$(FLUTTER_ROOT)/engine/src/flutter/shell/platform/embedder"

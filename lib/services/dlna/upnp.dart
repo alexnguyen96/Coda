@@ -26,8 +26,8 @@ String deviceDescription(String uuid, String base) {
       '<root xmlns="urn:schemas-upnp-org:device-1-0">'
       '<specVersion><major>1</major><minor>0</minor></specVersion>'
       '<device><deviceType>$mediaServerType</deviceType>'
-      '<friendlyName>Mornye</friendlyName><manufacturer>Mornye</manufacturer>'
-      '<modelName>Mornye Music Server</modelName><UDN>$uuid</UDN>'
+      '<friendlyName>Coda</friendlyName><manufacturer>Coda</manufacturer>'
+      '<modelName>Coda Music Server</modelName><UDN>$uuid</UDN>'
       '<serviceList>$services</serviceList></device></root>';
 }
 

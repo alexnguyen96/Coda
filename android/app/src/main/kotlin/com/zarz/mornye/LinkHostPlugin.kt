@@ -38,7 +38,7 @@ internal class LinkHostPlugin : FlutterPlugin, EventChannel.StreamHandler {
         hosting.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                 val owner = LinkConnectionService.Host(
-                    label = arguments as? String ?: "Mornye Link",
+                    label = arguments as? String ?: "Coda Link",
                     ready = { events.success(true) },
                     ended = { events.endOfStream() },
                 )

@@ -136,7 +136,7 @@ internal class CastOutputPlugin : FlutterPlugin, ActivityAware, EventChannel.Str
                 "state" -> result.success(snapshot())
                 "show" -> {
                     val host = activity as? FragmentActivity
-                        ?: throw IllegalStateException("Open Mornye to choose a TV")
+                        ?: throw IllegalStateException("Open Coda to choose a TV")
                     initialize()
                     val button = MediaRouteButton(ContextThemeWrapper(
                         host, androidx.appcompat.R.style.Theme_AppCompat_DayNight))

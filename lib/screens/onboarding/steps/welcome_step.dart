@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
+import 'package:mornye/widgets/motion/brand_mark.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/screens/onboarding/onboarding_stage.dart';
 import 'package:mornye/screens/onboarding/onboarding_step.dart';
@@ -54,19 +55,6 @@ class WelcomeStep extends OnboardingStep {
   int _turns = 0;
   double _lastTurn = 0;
   bool _seen = false;
-
-  /// The app's mark, in a square of 100.
-  static final Path mark = Path()
-    ..moveTo(50, 27)
-    ..lineTo(50, 68)
-    ..moveTo(38, 57)
-    ..lineTo(50, 69)
-    ..lineTo(62, 57)
-    ..moveTo(35, 36)
-    ..lineTo(35, 46)
-    ..moveTo(65, 36)
-    ..lineTo(65, 46);
-  static final _strokes = mark.computeMetrics().toList();
 
   @override
   OnboardingPage get page => OnboardingPage.welcome;
@@ -173,25 +161,28 @@ class WelcomeStep extends OnboardingStep {
     paintMark(canvas, const Offset(206, _centerY), 1.06, t - .3);
   }
 
-  /// The app's mark around [at], drawn stroke by stroke from [t] 0 on.
+  /// The app's mark around [at]: the beam and the two heads grow in one by
+  /// one from [t] 0 on.
   @protected
   void paintMark(Canvas canvas, Offset at, double scale, double t) {
-    final paint = Paint()
-      ..color = background
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    final paint = Paint()..color = background;
     canvas
       ..save()
       ..translate(at.dx - 50 * scale, at.dy - 48 * scale)
       ..scale(scale);
-    for (final (i, stroke) in _strokes.indexed) {
+    for (final (i, part) in BrandMark.parts.indexed) {
       final drawn = stage.still
           ? 1.0
-          : easeOut(segment(t, i * .1, .5 + i * .1));
+          : easeOut(segment(t, i * .15, .5 + i * .15));
       if (drawn <= .01) continue;
-      canvas.drawPath(stroke.extractPath(0, stroke.length * drawn), paint);
+      // From the middle of the stems, where the parts meet.
+      canvas
+        ..save()
+        ..translate(50, 44)
+        ..scale(drawn)
+        ..translate(-50, -44)
+        ..drawPath(part, paint)
+        ..restore();
     }
     canvas.restore();
   }

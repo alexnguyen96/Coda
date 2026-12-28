@@ -256,12 +256,6 @@ class UpdateChecker {
            },
        _supportedAbis = supportedAbis;
 
-  /// Android updates come from the main repository; desktop packages are
-  /// released in their own.
-  String get _releaseRepo => _host.os == UpdateHost.android.os
-      ? AppInfo.githubRepo
-      : AppInfo.desktopGithubRepo;
-
   static String releasesUrl(String repo) =>
       'https://api.github.com/repos/$repo/releases?per_page=30';
 
@@ -285,10 +279,8 @@ class UpdateChecker {
   Future<({String body, bool verified})?> _fetchReleasesBody() async {
     final prefs = await SharedPreferences.getInstance();
     final cached = (await _cache.read(prefs)).values;
-    final repo = _releaseRepo;
-    // A list saved before the desktop repository split (no repo recorded) is
-    // the main repository's.
-    final cachedRepo = cached[_cachedRepoKey] as String? ?? AppInfo.githubRepo;
+    const repo = AppInfo.githubRepo;
+    final cachedRepo = cached[_cachedRepoKey] as String?;
     var cachedBody = cachedRepo == repo
         ? cached[_cachedBodyKey] as String?
         : null;
@@ -426,7 +418,7 @@ class UpdateChecker {
       final body = releaseData['body'] as String? ?? 'No changelog available';
       final htmlUrl =
           releaseData['html_url'] as String? ??
-          'https://github.com/$_releaseRepo/releases';
+          'https://github.com/${AppInfo.githubRepo}/releases';
 
       final releaseAssets = _collectReleaseAssets(
         releaseData['assets'] as List<dynamic>? ?? const [],

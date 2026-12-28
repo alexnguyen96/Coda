@@ -31,13 +31,13 @@ class MprisAudioService extends NoOpAudioService {
       final client = _connect();
       await client.registerObject(player);
       final reply = await client.requestName(
-        'org.mpris.MediaPlayer2.mornye',
+        'org.mpris.MediaPlayer2.coda',
         flags: {DBusRequestNameFlag.doNotQueue},
       );
       if (reply != DBusRequestNameReply.primaryOwner) {
         // A second instance still gets controls, under its own name.
         await client.requestName(
-          'org.mpris.MediaPlayer2.mornye.instance$pid',
+          'org.mpris.MediaPlayer2.coda.instance$pid',
           flags: {DBusRequestNameFlag.doNotQueue},
         );
       }
@@ -149,8 +149,8 @@ class MprisPlayerObject extends DBusObject {
     'CanQuit': DBusBoolean(false),
     'CanRaise': DBusBoolean(false),
     'HasTrackList': DBusBoolean(false),
-    'Identity': DBusString('Mornye'),
-    'DesktopEntry': DBusString('com.zarz.mornye'),
+    'Identity': DBusString('Coda'),
+    'DesktopEntry': DBusString('io.github.alexnguyen96.coda'),
     'SupportedUriSchemes': DBusArray(DBusSignature('s')),
     'SupportedMimeTypes': DBusArray(DBusSignature('s')),
   };

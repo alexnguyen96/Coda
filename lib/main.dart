@@ -176,6 +176,8 @@ void main() {
       LicenseRegistry.addLicense(() async* {
         yield LicenseEntryWithLineBreaks(
           const [AppInfo.appName],
+          '${AppInfo.appName} is a modified version of '
+          '${AppInfo.upstreamName} (${AppInfo.upstreamUrl}).\n\n'
           '${AppInfo.copyright}\n\n${AppInfo.license}\n\n'
           '${await rootBundle.loadString('LICENSE')}\n\n'
           '${await rootBundle.loadString('COPYING')}',

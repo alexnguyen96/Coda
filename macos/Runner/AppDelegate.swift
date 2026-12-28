@@ -140,7 +140,7 @@ class AppDelegate: FlutterAppDelegate {
     {
       FileHandle.standardError.write(
         Data(
-          "Mornye is already running (pid \(running.processIdentifier)); quit it first.\n"
+          "Coda is already running (pid \(running.processIdentifier)); quit it first.\n"
             .utf8))
       running.activate()
       exit(0)

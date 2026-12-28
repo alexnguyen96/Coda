@@ -169,7 +169,7 @@ final pictureFilesProvider = FutureProvider.autoDispose<PictureFiles>((
       .split(RegExp(r'[/\\:]'))
       .where((part) => part.trim().isNotEmpty);
   return PictureFiles(
-    folders: [root.isEmpty ? 'Mornye' : root.last, ...folders],
+    folders: [root.isEmpty ? 'Coda' : root.last, ...folders],
     name: '$name.${format.extension}',
     folderCover:
         settings.saveFolderCover &&

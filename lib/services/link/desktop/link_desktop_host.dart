@@ -107,7 +107,7 @@ String linkDefaultDeviceName() {
   } on Object {
     // Some sandboxes hide the host name.
   }
-  return 'Mornye';
+  return 'Coda';
 }
 
 String? _cleanName(String? name) {
@@ -474,10 +474,10 @@ class LinkDesktopHost extends Notifier<LinkDesktopHostState> {
     if (!_phone) return linkDefaultDeviceName();
     try {
       return _cleanName(await ref.read(linkPhoneHostIdentityProvider).name()) ??
-          'Mornye';
+          'Coda';
     } on Object catch (error) {
       _log.w('Could not read this phone\'s name: $error');
-      return 'Mornye';
+      return 'Coda';
     }
   }
 

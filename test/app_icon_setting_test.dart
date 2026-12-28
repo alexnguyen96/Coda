@@ -91,7 +91,8 @@ Finder _tile(AppIconVariant icon) =>
     find.byKey(ValueKey('app-icon-${icon.id}'));
 
 String _name(AppIconVariant icon) => switch (icon) {
-  AppIconVariant.brand => _l10n.appIconTeal,
+  AppIconVariant.brand => _l10n.appIconCoda,
+  AppIconVariant.teal => _l10n.appIconTeal,
   AppIconVariant.green => _l10n.appIconGreen,
   AppIconVariant.purple => _l10n.appIconPurple,
   AppIconVariant.blue => _l10n.appIconBlue,
@@ -240,11 +241,11 @@ void main() {
       tester.view.physicalSize = const Size(393, 900) * scale;
       tester.view.devicePixelRatio = scale;
       await tester.pumpAndSettle();
-      final brand = imageFor(AppIconVariant.brand);
-      final first = brand.image;
+      final teal = imageFor(AppIconVariant.teal);
+      final first = teal.image;
       expect(first, isA<ResizeImage>());
       final height = (first as ResizeImage).height!;
-      expect(height, greaterThanOrEqualTo((brand.height! * scale).ceil()));
+      expect(height, greaterThanOrEqualTo((teal.height! * scale).ceil()));
       expect(height, lessThan(256));
       expect(height % 25, 0);
       expect(imageFor(AppIconVariant.white).image, first);
@@ -270,14 +271,14 @@ void main() {
         .read(themeProvider.notifier)
         .setSeedColor(const Color(0xFF006874));
     await tester.pumpAndSettle();
-    _expectChosen(tester, AppIconVariant.brand);
+    _expectChosen(tester, AppIconVariant.teal);
     // A pick ends the matching.
     await tester.ensureVisible(_tile(AppIconVariant.orange));
     await tester.tap(_tile(AppIconVariant.orange));
     await tester.pumpAndSettle();
     expect(container.read(appIconProvider).matchAppColor, isFalse);
     _expectChosen(tester, AppIconVariant.orange);
-    expect(chosen, ['purple', 'brand', 'orange']);
+    expect(chosen, ['purple', 'teal', 'orange']);
     handle.dispose();
   });
 
@@ -305,6 +306,8 @@ void main() {
       final contrast =
           (light.reduce(math.max) + 0.05) / (light.reduce(math.min) + 0.05);
       expect(contrast, greaterThan(4.5), reason: icon.id);
+      // Coda's own icon is a picture; its white is the opening's field.
+      if (icon == AppIconVariant.brand) continue;
       expect(under, isNot(icon.background), reason: icon.id);
     }
   });

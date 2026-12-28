@@ -194,17 +194,24 @@ class _MornyeOpeningPainter extends CustomPainter {
           [tone(.17), tone(.07)],
         ),
     );
+    // The app's own icon takes its colors as it leaves the white field.
+    if (opening.icon == AppIconVariant.brand) {
+      BrandGround.paint(canvas, window, opacity: shown * lifted);
+    }
   }
 
   void _paintMark(Canvas canvas, Offset middle) {
     final p = opening.grown;
     final shown = 1 - smooth(segment(p, .02, .34));
     if (shown <= 0) return;
+    final mark = opening.icon == AppIconVariant.brand
+        ? Color.lerp(opening.icon.mark, BrandGround.mark, opening.lifted)!
+        : opening.icon.mark;
     paintPlayingMark(
       canvas,
       middle,
       _markHeight * (1 - .1 * opening.lifted) * (1 + 1.1 * p),
-      opening.icon.mark.withValues(alpha: opening.icon.mark.a * shown),
+      mark.withValues(alpha: mark.a * shown),
       OpeningBeat.at(opening.beat, 1 - smooth(opening.ready / .2)),
     );
   }

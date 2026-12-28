@@ -187,6 +187,13 @@ class AboutPage extends StatelessWidget {
                 showDivider: true,
               ),
               _AboutSettingsItem(
+                icon: Icons.call_split,
+                title: context.l10n.aboutMadeFrom(AppInfo.upstreamName),
+                subtitle: 'github.com/${AppInfo.upstreamRepo}',
+                onTap: () => _launchUrl(context, AppInfo.upstreamUrl),
+                showDivider: true,
+              ),
+              _AboutSettingsItem(
                 icon: Icons.lyrics_outlined,
                 title: context.l10n.aboutLyricsWebsite,
                 subtitle: 'lyrics.zarz.moe',
@@ -351,36 +358,17 @@ class _AppHeaderCard extends StatelessWidget {
           padding: EdgeInsets.all(contentPadding),
           child: Column(
             children: [
-              Container(
-                width: logoSize,
-                height: logoSize,
-                decoration: BoxDecoration(
-                  color: colorScheme.primary,
-                  shape: BoxShape.circle,
-                ),
-                // The asset is the bare mark, so inset it within the disc.
-                padding: EdgeInsets.all(logoSize * 0.24),
+              ClipRRect(
+                borderRadius: Corners.circular(logoSize * .22),
                 child: Image.asset(
-                  'assets/images/logo-transparent.png',
+                  'assets/images/logo.png',
+                  width: logoSize,
+                  height: logoSize,
                   cacheWidth:
                       (logoSize * MediaQuery.devicePixelRatioOf(context))
                           .ceil()
                           .clamp(64, 512),
-                  color: colorScheme.onPrimary,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => ClipRRect(
-                    borderRadius: Corners.cover(24),
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      width: logoSize,
-                      height: logoSize,
-                      cacheWidth:
-                          (logoSize * MediaQuery.devicePixelRatioOf(context))
-                              .ceil()
-                              .clamp(64, 512),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                  fit: BoxFit.cover,
                 ),
               ),
               SizedBox(height: titleGap),

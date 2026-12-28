@@ -274,7 +274,7 @@ class DonateConfig {
     return DonateConfig(
       enabled: json['enabled'] as bool? ?? true,
       title: _readString(json['title']).isEmpty
-          ? 'Support ${AppInfo.appName}'
+          ? 'Support ${AppInfo.upstreamName}'
           : _mobileDonationText(_readString(json['title'])),
       methods: methods.isEmpty ? DonateConfig.fallback().methods : methods,
       supporters: _readStringList(
@@ -294,7 +294,7 @@ class DonateConfig {
   factory DonateConfig.fallback() {
     return const DonateConfig(
       enabled: true,
-      title: 'Support ${AppInfo.appName}',
+      title: 'Support ${AppInfo.upstreamName}',
       methods: [
         DonateMethod(
           id: 'kofi',
@@ -381,7 +381,7 @@ class MonthlyDonationGoal {
       period: _readString(json['period']),
       title: _mobileDonationText(
         _readNullableString(json['title']) ??
-            'Monthly ${AppInfo.appName} development goal',
+            'Monthly ${AppInfo.upstreamName} development goal',
       ),
       description: _mobileDonationText(_readString(json['description'])),
       progressPercent: (_readFiniteNumber(json['progress_percent']) ?? 0).clamp(
@@ -608,7 +608,7 @@ String _readString(Object? value) {
 
 String _mobileDonationText(String text) => text.replaceAll(
   RegExp(r'\bSpotiFLAC(?:[ -]+Mobile)?\b', caseSensitive: false),
-  AppInfo.appName,
+  AppInfo.upstreamName,
 );
 
 double? _readFiniteNumber(Object? value) {

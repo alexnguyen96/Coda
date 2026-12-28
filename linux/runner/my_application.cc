@@ -160,8 +160,8 @@ static void set_tray_menu(MyApplication* self, FlValue* args) {
     return;
   }
   if (!self->indicator) {
-    self->indicator = api.create("mornye", self->tray_icon ? self->tray_icon
-                                                           : "mornye", 0);
+    self->indicator = api.create("coda", self->tray_icon ? self->tray_icon
+                                                           : "coda", 0);
     if (!self->indicator) return;
     g_signal_connect(self->indicator, "connection-changed",
                      G_CALLBACK(tray_connection_cb), self);
@@ -725,7 +725,7 @@ static void set_download_progress(MyApplication* self, FlValue* arguments) {
   g_variant_builder_add(&properties, "{sv}", "progress-visible",
                         g_variant_new_boolean(visible));
   g_dbus_connection_emit_signal(
-      bus, nullptr, "/com/canonical/unity/launcherentry/mornye",
+      bus, nullptr, "/com/canonical/unity/launcherentry/coda",
       "com.canonical.Unity.LauncherEntry", "Update",
       g_variant_new("(sa{sv})", "application://" APPLICATION_ID ".desktop",
                     &properties),
@@ -1094,13 +1094,13 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "Mornye");
+    gtk_header_bar_set_title(header_bar, "Coda");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
     self->header_bar = GTK_WIDGET(header_bar);
   } else {
     if (self->own_title_bar) hide_title_bar(window);
-    gtk_window_set_title(window, "Mornye");
+    gtk_window_set_title(window, "Coda");
   }
 
   gtk_window_set_default_size(window, 1280, 800);
@@ -1112,7 +1112,7 @@ static void my_application_activate(GApplication* application) {
   if (executable != nullptr) {
     g_autofree gchar* bundle_dir = g_path_get_dirname(executable);
     g_autofree gchar* icon_path =
-        g_build_filename(bundle_dir, "data", "mornye.png", nullptr);
+        g_build_filename(bundle_dir, "data", "coda.png", nullptr);
     gtk_window_set_icon_from_file(window, icon_path, nullptr);
     self->tray_icon = g_steal_pointer(&icon_path);
   }

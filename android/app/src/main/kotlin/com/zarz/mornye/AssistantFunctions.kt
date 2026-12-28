@@ -40,7 +40,7 @@ abstract class AssistantFunctions : AppFunctionService() {
         val song = try {
             AppActionBridge.ask(this, query, musicKind)
         } catch (_: TimeoutCancellationException) {
-            throw AppFunctionAppUnknownException("Mornye did not start in time.")
+            throw AppFunctionAppUnknownException("Coda did not start in time.")
         } ?: throw AppFunctionElementNotFoundException(
             if (query.isEmpty()) "The music library is empty." else "The music library has nothing named \"$query\".",
         )

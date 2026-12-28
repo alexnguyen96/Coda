@@ -3,7 +3,7 @@ project(mornye LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "mornye")
+set(BINARY_NAME "coda")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -152,7 +152,7 @@ endif()
 install(FILES "${MORNYE_DESKTOP_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
-# mornye.exe and mornye_desktop.dll link the Visual C++ runtime dynamically.
+# coda.exe and mornye_desktop.dll link the Visual C++ runtime dynamically.
 # Deploy it app-local, next to them, so the installer and the portable zip run
 # on PCs without the Visual C++ Redistributable.
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)

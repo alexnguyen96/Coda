@@ -11,7 +11,7 @@
 # follows the host (`uname -m`); set MORNYE_PACKAGE_ARCH to x86_64 or aarch64
 # to override it.
 #
-# All formats install lib/mornye with bin/mornye pointing at the runner,
+# All formats install lib/coda with bin/coda pointing at the runner,
 # plus the files from linux/packaging: the desktop entry (which registers
 # x-scheme-handler/mornye), the AppStream metainfo and hicolor icons.
 #
@@ -25,8 +25,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 PACKAGING_DIR="$PROJECT_DIR/linux/packaging"
-APP_ID="com.zarz.mornye"
-BINARY_NAME="mornye"
+APP_ID="io.github.alexnguyen96.coda"
+BINARY_NAME="coda"
 
 # Pinned packaging tools (AppImage/appimagetool 1.9.1, type2-runtime 20251108).
 APPIMAGETOOL_VERSION="1.9.1"
@@ -132,13 +132,11 @@ install_tree() {
 
   local size
   for size in 128 256; do
-    install -Dm644 "$PACKAGING_DIR/icons/mornye-$size.png" \
+    install -Dm644 "$PACKAGING_DIR/icons/coda-$size.png" \
       "$share/icons/hicolor/${size}x${size}/apps/$APP_ID.png"
   done
-  install -Dm644 "$PROJECT_DIR/assets/brand/logo/png/mornye-badge@1x.png" \
+  install -Dm644 "$PROJECT_DIR/assets/brand/coda/coda-badge.png" \
     "$share/icons/hicolor/512x512/apps/$APP_ID.png"
-  install -Dm644 "$PROJECT_DIR/assets/brand/logo/svg/mornye-badge.svg" \
-    "$share/icons/hicolor/scalable/apps/$APP_ID.svg"
 
   install -Dm644 "$PROJECT_DIR/LICENSE" "$share/doc/$BINARY_NAME/copyright"
   install -m644 "$PROJECT_DIR/COPYING" "$PROJECT_DIR/NOTICE" "$share/doc/$BINARY_NAME/"
@@ -167,7 +165,7 @@ build_appimage() {
   cat > "$appdir/AppRun" <<'APPRUN'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/lib/mornye/mornye" "$@"
+exec "$HERE/usr/lib/coda/coda" "$@"
 APPRUN
   chmod 755 "$appdir/AppRun"
   cp "$appdir/usr/share/applications/$APP_ID.desktop" "$appdir/$APP_ID.desktop"
@@ -251,15 +249,15 @@ build_deb() {
 Package: $BINARY_NAME
 Version: $deb_version
 Architecture: $DEB_ARCH
-Maintainer: zarzet <42882290+zarzet@users.noreply.github.com>
+Maintainer: Coda <https://github.com/alexnguyen96/Coda>
 Installed-Size: $installed_size
 Depends: $depends
 Recommends: gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, xdg-utils, xdg-desktop-portal, pulseaudio-utils, libayatana-appindicator3-1 | libappindicator3-1
 Section: sound
 Priority: optional
-Homepage: https://github.com/mornyeapp/Mornye
+Homepage: https://github.com/alexnguyen96/Coda
 Description: Music player and library manager
- Mornye plays local and network music, edits metadata, and fetches tracks
+ Coda plays local and network music, edits metadata, and fetches tracks
  and lyrics through extensions you install.
 CONTROL
   chmod 644 "$root/DEBIAN/control"

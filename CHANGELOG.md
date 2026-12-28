@@ -2,14 +2,25 @@
 
 Notes for the people who use the app: what was added, what works better and
 what was fixed. A release puts the section named after its version (or
-`Unreleased`) at the top of its notes, in the app's update dialog and in the
-Telegram post, with the full commit list folded under it. Write list items
-only, since the update dialog shows nothing else, and put what matters most
-first: the dialog stops at 2000 characters in versions before 5.4.5 and at
-8096 from 5.4.5 on, and the Telegram post at 2500. GitHub shows it whole.
+`Unreleased`) at the top of its notes, and in the app's update dialog, with
+the full commit list folded under it. Write list items only, since the
+update dialog shows nothing else, and put what matters most first: the
+dialog stops at 8096 characters. GitHub shows it whole.
 
-Versions 4.9.7 to 5.4.0 have their notes on the
+Coda starts at 5.6.2. The sections before it are Mornye's, whose versions
+4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
+
+## [5.6.2] - 2026-12-28
+
+Coda's first release, made from Mornye 5.6.1.
+
+### Added
+
+- **The look of Apple Music on iOS 9**: Home, Browse, Radio, Library and Search, with the player you know from then: the cover edge to edge, the thin position line under it, large titles, shuffle and repeat beside the controls, and the menu, AirPlay and *Up Next* below. It stops under the status bar, and its volume line follows the volume of the phone, also when another app changes it.
+- **Home from Last.fm**: new releases, recommendations, recent albums and a blast from the past, made from what you listen to, beside the shelves Mornye has. Every shelf says where it comes from. *Edit Home* in Settings sets the order and what is shown. It needs a free Last.fm API key.
+- **Paper mode for e-ink screens**: black on white, no animations or shadows, covers in gray, and lists that turn by the page when you swipe. Turn it on in *Settings > Appearance*. On the Mudita Kompakt and other e-ink devices Coda starts in it.
+- **Search as it was**: a gray search field, your recent searches with *Clear*, and results in sections. Swipe a recent search to remove it, and tap a section's title to see all of it.
 
 ## [5.6.1] - 2026-12-28
 

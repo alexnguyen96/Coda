@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Package the macOS release app into a compressed, read-only disk image.
 #
-# Usage: bash scripts/package_macos_dmg.sh <Mornye.app> <output.dmg>
+# Usage: bash scripts/package_macos_dmg.sh <Coda.app> <output.dmg>
 #
 # The image holds the app and an Applications symlink (no background or
 # window layout). The app is re-signed inside out with the stable self-signed
@@ -12,14 +12,14 @@
 # and checks its contents, the universal binaries and the signature.
 #
 # Environment:
-#   MORNYE_DMG_VOLUME_NAME     volume name (default: Mornye)
+#   MORNYE_DMG_VOLUME_NAME     volume name (default: Coda)
 #   MORNYE_CODE_SIGN_IDENTITY  signing identity (default: - for ad hoc)
 #   MORNYE_MACOS_ARCH          arm64, x86_64/x64, or universal (default: universal)
 
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
-  echo "Usage: bash scripts/package_macos_dmg.sh <Mornye.app> <output.dmg>" >&2
+  echo "Usage: bash scripts/package_macos_dmg.sh <Coda.app> <output.dmg>" >&2
   exit 1
 fi
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -29,7 +29,7 @@ fi
 
 APP_SOURCE="${1%/}"
 OUTPUT="$2"
-VOLUME_NAME="${MORNYE_DMG_VOLUME_NAME:-Mornye}"
+VOLUME_NAME="${MORNYE_DMG_VOLUME_NAME:-Coda}"
 SIGN_IDENTITY="${MORNYE_CODE_SIGN_IDENTITY:--}"
 APP_NAME="$(basename "$APP_SOURCE")"
 case "${MORNYE_MACOS_ARCH:-universal}" in

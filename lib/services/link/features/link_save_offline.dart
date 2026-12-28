@@ -687,7 +687,7 @@ class LinkSessionUptime {
 
 /// [LinkOfflineDestination] for the download folder the settings choose:
 /// Android's storage access tree in `saf` mode, else the download directory
-/// (through its security-scoped bookmark on iOS), else `Documents/Mornye`.
+/// (through its security-scoped bookmark on iOS), else `Documents/Coda`.
 class LinkDownloadFolderDestination implements OfflineRollbackDestination {
   const LinkDownloadFolderDestination(this.settings);
 
@@ -752,10 +752,7 @@ class LinkDownloadFolderDestination implements OfflineRollbackDestination {
         root = resolved;
       }
       if (root.isEmpty) {
-        root = p.join(
-          (await getApplicationDocumentsDirectory()).path,
-          'Mornye',
-        );
+        root = p.join((await getApplicationDocumentsDirectory()).path, 'Coda');
       }
       final directory = Directory(p.joinAll([root, ...relativeDir.split('/')]));
       await directory.create(recursive: true);

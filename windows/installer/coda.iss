@@ -1,4 +1,4 @@
-; Inno Setup 6 script for the per-user Mornye installer.
+; Inno Setup 6 script for the per-user Coda installer.
 ;
 ; Built by scripts/package_windows.ps1, which passes:
 ;   /DAppVersion=5.3.0          display version (release tag without "v")
@@ -7,12 +7,12 @@
 ;   /DArch=x64 or arm64
 ;   /DOutputDir=<path> /DOutputBaseName=<file name without .exe>
 ;
-; Installs to %LOCALAPPDATA%\Programs\Mornye without elevation, adds a Start
+; Installs to %LOCALAPPDATA%\Programs\Coda without elevation, adds a Start
 ; Menu shortcut (desktop shortcut optional), registers the mornye:// URL
-; protocol under HKCU\Software\Classes and closes a running Mornye before
+; protocol under HKCU\Software\Classes and closes a running Coda before
 ; replacing files. The in-app updater runs the installer with
 ;   /SILENT /SP- /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1
-; and /RELAUNCH=1 starts Mornye again once a silent install finishes.
+; and /RELAUNCH=1 starts Coda again once a silent install finishes.
 
 #ifndef AppVersion
   #error AppVersion is required
@@ -30,13 +30,13 @@
   #define OutputDir "."
 #endif
 #ifndef OutputBaseName
-  #define OutputBaseName "Mornye-setup"
+  #define OutputBaseName "Coda-setup"
 #endif
 
-#define AppName "Mornye"
-#define AppExe "mornye.exe"
-#define AppUserModelId "com.zarz.mornye"
-#define AppUrl "https://github.com/mornyeapp/Mornye"
+#define AppName "Coda"
+#define AppExe "coda.exe"
+#define AppUserModelId "io.github.alexnguyen96.coda"
+#define AppUrl "https://github.com/alexnguyen96/Coda"
 
 #if Arch == "arm64"
   #define AllowedArchitectures "arm64"
@@ -45,14 +45,14 @@
 #endif
 
 [Setup]
-AppId={{0FFEA5B8-69C1-423B-B38E-1E521494A286}
+AppId={{E2B1C1C4-5D7D-4C52-9B7E-6E2F0C0DA9A6}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=zarzet
+AppPublisher=Coda
 AppPublisherURL={#AppUrl}
 AppSupportURL={#AppUrl}/issues
-AppUpdatesURL=https://github.com/mornyeapp/Mornye-Desktop/releases
+AppUpdatesURL=https://github.com/alexnguyen96/Coda/releases
 VersionInfoVersion={#NumericVersion}
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} Setup
@@ -98,18 +98,18 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "
 
 [Registry]
 ; Register an optional player. Never change the user's default or UserChoice.
-Root: HKCU; Subkey: "Software\Classes\Mornye.Audio"; ValueType: string; ValueName: ""; ValueData: "Mornye audio"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\Mornye.Audio\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
-Root: HKCU; Subkey: "Software\Classes\Mornye.Audio\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\Coda.Audio"; ValueType: string; ValueName: ""; ValueData: "Coda audio"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Coda.Audio\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
+Root: HKCU; Subkey: "Software\Classes\Coda.Audio\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
-Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Mornye"; ValueData: "Software\Mornye\Capabilities"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Mornye\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Mornye\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Play audio files with Mornye"
+Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Coda"; ValueData: "Software\Coda\Capabilities"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Coda\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Coda\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Play audio files with Coda"
 #sub RegisterAudioExtension
-Root: HKCU; Subkey: "Software\Classes\.{#AudioExt}\OpenWithProgids"; ValueType: string; ValueName: "Mornye.Audio"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.{#AudioExt}\OpenWithProgids"; ValueType: string; ValueName: "Coda.Audio"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".{#AudioExt}"; ValueData: ""
-Root: HKCU; Subkey: "Software\Mornye\Capabilities\FileAssociations"; ValueType: string; ValueName: ".{#AudioExt}"; ValueData: "Mornye.Audio"
+Root: HKCU; Subkey: "Software\Coda\Capabilities\FileAssociations"; ValueType: string; ValueName: ".{#AudioExt}"; ValueData: "Coda.Audio"
 #endsub
 #define AudioExt "mp3"
 #call RegisterAudioExtension

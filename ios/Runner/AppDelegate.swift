@@ -116,6 +116,7 @@ import UniformTypeIdentifiers
     // Icon ids of lib/models/app_icon.dart to the asset catalog's alternate
     // icon sets; the brand icon is the primary AppIcon.
     private static let alternateIcons: [String: String] = [
+        "teal": "AppIconTeal",
         "green": "AppIconGreen",
         "purple": "AppIconPurple",
         "blue": "AppIconBlue",

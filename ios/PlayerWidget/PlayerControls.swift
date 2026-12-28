@@ -12,7 +12,7 @@ struct PlaybackControl: ControlWidget {
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: PlayerWidgetState.playbackControlKind, provider: Provider()) { playing in
-            ControlWidgetToggle("Mornye", isOn: playing, action: PlaybackToggleIntent()) { isOn in
+            ControlWidgetToggle("Coda", isOn: playing, action: PlaybackToggleIntent()) { isOn in
                 Label(isOn ? "Playing" : "Paused", systemImage: isOn ? "pause.fill" : "play.fill")
             }
         }

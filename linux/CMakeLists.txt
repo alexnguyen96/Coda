@@ -3,10 +3,10 @@ project(runner LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "mornye")
+set(BINARY_NAME "coda")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "com.zarz.mornye")
+set(APPLICATION_ID "io.github.alexnguyen96.coda")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -108,8 +108,8 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
   COMPONENT Runtime)
 
 # Window icon loaded by my_application.cc. Packaging adds the desktop entry.
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../assets/brand/logo/png/mornye-badge@1x.png"
-  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" RENAME "mornye.png"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../assets/brand/coda/coda-badge.png"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" RENAME "coda.png"
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

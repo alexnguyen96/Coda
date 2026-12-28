@@ -60,7 +60,7 @@ class PictureSource {
 @immutable
 class PictureFiles {
   const PictureFiles({
-    this.folders = const ['Mornye'],
+    this.folders = const ['Coda'],
     this.name = '$title.flac',
     this.folderCover = false,
   });

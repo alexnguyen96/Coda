@@ -1,10 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/build_brand_art.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="60" android:viewportHeight="60">
-    <group android:translateX="-20" android:translateY="-18">
-        <path android:fillColor="#00000000" android:strokeColor="#FFFFFF"
-            android:strokeWidth="7" android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M50,27 V68 M38,57 L50,69 L62,57 M35,36 V46 M65,36 V46" />
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.03193"
+        android:scaleY="0.03193"
+        android:translateX="-2.736"
+        android:translateY="-3.758">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M359,229 L731,149 V560 H695 V316 L388,378 V560 H359 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M388,430 V745 C388,803 350,838 283,838 C229,838 192,808 192,763 C192,714 232,680 291,670 C330,663 359,655 359,622 V430 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M731,430 V672 C731,729 693,765 626,765 C572,765 535,735 535,690 C535,641 575,607 634,597 C672,590 695,581 695,549 V430 Z" />
     </group>
 </vector>

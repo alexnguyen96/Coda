@@ -5,7 +5,7 @@ struct PlayerWidgetGroup {
     private let identifiers: [String]
 
     init(info: [String: Any]) {
-        let configured = info["PlayerWidgetAppGroup"] as? String ?? "group.com.zarz.mornye"
+        let configured = info["PlayerWidgetAppGroup"] as? String ?? "group.io.github.alexnguyen96.coda"
         guard configured.hasPrefix("group."), configured != "group." else {
             identifiers = []
             return
@@ -114,7 +114,7 @@ struct PlayerWidgetState: Codable, Equatable {
     static var preview: PlayerWidgetState {
         var value = Self()
         value.title = "Your favorite music"
-        value.artist = "Mornye"
+        value.artist = "Coda"
         value.album = "Now Playing"
         value.canPlay = true
         value.canPrevious = true
@@ -123,9 +123,9 @@ struct PlayerWidgetState: Codable, Equatable {
         value.duration = 200
         value.position = 84
         value.next = [
-            Song(title: "The next song", artist: "Mornye", tone: CoverTone(hue: 0.04, saturation: 0.6)),
-            Song(title: "Another favorite", artist: "Mornye", tone: CoverTone(hue: 0.70, saturation: 0.5)),
-            Song(title: "One more", artist: "Mornye", tone: CoverTone(hue: 0.12, saturation: 0.6)),
+            Song(title: "The next song", artist: "Coda", tone: CoverTone(hue: 0.04, saturation: 0.6)),
+            Song(title: "Another favorite", artist: "Coda", tone: CoverTone(hue: 0.70, saturation: 0.5)),
+            Song(title: "One more", artist: "Coda", tone: CoverTone(hue: 0.12, saturation: 0.6)),
         ]
         return value
     }

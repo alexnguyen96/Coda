@@ -2357,7 +2357,7 @@ String _protocolLabel(NetworkProtocol protocol) => switch (protocol) {
 /// its protocol.
 String _kindLabel(NetworkConnection connection, Map<String, String> links) =>
     links.containsKey(connection.id)
-    ? 'Mornye Link'
+    ? 'Coda Link'
     : _protocolLabel(connection.protocol);
 
 /// Why a network folder could not be listed, in plain words, for pages
