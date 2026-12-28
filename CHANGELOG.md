@@ -11,6 +11,14 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [5.6.4] - 2026-12-28
+
+### Fixed
+
+- **Clearing a search**: the cross in a search field empties it again. In Settings, Logs, the Extension Repo, network storage and *Find in playlist* it left the words standing.
+- **The keyboard goes away**: a tap beside a search field closes the keyboard.
+- **Last.fm beside Mornye**: with both apps on one iPhone, Coda could show the account that Mornye is connected with, and then neither scrobble nor let you connect. It now keeps to its own account, and leaves Mornye's alone.
+
 ## [5.6.3] - 2026-12-28
 
 Coda's first release, made from Mornye 5.6.1.
