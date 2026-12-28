@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/services/lastfm/lastfm_key_store.dart';
 import 'package:mornye/services/lastfm/lastfm_service.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -120,4 +122,38 @@ void main() {
       }
     },
   );
+
+  testWidgets('an account without a key still offers to enter one', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final service = LastfmService(
+      api: FakeLastfmApi(configured: false),
+      store: MemoryLastfmStore(),
+      keys: const LastfmKeyStore(),
+    );
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: LastfmSettings(service: service),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(service.connected, isTrue);
+      await tester.tap(find.byKey(const ValueKey('lastfm-keys')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNWidgets(2));
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      final closing = service.close();
+      await tester.pump();
+      await closing;
+    }
+  });
 }

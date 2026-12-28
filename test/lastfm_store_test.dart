@@ -89,15 +89,35 @@ void main() {
     await store.writeAuthorization(null);
     expect(await store.readAuthorization(), isNull);
     FlutterSecureStorage.setMockInitialValues({
-      'lastfm_authorization_v1': '{"token":"","created":1}',
+      'coda_lastfm_authorization_v1': '{"token":"","created":1}',
     });
     expect(await LocalLastfmStore().readAuthorization(), isNull);
+  });
+
+  test("Mornye's session is neither used nor touched", () async {
+    const theirs = '{"name":"listener","key":"session-key"}';
+    FlutterSecureStorage.setMockInitialValues({'lastfm_session_v1': theirs});
+    const storage = FlutterSecureStorage();
+    expect(await LocalLastfmStore().readSession(), isNull);
+    // Not later either, once there is a key to connect with.
+    await storage.write(
+      key: 'lastfm_api_account_v1',
+      value: '{"key":"own","secret":"word"}',
+    );
+    final store = LocalLastfmStore();
+    expect(await store.readSession(), isNull);
+    await store.writeSession(lastfmTestSession);
+    expect((await store.readSession())?.key, lastfmTestSession.key);
+    await store.writeSession(null);
+    expect(await LocalLastfmStore().readSession(), isNull);
+    expect(await storage.read(key: 'lastfm_session_v1'), theirs);
   });
 
   test('a Last.fm account saved before other services keeps working', () async {
     // The exact shape 5.3 wrote.
     FlutterSecureStorage.setMockInitialValues({
       'lastfm_session_v1': '{"name":"listener","key":"session-key"}',
+      'lastfm_api_account_v1': '{"key":"own","secret":"word"}',
     });
     SharedPreferences.setMockInitialValues({
       'lastfm_scrobbles_v1':

@@ -83,11 +83,13 @@ class _LastfmSettingsState extends State<LastfmSettings> {
       builder: (context, _) {
         final rows = scrobbleAccountRows(context, service, labels);
         final needsKeys = service.takesKeys && !service.configured;
-        // Last.fm ties an account to the key it was connected with.
+        // Last.fm ties an account to the key it was connected with, so that
+        // one stays. Without a key nothing works, connected or not.
         final offersKeys =
+            needsKeys ||
             service.takesKeys &&
-            !service.connected &&
-            !service.awaitingAuthorization;
+                !service.connected &&
+                !service.awaitingAuthorization;
         return accountRows(run: widget.run, [
           SettingsItem(
             leading: AccountLogoTile(widget.logo),
