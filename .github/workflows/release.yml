@@ -1058,14 +1058,15 @@ jobs:
         with:
           fetch-depth: 0  # Full history needed for git-cliff
 
-      # The first release starts where Coda left Mornye.
+      # The first release starts where Coda left Mornye, and none starts at a
+      # trial of itself.
       - name: Find the previous release
         id: previous
         env:
           VERSION: ${{ needs.get-version.outputs.version }}
         run: |
           current=$(git rev-list -n 1 "$VERSION" 2>/dev/null || git rev-parse HEAD)
-          previous=$(git describe --tags --match 'v*' --abbrev=0 "${current}^" 2>/dev/null || echo f302810908ccfa5abc1a01509fe33a56bf2438fe)
+          previous=$(git describe --tags --match 'v*' --exclude '*-rc*' --exclude '*-beta*' --abbrev=0 "${current}^" 2>/dev/null || echo f302810908ccfa5abc1a01509fe33a56bf2438fe)
           echo "current=$current" >> "$GITHUB_OUTPUT"
           echo "previous=$(git rev-parse --verify --quiet "refs/tags/$previous" > /dev/null && echo "$previous" || git rev-parse "$previous")" >> "$GITHUB_OUTPUT"
 
