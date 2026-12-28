@@ -4,133 +4,29 @@ import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_session.dart';
 
-/// A sign-in at Spotify through the person's own app there.
-class SpotifySession {
-  const SpotifySession({
-    required this.clientId,
-    required this.access,
-    required this.refresh,
-    required this.expires,
-  });
-
-  static SpotifySession? fromJson(Map<String, dynamic> json) {
-    final clientId = json['clientId'], access = json['access'];
-    final refresh = json['refresh'];
-    final expires = DateTime.tryParse('${json['expires']}');
-    if (clientId is! String ||
-        access is! String ||
-        refresh is! String ||
-        expires == null) {
-      return null;
-    }
-    return SpotifySession(
-      clientId: clientId,
-      access: access,
-      refresh: refresh,
-      expires: expires,
-    );
-  }
-
-  final String clientId;
-  final String access;
-  final String refresh;
-  final DateTime expires;
-
-  Map<String, Object?> toJson() => {
-    'clientId': clientId,
-    'access': access,
-    'refresh': refresh,
-    'expires': expires.toIso8601String(),
-  };
-}
-
-/// Trades a sign-in code or a refresh token for a session.
-Future<SpotifySession> requestSpotifySession(
-  ServiceHttp web, {
-  required String clientId,
-  required Map<String, String> grant,
-  String refresh = '',
-}) async {
-  final response = await web.send(
-    () =>
-        http.Request('POST', Uri.https('accounts.spotify.com', '/api/token'))
-          ..bodyFields = {...grant, 'client_id': clientId},
-  );
-  // Both a code that is used up and a sign-in taken back answer 400.
-  if (response.statusCode == 400 || response.statusCode == 401) {
-    throw ServiceException(ServiceProblem.signedOut, response.statusCode);
-  }
-  if (response.statusCode != 200) {
-    throw ServiceException(ServiceProblem.unexpected, response.statusCode);
-  }
-  final json = ServiceHttp.json(response);
-  final access = json['access_token'], next = json['refresh_token'];
-  final seconds = json['expires_in'];
-  if (access is! String || access.isEmpty) {
-    throw const ServiceException(ServiceProblem.unexpected);
-  }
-  return SpotifySession(
-    clientId: clientId,
-    access: access,
-    // Spotify hands out a new refresh token only some of the time.
-    refresh: next is String && next.isNotEmpty ? next : refresh,
-    expires: DateTime.now().add(
-      Duration(seconds: seconds is num ? seconds.toInt() : 3600),
-    ),
-  );
-}
-
+/// Reads the library through an app the person made at Spotify, by the
+/// public interface.
 class SpotifyClient implements ServiceClient {
-  SpotifyClient({
-    required SpotifySession session,
-    required this.onSession,
-    ServiceHttp? web,
-  }) : _session = session,
-       _web = web ?? ServiceHttp();
+  SpotifyClient(this._pass, {ServiceHttp? web}) : _web = web ?? ServiceHttp();
 
   static const _host = 'api.spotify.com';
 
   /// Stands for the songs marked with a heart, which are no playlist there.
   static const likedId = 'liked-songs';
 
+  final SpotifyPass _pass;
   final ServiceHttp _web;
-  SpotifySession _session;
-
-  /// Keeps a renewed session.
-  final Future<void> Function(SpotifySession session) onSession;
-  Future<void>? _renewing;
-
-  Future<void> _renew() => _renewing ??= () async {
-    try {
-      _session = await requestSpotifySession(
-        _web,
-        clientId: _session.clientId,
-        grant: {
-          'grant_type': 'refresh_token',
-          'refresh_token': _session.refresh,
-        },
-        refresh: _session.refresh,
-      );
-      await onSession(_session);
-    } finally {
-      _renewing = null;
-    }
-  }();
 
   Future<http.Response> _send(String method, Uri uri, {Object? body}) async {
     // The next page is a link in the answer: the token goes nowhere else.
     if (uri.host != _host || !uri.isScheme('https')) {
       throw const ServiceException(ServiceProblem.unexpected);
     }
-    if (_session.expires.isBefore(
-      DateTime.now().add(const Duration(minutes: 1)),
-    )) {
-      await _renew();
-    }
-    http.Request build() {
+    http.Request build(String access) {
       final request = http.Request(method, uri)
-        ..headers['authorization'] = 'Bearer ${_session.access}';
+        ..headers['authorization'] = 'Bearer $access';
       if (body != null) {
         request
           ..headers['content-type'] = 'application/json'
@@ -139,10 +35,11 @@ class SpotifyClient implements ServiceClient {
       return request;
     }
 
-    var response = await _web.send(build);
+    final access = await _pass.access(_web);
+    final response = await _web.send(() => build(access));
     if (response.statusCode == 401) {
-      await _renew();
-      response = await _web.send(build);
+      final next = await _pass.access(_web, refused: access);
+      return _web.send(() => build(next));
     }
     return response;
   }
@@ -308,17 +205,13 @@ class SpotifyClient implements ServiceClient {
       final found = await _search('isrc:$isrc');
       if (found.firstOrNull case final song?) return song['uri'] as String?;
     }
-    final title = plainTitle(track.name);
-    if (title.isEmpty) return null;
+    if (plainTitle(track.name).isEmpty) return null;
     final found = await _search('${track.name} ${track.artistName}');
     for (final song in found) {
-      if (plainTitle(_text(song['name'])) != title) continue;
-      final artists = [
-        for (final artist in serviceRows(song['artists']))
-          plainTitle(_text(artist['name'])),
-      ];
-      final wanted = plainTitle(track.artistName);
-      if (artists.any((name) => name.isNotEmpty && wanted.contains(name))) {
+      final artists = serviceRows(song['artists']);
+      if (isSameSong(track, _text(song['name']), [
+        for (final artist in artists) _text(artist['name']),
+      ])) {
         return song['uri'] as String?;
       }
     }

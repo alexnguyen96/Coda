@@ -12,6 +12,8 @@ import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
+import 'package:mornye/services/service_library/spotify_library_client.dart';
+import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/spotify_sign_in.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -35,11 +37,16 @@ final serviceBrowserProvider = Provider<Future<bool> Function(Uri page)>(
   (_) =>
       (page) => launchUrl(
         page,
-        // Over the app on an iPhone, where the way back closes it.
-        mode: Platform.isIOS
+        // Over the app on a phone, which has to stay awake for the answer.
+        mode: Platform.isIOS || Platform.isAndroid
             ? LaunchMode.inAppBrowserView
             : LaunchMode.externalApplication,
       ),
+);
+
+/// Lets time pass between two looks at whether the person has said yes.
+final serviceWaitProvider = Provider<Future<void> Function(Duration time)>(
+  (_) => Future<void>.delayed,
 );
 
 /// What a person keeps at Spotify or Apple Music.
@@ -57,6 +64,8 @@ class ServiceLibraryState {
     this.user,
     this.library = ServiceLibrary.empty,
     this.waiting = false,
+    this.byCode = false,
+    this.code,
     this.connecting = false,
     this.syncing = false,
     this.done = 0,
@@ -71,8 +80,13 @@ class ServiceLibraryState {
   final String? user;
   final ServiceLibrary library;
 
-  /// Whether the browser has the sign-in page.
+  /// Whether the service has yet to hear what the person says to the
+  /// sign-in.
   final bool waiting;
+
+  /// Whether they say it by entering [code], which takes a moment to come.
+  final bool byCode;
+  final SpotifyCode? code;
   final bool connecting;
   final bool syncing;
 
@@ -90,6 +104,8 @@ class ServiceLibraryState {
     String? Function()? user,
     ServiceLibrary? library,
     bool? waiting,
+    bool? byCode,
+    SpotifyCode? code,
     bool? connecting,
     bool? syncing,
     int? done,
@@ -100,6 +116,8 @@ class ServiceLibraryState {
     user: user == null ? this.user : user(),
     library: library ?? this.library,
     waiting: waiting ?? this.waiting,
+    byCode: waiting != false && (byCode ?? this.byCode),
+    code: waiting == false ? null : code ?? this.code,
     connecting: connecting ?? this.connecting,
     syncing: syncing ?? this.syncing,
     done: done ?? this.done,
@@ -119,6 +137,9 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
 
   late Future<void> _loading;
   Map<String, dynamic>? _session;
+
+  /// Shared by all that talk to Spotify, as [SpotifyPass] tells.
+  SpotifyPass? _pass;
   SignInDoor? _door;
 
   /// Moves on with every sign-out, so that work begun before it is dropped.
@@ -172,10 +193,12 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     final connection = web ?? ref.read(serviceHttpProvider)();
     final client = switch (service) {
       LibraryService.spotify => switch (SpotifySession.fromJson(session)) {
-        final session? => SpotifyClient(
-          session: session,
-          onSession: (next) => keep(next.toJson()),
-          web: connection,
+        final session? => _openSpotify(
+          _pass ??= SpotifyPass(
+            session,
+            onSession: (next) => keep(next.toJson()),
+          ),
+          connection,
         ),
         null => null,
       },
@@ -195,6 +218,11 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     throw const ServiceException(ServiceProblem.signedOut);
   }
 
+  static ServiceClient _openSpotify(SpotifyPass pass, ServiceHttp web) =>
+      pass.session.isDesktop
+      ? SpotifyLibraryClient(pass, web: web)
+      : SpotifyClient(pass, web: web);
+
   /// Signs in with [session] once the service has accepted it.
   Future<bool> _connect(
     Future<Map<String, dynamic>> Function(ServiceHttp web) session,
@@ -210,6 +238,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     try {
       // The client leaves a renewed session in its place.
       _session = await session(web);
+      _pass = null;
       user = await _open(_session!, web: web).account();
       if (turn != _turn || !ref.mounted) return false;
       await _store.writeAccount(service, (user: user, session: _session!));
@@ -222,7 +251,10 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       web.close();
     }
     if (turn != _turn || !ref.mounted) return false;
-    if (problem != null) _session = before;
+    if (problem != null) {
+      _session = before;
+      _pass = null;
+    }
     state = state.copyWith(
       connecting: false,
       waiting: false,
@@ -259,41 +291,118 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       ? SpotifySignIn.computerRedirect
       : SpotifySignIn.phoneRedirect;
 
-  /// Opens Spotify's page for the person's app [clientId]. The answer comes
-  /// to [finishSpotify]. [farewell] is what a browser on a computer says
-  /// once it has brought it.
-  Future<void> beginSpotify(String clientId, {required String farewell}) async {
+  /// Opens Spotify's sign-in page, for the person's own app when there is a
+  /// [clientId]. The answer comes to [finishSpotify]. A browser that brings
+  /// it to a port of this device says [farewell] then, and on a phone has a
+  /// link [back].
+  Future<void> beginSpotify({
+    String? clientId,
+    required String farewell,
+    required String back,
+  }) async {
     assert(service == LibraryService.spotify);
     await cancelSignIn();
-    final signIn = SpotifySignIn.start(
-      clientId: clientId,
-      redirect: spotifyRedirect,
-    );
+    if (!ref.mounted) return;
     final turn = _turn;
+    bool waiting() => turn == _turn && ref.mounted && state.waiting;
     state = state.copyWith(waiting: true, problem: () => null);
     var opened = false;
     try {
-      await _store.writeSpotifyApp(clientId);
-      await _store.writePending(signIn.toJson());
-      if (isDesktopPlatform) {
-        _door = await SignInDoor.open(
-          port: Uri.parse(signIn.redirect).port,
+      if (clientId != null) await _store.writeSpotifyApp(clientId);
+      var redirect = spotifyRedirect;
+      SpotifySignIn? signIn;
+      if (clientId == null || isDesktopPlatform) {
+        final door = await SignInDoor.open(
+          port: clientId == null ? 0 : Uri.parse(redirect).port,
           farewell: farewell,
+          back: isDesktopPlatform
+              ? null
+              : (label: back, uri: Uri.parse(SpotifySignIn.phoneRedirect)),
           answer: (uri) {
-            if (!signIn.answeredBy(uri)) return false;
+            if (signIn?.answeredBy(uri) != true) return false;
             unawaited(finishSpotify(uri));
             return true;
           },
         );
+        if (!waiting()) return unawaited(door.close());
+        _door = door;
+        if (clientId == null) {
+          redirect = SpotifySignIn.desktopRedirect(door.port);
+        }
       }
-      if (turn != _turn || !ref.mounted) return;
+      signIn = SpotifySignIn.start(
+        clientId: clientId ?? spotifyDesktopApp,
+        redirect: redirect,
+      );
+      await _store.writePending(signIn.toJson());
+      if (!waiting()) return;
       opened = await ref.read(serviceBrowserProvider)(signIn.page);
     } on Object catch (error) {
       _log.w('Could not open the sign-in page: ${error.runtimeType}');
     }
-    if (opened || turn != _turn || !ref.mounted) return;
+    if (opened || !waiting()) return;
     await cancelSignIn();
-    state = state.copyWith(problem: () => ServiceProblem.unexpected);
+    if (ref.mounted) {
+      state = state.copyWith(problem: () => ServiceProblem.unexpected);
+    }
+  }
+
+  /// Signs in at Spotify by a code the person enters on any device, for one
+  /// without a browser. Ends once they have, or stop it.
+  Future<void> connectSpotifyByCode() async {
+    assert(service == LibraryService.spotify);
+    await cancelSignIn();
+    if (!ref.mounted) return;
+    state = state.copyWith(waiting: true, byCode: true, problem: () => null);
+    final web = ref.read(serviceHttpProvider)();
+    SpotifyCode? code;
+    // Another sign-in, or none, has another code.
+    bool waiting() =>
+        ref.mounted && state.waiting && identical(state.code, code);
+    try {
+      final asked = await SpotifyCode.request(
+        web,
+        scopes: SpotifySignIn.desktopScopes,
+      );
+      if (!waiting()) return;
+      state = state.copyWith(code: code = asked);
+      while (true) {
+        await ref.read(serviceWaitProvider)(asked.interval);
+        if (!waiting()) return;
+        SpotifySession? session;
+        try {
+          session = await asked.ask(web);
+        } on ServiceException catch (error) {
+          // The connection may be back before the code has run out.
+          if (error.problem != ServiceProblem.offline &&
+              error.problem != ServiceProblem.busy) {
+            rethrow;
+          }
+        }
+        if (!waiting()) return;
+        if (session case final session?) {
+          state = state.copyWith(waiting: false);
+          await _connect((_) async => session.toJson());
+          return;
+        }
+        if (asked.end.isBefore(DateTime.now())) {
+          throw const ServiceException(ServiceProblem.signedOut);
+        }
+      }
+    } on Object catch (error) {
+      if (!waiting()) return;
+      final problem = error is ServiceException
+          ? error.problem
+          : ServiceProblem.unexpected;
+      // The person said no, or let the code run out.
+      final ended = problem == ServiceProblem.signedOut;
+      state = state.copyWith(
+        waiting: false,
+        problem: () => ended ? null : problem,
+      );
+    } finally {
+      web.close();
+    }
   }
 
   /// Takes the answer of Spotify's page, also after the system has closed the
@@ -306,7 +415,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     }
     // A code counts once.
     await _store.writePending(null);
-    if (Platform.isIOS) {
+    if (Platform.isIOS || Platform.isAndroid) {
       try {
         await closeInAppWebView();
       } on Object {
@@ -492,6 +601,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     await cancelSignIn();
     final library = state.library;
     _session = null;
+    _pass = null;
     state = const ServiceLibraryState(loaded: true);
     await _store.writeAccount(service, null);
     await _store.deleteLibrary(service);

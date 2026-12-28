@@ -10,6 +10,7 @@ import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/screens/service_library_screen.dart';
 import 'package:mornye/screens/settings/accounts_page.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_session.dart';
 
 import 'support/coda_app.dart';
 
@@ -66,10 +67,31 @@ class _Account extends ServiceLibraryNotifier {
   Future<String?> spotifyApp() async => null;
 
   @override
-  Future<void> beginSpotify(String clientId, {required String farewell}) async {
+  Future<void> beginSpotify({
+    String? clientId,
+    required String farewell,
+    required String back,
+  }) async {
     calls.add('spotify $clientId');
     state = state.copyWith(waiting: true);
   }
+
+  @override
+  Future<void> connectSpotifyByCode() async {
+    calls.add('code');
+    state = state.copyWith(waiting: true, byCode: true);
+  }
+
+  void bringCode() => state = state.copyWith(
+    code: SpotifyCode(
+      code: 'ABCDEF',
+      address: 'spotify.com/pair',
+      page: Uri.https('spotify.com', '/pair', {'code': 'ABCDEF'}),
+      interval: const Duration(seconds: 5),
+      end: DateTime(2100),
+      secret: 'secret',
+    ),
+  );
 
   @override
   Future<void> cancelSignIn() async => state = state.copyWith(waiting: false);
@@ -97,6 +119,7 @@ void main() {
   setUpCoda();
   late _Account spotify;
   late _Account apple;
+  final opened = <Uri>[];
 
   Future<void> pump(
     WidgetTester tester,
@@ -139,6 +162,10 @@ void main() {
       overrides: [
         serviceLibraryProvider(_spotify).overrideWith(() => spotify),
         serviceLibraryProvider(_apple).overrideWith(() => apple),
+        serviceBrowserProvider.overrideWithValue((page) async {
+          opened.add(page);
+          return true;
+        }),
       ],
     );
     await settleCoda(tester);
@@ -159,7 +186,29 @@ void main() {
     await settleCoda(tester);
   }
 
-  testWidgets('Spotify asks for a Client ID and gives the address to allow', (
+  testWidgets('Spotify takes a free account, by browser or by code', (
+    tester,
+  ) async {
+    await pump(tester, const AccountsPage(), connected: false);
+    await tapRow(tester, 'Connect Spotify');
+    await tapRow(tester, 'Sign In');
+    expect(spotify.calls, ['spotify null']);
+    await tapRow(tester, 'Cancel');
+
+    await tapRow(tester, 'Connect Spotify');
+    await tapRow(tester, 'Use a Code');
+    expect(spotify.calls, ['spotify null', 'code']);
+    expect(find.text('Asking Spotify for a code...'), findsOneWidget);
+    spotify.bringCode();
+    await settleCoda(tester);
+    expect(find.text('Your code: ABCDEF'), findsOneWidget);
+    await tapRow(tester, 'Your code: ABCDEF');
+    expect(opened, [Uri.parse('https://spotify.com/pair?code=ABCDEF')]);
+    await tapRow(tester, 'Cancel');
+    expect(find.text('Your code: ABCDEF'), findsNothing);
+  });
+
+  testWidgets('Spotify takes the Client ID of an app of the own', (
     tester,
   ) async {
     await pump(tester, const AccountsPage(), connected: false);
@@ -174,6 +223,7 @@ void main() {
       },
     );
     await tapRow(tester, 'Connect Spotify');
+    await tapRow(tester, 'Use Your Own Spotify App');
     await tester.tap(find.byTooltip('Copy'));
     await settleCoda(tester);
     expect(copied, 'coda-music://spotify');

@@ -8,12 +8,14 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_client.dart';
-import 'package:mornye/services/service_library/spotify_sign_in.dart';
+import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/widgets/account_keys_sheet.dart';
 import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
+import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/scrobble_settings.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/spotify_connect_sheet.dart';
 
 AccountLogo serviceLogo(LibraryService service) => switch (service) {
   LibraryService.spotify => AccountLogo.spotify,
@@ -33,6 +35,7 @@ String serviceProblemText(
     l10n.serviceTokenRefused,
   ServiceProblem.signedOut => l10n.serviceSignedOut(service.label),
   ServiceProblem.refused => l10n.serviceRefused(service.label),
+  ServiceProblem.nameless => l10n.serviceNameless(service.label),
   ServiceProblem.busy => l10n.serviceBusy(service.label),
   ServiceProblem.unexpected => l10n.serviceUnexpected(service.label),
 };
@@ -52,47 +55,9 @@ class ServiceLibrarySettings extends ConsumerWidget {
 
   Future<void> _connect(BuildContext context, WidgetRef ref) =>
       switch (service) {
-        LibraryService.spotify => _connectSpotify(context, ref),
+        LibraryService.spotify => connectSpotify(context, ref),
         LibraryService.appleMusic => _connectAppleMusic(context, ref),
       };
-
-  Future<void> _connectSpotify(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    final account = ref.read(serviceLibraryProvider(service).notifier);
-    String? known;
-    try {
-      known = await account.spotifyApp();
-    } on Object {
-      // The person can enter it again.
-    }
-    if (!context.mounted) return;
-    final values = await showAccountKeysSheet(
-      context,
-      title: l10n.serviceConnect(service.label),
-      help: l10n.spotifyAppHelp,
-      page: Uri.https('developer.spotify.com', '/dashboard'),
-      pageLabel: l10n.spotifyDashboard,
-      handed: (
-        label: l10n.spotifyRedirect,
-        value: ServiceLibraryNotifier.spotifyRedirect,
-      ),
-      fields: [
-        AccountKeyField(
-          label: l10n.spotifyClientId,
-          value: known ?? '',
-          problem: (value) => SpotifySignIn.isClientId(value.toLowerCase())
-              ? null
-              : l10n.spotifyClientIdWrong,
-        ),
-      ],
-    );
-    if (values case [final clientId]) {
-      await account.beginSpotify(
-        clientId.toLowerCase(),
-        farewell: l10n.spotifySignInDone,
-      );
-    }
-  }
 
   Future<void> _connectAppleMusic(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
@@ -144,6 +109,35 @@ class ServiceLibrarySettings extends ConsumerWidget {
     if (remove != null) await account.signOut(removePlaylists: remove);
   }
 
+  /// The code to enter at Spotify, large and with the way there.
+  Widget _codeRow(BuildContext context, WidgetRef ref, SpotifyCode? code) {
+    final l10n = context.l10n;
+    return SettingsItem(
+      key: const ValueKey('service-code'),
+      icon: Icons.dialpad,
+      title: code == null ? l10n.spotifyCodeWait : l10n.spotifyCode(code.code),
+      subtitle: code == null ? null : l10n.spotifyCodeText(code.address),
+      busy: code == null,
+      onTap: code == null
+          ? null
+          : () => unawaited(_openPage(context, ref, code.page)),
+    );
+  }
+
+  Future<void> _openPage(BuildContext context, WidgetRef ref, Uri page) async {
+    var opened = false;
+    try {
+      opened = await ref.read(serviceBrowserProvider)(page);
+    } on Object {
+      // Told below. The code works on another device too.
+    }
+    if (opened || !context.mounted) return;
+    showAppSnackBar(
+      context,
+      content: Text(context.l10n.announcementUnableToOpenLink),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -163,7 +157,9 @@ class ServiceLibrarySettings extends ConsumerWidget {
             : state.connected
             ? state.user!
             : l10n.serviceConnect(name),
-        subtitle: state.waiting
+        subtitle: state.byCode
+            ? null
+            : state.waiting
             ? l10n.serviceFinishInBrowser
             : state.connected && state.user != name
             ? name
@@ -176,6 +172,7 @@ class ServiceLibrarySettings extends ConsumerWidget {
             : () => unawaited(_connect(context, ref)),
         showDivider: state.connected || state.waiting || problem != null,
       ),
+      if (state.byCode) _codeRow(context, ref, state.code),
       if (state.waiting)
         SettingsItem(
           icon: Icons.close,

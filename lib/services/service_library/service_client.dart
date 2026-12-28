@@ -18,6 +18,9 @@ enum ServiceProblem {
   /// Signed in, and still not allowed.
   refused,
 
+  /// Signed in, but the service did not say as whom.
+  nameless,
+
   /// Asked too often; it has to rest.
   busy,
 
@@ -140,3 +143,14 @@ String plainTitle(String value) => value
     .toLowerCase()
     .replaceAll(RegExp(r'\s*[(\[].*?[)\]]|\s+-\s+.*$'), '')
     .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
+
+/// Whether a song called [name] by [artists] is [track].
+bool isSameSong(Track track, String name, Iterable<String> artists) {
+  final title = plainTitle(track.name);
+  final by = plainTitle(track.artistName);
+  return title.isNotEmpty &&
+      title == plainTitle(name) &&
+      artists
+          .map(plainTitle)
+          .any((artist) => artist.isNotEmpty && by.contains(artist));
+}

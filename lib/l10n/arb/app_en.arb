@@ -22034,9 +22034,9 @@
   "@serviceTokenRefused": {
     "description": "The pasted media user token was refused"
   },
-  "serviceRefused": "{service} refused access. The owner of the app at Spotify needs Premium, and your account has to be listed there under User Management.",
+  "serviceRefused": "{service} refused access. If you signed in through an app of your own there, its owner needs Premium and your account has to be listed under User Management.",
   "@serviceRefused": {
-    "description": "Spotify answers this for an app in development mode",
+    "description": "Spotify answers this mostly for an app in development mode",
     "placeholders": {
       "service": {
         "type": "String"
@@ -22083,7 +22083,7 @@
   },
   "spotifySignInDone": "Spotify is connected. You can close this page and go back to Coda.",
   "@spotifySignInDone": {
-    "description": "Shown in the browser on a computer after signing in at Spotify"
+    "description": "Shown in the browser after signing in at Spotify"
   },
   "appleTokenHelp": "Coda reads your library with the token that music.apple.com keeps in your browser.\n\n1. On a computer, open music.apple.com and sign in.\n2. Open the developer tools with F12, then Application (Storage in Firefox and Safari) and Cookies.\n3. Copy the value of media-user-token and paste it here.\n\nThe token stays on this device and works like a password for your Apple Music. When it runs out, Coda asks for a new one.",
   "@appleTokenHelp": {
@@ -22203,6 +22203,69 @@
     "description": "Shown in the cast device list when an AirPlay speaker is in use. {device} is its name.",
     "placeholders": {
       "device": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyConnectHelp": "A free account is enough. Coda reads your playlists, albums and artists, and the sign-in stays on this device.\n\nSpotify opens its library to other apps only for Premium, so Coda signs in the way Spotify's own desktop app does. Spotify does not support this and may stop it.",
+  "@spotifyConnectHelp": {
+    "description": "Text at the top of the sheet with the ways to sign in at Spotify"
+  },
+  "spotifyByBrowser": "Sign In",
+  "@spotifyByBrowser": {
+    "description": "Way to sign in at Spotify that opens its page in the browser"
+  },
+  "spotifyByBrowserText": "Opens Spotify's sign-in page",
+  "@spotifyByBrowserText": {
+    "description": "Explains the choice Sign In"
+  },
+  "spotifyByCode": "Use a Code",
+  "@spotifyByCode": {
+    "description": "Way to sign in at Spotify by entering a code on another device"
+  },
+  "spotifyByCodeText": "Confirm on another phone or computer",
+  "@spotifyByCodeText": {
+    "description": "Explains the choice Use a Code"
+  },
+  "spotifyByApp": "Use Your Own Spotify App",
+  "@spotifyByApp": {
+    "description": "Way to sign in at Spotify through an app registered on its developer page"
+  },
+  "spotifyByAppText": "The official way, for Premium accounts",
+  "@spotifyByAppText": {
+    "description": "Explains the choice Use Your Own Spotify App"
+  },
+  "spotifyCode": "Your code: {code}",
+  "@spotifyCode": {
+    "description": "Settings row with the code to enter on Spotify's page",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyCodeText": "Enter it at {address} on any device, or tap here to open the page.",
+  "@spotifyCodeText": {
+    "description": "Tells where to enter the code for the sign-in at Spotify",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyCodeWait": "Asking Spotify for a code...",
+  "@spotifyCodeWait": {
+    "description": "Shown until the code for the sign-in at Spotify has come"
+  },
+  "spotifyBack": "Back to Coda",
+  "@spotifyBack": {
+    "description": "Link on the page the browser ends on after signing in at Spotify"
+  },
+  "serviceNameless": "{service} did not say whose account this is. Choose Sign In instead of a code.",
+  "@serviceNameless": {
+    "description": "The sign-in by a code worked but lacks the name of the account",
+    "placeholders": {
+      "service": {
         "type": "String"
       }
     }

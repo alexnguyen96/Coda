@@ -16,6 +16,7 @@ import 'package:mornye/providers/service_library_sync.dart';
 import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/request_pace.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -465,11 +466,23 @@ void main() {
     late List<http.Request> log;
     late Uri page;
 
+    /// What Spotify says to a code, one after the other.
+    late List<Object> said;
+    late int waits;
+    Completer<void>? hold;
+
     setUp(() {
       log = [];
+      said = [];
+      waits = 0;
       container.dispose();
       container = ProviderContainer(
         overrides: [
+          serviceWaitProvider.overrideWithValue((time) async {
+            expect(time, Duration(seconds: waits < 2 ? 5 : 10));
+            waits++;
+            await hold?.future;
+          }),
           libraryCollectionsProvider.overrideWith(
             () => LibraryCollectionsNotifier(
               database: LibraryCollectionsDatabase.withDatabase(db),
@@ -488,6 +501,28 @@ void main() {
               wait: (_) async {},
               client: MockClient((request) async {
                 log.add(request);
+                if (request.url.path == '/oauth2/device/authorize') {
+                  return http.Response(
+                    jsonEncode({
+                      'device_code': 'secret',
+                      'user_code': 'ABCDEF',
+                      'verification_uri': 'https://spotify.com/pair',
+                      'verification_uri_complete':
+                          'https://spotify.com/pair?code=ABCDEF',
+                      'expires_in': 3599,
+                      'interval': 5,
+                    }),
+                    200,
+                  );
+                }
+                if (request.url.path == '/api/token' &&
+                    request.bodyFields['device_code'] == 'secret') {
+                  final answer = said.removeAt(0);
+                  return http.Response(
+                    jsonEncode(answer is String ? {'error': answer} : answer),
+                    answer is String ? 400 : 200,
+                  );
+                }
                 return http.Response(
                   jsonEncode(
                     request.url.host == 'accounts.spotify.com'
@@ -495,8 +530,13 @@ void main() {
                             'access_token': 'access',
                             'refresh_token': 'refresh',
                             'expires_in': 3600,
+                            'username': 'ann1',
                           }
-                        : {'display_name': 'Ann', 'items': <Object>[]},
+                        : {
+                            'display_name': 'Ann',
+                            'name': 'Ann One',
+                            'items': <Object>[],
+                          },
                   ),
                   200,
                 );
@@ -518,7 +558,11 @@ void main() {
     ).replace(queryParameters: query);
 
     test('and takes only the answer it asked for', () async {
-      await account().beginSpotify('c' * 32, farewell: 'Done');
+      await account().beginSpotify(
+        clientId: 'c' * 32,
+        farewell: 'Done',
+        back: 'Back',
+      );
       expect(state().waiting, isTrue);
       expect(page.host, 'accounts.spotify.com');
       expect(page.queryParameters['code_challenge_method'], 'S256');
@@ -553,7 +597,11 @@ void main() {
     test('and comes back to a computer over its own door', () async {
       debugDesktopPlatformOverride = true;
       addTearDown(() => debugDesktopPlatformOverride = null);
-      await account().beginSpotify('c' * 32, farewell: 'Done & over');
+      await account().beginSpotify(
+        clientId: 'c' * 32,
+        farewell: 'Done & over',
+        back: 'Back',
+      );
       final asked = page.queryParameters['state']!;
       Future<String> visit(String query) async {
         final socket = await Socket.connect('127.0.0.1', 43879);
@@ -573,8 +621,95 @@ void main() {
       await expectLater(visit('code=x'), throwsA(isA<SocketException>()));
     }, skip: !Platform.isLinux && !Platform.isMacOS);
 
+    test('and needs no app of the person for a free account', () async {
+      await account().beginSpotify(farewell: 'Done', back: 'Back');
+      final home = Uri.parse(page.queryParameters['redirect_uri']!);
+      expect(home.host, '127.0.0.1');
+      expect(home.path, '/login');
+      expect(page.queryParameters['client_id'], spotifyDesktopApp);
+      final asked = page.queryParameters['state']!;
+      final socket = await Socket.connect('127.0.0.1', home.port);
+      socket.write(
+        'GET /login?code=x&state=$asked HTTP/1.1\r\n'
+        'Host: 127.0.0.1:${home.port}\r\nConnection: close\r\n\r\n',
+      );
+      final told = await utf8.decodeStream(socket);
+      expect(told, contains('Done'));
+      expect(told, contains('href="coda-music://spotify"'));
+      await pumpEventQueue();
+      expect(state().user, 'Ann One');
+      expect(log.first.bodyFields['redirect_uri'], '$home');
+      final kept = await const ServiceAccountStore().readAccount(service);
+      expect(kept!.session['user'], 'ann1');
+      expect(kept.session['device'], hasLength(40));
+      expect(await account().spotifyApp(), isNull);
+      await account().sync();
+    });
+
+    test('or by a code entered elsewhere', () async {
+      said = [
+        'authorization_pending',
+        'slow_down',
+        {
+          'access_token': 'access',
+          'refresh_token': 'refresh',
+          'expires_in': 3600,
+          'username': 'ann1',
+        },
+      ];
+      final states = <ServiceLibraryState>[];
+      container.listen(
+        serviceLibraryProvider(service),
+        (_, next) => states.add(next),
+      );
+      await account().connectSpotifyByCode();
+      expect(said, isEmpty);
+      expect(waits, 3);
+      final shown = states.firstWhere((state) => state.code != null).code!;
+      expect(shown.code, 'ABCDEF');
+      expect(shown.address, 'spotify.com/pair');
+      expect(state().user, 'Ann One');
+      expect(state().waiting, isFalse);
+      expect(state().byCode, isFalse);
+      expect(state().code, isNull);
+      await account().sync();
+    });
+
+    test('and a code that is refused or stopped signs nobody in', () async {
+      said = ['access_denied'];
+      await account().connectSpotifyByCode();
+      expect(state().connected, isFalse);
+      expect(state().waiting, isFalse);
+      expect(state().problem, isNull);
+
+      hold = Completer();
+      final asking = account().connectSpotifyByCode();
+      await pumpEventQueue();
+      expect(state().code, isNotNull);
+      await account().cancelSignIn();
+      hold!.complete();
+      hold = null;
+      await asking;
+      expect(state().connected, isFalse);
+      expect(state().code, isNull);
+      expect(state().problem, isNull);
+    });
+
+    test('and says when a code brings no name', () async {
+      said = [
+        {'access_token': 'access', 'refresh_token': 'r', 'expires_in': 3600},
+      ];
+      await account().connectSpotifyByCode();
+      expect(state().connected, isFalse);
+      expect(state().problem, ServiceProblem.nameless);
+    });
+
     test('and a no is no failure', () async {
-      await account().beginSpotify('c' * 32, farewell: 'Done');
+      await account().beginSpotify(
+        clientId: 'c' * 32,
+        farewell: 'Done',
+        back: 'Back',
+      );
       final asked = page.queryParameters['state']!;
       await account().finishSpotify(
         answer({'error': 'access_denied', 'state': asked}),

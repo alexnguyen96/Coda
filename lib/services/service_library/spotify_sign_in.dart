@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:mornye/services/service_library/spotify_session.dart';
 
 /// The way to a sign-in at Spotify and back, for an app without a secret of
 /// its own (PKCE). The person's own app there has to allow [redirect].
@@ -48,6 +49,10 @@ class SpotifySignIn {
   /// Reaches the app on a computer.
   static const computerRedirect = 'http://127.0.0.1:43879/spotify';
 
+  /// Where the sign-in of Spotify's own app comes back to, on any device: a
+  /// [port] of this one.
+  static String desktopRedirect(int port) => 'http://127.0.0.1:$port/login';
+
   static final _clientId = RegExp(r'^[0-9a-f]{32}$');
 
   static bool isClientId(String value) => _clientId.hasMatch(value);
@@ -58,6 +63,15 @@ class SpotifySignIn {
     'user-library-read',
     'user-follow-read',
     'playlist-modify-private',
+  ];
+
+  /// What to ask for with Spotify's own app, which has a few names more.
+  static const desktopScopes = [
+    ..._scopes,
+    'user-read-private',
+    'playlist-read',
+    'playlist-modify',
+    'playlist-modify-public',
   ];
 
   final String clientId;
@@ -81,7 +95,9 @@ class SpotifySignIn {
     'response_type': 'code',
     'redirect_uri': redirect,
     'state': state,
-    'scope': _scopes.join(' '),
+    'scope': (clientId == spotifyDesktopApp ? desktopScopes : _scopes).join(
+      ' ',
+    ),
     'code_challenge_method': 'S256',
     'code_challenge': _plain(sha256.convert(ascii.encode(verifier)).bytes),
   });
@@ -119,14 +135,18 @@ class SpotifySignIn {
       base64Url.encode(bytes).replaceAll('=', '');
 }
 
-/// Waits on this computer for the browser to come back from Spotify.
+/// Waits on this device for the browser to come back from Spotify.
 class SignInDoor {
   SignInDoor._(this._server);
 
+  /// Listens at [port], or at any free one for 0. The page the browser ends
+  /// on says [farewell], with a link [back] to the app where windows do not
+  /// lie side by side.
   static Future<SignInDoor> open({
     required int port,
     required String farewell,
     required FutureOr<bool> Function(Uri uri) answer,
+    ({String label, Uri uri})? back,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     server.listen((request) async {
@@ -138,11 +158,22 @@ class SignInDoor {
           ..statusCode = known ? HttpStatus.ok : HttpStatus.notFound
           ..headers.contentType = ContentType.html;
         if (known) {
+          String plain(Object text) => const HtmlEscape(
+            HtmlEscapeMode.attribute,
+          ).convert(text.toString());
           response.write(
             '<!doctype html><meta charset="utf-8"><title>Coda</title>'
+            '<meta name="viewport" content="width=device-width">'
+            '<meta name="color-scheme" content="light dark">'
             '<body style="font:18px sans-serif;text-align:center;'
-            'margin-top:20vh">${const HtmlEscape().convert(farewell)}',
+            'margin:20vh 24px">${plain(farewell)}',
           );
+          if (back != null) {
+            response.write(
+              '<p><a href="${plain(back.uri)}" style="color:#ff2d55">'
+              '${plain(back.label)}</a>',
+            );
+          }
         }
       } finally {
         await response.close();
@@ -152,6 +183,8 @@ class SignInDoor {
   }
 
   final HttpServer _server;
+
+  int get port => _server.port;
 
   /// Lets an answer under way finish.
   Future<void> close() => _server.close();

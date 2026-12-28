@@ -8,6 +8,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
+import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/utils/request_pace.dart';
 
 typedef _Answer = Object? Function(http.Request request);
@@ -61,8 +62,10 @@ void main() {
       List<http.Request>? log,
       List<SpotifySession>? kept,
     }) => SpotifyClient(
-      session: as ?? session(),
-      onSession: (session) async => kept?.add(session),
+      SpotifyPass(
+        as ?? session(),
+        onSession: (session) async => kept?.add(session),
+      ),
       web: _web(answer, log),
     );
 
