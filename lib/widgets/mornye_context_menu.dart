@@ -9,6 +9,7 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/widgets/coda/coda_action_sheet.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
@@ -109,6 +110,13 @@ Future<T?> showMornyeContextMenu<T>({
       anchor: anchor ?? mornyeMenuAnchor(context),
       preferAbove: preferAbove,
       builder: builder,
+    );
+  }
+  if (context.isCoda) {
+    return showCodaActionSheet<T>(
+      context: context,
+      builder: builder,
+      header: preview,
     );
   }
   // A short window has no room for both; the menu matters more.
@@ -1060,6 +1068,15 @@ class MornyeMenuPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (CodaMenuScope.maybeOf(context) != null) {
+      return CodaMenuHeader(
+        cover: cover,
+        title: title,
+        subtitle: subtitle,
+        caption: caption,
+        onTap: onTap,
+      );
+    }
     final theme = MornyeTheme.fromContext(context);
     final scheme = theme.colorScheme;
     final text = theme.textTheme;
@@ -1251,6 +1268,7 @@ class MornyeContextMenu extends StatelessWidget {
     super.key,
     this.quickActions = const [],
     required this.groups,
+    this.header,
     this.inheritSurface = false,
     this.clearGlass = false,
     this.dense = false,
@@ -1258,6 +1276,9 @@ class MornyeContextMenu extends StatelessWidget {
 
   final List<MornyeMenuAction> quickActions;
   final List<List<MornyeMenuAction>> groups;
+
+  /// Coda only: the bar that names what the menu is about.
+  final Widget? header;
   final bool inheritSurface;
 
   /// Clear glass that takes its colour from the page behind it, for a menu
@@ -1283,6 +1304,13 @@ class MornyeContextMenu extends StatelessWidget {
               [for (final action in group) _compactItem(action)],
           ],
         ),
+      );
+    }
+    if (CodaMenuScope.maybeOf(context) != null) {
+      return CodaActionSheet(
+        header: header,
+        quickActions: quickActions,
+        groups: visibleGroups,
       );
     }
     final shortcuts = quickActions.isEmpty

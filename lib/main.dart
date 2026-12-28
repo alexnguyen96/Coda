@@ -18,7 +18,6 @@ import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/app_icon_variant.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/lock_screen_main.dart';
 import 'package:mornye/providers/app_icon_provider.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
@@ -293,8 +292,7 @@ void main() {
       await orientation;
       // Usually answered by now, so the first frame has the final theme. Only
       // a Material theme with dynamic color uses the answer.
-      if (bootstrapTheme.style != AppThemeStyle.mornye &&
-          bootstrapTheme.useDynamicColor) {
+      if (!bootstrapTheme.style.isCupertino && bootstrapTheme.useDynamicColor) {
         await launchPalette;
       }
       runApp(
@@ -575,7 +573,7 @@ Future<void> _startBackgroundPlayback() async {
     final dependencies = runtime.dependencies;
     runtime.configureBackgroundNotification(
       presentation: PlaybackNotification(
-        mornye: loadBootstrapThemeSettings(prefs).style == AppThemeStyle.mornye,
+        mornye: loadBootstrapThemeSettings(prefs).style.isCupertino,
         favoriteLabel: l10n.trackOptionAddToLoved,
         unfavoriteLabel: l10n.trackOptionRemoveFromLoved,
         shuffleOnLabel: l10n.nowPlayingShuffleOn,

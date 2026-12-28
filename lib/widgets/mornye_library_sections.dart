@@ -3,6 +3,8 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
@@ -37,6 +39,30 @@ class MornyeLibraryHeaderControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
+    if (context.isCoda && !isDesktopPlatform) {
+      return editing
+          ? TextButton(
+              onPressed: onDone,
+              child: Text(
+                l10n.dialogDone,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: l10n.librarySearchHint,
+                  onPressed: onSearch,
+                  icon: const Icon(CupertinoIcons.search, size: 22),
+                ),
+                TextButton(
+                  onPressed: onEdit,
+                  child: Text(l10n.desktopMenuEdit),
+                ),
+              ],
+            );
+    }
     final rest = Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -11,17 +11,20 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/link/link_source_names.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/mornye_icons.dart' show mornyeIconFor;
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/string_utils.dart';
+import 'package:mornye/widgets/coda/coda_placed_row.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/audio_info_sheet.dart';
 import 'package:mornye/widgets/automix_status_badge.dart';
+import 'package:mornye/widgets/coda/coda_scrubber.dart' show paperPosition;
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
 import 'package:mornye/widgets/expressive_playback_transport.dart';
@@ -45,6 +48,8 @@ import 'package:mornye/widgets/sleep_timer/sleep_timer_pill.dart'
     show SleepPausedBadge;
 import 'package:mornye/widgets/slider_hold.dart' show ScrubTime;
 import 'package:mornye/widgets/up_next/up_next_stage.dart';
+
+part 'coda/coda_player_controls.dart';
 
 const _mornyeTimelinePadding = 28.0;
 
@@ -131,7 +136,12 @@ Widget playerTimelineClocks({
         duration: duration,
         playback: follow(playbackStateProvider).value,
         preview: preview,
-        builder: (context, seconds) => times(seconds, preview != null),
+        builder: (context, seconds) => times(
+          context.isPaper && preview == null
+              ? paperPosition(Duration(seconds: seconds)).inSeconds
+              : seconds,
+          preview != null,
+        ),
       );
     },
   );

@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/player_track_navigation.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_actions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
+import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 
 /// The menu a held Mornye mini player opens: what is playing, over the
@@ -60,6 +64,12 @@ Future<void> showMiniPlayerHoldMenu(
   switch (action) {
     case 'open':
       onOpenPlayer();
+    case 'previous':
+      await ref.read(musicPlayerControllerProvider).previous();
+    case 'next':
+      await ref.read(musicPlayerControllerProvider).next();
+    case 'skipBack':
+      await ref.read(musicPlayerControllerProvider).skipBack();
     case 'favorite':
       await togglePlayerItemLoved(context, ref, mediaItem);
     case 'playlist':
@@ -114,9 +124,33 @@ class _MiniPlayerHoldMenu extends ConsumerWidget {
       selected: selected,
       onPressed: () => Navigator.of(context).pop(value),
     );
+    // Coda's bar has room for play alone; a swipe or this menu changes songs.
+    final transport = [
+      if (context.isCoda && !isDesktopPlatform) ...[
+        if (kind.isSpoken)
+          action(
+            'skipBack',
+            l10n.playerSkipBack(watchSkipSeconds(ref).back),
+            CupertinoIcons.gobackward,
+          ),
+        action(
+          'next',
+          playerNextTooltip(l10n, kind),
+          CupertinoIcons.forward_fill,
+        ),
+        action(
+          'previous',
+          playerPreviousTooltip(l10n, kind),
+          CupertinoIcons.backward_fill,
+        ),
+      ],
+    ];
     if (!kind.isSong) {
       return MornyeContextMenu(
-        groups: [mornyePlayerKindActions(context, ref, mediaItem, kind)],
+        groups: [
+          if (transport.isNotEmpty) transport,
+          mornyePlayerKindActions(context, ref, mediaItem, kind),
+        ],
       );
     }
     final loved = watchPlayerItemLoved(ref, mediaItem);
@@ -133,6 +167,7 @@ class _MiniPlayerHoldMenu extends ConsumerWidget {
         action('share', l10n.trackMetadataShare, CupertinoIcons.share_solid),
       ],
       groups: [
+        if (transport.isNotEmpty) transport,
         [
           action(
             'playlist',

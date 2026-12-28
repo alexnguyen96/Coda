@@ -1,12 +1,15 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
+import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart' show CodaBareControls;
 import 'package:mornye/widgets/mornye_bar_anchor.dart';
 import 'package:mornye/widgets/settings_group.dart'
     show materialRefreshedLayout;
@@ -177,6 +180,21 @@ class HomeProfileButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(userProfileProvider).value;
+    if (context.isCoda) {
+      if (CodaBareControls.trailsTitle(context)) return const SizedBox.shrink();
+      final photo = profile?.photoPath;
+      return IconButton(
+        tooltip: context.l10n.settingsTitle,
+        onPressed: () => ShellNavigationService.requestTab(ShellTab.settings),
+        icon: photo == null || photo.isEmpty
+            ? const Icon(CupertinoIcons.person_crop_circle, size: 27)
+            : ProfileAvatar(
+                name: profile?.name ?? ref.watch(userProfileNameProvider),
+                photoPath: photo,
+                size: 27,
+              ),
+      );
+    }
     // Stays put while its tab's page slides, as the glass buttons do.
     return MornyeBarAnchor(
       child: IconButton(

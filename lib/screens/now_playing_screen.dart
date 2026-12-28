@@ -103,8 +103,14 @@ import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/services/app_status_bar.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/services/playback_deck.dart' show playbackTempoSupport;
+import 'package:mornye/widgets/coda/coda_placed_row.dart';
+import 'package:mornye/widgets/coda/coda_player_layout.dart';
+import 'package:mornye/widgets/coda/coda_status_strip.dart';
+import 'package:mornye/widgets/mornye_full_screen_cover_bar.dart';
 
 export 'package:mornye/routes/now_playing_route.dart';
+
+part 'now_playing_coda.dart';
 
 final _log = AppLogger('NowPlaying');
 
@@ -632,6 +638,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         ),
         body: Center(child: Text(context.l10n.nowPlayingNothingPlaying)),
       );
+    }
+
+    if (context.isCoda && !widget.embedded) {
+      return _buildCodaPlayer(context, mediaItem);
     }
 
     final source = mediaItem.extras?['source']?.toString() ?? '';
@@ -2271,6 +2281,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   }) async {
     if (!mounted || !context.mounted) return;
     switch (action) {
+      case 'lyrics':
+        _setMornyePage(1);
+        break;
       case 'stationFavorite':
         await togglePlayerStationFavorite(context, ref, mediaItem);
         break;

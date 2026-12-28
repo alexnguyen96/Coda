@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
@@ -20,7 +19,7 @@ final playbackNotificationProvider = Provider.autoDispose
       })
     >((ref, labels) {
       final mornye = ref.watch(
-        themeProvider.select((theme) => theme.style == AppThemeStyle.mornye),
+        themeProvider.select((theme) => theme.style.isCupertino),
       );
       final item = ref.watch(localMediaItemProvider).value;
       final track = item == null

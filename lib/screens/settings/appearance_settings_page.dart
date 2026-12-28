@@ -17,6 +17,7 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon_setting.dart';
 import 'package:mornye/widgets/app_slider.dart';
+import 'package:mornye/widgets/app_style_setting.dart';
 import 'package:mornye/widgets/expressive_pressable.dart' show PhonePressGive;
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -36,7 +37,6 @@ import 'package:mornye/widgets/settings_percent_slider.dart';
 import 'package:mornye/widgets/settings_reveal_group.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/beta_badge.dart';
 import 'package:mornye/widgets/custom_font_setting.dart';
 import 'package:mornye/widgets/desktop/desktop_window_controls.dart';
 import 'package:mornye/widgets/tv_navigation.dart';
@@ -176,27 +176,17 @@ class AppearanceSettingsPage extends ConsumerWidget {
               title: context.l10n.appearanceStyle,
               children: [
                 for (final style in AppThemeStyle.values)
-                  // The standard row, so the pair lines up with every other
-                  // Settings row.
-                  SettingsItem(
-                    title: style == AppThemeStyle.mornye
-                        ? 'Mornye'
-                        : 'Material',
-                    titleTrailing: style == AppThemeStyle.mornye
-                        ? const BetaBadge()
-                        : null,
-                    icon: style == AppThemeStyle.mornye
-                        ? Icons.music_note_outlined
-                        : Icons.palette_outlined,
-                    trailing: SettingsChoiceMark(
-                      selected: themeSettings.style == style,
-                    ),
-                    selected: themeSettings.style == style,
-                    onTap: () =>
-                        ref.read(themeProvider.notifier).setStyle(style),
-                    showDivider: style != AppThemeStyle.values.last,
-                  ),
+                  AppStyleItem(style: style),
               ],
+            ),
+            SliverToBoxAdapter(
+              child: SettingsGroup(
+                children: [
+                  if (KeepPlayerColorSetting.applies(context))
+                    const KeepPlayerColorSetting(),
+                  const PaperModeSetting(),
+                ],
+              ),
             ),
 
             // The preview draws a phone's tab bar, which the desktop window
@@ -216,7 +206,17 @@ class AppearanceSettingsPage extends ConsumerWidget {
                 ),
               ),
 
-            if (themeSettings.style == AppThemeStyle.mornye)
+            if (themeSettings.style == AppThemeStyle.coda)
+              ...settingsSectionSlivers(
+                title: context.l10n.sectionColor,
+                children: [
+                  _MornyeAccentPicker(
+                    selected: themeSettings.codaAccent,
+                    onChanged: ref.read(themeProvider.notifier).setCodaAccent,
+                  ),
+                ],
+              )
+            else if (themeSettings.style == AppThemeStyle.mornye)
               ...settingsSectionSlivers(
                 title: context.l10n.sectionColor,
                 children: [
@@ -483,21 +483,16 @@ class _AppearancePhonePageState extends ConsumerState<_AppearancePhonePage> {
         SettingsRevealGroup(
           children: [
             for (final style in AppThemeStyle.values)
-              SettingsItem(
-                title: style == AppThemeStyle.mornye ? 'Mornye' : 'Material',
-                titleTrailing: style == AppThemeStyle.mornye
-                    ? const BetaBadge()
-                    : null,
-                icon: style == AppThemeStyle.mornye
-                    ? Icons.music_note_outlined
-                    : Icons.palette_outlined,
-                trailing: SettingsChoiceMark(
-                  selected: theme.style == style,
-                  icon: Icons.check_circle,
-                ),
-                selected: theme.style == style,
-                onTap: () => themes.setStyle(style),
-              ),
+              AppStyleItem(style: style, markIcon: Icons.check_circle),
+          ],
+        ),
+      ),
+      _box(
+        SettingsGroup(
+          children: [
+            if (KeepPlayerColorSetting.applies(context))
+              const KeepPlayerColorSetting(),
+            const PaperModeSetting(),
           ],
         ),
       ),

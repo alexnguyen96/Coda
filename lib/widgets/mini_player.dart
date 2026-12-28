@@ -14,6 +14,11 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:material_3_expressive/components/progress_indicators/components/m3e_linear_progress_painter.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:mornye/theme/coda_cover_wash.dart';
+import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/widgets/coda/coda_player_layout.dart';
+import 'package:mornye/widgets/coda/coda_scrubber.dart';
+import 'package:mornye/widgets/coda/coda_status_strip.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
@@ -72,6 +77,8 @@ import 'package:mornye/widgets/mornye_context_menu.dart' show mornyeMenuAnchor;
 import 'package:mornye/widgets/mornye_glass_press.dart';
 import 'package:mornye/widgets/mornye_player_background.dart'
     show mornyePlayerGradient;
+
+part 'coda/coda_mini_player.dart';
 
 class MiniPlayer extends ConsumerStatefulWidget {
   const MiniPlayer({
@@ -483,8 +490,18 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     super.dispose();
   }
 
+  /// Coda's status strip comes in with a player pulled up by a finger.
+  void _publishDrag() => NowPlayingRoute.openProgress.value = _dragController!
+      .value
+      .clamp(0.0, 1.0);
+
   void _removeDragPreview({required bool resetMoving}) {
     _dragSettleGen++;
+    _dragController?.removeListener(_publishDrag);
+    // Not where a pushed player has taken over.
+    if (resetMoving && _dragHeldMoving && _dragOverlay != null) {
+      scheduleMicrotask(() => NowPlayingRoute.openProgress.value = 0);
+    }
     _dragOverlay
       ?..remove()
       ..dispose();
@@ -949,6 +966,19 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
           );
           if (!page) return artwork;
           final remote = ref.watch(activeRemotePlaybackProvider);
+          final subtitle = remote != null
+              ? context.l10n.linkPlayingOn(remote.name)
+              : playerSubtitle(context, ref, item);
+          if (context.isCoda) {
+            return RepaintBoundary(
+              child: _CodaDragPage(
+                artwork: artwork,
+                artUri: source,
+                title: item.title,
+                subtitle: subtitle,
+              ),
+            );
+          }
           return RepaintBoundary(
             child: DecoratedBox(
               decoration: context.isMornye
@@ -957,9 +987,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
               child: _DragPage(
                 artwork: artwork,
                 title: item.title,
-                subtitle: remote != null
-                    ? context.l10n.linkPlayingOn(remote.name)
-                    : playerSubtitle(context, ref, item),
+                subtitle: subtitle,
               ),
             ),
           );
@@ -1032,6 +1060,10 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       NowPlayingRoute.moving.value = true;
       _dragHeldMoving = true;
     }
+    if (context.isCoda && !controller.isAnimating) {
+      controller.removeListener(_publishDrag);
+      controller.addListener(_publishDrag);
+    }
     final restingCover =
         mornye && miniArtwork != null && !_opensFullBleed(mediaItem)
         ? NowPlayingRoute.restingCoverFor(screenSize)
@@ -1054,7 +1086,9 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       if (preview != null) return _insertPlayer(overlay, route, preview);
     }
     final colorScheme = Theme.of(context).colorScheme;
-    final grows = miniBounds != null && !miniBounds.isEmpty;
+    // Coda's player slides up whole.
+    final coda = context.isCoda;
+    final grows = !coda && miniBounds != null && !miniBounds.isEmpty;
     // The drag and the release spring only move the preview. Keep its
     // image and labels mounted, following their own theme and size changes.
     late final ground = Consumer(
@@ -1201,7 +1235,9 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       size.width,
                       size.height,
                     );
-              final cornerRadius = grows
+              final cornerRadius = coda
+                  ? 0.0
+                  : grows
                   ? 32 * (1 - progress)
                   : bounds.top.clamp(0.0, 32.0);
               return Stack(
@@ -1519,6 +1555,26 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
         ? 2
         : null;
     final floating = widget.floating;
+    void openHoldMenu() {
+      final surface = _barKey.currentContext;
+      showMiniPlayerHoldMenu(
+        context,
+        ref,
+        mediaItem: mediaItem,
+        bounds: surface == null ? null : mornyeMenuAnchor(surface),
+        onOpenPlayer: _openNowPlaying,
+        onLift: (lifted) {
+          if (!mounted) return;
+          _lifted.value = lifted;
+          widget.onGlassLiftChanged?.call(lifted);
+        },
+      );
+    }
+
+    final coda = mornye && context.isCoda && !isDesktopPlatform;
+    final wash = coda && !context.isPaper && watchKeepsPlayerColor(ref)
+        ? watchCodaWash(context, ref)
+        : null;
     final cover = Hero(
       tag: kNowPlayingArtworkHeroTag,
       // Back from the Material player the cover keeps step
@@ -1601,24 +1657,18 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
               ? (pressed) => _pressCard?.call(pressed)
               : null,
           // Mornye on touch: a hold shows what is playing over its menu.
-          onLongPress: mornye && !isDesktopPlatform
-              ? () {
-                  final surface = _barKey.currentContext;
-                  showMiniPlayerHoldMenu(
-                    context,
-                    ref,
-                    mediaItem: mediaItem,
-                    bounds: surface == null ? null : mornyeMenuAnchor(surface),
-                    onOpenPlayer: _openNowPlaying,
-                    onLift: (lifted) {
-                      if (!mounted) return;
-                      _lifted.value = lifted;
-                      widget.onGlassLiftChanged?.call(lifted);
-                    },
-                  );
-                }
-              : null,
-          child: floating
+          onLongPress: mornye && !isDesktopPlatform ? openHoldMenu : null,
+          child: coda
+              ? _codaRow(
+                  context,
+                  mediaItem: mediaItem,
+                  wash: wash,
+                  playing: isPlaying,
+                  loading: isLoading,
+                  remote: remote,
+                  onMenu: openHoldMenu,
+                )
+              : floating
               ? Stack(
                   children: [
                     _floatingRow(
@@ -1846,6 +1896,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
               ),
             ),
           );
+    if (coda) return _codaBar(context, wash: wash, child: swipeable);
     return mornye
         ? Padding(
             padding: EdgeInsets.only(bottom: widget.bottomPadding),

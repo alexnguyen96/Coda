@@ -3,7 +3,17 @@ import 'package:flutter/widgets.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 
-enum ShellTab { home, library, radio, repository, settings, search }
+enum ShellTab {
+  home,
+
+  /// Coda's page for the feed that the other styles open Search on.
+  browse,
+  library,
+  radio,
+  repository,
+  settings,
+  search,
+}
 
 /// Whether a window of [size] has the phone layout.
 bool shellPhoneLayout(Size size) => size.shortestSide < 600;
@@ -16,18 +26,30 @@ bool shellSettingsIsTab({required bool mornye, required bool showRadio}) =>
 
 /// The destinations in order: Home, Library, Radio when switched on, the
 /// Store when shown, Search, then Settings where it is a destination.
+///
+/// A phone or tablet in [coda] has the five tabs of iOS 9's Music instead;
+/// the Store opens as a page of the open tab there.
 List<ShellTab> shellTabOrder({
   required bool showRadio,
   required bool showStore,
   required bool settingsTab,
-}) => [
-  ShellTab.home,
-  ShellTab.library,
-  if (showRadio) ShellTab.radio,
-  if (showStore) ShellTab.repository,
-  ShellTab.search,
-  if (settingsTab) ShellTab.settings,
-];
+  bool coda = false,
+}) => coda
+    ? [
+        ShellTab.home,
+        ShellTab.browse,
+        if (showRadio) ShellTab.radio,
+        ShellTab.library,
+        ShellTab.search,
+      ]
+    : [
+        ShellTab.home,
+        ShellTab.library,
+        if (showRadio) ShellTab.radio,
+        if (showStore) ShellTab.repository,
+        ShellTab.search,
+        if (settingsTab) ShellTab.settings,
+      ];
 
 class ShellNavigationService {
   static final searchRequests = ValueNotifier<int>(0);
@@ -179,6 +201,8 @@ class ShellNavigationService {
 
   static final GlobalKey<NavigatorState> homeTabNavigatorKey =
       GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> browseTabNavigatorKey =
+      GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> libraryTabNavigatorKey =
       GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> radioTabNavigatorKey =
@@ -267,6 +291,7 @@ class ShellNavigationService {
   static GlobalKey<NavigatorState>? _activeTabNavigatorKey() =>
       switch (_tabAtCurrentIndex()) {
         ShellTab.home => homeTabNavigatorKey,
+        ShellTab.browse => browseTabNavigatorKey,
         ShellTab.library => libraryTabNavigatorKey,
         ShellTab.radio => radioTabNavigatorKey,
         ShellTab.repository => repoTabNavigatorKey,

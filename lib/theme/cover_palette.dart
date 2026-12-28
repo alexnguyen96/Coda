@@ -299,6 +299,32 @@ class CoverPalette {
             }),
       );
 
+  /// The mean of the cover's lower half, the part next to a player's
+  /// controls, by source as asked for. Shares the decoded sample.
+  static final Map<String, Color> _lowerColors = {};
+
+  static Color? peekLowerColor(String source) => _lowerColors[_source(source)];
+
+  static Future<Color?> resolveLowerColor(String source) async {
+    final key = _source(source);
+    if (_lowerColors[key] case final known?) return known;
+    try {
+      final sample = await _coverSample(key);
+      if (sample == null) return null;
+      final (_, straight) = await _readSample(sample, premultiplied: false);
+      final color = straight == null ? null : lowerHalfColor(straight);
+      if (color == null) return null;
+      _lowerColors[key] = color;
+      if (_lowerColors.length > _maxColours) {
+        _lowerColors.remove(_lowerColors.keys.first);
+      }
+      return color;
+    } catch (_) {
+      // An unreachable or broken cover leaves the page its own colors.
+      return null;
+    }
+  }
+
   /// Records [version] as the current one of [source] and returns the
   /// previous one.
   static String? _trackVersion(String source, String version) {
@@ -533,6 +559,23 @@ class CoverPalette {
     stream.addListener(listener);
     return result.future;
   }
+}
+
+/// The mean colour of the lower half of straight RGBA [pixels], whose rows
+/// follow each other from the top.
+@visibleForTesting
+Color? lowerHalfColor(Uint8List pixels) {
+  var red = 0, green = 0, blue = 0, weight = 0;
+  for (var i = pixels.length ~/ 8 * 4; i + 3 < pixels.length; i += 4) {
+    final alpha = pixels[i + 3];
+    red += pixels[i] * alpha;
+    green += pixels[i + 1] * alpha;
+    blue += pixels[i + 2] * alpha;
+    weight += alpha;
+  }
+  return weight == 0
+      ? null
+      : Color.fromARGB(255, red ~/ weight, green ~/ weight, blue ~/ weight);
 }
 
 /// The colour a cover reads as, from straight RGBA pixels.

@@ -70,6 +70,8 @@ import 'package:mornye/widgets/opening/opening_places.dart';
 import 'package:mornye/widgets/update_dialog.dart';
 import 'package:mornye/widgets/nav_destination_icons.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/coda/coda_bottom_bar.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/mini_player.dart';
 import 'package:mornye/widgets/page_ground.dart';
 import 'package:mornye/widgets/player_underlay.dart';
@@ -210,6 +212,7 @@ class _MainShellState extends ConsumerState<MainShell>
       GlobalKey<NavigatorState>();
 
   late final _PreviewStopNavigatorObserver _homePreviewStopObserver;
+  late final _PreviewStopNavigatorObserver _browsePreviewStopObserver;
   late final _PreviewStopNavigatorObserver _libraryPreviewStopObserver;
   late final _PreviewStopNavigatorObserver _repoPreviewStopObserver;
   late final _PreviewStopNavigatorObserver _searchPreviewStopObserver;
@@ -228,6 +231,10 @@ class _MainShellState extends ConsumerState<MainShell>
   /// The style the current tab index was chosen under.
   bool? _indexStyleMornye;
 
+  /// Whether the bar holds Coda's five tabs, noted with the style.
+  bool _codaTabs = false;
+  List<ShellTab>? _startOrder;
+
   /// A style change keeps the tab. Material builds its pager anew, and a
   /// pager opens on the page its controller started with: give it one that
   /// starts on the current tab.
@@ -235,6 +242,11 @@ class _MainShellState extends ConsumerState<MainShell>
     final mornye = context.isMornye;
     final previous = _indexStyleMornye;
     _indexStyleMornye = mornye;
+    final wasCoda = _codaTabs;
+    _codaTabs = context.isCoda && !isDesktopPlatform && !isAndroidTv;
+    // The first order was made before there was a style to read.
+    if (previous == null && _codaTabs) _shownOrder = _startOrder;
+    if (_codaTabs != wasCoda) _followTabOrder(_tabs);
     if (previous == null || previous == mornye) return;
     _followTabOrder(_tabs);
     if (mornye) return;
@@ -294,6 +306,7 @@ class _MainShellState extends ConsumerState<MainShell>
     showRadio: settings.showsRadioTab,
     showStore: settings.showExtensionStore,
     settingsTab: _settingsTab,
+    coda: _codaTabs,
   );
 
   List<ShellTab> get _tabs => _tabOrder(ref.read(settingsProvider));
@@ -398,11 +411,12 @@ class _MainShellState extends ConsumerState<MainShell>
     }
 
     _homePreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
+    _browsePreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
     _libraryPreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
     _repoPreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
     _searchPreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
     final settings = ref.read(settingsProvider);
-    final tabs = _tabOrder(settings);
+    final tabs = _startOrder = _tabOrder(settings);
     final startupTab = switch (settings.effectiveStartupTab) {
       StartupTab.home => ShellTab.home,
       StartupTab.search => ShellTab.search,
@@ -798,9 +812,34 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(_openProfileSettings());
       return;
     }
+    if (tab == ShellTab.repository && _codaTabs) {
+      _openStorePage();
+      return;
+    }
     final index = _indexOf(tab);
     if (index == null) return;
     _onNavTap(index, resetHome: tab != ShellTab.search, tapped: tapped);
+  }
+
+  /// The Store as a page of the open tab, where it is no destination.
+  void _openStorePage() {
+    if (!ref.read(settingsProvider).showExtensionStore) return;
+    final navigator = _navigatorForTab(_currentIndex);
+    if (navigator == null) return;
+    var open = false;
+    navigator.popUntil((route) {
+      open = route.settings.name == storePageRoute;
+      return true;
+    });
+    if (open) return;
+    unawaited(
+      navigator.push(
+        SteadyPageRoute<void>(
+          settings: const RouteSettings(name: storePageRoute),
+          builder: (_) => const RepoTab(),
+        ),
+      ),
+    );
   }
 
   bool _settingsPageOpen = false;
@@ -1156,6 +1195,12 @@ class _MainShellState extends ConsumerState<MainShell>
             selectedIcon: mornye ? CupertinoIcons.house_fill : Icons.home,
             label: l10n.navHome,
           ),
+          ShellTab.browse => DesktopDestination(
+            tab: tab,
+            icon: mornye ? CupertinoIcons.star : Icons.star_outline,
+            selectedIcon: mornye ? CupertinoIcons.star_fill : Icons.star,
+            label: l10n.navBrowse,
+          ),
           ShellTab.library => DesktopDestination(
             tab: tab,
             icon: mornye
@@ -1374,6 +1419,8 @@ class _MainShellState extends ConsumerState<MainShell>
 
   NavigatorState? _navigatorForTab(int index) => switch (_tabAt(index)) {
     ShellTab.home => _homeTabNavigatorKey.currentState,
+    ShellTab.browse =>
+      ShellNavigationService.browseTabNavigatorKey.currentState,
     ShellTab.library => _libraryTabNavigatorKey.currentState,
     ShellTab.radio => ShellNavigationService.radioTabNavigatorKey.currentState,
     ShellTab.repository => _repoTabNavigatorKey.currentState,
@@ -1435,6 +1482,7 @@ class _MainShellState extends ConsumerState<MainShell>
       showRadio: showRadio,
       showStore: showStore,
       settingsTab: settingsTab,
+      coda: _codaTabs,
     );
     _followTabOrder(order);
     ShellNavigationService.syncState(
@@ -1443,58 +1491,68 @@ class _MainShellState extends ConsumerState<MainShell>
     );
 
     final tabs = <Widget>[
-      _TabNavigator(
-        key: const ValueKey('tab-home'),
-        navigatorKey: _homeTabNavigatorKey,
-        observers: [_homePreviewStopObserver],
-        heroAnimationsEnabled: heroAnimationsEnabled,
-        child: const _HomeTabRoot(),
-      ),
-      ValueListenableBuilder<int>(
-        key: const ValueKey('tab-library'),
-        valueListenable: _selection,
-        builder: (_, index, child) =>
-            _TabShown(shown: index == 1, child: child!),
-        child: _TabNavigator(
-          navigatorKey: _libraryTabNavigatorKey,
-          observers: [_libraryPreviewStopObserver, _libraryDepthObserver],
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: _libraryRoot,
-        ),
-      ),
-      if (showRadio)
-        _TabNavigator(
-          key: const ValueKey('tab-radio'),
-          navigatorKey: ShellNavigationService.radioTabNavigatorKey,
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const RadioTab(),
-        ),
-      if (showStore)
-        _TabNavigator(
-          key: const ValueKey('tab-repo'),
-          navigatorKey: _repoTabNavigatorKey,
-          observers: [_repoPreviewStopObserver],
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const RepoTab(),
-        ),
-      _TabNavigator(
-        key: const ValueKey('tab-search'),
-        navigatorKey: _searchTabNavigatorKey,
-        observers: [_searchPreviewStopObserver],
-        heroAnimationsEnabled: heroAnimationsEnabled,
-        child: const HomeTab(mode: HomeTabMode.search),
-      ),
-      // Without its tab Settings opens as a page. The TV keeps its
-      // categories over the whole screen.
-      if (settingsTab && isAndroidTv)
-        const SettingsTab(key: ValueKey('tab-settings'))
-      else if (settingsTab)
-        _TabNavigator(
-          key: const ValueKey('tab-settings'),
-          navigatorKey: _settingsTabNavigatorKey,
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const SettingsTab(),
-        ),
+      for (final tab in order)
+        switch (tab) {
+          ShellTab.home => _TabNavigator(
+            key: const ValueKey('tab-home'),
+            navigatorKey: _homeTabNavigatorKey,
+            observers: [_homePreviewStopObserver],
+            heroAnimationsEnabled: heroAnimationsEnabled,
+            child: const _HomeTabRoot(),
+          ),
+          ShellTab.browse => _TabNavigator(
+            key: const ValueKey('tab-browse'),
+            navigatorKey: ShellNavigationService.browseTabNavigatorKey,
+            observers: [_browsePreviewStopObserver],
+            heroAnimationsEnabled: heroAnimationsEnabled,
+            child: const HomeTab(mode: HomeTabMode.feed),
+          ),
+          ShellTab.library => ValueListenableBuilder<int>(
+            key: const ValueKey('tab-library'),
+            valueListenable: _selection,
+            builder: (_, index, child) => _TabShown(
+              shown: index == order.indexOf(ShellTab.library),
+              child: child!,
+            ),
+            child: _TabNavigator(
+              navigatorKey: _libraryTabNavigatorKey,
+              observers: [_libraryPreviewStopObserver, _libraryDepthObserver],
+              heroAnimationsEnabled: heroAnimationsEnabled,
+              child: _libraryRoot,
+            ),
+          ),
+          ShellTab.radio => _TabNavigator(
+            key: const ValueKey('tab-radio'),
+            navigatorKey: ShellNavigationService.radioTabNavigatorKey,
+            heroAnimationsEnabled: heroAnimationsEnabled,
+            child: const RadioTab(),
+          ),
+          ShellTab.repository => _TabNavigator(
+            key: const ValueKey('tab-repo'),
+            navigatorKey: _repoTabNavigatorKey,
+            observers: [_repoPreviewStopObserver],
+            heroAnimationsEnabled: heroAnimationsEnabled,
+            child: const RepoTab(),
+          ),
+          ShellTab.search => _TabNavigator(
+            key: const ValueKey('tab-search'),
+            navigatorKey: _searchTabNavigatorKey,
+            observers: [_searchPreviewStopObserver],
+            heroAnimationsEnabled: heroAnimationsEnabled,
+            child: const HomeTab(mode: HomeTabMode.search),
+          ),
+          // Without its tab Settings opens as a page. The TV keeps its
+          // categories over the whole screen.
+          ShellTab.settings =>
+            isAndroidTv
+                ? const SettingsTab(key: ValueKey('tab-settings'))
+                : _TabNavigator(
+                    key: const ValueKey('tab-settings'),
+                    navigatorKey: _settingsTabNavigatorKey,
+                    heroAnimationsEnabled: heroAnimationsEnabled,
+                    child: const SettingsTab(),
+                  ),
+        },
     ];
 
     final maxIndex = tabs.length - 1;
@@ -1545,7 +1603,12 @@ class _MainShellState extends ConsumerState<MainShell>
                 cacheLeaving: cacheLeaving,
                 preloadKeys: isAndroidTv
                     ? const {}
-                    : {const ValueKey('tab-search')},
+                    : {
+                        if (_codaTabs)
+                          const ValueKey('tab-browse')
+                        else
+                          const ValueKey('tab-search'),
+                      },
                 // A phone cross-fades its tabs as the platform's music app
                 // does, briefly, so the glass bar's backdrop settles soon.
                 fade: context.isMornye && !isDesktopPlatform && !isAndroidTv
@@ -1712,6 +1775,7 @@ class _MainShellState extends ConsumerState<MainShell>
   /// count on Library.
   List<NavigationDestination> _navigationDestinations(List<ShellTab> tabs) {
     final l10n = context.l10n;
+    if (_codaTabs) return codaDestinations(context, tabs, _watchQueuedCount);
     final mornye = context.isMornye;
     final destinations = <NavigationDestination>[
       for (final tab in tabs)
@@ -1722,6 +1786,13 @@ class _MainShellState extends ConsumerState<MainShell>
             ),
             selectedIcon: BouncingIcon(child: const AppIcon(Icons.home)),
             label: l10n.navHome,
+          ),
+          ShellTab.browse => NavigationDestination(
+            icon: AppIcon(
+              mornye ? CupertinoIcons.star_fill : Icons.star_outline,
+            ),
+            selectedIcon: BouncingIcon(child: const AppIcon(Icons.star)),
+            label: l10n.navBrowse,
           ),
           ShellTab.library => NavigationDestination(
             icon: mornye
@@ -1947,6 +2018,20 @@ class _MainShellState extends ConsumerState<MainShell>
       bottomNavigationBar: Builder(
         key: _bottomBarKey,
         builder: (context) {
+          if (_codaTabs) {
+            return CodaBottomBar(
+              blur: ref.watch(mornyeBlurEnabledProvider),
+              tabs: useNavigationRail
+                  ? null
+                  : _withSelection(
+                      (index) => CodaTabBar(
+                        destinations: destinations,
+                        selectedIndex: index.clamp(0, maxIndex),
+                        onSelected: _onNavTap,
+                      ),
+                    ),
+            );
+          }
           if (context.isMornye) {
             final mornyeBlurEnabled =
                 ref.watch(mornyeBlurEnabledProvider) ||

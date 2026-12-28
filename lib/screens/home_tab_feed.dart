@@ -228,17 +228,24 @@ class _ExploreHost implements FeedHost {
   void openAll(BuildContext context, ExploreSection section) {
     final provider = _providerOf(section);
     final more = section.more;
-    pushPage<void>(
-      context,
-      (context) => FeedPage(
-        title: section.title,
-        host: this,
-        section: section,
-        page: more == null || provider == null
-            ? null
-            : (extensionId: provider, section: more),
-      ),
-    );
+    pushPage<void>(context, (context) {
+      final page = more == null || provider == null
+          ? null
+          : (extensionId: provider, section: more);
+      return _codaLook(context)
+          ? CodaFeedPage(
+              title: section.title,
+              host: this,
+              section: section,
+              page: page,
+            )
+          : FeedPage(
+              title: section.title,
+              host: this,
+              section: section,
+              page: page,
+            );
+    });
   }
 
   @override
@@ -247,12 +254,18 @@ class _ExploreHost implements FeedHost {
     if (provider == null) return;
     pushPage<void>(
       context,
-      (context) => FeedPage(
-        title: mood.name,
-        host: this,
-        mood: color ?? feedMoodColor(mood, 0),
-        page: (extensionId: provider, section: mood.id),
-      ),
+      (context) => _codaLook(context)
+          ? CodaFeedPage(
+              title: mood.name,
+              host: this,
+              page: (extensionId: provider, section: mood.id),
+            )
+          : FeedPage(
+              title: mood.name,
+              host: this,
+              mood: color ?? feedMoodColor(mood, 0),
+              page: (extensionId: provider, section: mood.id),
+            ),
     );
   }
 

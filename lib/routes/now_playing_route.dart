@@ -371,6 +371,10 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
   /// so the page behind recedes in step; 0 for every other player.
   static final ValueNotifier<double> growth = ValueNotifier(0);
 
+  /// How much of the screen Coda's player covers as it slides up from the
+  /// bottom, from 0 while it is closed to 1. Its drag preview moves it too.
+  static final ValueNotifier<double> openProgress = ValueNotifier(0);
+
   /// The mini player's bounds while the player grows out of them.
   ({Rect surface, Rect artwork})? _openFrom;
   MiniPlayerTitle? _openTitle;
@@ -603,7 +607,9 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
         _endShrink();
       }
     });
-    controller!.addListener(_followLanding);
+    controller!
+      ..addListener(_followLanding)
+      ..addListener(_publishOpen);
     if (morph != null) {
       WidgetsBinding.instance.addObserver(
         _backGesture = _PlayerBackGesture(this),
@@ -699,10 +705,15 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     moving.value = false;
     coverLanding.value = false;
     if (_morphFrame != null) growth.value = 0;
+    if (openProgress.value > 0) scheduleMicrotask(() => openProgress.value = 0);
     // The bar rebuilds for this, which a tree being taken down forbids.
     if (_landing != null) scheduleMicrotask(_endLanding);
     _endShrink();
     super.dispose();
+  }
+
+  void _publishOpen() {
+    openProgress.value = _slideAt(controller!.value).clamp(0.0, 1.0);
   }
 
   void _endShrink() {
@@ -1803,7 +1814,9 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
 
   /// The corner of a page whose top edge is [top] below the screen's: square
   /// at rest, round within the corner's own length of leaving.
-  double _pageRadius(BuildContext context, double top) => context.isMornye
+  double _pageRadius(BuildContext context, double top) => context.isCoda
+      ? 0
+      : context.isMornye
       ? top.clamp(0.0, _capsuleRadius)
       : top.clamp(0.0, miniPlayerCard?.call().radius ?? 0);
 

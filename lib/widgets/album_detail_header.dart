@@ -27,6 +27,7 @@ import 'package:mornye/widgets/mornye_glass_press.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/bar_back_button.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart' show CodaBareControls;
 import 'package:mornye/widgets/collection_hero/collection_hero.dart';
 import 'package:mornye/widgets/collection_hero/hero_buttons.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -1716,6 +1717,14 @@ class HeaderCircleButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (CodaBareControls.of(context)) {
+      return IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        color: iconColor,
+        icon: AppIcon(mornyeIconFor(icon), size: 22),
+      );
+    }
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
     // Desktop headers use pointer-sized controls.

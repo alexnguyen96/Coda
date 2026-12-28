@@ -3,6 +3,10 @@ part of 'home_tab.dart';
 /// Whether Search takes the refreshed Material layout: boxed rows in
 /// connected runs, bold headings, pills, on phones, tablets and computers.
 /// Mornye and TV (directional navigation) keep their own rows.
+/// Whether Coda's own look stands in for the Mornye layouts here. Computers
+/// keep those and take only the accent.
+bool _codaLook(BuildContext context) => context.isCoda && !isDesktopPlatform;
+
 bool _plainSearchRows(BuildContext context) =>
     materialRefreshedLayout(context) &&
     MediaQuery.navigationModeOf(context) != NavigationMode.directional;

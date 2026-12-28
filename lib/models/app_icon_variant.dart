@@ -92,8 +92,8 @@ AppIconVariant appIconForAccent(MornyeAccent accent) => switch (accent) {
 /// The icon for the app's color: the Mornye accent, else the wallpaper's
 /// color while Dynamic Color is on and known, else the chosen seed color.
 AppIconVariant matchingAppIcon(ThemeSettings theme, {Color? dynamicPrimary}) {
-  if (theme.style == AppThemeStyle.mornye) {
-    return appIconForAccent(theme.mornyeAccent);
+  if (theme.style.isCupertino) {
+    return appIconForAccent(theme.activeAccent);
   }
   if (theme.useDynamicColor && dynamicPrimary != null) {
     return appIconForColor(dynamicPrimary);

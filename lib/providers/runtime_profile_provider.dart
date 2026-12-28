@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -57,6 +59,17 @@ enum MornyeGlassLevel {
 }
 
 final mornyeGlassLevelProvider = Provider<MornyeGlassLevel>((ref) {
+  final (style, paper) = ref.watch(
+    themeProvider.select((theme) => (theme.style, theme.paperMode)),
+  );
+  // An e-ink screen turns blur into noise.
+  if (paper) return MornyeGlassLevel.flat;
+  // iOS 9 blurs what lies under its bars and never bends it.
+  if (style == AppThemeStyle.coda) {
+    return ref.watch(lowEndDeviceProvider)
+        ? MornyeGlassLevel.flat
+        : MornyeGlassLevel.frosted;
+  }
   final lowEnd = ref.watch(lowEndDeviceProvider);
   if (!lowEnd && ref.watch(deviceSupportsLiquidGlassProvider)) {
     return MornyeGlassLevel.liquid;

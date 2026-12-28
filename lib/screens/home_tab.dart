@@ -8,6 +8,10 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/widgets/coda/coda_browse.dart';
+import 'package:mornye/widgets/coda/coda_feed.dart';
+import 'package:mornye/widgets/coda/coda_feed_page.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/backup_restore_flow.dart'
     show pickAndRestoreBackup;
@@ -15,6 +19,7 @@ import 'package:mornye/widgets/create_playlist_sheet.dart'
     show importPlaylistFile;
 import 'package:mornye/widgets/tv_navigation.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/material_symbols.dart';
@@ -348,8 +353,9 @@ final _searchFiltersProvider = Provider.autoDispose((ref) {
 
 /// Home is the person's own page ([browse]): the player, shortcuts and
 /// Library shelves. Search ([search]) finds music and, before anything is
-/// typed, shows the chosen extension's feed.
-enum HomeTabMode { browse, search }
+/// typed, shows the chosen extension's feed. In Coda the feed has a tab of
+/// its own ([feed]), and Search opens on what was searched for before.
+enum HomeTabMode { browse, search, feed }
 
 class HomeTab extends ConsumerStatefulWidget {
   const HomeTab({super.key, this.mode = HomeTabMode.browse});
@@ -364,6 +370,10 @@ class _HomeTabState extends ConsumerState<HomeTab>
     with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   bool get _showsSearch => widget.mode == HomeTabMode.search;
   bool get _showsHome => widget.mode == HomeTabMode.browse;
+
+  /// Coda's Browse, and whether this page is where the feed goes.
+  bool get _showsBrowse => widget.mode == HomeTabMode.feed;
+  bool get _holdsFeed => _showsBrowse || _showsSearch && !_codaLook(context);
   late final _historySnapshot = TrackHistorySnapshot(ref);
   final _urlController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -503,6 +513,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
   void initState() {
     super.initState();
     if (_showsSearch) _listenForSearch();
+    if (_showsBrowse) _listenForFeed();
     _first.addListener(_onFirstHome);
   }
 
@@ -519,11 +530,10 @@ class _HomeTabState extends ConsumerState<HomeTab>
   void didUpdateWidget(HomeTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mode == widget.mode) return;
-    if (_showsSearch) {
-      _listenForSearch();
-    } else {
-      _stopListeningForSearch();
-    }
+    if (oldWidget.mode == HomeTabMode.search) _stopListeningForSearch();
+    if (oldWidget.mode == HomeTabMode.feed) _feedReadinessSub.close();
+    if (_showsSearch) _listenForSearch();
+    if (_showsBrowse) _listenForFeed();
   }
 
   // The shell can keep both pages alive. Only Search needs to initialize
@@ -532,9 +542,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
     _urlController.addListener(_onSearchChanged);
     _searchFocusNode.addListener(_onSearchFocusChanged);
     ShellNavigationService.searchRequests.addListener(_focusSearchFromShell);
-
-    // Extensions may already be ready when Search opens.
-    _scheduleFeedCheck();
 
     _trackStateSub = ref.listenManual<TrackState>(trackProvider, (
       previous,
@@ -549,6 +556,17 @@ class _HomeTabState extends ConsumerState<HomeTab>
       }
     });
 
+    _listenForFeed();
+
+    _defaultSearchTabSub = ref.listenManual<String>(
+      settingsProvider.select((s) => s.defaultSearchTab),
+      _onDefaultSearchTabChanged,
+    );
+  }
+
+  void _listenForFeed() {
+    // Extensions may already be ready when the page opens.
+    _scheduleFeedCheck();
     _feedReadinessSub = ref.listenManual(
       extensionProvider.select(
         (state) => (
@@ -562,11 +580,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
           _scheduleFeedCheck(forceRefresh: newFeed);
         }
       },
-    );
-
-    _defaultSearchTabSub = ref.listenManual<String>(
-      settingsProvider.select((s) => s.defaultSearchTab),
-      _onDefaultSearchTabChanged,
     );
   }
 
@@ -611,7 +624,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
       _feedCheckQueued = false;
       final refresh = _refreshFeed;
       _refreshFeed = false;
-      if (!mounted || !_showsSearch) return;
+      if (!mounted || !_holdsFeed) return;
       _fetchExploreIfNeeded(forceRefresh: refresh);
     });
   }
@@ -635,6 +648,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
   @override
   void dispose() {
     if (_showsSearch) _stopListeningForSearch();
+    if (_showsBrowse) _feedReadinessSub.close();
     _first.dispose();
     _stageCover.dispose();
     _feedCover.dispose();
@@ -1086,7 +1100,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
     final searchExtension = _showsSearch
         ? ref.watch(_searchExtensionProvider)
         : null;
-    final extensionReadiness = _showsSearch
+    final extensionReadiness = _showsSearch || _showsBrowse
         ? ref.watch(
             extensionProvider.select(
               (s) => (isInitialized: s.isInitialized, error: s.error),
@@ -1127,7 +1141,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
     // A late feed changes the empty page or recents, never a submitted result.
     // Under the sleeves the feed waits where it was.
     final followFeed =
-        _showsSearch && (sleeves || !hasSearchInput || canShowRecentAccess);
+        _holdsFeed && (sleeves || !hasSearchInput || canShowRecentAccess);
     final hasExploreContent =
         followFeed &&
         ref.watch(exploreProvider.select((s) => s.sections.isNotEmpty));
@@ -1150,7 +1164,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
     // Search opens on the feed when one shows or may still arrive. The
     // Mornye desktop page turns it into Browse tiles instead.
     final feedExpected =
-        _showsSearch &&
+        _holdsFeed &&
         !searchToolbar &&
         !homeFeedDisabled &&
         (hasExploreContent ||
@@ -1164,6 +1178,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
         searchExtension == null &&
         !hasHomeFeedExtension &&
         !hasExploreContent;
+    final nothingToBrowse = _showsBrowse && !feedExpected && !hasExploreContent;
     // Recent searches wait for the field while a feed fills the page; without
     // one, and on the Mornye desktop page, they are what Search opens on.
     // Only follow the flag for Back while recent items can appear. Clearing
@@ -1194,7 +1209,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
         !hasExploreContent;
     // Only Search asks for a search provider. Home works without one, so
     // it never stops at this prompt.
-    final showEmptyHomeState = nothingToSearch && !hasResults;
+    final showEmptyHomeState =
+        nothingToSearch && !hasResults || nothingToBrowse;
     // A feed that failed with nothing cached says so above the recents,
     // with Retry and pull to refresh.
     final showFeedError =
@@ -1669,9 +1685,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
     return AppSliverHeader.tabRoot(
       alignToContent: true,
       contentInset: homeContentInset(context),
-      title: widget.mode == HomeTabMode.search
-          ? context.l10n.mornyeSearch
-          : greeting ?? context.l10n.homeTitle,
+      title: switch (widget.mode) {
+        HomeTabMode.search => context.l10n.mornyeSearch,
+        HomeTabMode.feed => context.l10n.navBrowse,
+        HomeTabMode.browse => greeting ?? context.l10n.homeTitle,
+      },
+      actions: _showsBrowse ? const [CodaStoreButton()] : null,
       // A phone's Home starts with the app's mark, which turns into the
       // tab's name in the bar once the greeting has scrolled away.
       markTitle: greeting == null ? null : context.l10n.homeTitle,
@@ -1869,6 +1888,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
                 _feedCover.value = item == null ? null : feedCoverOf(item),
           );
         }
+        if (_codaLook(context)) {
+          return CodaFeedSliver(sections: exploreSections, host: _feedHost);
+        }
         // Home greets; the feed on Search opens with its first section.
         return SliverMainAxisGroup(
           slivers: _buildExploreSections(exploreSections, colorScheme),
@@ -2001,7 +2023,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
     final message = Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: _buildNoSearchProviderMessage(colorScheme),
+        child: _showsBrowse
+            ? CodaBrowseEmpty(onOpenExtensions: () => _openExtensions(context))
+            : _buildNoSearchProviderMessage(colorScheme),
       ),
     );
     if (room == null) {

@@ -123,7 +123,8 @@ class TrackCollectionQuickActions extends ConsumerWidget {
     if (context.isMornye) {
       showMornyeContextMenu<void>(
         context: context,
-        preview: held
+        // An action sheet names its song in its own bar.
+        preview: held || context.isCoda
             ? MornyeMenuPreview(
                 cover: PlayerArtwork(
                   artUri: track.coverUrl,

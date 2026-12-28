@@ -1703,6 +1703,23 @@ class _HomeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (_codaLook(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CodaSectionBand(title: title, onOpen: onShowAll, trailing: trailing),
+          if (shelf)
+            child
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: CodaTheme.pageInset,
+              ),
+              child: child,
+            ),
+        ],
+      );
+    }
     if (_homeRefreshed(context)) return _phone(context);
     final colorScheme = Theme.of(context).colorScheme;
     final heading = Text(
@@ -2311,6 +2328,14 @@ class _HomeShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (_codaLook(context)) {
+      return CodaCoverShelf(
+        itemCount: itemCount,
+        itemBuilder: (context, index, side) =>
+            _CodaTileSide(side: side, child: itemBuilder(context, index)),
+        onLead: onLead,
+      );
+    }
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final coverSize = this.coverSize ?? _homeShelfCoverSizeOf(context);
     if (wrap && _homeCompactText(context)) {
@@ -2390,6 +2415,19 @@ class _HomeShelfSize extends StatelessWidget {
   }
 }
 
+/// How wide a tile of a Coda shelf is, for the tiles in it.
+class _CodaTileSide extends InheritedWidget {
+  const _CodaTileSide({required this.side, required super.child});
+
+  final double side;
+
+  static double? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CodaTileSide>()?.side;
+
+  @override
+  bool updateShouldNotify(_CodaTileSide oldWidget) => side != oldWidget.side;
+}
+
 class _HomeShelfTile extends StatelessWidget {
   const _HomeShelfTile({
     required this.cover,
@@ -2423,6 +2461,20 @@ class _HomeShelfTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (_CodaTileSide.of(context) case final side?) {
+      final onLongPress = this.onLongPress;
+      return CodaCoverTile(
+        cover: cover,
+        title: title,
+        subtitle: subtitle,
+        semanticLabel: semanticLabel,
+        explicit: explicit,
+        side: side,
+        onTap: onTap,
+        onMenu: onLongPress == null ? null : (_) => onLongPress(),
+        action: coverAction,
+      );
+    }
     if (!_homeRefreshed(context)) return _tile(context);
     // A refreshed tile gives under a press, its cover button with it.
     return ExpressivePressable.builder(

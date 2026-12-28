@@ -100,6 +100,9 @@ ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
     softLightBackground: prefs.getBool(kSoftLightBackgroundKey) ?? false,
     style: themeStyleFromString(prefs.getString(kThemeStyleKey)),
     mornyeAccent: _loadMornyeAccent(prefs),
+    codaAccent: codaAccentFromString(prefs.getString(kCodaAccentKey)),
+    paperMode: prefs.getBool(kPaperModeKey) ?? false,
+    keepPlayerColor: prefs.getBool(kKeepPlayerColorKey) ?? false,
     useSystemFont: prefs.getBool(kUseSystemFontKey) ?? false,
     customFontId: prefs.getString(kCustomFontIdKey) ?? '',
     customFontName: prefs.getString(kCustomFontNameKey) ?? '',
@@ -196,6 +199,18 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
       if (previous == null || previous.mornyeAccent != snapshot.mornyeAccent) {
         writes.add(
           prefs.setString(kMornyeAccentKey, snapshot.mornyeAccent.name),
+        );
+      }
+      if (previous == null || previous.codaAccent != snapshot.codaAccent) {
+        writes.add(prefs.setString(kCodaAccentKey, snapshot.codaAccent.name));
+      }
+      if (previous == null || previous.paperMode != snapshot.paperMode) {
+        writes.add(prefs.setBool(kPaperModeKey, snapshot.paperMode));
+      }
+      if (previous == null ||
+          previous.keepPlayerColor != snapshot.keepPlayerColor) {
+        writes.add(
+          prefs.setBool(kKeepPlayerColorKey, snapshot.keepPlayerColor),
         );
       }
       if (previous == null ||
@@ -330,6 +345,21 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
 
   Future<void> setMornyeAccent(MornyeAccent accent) async {
     _editState((current) => current.copyWith(mornyeAccent: accent));
+    await _saveToStorage();
+  }
+
+  Future<void> setCodaAccent(MornyeAccent accent) async {
+    _editState((current) => current.copyWith(codaAccent: accent));
+    await _saveToStorage();
+  }
+
+  Future<void> setPaperMode(bool value) async {
+    _editState((current) => current.copyWith(paperMode: value));
+    await _saveToStorage();
+  }
+
+  Future<void> setKeepPlayerColor(bool value) async {
+    _editState((current) => current.copyWith(keepPlayerColor: value));
     await _saveToStorage();
   }
 

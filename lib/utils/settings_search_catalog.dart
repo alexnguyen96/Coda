@@ -224,6 +224,23 @@ class SettingsSearchCatalog {
                ],
              ),
            SettingsSearchEntry(
+             icon: Icons.menu_book_outlined,
+             title: l10n.appearancePaperMode,
+             subtitle: l10n.appearancePaperModeSubtitle,
+             keywords: const ['e-ink', 'eink', 'e-paper', 'black and white'],
+           ),
+           SettingsSearchEntry(
+             icon: Icons.brush_outlined,
+             title: l10n.appearanceKeepPlayerColor,
+             subtitle: l10n.appearanceKeepPlayerColorSubtitle,
+             keywords: const [
+               'status bar',
+               'tint',
+               'cover color',
+               'mini player',
+             ],
+           ),
+           SettingsSearchEntry(
              icon: Icons.blur_on,
              title: l10n.appearanceForceBlur,
              subtitle: l10n.appearanceForceBlurSubtitle,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/custom_font_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -26,6 +27,7 @@ class DynamicColorWrapper extends ConsumerWidget {
     required bool softLightBackground,
     required bool useSystemFont,
     required String? fontFamily,
+    required bool paper,
   }) {
     // Themes bake in the platform, which tests switch within one run.
     final key = (
@@ -41,6 +43,7 @@ class DynamicColorWrapper extends ConsumerWidget {
       softLightBackground,
       useSystemFont,
       fontFamily,
+      paper,
     );
     final cached = _materialThemeCache[key];
     if (cached != null) return cached;
@@ -67,6 +70,7 @@ class DynamicColorWrapper extends ConsumerWidget {
     if (softLightBackground) {
       lightScheme = _softLightScheme(lightScheme);
     }
+    if (paper) lightScheme = CodaTheme.paperScheme(lightScheme);
     darkScheme = AppTheme.refreshedScheme(darkScheme);
     if (useAmoled) {
       darkScheme = _applyAmoledColors(darkScheme);
@@ -99,12 +103,13 @@ class DynamicColorWrapper extends ConsumerWidget {
       themeProvider.select(
         (s) => (
           style: s.style,
-          themeMode: s.themeMode,
+          themeMode: s.effectiveThemeMode,
           useDynamicColor: s.useDynamicColor,
           seedColor: s.seedColor,
           useAmoled: s.useAmoled,
           softLightBackground: s.softLightBackground,
-          mornyeAccent: s.mornyeAccent,
+          accent: s.activeAccent,
+          paperMode: s.paperMode,
           useSystemFont: s.useSystemFont,
           mornyeGlassClarity: s.mornyeGlassClarity,
           mornyeGlassOutlines: s.mornyeGlassOutlines,
@@ -123,26 +128,35 @@ class DynamicColorWrapper extends ConsumerWidget {
       colors: ref.watch(initialDynamicColorsProvider),
       enabled:
           themeSettings.style == AppThemeStyle.material &&
+          !themeSettings.paperMode &&
           themeSettings.useDynamicColor,
       builder: (lightDynamic, darkDynamic) {
-        if (themeSettings.style == AppThemeStyle.mornye) {
+        if (themeSettings.style.isCupertino) {
+          // Glass and blur have no place on paper, so the Mornye style takes
+          // Coda's flat one there.
+          final coda =
+              themeSettings.style == AppThemeStyle.coda ||
+              themeSettings.paperMode;
           return builder(
             MornyeTheme.build(
               Brightness.light,
-              accent: themeSettings.mornyeAccent,
+              accent: themeSettings.accent,
               useSystemFont: themeSettings.useSystemFont,
               fontFamily: fontFamily,
               glassClarity: themeSettings.mornyeGlassClarity,
               glassOutlines: themeSettings.mornyeGlassOutlines,
+              coda: coda,
+              paper: themeSettings.paperMode,
             ),
             MornyeTheme.build(
               Brightness.dark,
-              accent: themeSettings.mornyeAccent,
+              accent: themeSettings.accent,
               useSystemFont: themeSettings.useSystemFont,
               fontFamily: fontFamily,
               glassClarity: themeSettings.mornyeGlassClarity,
               glassOutlines: themeSettings.mornyeGlassOutlines,
               pureBlack: themeSettings.useAmoled,
+              coda: coda,
             ),
             themeSettings.themeMode,
           );
@@ -157,6 +171,7 @@ class DynamicColorWrapper extends ConsumerWidget {
           softLightBackground: themeSettings.softLightBackground,
           useSystemFont: themeSettings.useSystemFont,
           fontFamily: fontFamily,
+          paper: themeSettings.paperMode,
         );
 
         return builder(lightTheme, darkTheme, themeSettings.themeMode);

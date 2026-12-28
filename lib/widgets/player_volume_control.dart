@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -8,6 +9,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/system_volume_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_slider.dart';
@@ -18,6 +20,7 @@ import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/loud_volume_guard.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/playback_output_volume.dart';
+import 'package:mornye/services/system_volume_service.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/widgets/playback_route_label.dart'
     show wirelessOutputNameProvider;
@@ -56,7 +59,47 @@ class PlayerVolumeControl extends ConsumerStatefulWidget {
       _PlayerVolumeControlState();
 }
 
-class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
+class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl>
+    with WidgetsBindingObserver {
+  /// An iPhone reports a volume changed elsewhere only while the app holds
+  /// the sound, so a slider on screen asks for it now and then.
+  Timer? _follow;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(SystemVolumeService.instance.refresh());
+    _followVolume();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(SystemVolumeService.instance.refresh());
+      _followVolume();
+    } else {
+      _follow?.cancel();
+      _follow = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _follow?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _followVolume() {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    _follow ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!_dragging && !_writing) {
+        unawaited(SystemVolumeService.instance.refresh());
+      }
+    });
+  }
+
   double? _preview;
   double? _pendingVolume;
   bool _dragging = false;
@@ -263,6 +306,8 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
             ? EdgeInsets.zero
             : widget.compact
             ? const EdgeInsetsDirectional.fromSTEB(12, 0, 12.5, 0)
+            : context.isCoda && !isDesktopPlatform
+            ? EdgeInsets.zero
             : const EdgeInsets.symmetric(horizontal: 28),
         child: !context.isMornye
             ? _materialSlider(
@@ -289,6 +334,8 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
                   onChangeEnd: _changeEnd,
                 ),
               )
+            : !widget.compact && context.isCoda && !isDesktopPlatform
+            ? _codaSlider(context, value, volume: volume, level: percentage)
             : Row(
                 children: [
                   if (!widget.compact) ...[
@@ -344,6 +391,79 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
       ),
     );
     return DesktopVolumeScroll(child: control);
+  }
+
+  /// iOS 9's volume: a hairline track with a round knob between two small
+  /// speakers.
+  Widget _codaSlider(
+    BuildContext context,
+    double value, {
+    required double? volume,
+    required String Function(double) level,
+  }) {
+    final paper = context.isPaper;
+    final speaker = widget.foreground.withValues(alpha: paper ? 1 : 0.45);
+    final steps = usbHardwareVolume.value != null || useFineVolume;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The track runs from 45 to 267 on iOS 9's 320 points.
+        final unit = constraints.maxWidth / 320;
+        return Row(
+          textDirection: TextDirection.ltr,
+          children: [
+            SizedBox(
+              width: 45 * unit,
+              child: Align(
+                alignment: const Alignment(0.55, 0),
+                child: Icon(
+                  CupertinoIcons.speaker_fill,
+                  size: 13,
+                  color: speaker,
+                ),
+              ),
+            ),
+            Expanded(
+              child: IgnorePointer(
+                ignoring: volume == null,
+                child: Opacity(
+                  opacity: volume == null ? 0.4 : 1,
+                  child: MornyePlayerSlider(
+                    key: const ValueKey('coda-volume'),
+                    label: steps ? level(value) : null,
+                    value: value,
+                    height: 40,
+                    inset: 0,
+                    trackHeight: paper ? 4 : 2.5,
+                    knob: Size.square((17 * unit).clamp(17, 24)),
+                    knobColor: paper ? Colors.black : Colors.white,
+                    activeColor: widget.foreground.withValues(
+                      alpha: paper ? 1 : 0.6,
+                    ),
+                    inactiveColor: widget.foreground.withValues(
+                      alpha: paper ? 0.35 : 0.18,
+                    ),
+                    onChangeStart: (_) => _startGesture(),
+                    onChanged: _request,
+                    onChangeEnd: _changeEnd,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 53 * unit,
+              child: Align(
+                alignment: const Alignment(-0.35, 0),
+                child: Icon(
+                  CupertinoIcons.speaker_3_fill,
+                  size: 16,
+                  color: speaker,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   /// The expressive slider has no drag-start callback, so the pointer marks

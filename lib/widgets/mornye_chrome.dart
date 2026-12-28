@@ -6,6 +6,7 @@ import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart'
     show DesktopScopeCapsule;
 import 'package:mornye/widgets/mornye_glass_press.dart';
@@ -42,6 +43,13 @@ class MornyeSegmentedControl extends ConsumerWidget {
     if (MornyeSettingsForm.of(context) ||
         MornyeSettingsTheme.desktopList(context)) {
       return SettingsFormSegments(
+        labels: labels,
+        selectedIndex: selectedIndex,
+        onChanged: onChanged,
+      );
+    }
+    if (context.isCoda) {
+      return CodaSegmentedControl(
         labels: labels,
         selectedIndex: selectedIndex,
         onChanged: onChanged,
@@ -317,6 +325,16 @@ class MornyeGlass extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (context.isCoda && !isDesktopPlatform) {
+      return CodaPlate(
+        radius: BorderRadius.vertical(
+          top: firstInGroup ? Radius.circular(radius) : Radius.zero,
+          bottom: lastInGroup ? Radius.circular(radius) : Radius.zero,
+        ),
+        color: _isColored(tintColor) ? tintColor : null,
+        child: child,
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     final clarity = MornyeTheme.glassClarityOf(context);
     final motion = MornyeMovingGlass._of(context);

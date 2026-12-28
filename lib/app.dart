@@ -8,6 +8,7 @@ import 'package:mornye/screens/setup_screen.dart';
 import 'package:mornye/screens/tutorial_screen.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
+import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/equalizer_provider.dart';
 import 'package:mornye/providers/app_icon_provider.dart';
 import 'package:mornye/services/app_icon_service.dart';
@@ -35,6 +36,7 @@ import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/widgets/coda/coda_status_strip.dart';
 import 'package:mornye/widgets/android_keyboard_lifecycle.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/computer_scrollbar.dart';
@@ -280,7 +282,7 @@ Widget buildAppContent(
     ),
   );
   if (!isDesktopPlatform) {
-    appContent = _OrientationFade(child: appContent);
+    appContent = CodaStatusStrip(child: _OrientationFade(child: appContent));
   }
   // HeroMode only affects heroes below a *route* subtree. At this level it
   // sits above the router's Navigator, so the controller never encounters it
@@ -356,13 +358,17 @@ class _AppMediaQuery extends ConsumerWidget {
     final interfaceScale = ref.watch(
       settingsProvider.select((settings) => settings.interfaceScale),
     );
+    // E-ink redraws in steps: everything that asks before it moves, blurs or
+    // fades stands still.
+    final paper = ref.watch(themeProvider.select((theme) => theme.paperMode));
     return MediaQuery(
       data: mediaQuery.copyWith(
         displayFeatures: const [],
         // Some platforms report only Reduce Motion. Let the opening, page
         // transitions and controls that read disableAnimations agree.
         disableAnimations:
-            mediaQuery.disableAnimations || mediaQuery.reduceMotion,
+            paper || mediaQuery.disableAnimations || mediaQuery.reduceMotion,
+        highContrast: paper || mediaQuery.highContrast,
         navigationMode: isAndroidTv
             ? NavigationMode.directional
             : mediaQuery.navigationMode,
@@ -460,7 +466,9 @@ class MornyeApp extends ConsumerWidget {
     return DynamicColorWrapper(
       builder: (lightTheme, darkTheme, themeMode) {
         final isMornye = lightTheme.extension<MornyeTheme>() != null;
-        final reduceMotion = MaterialMotionScope.reduced(context);
+        final reduceMotion =
+            MaterialMotionScope.reduced(context) ||
+            ref.read(themeProvider).paperMode;
         final themeMotion = isMornye
             ? MornyeMotion.effects
             : AppMotionSpec(

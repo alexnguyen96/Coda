@@ -4,6 +4,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
+import 'package:mornye/widgets/coda/coda_scrubber.dart';
 import 'package:mornye/widgets/expressive_seek_track.dart';
 import 'package:mornye/widgets/motion/place_glide.dart';
 import 'package:mornye/widgets/mornye_player_slider.dart';
@@ -17,6 +18,7 @@ Widget playerSeekSlider({
   bool hairline = false,
   bool edgeAligned = false,
   bool bare = false,
+  bool needle = false,
 }) => _PlayerSeekSlider(
   mediaId: mediaId,
   duration: duration,
@@ -24,6 +26,7 @@ Widget playerSeekSlider({
   hairline: hairline,
   edgeAligned: edgeAligned,
   bare: bare,
+  needle: needle,
 );
 
 /// Keeps the handle's place from one song to the next, so it travels to the
@@ -36,6 +39,7 @@ class _PlayerSeekSlider extends ConsumerStatefulWidget {
     required this.hairline,
     required this.edgeAligned,
     required this.bare,
+    required this.needle,
   });
 
   final String? mediaId;
@@ -44,6 +48,7 @@ class _PlayerSeekSlider extends ConsumerStatefulWidget {
   final bool hairline;
   final bool edgeAligned;
   final bool bare;
+  final bool needle;
 
   @override
   ConsumerState<_PlayerSeekSlider> createState() => _PlayerSeekSliderState();
@@ -74,11 +79,14 @@ class _PlayerSeekSliderState extends ConsumerState<_PlayerSeekSlider>
       :hairline,
       :edgeAligned,
       :bare,
+      :needle,
     ) = widget;
     final follow = TickerMode.valuesOf(context).enabled ? ref.watch : ref.read;
-    final position = mediaId == null
+    var position = mediaId == null
         ? Duration.zero
         : follow(playbackPositionProvider);
+    // An e-ink screen redraws the track a few times a minute, not a second.
+    if (context.isPaper) position = paperPosition(position);
     _place.follow(
       context,
       media: mediaId,
@@ -107,6 +115,7 @@ class _PlayerSeekSliderState extends ConsumerState<_PlayerSeekSlider>
       hairline: hairline,
       edgeAligned: edgeAligned,
       bare: bare,
+      needle: needle,
     );
   }
 }
@@ -138,6 +147,10 @@ class PlaybackSeekSlider extends StatefulWidget {
   /// look from the [SliderTheme], for the desktop player's edge.
   final bool bare;
 
+  /// Coda only: the bare line under the artwork, with a thin needle at the
+  /// position that grows under a finger.
+  final bool needle;
+
   const PlaybackSeekSlider({
     super.key,
     required this.position,
@@ -150,6 +163,7 @@ class PlaybackSeekSlider extends StatefulWidget {
     this.hairline = false,
     this.edgeAligned = false,
     this.bare = false,
+    this.needle = false,
   });
 
   @override
@@ -261,22 +275,31 @@ class _PlaybackSeekSliderState extends State<PlaybackSeekSlider> {
             : null,
         child: IgnorePointer(
           ignoring: !enabled,
-          child: MornyePlayerSlider(
-            activeColor:
-                SliderTheme.of(context).activeTrackColor ?? Colors.white,
-            inactiveColor:
-                SliderTheme.of(context).inactiveTrackColor ?? Colors.white12,
-            value: enabled ? currentMs : 0,
-            max: maxMs,
-            trackHeight: widget.hairline ? 2 : 6,
-            height: widget.hairline ? 10 : 44,
-            inset: widget.hairline || widget.edgeAligned
-                ? 0
-                : MornyePlayerSlider.horizontalInset,
-            onChangeStart: _start,
-            onChanged: _preview,
-            onChangeEnd: _commit,
-          ),
+          child: widget.needle
+              ? CodaScrubber(
+                  value: enabled ? currentMs : 0,
+                  max: maxMs,
+                  onChangeStart: _start,
+                  onChanged: _preview,
+                  onChangeEnd: _commit,
+                )
+              : MornyePlayerSlider(
+                  activeColor:
+                      SliderTheme.of(context).activeTrackColor ?? Colors.white,
+                  inactiveColor:
+                      SliderTheme.of(context).inactiveTrackColor ??
+                      Colors.white12,
+                  value: enabled ? currentMs : 0,
+                  max: maxMs,
+                  trackHeight: widget.hairline ? 2 : 6,
+                  height: widget.hairline ? 10 : 44,
+                  inset: widget.hairline || widget.edgeAligned
+                      ? 0
+                      : MornyePlayerSlider.horizontalInset,
+                  onChangeStart: _start,
+                  onChanged: _preview,
+                  onChangeEnd: _commit,
+                ),
         ),
       );
     }

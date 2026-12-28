@@ -21689,5 +21689,49 @@
   "lockPlayerIdleAfter": "Show after",
   "@lockPlayerIdleAfter": {
     "description": "Idle screen settings: how many minutes without mouse or keyboard before it shows"
+  },
+  "appearanceStyleCodaSubtitle": "The Music app of iOS 9",
+  "@appearanceStyleCodaSubtitle": {
+    "description": "Settings > Appearance: line under the app style called Coda"
+  },
+  "appearancePaperMode": "Paper Mode",
+  "@appearancePaperMode": {
+    "description": "Settings > Appearance: switch that redraws the app for an e-ink screen"
+  },
+  "appearancePaperModeSubtitle": "For e-ink screens: black on white, no animation, blur or shading",
+  "@appearancePaperModeSubtitle": {
+    "description": "Settings > Appearance: line under Paper Mode"
+  },
+  "appearanceKeepPlayerColor": "Keep Player Color",
+  "@appearanceKeepPlayerColor": {
+    "description": "Settings > Appearance: switch that leaves the status bar and the small player in the colors of the playing cover"
+  },
+  "appearanceKeepPlayerColorSubtitle": "The status bar and the small player stay in the colors of the cover while the player is closed",
+  "@appearanceKeepPlayerColorSubtitle": {
+    "description": "Settings > Appearance: line under Keep Player Color"
+  },
+  "navBrowse": "Browse",
+  "@navBrowse": {
+    "description": "Bottom navigation: tab with the feed of new and recommended music"
+  },
+  "browseEmptyTitle": "Nothing to Browse Yet",
+  "@browseEmptyTitle": {
+    "description": "Browse tab: title while no extension gives a feed"
+  },
+  "browseEmptySubtitle": "Get an extension with a home feed, or choose one in Settings.",
+  "@browseEmptySubtitle": {
+    "description": "Browse tab: line under Nothing to Browse Yet"
+  },
+  "searchRecentSearches": "Recent Searches",
+  "@searchRecentSearches": {
+    "description": "Search tab: heading over the words searched for before"
+  },
+  "searchRecentlyOpened": "Recently Opened",
+  "@searchRecentlyOpened": {
+    "description": "Search tab: heading over the artists, albums and songs opened before"
+  },
+  "searchClearSearchesMessage": "Clear your recent searches?",
+  "@searchClearSearchesMessage": {
+    "description": "Search tab: question before all recent searches are removed"
   }
 }

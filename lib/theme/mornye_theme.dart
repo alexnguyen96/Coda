@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart'
@@ -24,6 +25,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     this.glassClarity = kDefaultMornyeGlassClarity,
     this.glassOutlines = true,
     this.pureBlack = false,
+    this.coda = false,
+    this.paper = false,
   });
 
   final Color? chromeSurface;
@@ -36,6 +39,12 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
   /// AMOLED Dark on a computer: the earlier black window instead of the
   /// graphite one. Phones are black in the dark either way.
   final bool pureBlack;
+
+  /// Coda's iOS 9 look over the same wiring.
+  final bool coda;
+
+  /// Paper mode: black on white for an e-ink screen.
+  final bool paper;
 
   static bool pureBlackOf(BuildContext context) =>
       Theme.of(context).extension<MornyeTheme>()?.pureBlack ?? false;
@@ -154,6 +163,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
           bool,
           String?,
           bool,
+          bool,
+          bool,
         ),
         ThemeData
       >{};
@@ -168,7 +179,15 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     double glassClarity = kDefaultMornyeGlassClarity,
     bool glassOutlines = true,
     bool pureBlack = false,
+    bool coda = false,
+    bool paper = false,
   }) {
+    // Paper is black on white everywhere, also where a page asks for a dark
+    // surface or one tinted by a cover.
+    if (paper) {
+      brightness = Brightness.light;
+      chromeSurface = null;
+    }
     final key = (
       defaultTargetPlatform,
       isDesktopPlatform,
@@ -178,6 +197,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
       useSystemFont,
       fontFamily,
       pureBlack,
+      coda,
+      paper,
     );
     var theme = _themeCache.remove(key);
     // Artwork chrome only tints a few roles, so derive it from the base theme.
@@ -188,6 +209,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
             useSystemFont: useSystemFont,
             fontFamily: fontFamily,
             pureBlack: pureBlack,
+            coda: coda,
+            paper: paper,
           )
         : _withChromeSurface(
             build(
@@ -196,6 +219,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
               useSystemFont: useSystemFont,
               fontFamily: fontFamily,
               pureBlack: pureBlack,
+              coda: coda,
+              paper: paper,
             ),
             chromeSurface,
           );
@@ -272,6 +297,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
       glassClarity: preferences?.glassClarity ?? kDefaultMornyeGlassClarity,
       glassOutlines: preferences?.glassOutlines ?? true,
       pureBlack: preferences?.pureBlack ?? false,
+      coda: preferences?.coda ?? false,
+      paper: preferences?.paper ?? false,
     );
   }
 
@@ -281,9 +308,16 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     required bool useSystemFont,
     String? fontFamily,
     bool pureBlack = false,
+    bool coda = false,
+    bool paper = false,
   }) {
     final dark = brightness == Brightness.dark;
-    final accent = accentColor(selectedAccent, brightness);
+    final accent = paper
+        ? CodaTheme.paperInk
+        : coda
+        ? CodaTheme.accentColor(selectedAccent, brightness)
+        : accentColor(selectedAccent, brightness);
+    final tokens = coda ? CodaTheme.tokens : MornyeTheme.tokens;
     final foreground = dark ? Colors.white : Colors.black;
     // Dark desktop windows use the reference app's graphite, not black, so
     // grouped surfaces step lighter than the page instead of darker. Pure
@@ -303,11 +337,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         ? const Color(0xff1c1c1e)
         : const Color(0xfff2f2f7);
     final secondary = dark ? const Color(0xff98989f) : const Color(0xff6c6c70);
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: accent,
-          brightness: brightness,
-        ).copyWith(
+    var scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
+        .copyWith(
           primary: accent,
           onPrimary: accent.computeLuminance() < 0.179
               ? Colors.white
@@ -342,6 +373,11 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
               : const Color(0xffc6c6c8),
           surfaceTint: Colors.transparent,
         );
+    if (paper) {
+      scheme = CodaTheme.paperScheme(scheme);
+    } else if (coda) {
+      scheme = CodaTheme.scheme(scheme, desktop: isDesktopPlatform);
+    }
     // Cupertino's font proxies resolve to SF on Apple and the platform fallback
     // elsewhere. Inter remains the default on other platforms unless opted out.
     final apple =
@@ -417,6 +453,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
           useSystemFont: useSystemFont,
           fontFamily: fontFamily,
           pureBlack: pureBlack,
+          coda: coda,
+          paper: paper,
         ),
         tokens,
       ],
@@ -536,6 +574,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     double? glassClarity,
     bool? glassOutlines,
     bool? pureBlack,
+    bool? coda,
+    bool? paper,
   }) => MornyeTheme(
     chromeSurface: chromeSurface ?? this.chromeSurface,
     accent: accent ?? this.accent,
@@ -544,6 +584,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     glassClarity: glassClarity ?? this.glassClarity,
     glassOutlines: glassOutlines ?? this.glassOutlines,
     pureBlack: pureBlack ?? this.pureBlack,
+    coda: coda ?? this.coda,
+    paper: paper ?? this.paper,
   );
 
   @override
@@ -561,6 +603,8 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         ? glassOutlines
         : other?.glassOutlines ?? glassOutlines,
     pureBlack: t < 0.5 ? pureBlack : other?.pureBlack ?? pureBlack,
+    coda: t < 0.5 ? coda : other?.coda ?? coda,
+    paper: t < 0.5 ? paper : other?.paper ?? paper,
   );
 
   @override
@@ -572,7 +616,9 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
       other.fontFamily == fontFamily &&
       other.glassClarity == glassClarity &&
       other.glassOutlines == glassOutlines &&
-      other.pureBlack == pureBlack;
+      other.pureBlack == pureBlack &&
+      other.coda == coda &&
+      other.paper == paper;
 
   @override
   int get hashCode => Object.hash(
@@ -583,11 +629,20 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     glassClarity,
     glassOutlines,
     pureBlack,
+    coda,
+    paper,
   );
 }
 
 extension MornyeThemeContext on BuildContext {
   bool get isMornye => Theme.of(this).extension<MornyeTheme>() != null;
+
+  /// Coda's iOS 9 look. [isMornye] holds as well: the two share their wiring,
+  /// and only what is drawn differs.
+  bool get isCoda => Theme.of(this).extension<MornyeTheme>()?.coda ?? false;
+
+  /// Paper mode in a Cupertino style.
+  bool get isPaper => Theme.of(this).extension<MornyeTheme>()?.paper ?? false;
 }
 
 /// Marks a computer's Settings list. Sheets and dialogs capture the themes

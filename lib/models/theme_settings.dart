@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 const String kThemeModeKey = 'theme_mode';
 const String kUseDynamicColorKey = 'use_dynamic_color';
@@ -14,6 +12,9 @@ const String kUseSystemFontKey = 'use_system_font';
 const String kCustomFontIdKey = 'custom_font_id';
 const String kCustomFontNameKey = 'custom_font_name';
 const String kLyricsTextScaleKey = 'lyrics_text_scale';
+const String kCodaAccentKey = 'coda_accent';
+const String kPaperModeKey = 'paper_mode';
+const String kKeepPlayerColorKey = 'keep_player_color';
 
 double normalizeLyricsTextScale(num? value) =>
     value != null && value.isFinite ? value.toDouble().clamp(0.8, 1.4) : 1.0;
@@ -42,7 +43,17 @@ double normalizeMornyeGlassClarity(num? value) =>
     ? value.toDouble().clamp(0.0, 1.0)
     : kDefaultMornyeGlassClarity;
 
-enum AppThemeStyle { material, mornye }
+enum AppThemeStyle {
+  material,
+  mornye,
+
+  /// The iOS 9 look. It draws over Mornye's Cupertino wiring, so whatever
+  /// that style can do, this one can.
+  coda;
+
+  /// Whether the style builds a [MornyeTheme] instead of a Material one.
+  bool get isCupertino => this != material;
+}
 
 enum MornyeAccent { red, orange, green, teal, blue, purple, pink }
 
@@ -52,12 +63,13 @@ MornyeAccent mornyeAccentFromString(String? value) =>
       orElse: () => MornyeAccent.blue,
     );
 
-/// Style used until the person picks one: Mornye on macOS, Material on
-/// Windows, Linux and mobile.
-AppThemeStyle defaultAppThemeStyle() =>
-    isDesktopPlatform && defaultTargetPlatform == TargetPlatform.macOS
-    ? AppThemeStyle.mornye
-    : AppThemeStyle.material;
+/// Coda keeps an accent of its own: the pink of the iOS 9 Music app until
+/// the person picks another.
+MornyeAccent codaAccentFromString(String? value) =>
+    MornyeAccent.values.asNameMap()[value] ?? MornyeAccent.pink;
+
+/// Style used until the person picks one.
+AppThemeStyle defaultAppThemeStyle() => AppThemeStyle.coda;
 
 AppThemeStyle themeStyleFromString(String? value) => AppThemeStyle.values
     .firstWhere((style) => style.name == value, orElse: defaultAppThemeStyle);
@@ -73,6 +85,15 @@ class ThemeSettings {
   final bool softLightBackground;
   final AppThemeStyle style;
   final MornyeAccent mornyeAccent;
+  final MornyeAccent codaAccent;
+
+  /// Draws every style for an e-ink screen: black on white, without motion,
+  /// blur or gradients.
+  final bool paperMode;
+
+  /// Leaves the status bar and the small player in the colors of the cover
+  /// while Coda's player is closed.
+  final bool keepPlayerColor;
   final bool useSystemFont;
   final String customFontId;
   final String customFontName;
@@ -91,6 +112,9 @@ class ThemeSettings {
     this.softLightBackground = false,
     this.style = AppThemeStyle.material,
     this.mornyeAccent = MornyeAccent.blue,
+    this.codaAccent = MornyeAccent.pink,
+    this.paperMode = false,
+    this.keepPlayerColor = false,
     this.useSystemFont = false,
     this.customFontId = '',
     this.customFontName = '',
@@ -104,6 +128,13 @@ class ThemeSettings {
 
   Color get seedColor => Color(seedColorValue);
 
+  /// Paper has no dark side: a black page smears and ghosts on e-ink.
+  ThemeMode get effectiveThemeMode => paperMode ? ThemeMode.light : themeMode;
+
+  /// The accent of the Cupertino style in use.
+  MornyeAccent get activeAccent =>
+      style == AppThemeStyle.coda ? codaAccent : mornyeAccent;
+
   ThemeSettings copyWith({
     ThemeMode? themeMode,
     bool? useDynamicColor,
@@ -112,6 +143,9 @@ class ThemeSettings {
     bool? softLightBackground,
     AppThemeStyle? style,
     MornyeAccent? mornyeAccent,
+    MornyeAccent? codaAccent,
+    bool? paperMode,
+    bool? keepPlayerColor,
     bool? useSystemFont,
     String? customFontId,
     String? customFontName,
@@ -130,6 +164,9 @@ class ThemeSettings {
       softLightBackground: softLightBackground ?? this.softLightBackground,
       style: style ?? this.style,
       mornyeAccent: mornyeAccent ?? this.mornyeAccent,
+      codaAccent: codaAccent ?? this.codaAccent,
+      paperMode: paperMode ?? this.paperMode,
+      keepPlayerColor: keepPlayerColor ?? this.keepPlayerColor,
       useSystemFont: useSystemFont ?? this.useSystemFont,
       customFontId: customFontId ?? this.customFontId,
       customFontName: customFontName ?? this.customFontName,
@@ -157,6 +194,9 @@ class ThemeSettings {
     kSoftLightBackgroundKey: softLightBackground,
     kThemeStyleKey: style.name,
     kMornyeAccentKey: mornyeAccent.name,
+    kCodaAccentKey: codaAccent.name,
+    kPaperModeKey: paperMode,
+    kKeepPlayerColorKey: keepPlayerColor,
     kUseSystemFontKey: useSystemFont,
     kCustomFontIdKey: customFontId,
     kCustomFontNameKey: customFontName,
@@ -177,6 +217,9 @@ class ThemeSettings {
       softLightBackground: json[kSoftLightBackgroundKey] as bool? ?? false,
       style: themeStyleFromString(json[kThemeStyleKey] as String?),
       mornyeAccent: mornyeAccentFromString(json[kMornyeAccentKey] as String?),
+      codaAccent: codaAccentFromString(json[kCodaAccentKey] as String?),
+      paperMode: json[kPaperModeKey] as bool? ?? false,
+      keepPlayerColor: json[kKeepPlayerColorKey] as bool? ?? false,
       useSystemFont: json[kUseSystemFontKey] as bool? ?? false,
       customFontId: json[kCustomFontIdKey] as String? ?? '',
       customFontName: json[kCustomFontNameKey] as String? ?? '',
@@ -204,6 +247,9 @@ class ThemeSettings {
         other.softLightBackground == softLightBackground &&
         other.style == style &&
         other.mornyeAccent == mornyeAccent &&
+        other.codaAccent == codaAccent &&
+        other.paperMode == paperMode &&
+        other.keepPlayerColor == keepPlayerColor &&
         other.useSystemFont == useSystemFont &&
         other.customFontId == customFontId &&
         other.customFontName == customFontName &&
@@ -224,6 +270,7 @@ class ThemeSettings {
       softLightBackground.hashCode ^
       style.hashCode ^
       mornyeAccent.hashCode ^
+      Object.hash(codaAccent, paperMode, keepPlayerColor) ^
       useSystemFont.hashCode ^
       customFontId.hashCode ^
       customFontName.hashCode ^

@@ -6,8 +6,10 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/coda/coda_action_sheet.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/playback_gain_sheet.dart';
+import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/services/network_offline_saver.dart';
@@ -22,6 +24,7 @@ class MornyePlayerNavigationMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return _MornyePlayerMenuSurface(
       child: MornyeContextMenu(
+        header: codaPlayerMenuHeader(context, mediaItem),
         inheritSurface: true,
         clearGlass: true,
         dense: true,
@@ -184,10 +187,21 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
     ];
     return _MornyePlayerMenuSurface(
       child: MornyeContextMenu(
+        header: codaPlayerMenuHeader(context, mediaItem),
         inheritSurface: true,
         clearGlass: true,
         dense: true,
         groups: [
+          // Coda's player has no lyrics button of its own.
+          if (kind.isSpoken && context.isCoda)
+            [
+              _action(
+                context,
+                'lyrics',
+                l10n.nowPlayingTranscript,
+                CupertinoIcons.quote_bubble,
+              ),
+            ],
           mornyePlayerKindActions(context, ref, mediaItem, kind),
           playback,
         ],
@@ -202,6 +216,7 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
     final loved = watchPlayerItemLoved(ref, mediaItem);
     return _MornyePlayerMenuSurface(
       child: MornyeContextMenu(
+        header: codaPlayerMenuHeader(context, mediaItem),
         inheritSurface: true,
         clearGlass: true,
         dense: true,
@@ -222,6 +237,13 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
         ],
         groups: [
           [
+            if (context.isCoda)
+              _action(
+                context,
+                'lyrics',
+                context.l10n.nowPlayingTabLyrics,
+                CupertinoIcons.quote_bubble,
+              ),
             _action(
               context,
               'playlist',
@@ -362,8 +384,26 @@ class _MornyePlayerMenuSurface extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: MornyeTheme.fromContext(context, brightness: Brightness.dark),
-    child: child,
-  );
+  Widget build(BuildContext context) => context.isCoda
+      ? child
+      : Theme(
+          data: MornyeTheme.fromContext(context, brightness: Brightness.dark),
+          child: child,
+        );
 }
+
+/// The bar over Coda's player menus, naming the song they are about. Null in
+/// the Mornye style, whose menu opens from the song itself.
+Widget? codaPlayerMenuHeader(BuildContext context, MediaItem mediaItem) =>
+    !context.isCoda
+    ? null
+    : CodaMenuHeader(
+        cover: PlayerArtwork(
+          artUri: mediaItem.artUri?.toString(),
+          colorScheme: Theme.of(context).colorScheme,
+          cacheWidth: 144,
+        ),
+        title: mediaItem.title,
+        subtitle: mediaItem.artist,
+        caption: mediaKindOf(mediaItem).isSong ? mediaItem.album : null,
+      );

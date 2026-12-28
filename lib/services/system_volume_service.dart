@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_output_volume.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -9,11 +10,16 @@ import 'package:volume_controller/volume_controller.dart';
 /// and volume sliders so opening or closing a player cannot replace it.
 /// On desktop the stream follows [playbackOutputVolume] instead.
 class SystemVolumeService {
-  SystemVolumeService({Stream<double>? source}) : _source = source;
+  SystemVolumeService({
+    Stream<double>? source,
+    @visibleForTesting Future<double> Function()? read,
+  }) : _source = source,
+       _read = read;
 
   static final SystemVolumeService instance = SystemVolumeService();
 
   final Stream<double>? _source;
+  final Future<double> Function()? _read;
   final Set<MultiStreamController<double>> _listeners = {};
   StreamSubscription<double>? _subscription;
   double? _latest;
@@ -49,6 +55,21 @@ class SystemVolumeService {
       }
     };
   });
+
+  /// Reads the phone's volume again. Its events miss what changed while the
+  /// app was away, and on an iPhone what another app changed while nothing
+  /// played here.
+  Future<void> refresh() async {
+    if (_listeners.isEmpty || _source != null || isDesktopPlatform) return;
+    final double value;
+    try {
+      value = await (_read ?? VolumeController.instance.getVolume)();
+    } catch (_) {
+      // The next event or refresh reports the volume.
+      return;
+    }
+    if (_listeners.isNotEmpty && value != _latest) _publish(value);
+  }
 
   void _publish(double value) {
     if (!value.isFinite) return;
