@@ -326,7 +326,7 @@ class _PodcastsViewState extends ConsumerState<PodcastsView> {
                   ),
                   if (!widget.showHeader && phoneTools == null) ...[
                     SizedBox(width: tokens.gapSm),
-                    more,
+                    HeaderToolbarGroup(children: [more]),
                   ],
                 ],
               ),

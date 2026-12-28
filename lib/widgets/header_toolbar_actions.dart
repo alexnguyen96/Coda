@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart' show CodaSliverNavBar;
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/collection_hero/hero_scope.dart';
@@ -134,6 +135,12 @@ class HeaderToolbarGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
+    if (context.isCoda && !isDesktopPlatform) {
+      return CodaSliverNavBar.bare(
+        context,
+        Row(mainAxisSize: MainAxisSize.min, children: children),
+      );
+    }
     if (children.length == 1) return children.single;
     if (isDesktopPlatform) {
       return Row(mainAxisSize: MainAxisSize.min, children: children);

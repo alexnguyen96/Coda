@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/physics.dart';
@@ -8,24 +9,34 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/radio_provider.dart';
+import 'package:mornye/screens/radio/radio_saved_screen.dart';
+import 'package:mornye/services/radio/radio_frequency.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
+import 'package:mornye/widgets/audio_output_button.dart';
+import 'package:mornye/widgets/coda/coda_placed_row.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart'
     show contextMenuOriginOf;
 import 'package:mornye/widgets/expressive_pressable.dart';
+import 'package:mornye/widgets/mornye_playback_button.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
+import 'package:mornye/widgets/player_volume_control.dart';
 import 'package:mornye/widgets/radio/radio_services.dart';
 import 'package:mornye/widgets/radio/radio_station_logo.dart';
 import 'package:mornye/widgets/radio/radio_station_tile.dart';
 import 'package:mornye/widgets/shelf_tile_ink.dart';
+
+part 'radio_tuner_coda.dart';
 
 /// The stations of [stations] and the [guests] that are not among them, the
 /// guests first: what the dial turns through.
@@ -307,10 +318,13 @@ class _RadioTunerState extends ConsumerState<RadioTuner> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final size = RadioTuner.logoSize(width);
-        _sync(lead, (size + 2) / width);
+        final coda = context.isCoda;
+        final size = coda ? width : RadioTuner.logoSize(width);
+        // Coda's face is the width of the page, one station at a time.
+        _sync(lead, coda ? 1 : (size + 2) / width);
         if (_dial.isEmpty) return const SizedBox.shrink();
         final controller = _controller!;
+        if (coda) return _codaFace(context, controller, width);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -919,6 +933,8 @@ class _Dial extends StatefulWidget {
     required this.position,
     required this.size,
     required this.onTurnBy,
+    this.label,
+    this.height = _DialPainter.height,
   });
 
   final PageController controller;
@@ -928,6 +944,10 @@ class _Dial extends StatefulWidget {
   final double size;
   final ValueChanged<int> onTurnBy;
 
+  /// Coda's dial: what stands over a station's line, null past an end.
+  final String? Function(int page)? label;
+  final double height;
+
   @override
   State<_Dial> createState() => _DialState();
 }
@@ -936,7 +956,11 @@ class _DialState extends State<_Dial> {
   Drag? _drag;
 
   /// How much further the logos move than the finger on the dial.
-  double get _gear => widget.size / _DialPainter.stationStep;
+  double get _gear => widget.size / _step;
+
+  double get _step => widget.label == null
+      ? _DialPainter.stationStep
+      : _CodaDialPainter.stationStep;
 
   void _start(DragStartDetails details) {
     if (!widget.controller.hasClients) return;
@@ -969,6 +993,7 @@ class _DialState extends State<_Dial> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final label = widget.label;
     return ExcludeSemantics(
       child: LayoutBuilder(
         builder: (context, constraints) => GestureDetector(
@@ -980,21 +1005,36 @@ class _DialState extends State<_Dial> {
           onHorizontalDragCancel: () => _drag?.cancel(),
           onTapUp: (details) {
             final offset = details.localPosition.dx - constraints.maxWidth / 2;
-            final stations = (offset / _DialPainter.stationStep).round();
+            final stations = (offset / _step).round();
             if (stations != 0) widget.onTurnBy(rtl ? -stations : stations);
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: label == null ? 6 : 0),
             child: RepaintBoundary(
               child: CustomPaint(
-                size: Size(constraints.maxWidth, _DialPainter.height),
-                painter: _DialPainter(
-                  motion: widget.controller,
-                  position: widget.position,
-                  rtl: rtl,
-                  tick: colors.outlineVariant,
-                  needle: colors.primary,
-                ),
+                size: Size(constraints.maxWidth, widget.height),
+                painter: label == null
+                    ? _DialPainter(
+                        motion: widget.controller,
+                        position: widget.position,
+                        rtl: rtl,
+                        tick: colors.outlineVariant,
+                        needle: colors.primary,
+                      )
+                    : _CodaDialPainter(
+                        motion: widget.controller,
+                        position: widget.position,
+                        label: label,
+                        rtl: rtl,
+                        line: context.isPaper
+                            ? CodaTheme.paperInk
+                            : colors.outlineVariant,
+                        ink: context.isPaper
+                            ? CodaTheme.paperInk
+                            : colors.onSurfaceVariant,
+                        needle: colors.primary,
+                        font: DefaultTextStyle.of(context).style,
+                      ),
               ),
             ),
           ),
@@ -1077,6 +1117,7 @@ class RadioTunerSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      if (context.isCoda) return const _CodaFaceSkeleton();
       final size = RadioTuner.logoSize(constraints.maxWidth);
       return ShimmerLoading(
         child: Center(

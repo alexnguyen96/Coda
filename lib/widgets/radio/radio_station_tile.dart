@@ -275,6 +275,21 @@ Future<void> toggleRadioFavorite(
   );
 }
 
+/// Shares [station]'s name and stream from [position].
+Future<void> shareRadioStation(RadioStation station, Offset position) async {
+  await SharePlus.instance.share(
+    ShareParams(
+      text: '${station.name}\n${station.streamUrl}',
+      subject: station.name,
+      sharePositionOrigin: Rect.fromCenter(
+        center: position,
+        width: 1,
+        height: 1,
+      ),
+    ),
+  );
+}
+
 /// The station's menu at [position]: favorite, share, website and copy, a
 /// new name once it is saved or played, and in Recently played taking it out.
 Future<void> showRadioStationMenu(
@@ -342,17 +357,7 @@ Future<void> showRadioStationMenu(
           icon: Icons.ios_share,
           label: l10n.radioShareStation,
           kind: MenuKind.share,
-          onSelected: () => SharePlus.instance.share(
-            ShareParams(
-              text: '${station.name}\n${station.streamUrl}',
-              subject: station.name,
-              sharePositionOrigin: Rect.fromCenter(
-                center: position,
-                width: 1,
-                height: 1,
-              ),
-            ),
-          ),
+          onSelected: () => shareRadioStation(station, position),
         ),
         if (hasWebsite)
           ContextMenuAction(

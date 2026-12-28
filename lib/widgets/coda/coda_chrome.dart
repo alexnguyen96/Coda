@@ -317,7 +317,7 @@ class CodaSliverNavBar extends StatelessWidget {
       titleSpacing: 4,
       leadingWidth: 48,
       systemOverlayStyle: statusIconsOver(scheme.surface),
-      leading: start == null ? null : _bare(context, Center(child: start)),
+      leading: start == null ? null : bare(context, Center(child: start)),
       title:
           titleWidget ??
           Text(
@@ -330,9 +330,9 @@ class CodaSliverNavBar extends StatelessWidget {
           ),
       actions: [
         for (final action in actions)
-          _bare(context, Center(child: action), trailing: true),
+          bare(context, Center(child: action), trailing: true),
         if (trailing != null)
-          _bare(context, Center(child: trailing), trailing: true),
+          bare(context, Center(child: trailing), trailing: true),
         const SizedBox(width: 4),
       ],
       flexibleSpace: const CodaBarSurface(
@@ -342,7 +342,8 @@ class CodaSliverNavBar extends StatelessWidget {
     );
   }
 
-  static Widget _bare(
+  /// [child]'s buttons in the accent, with no plate behind them.
+  static Widget bare(
     BuildContext context,
     Widget child, {
     bool trailing = false,

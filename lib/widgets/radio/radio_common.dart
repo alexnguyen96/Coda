@@ -13,6 +13,7 @@ import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/desktop/desktop_media_row.dart'
     show DesktopMediaRowLayout;
 import 'package:mornye/widgets/desktop/desktop_plain_row.dart'
@@ -431,6 +432,16 @@ class RadioSectionHeading extends StatelessWidget {
             ),
     );
     final onShowAll = this.onShowAll;
+    if (context.isCoda && !isDesktopPlatform) {
+      return Padding(
+        padding: EdgeInsets.only(top: first ? 0 : 24, bottom: 14),
+        child: CodaSectionBand(
+          title: title,
+          onOpen: onShowAll,
+          trailing: trailing,
+        ),
+      );
+    }
     Widget lead = Semantics(header: true, child: heading);
     Widget? end = trailing;
     if (onShowAll != null && mornye) {
