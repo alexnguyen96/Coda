@@ -1728,6 +1728,10 @@
   "@optionsExtensionStoreSubtitle": {
     "description": "Subtitle for extension repo toggle"
   },
+  "optionsExtensionStoreCoda": "Show Repo at the top of Browse",
+  "@optionsExtensionStoreCoda": {
+    "description": "Subtitle of the extension repo toggle in the Coda style, where the repo is no tab but a button in Browse"
+  },
   "optionsAutoUpdateExtensions": "Update extensions automatically",
   "@optionsAutoUpdateExtensions": {
     "description": "App settings switch that installs extension updates from the extension repository in the background"

@@ -236,7 +236,9 @@ class _AppRows {
   Widget extensionStore() => SettingsSwitchItem(
     icon: Icons.extension_outlined,
     title: context.l10n.optionsExtensionStore,
-    subtitle: context.l10n.optionsExtensionStoreSubtitle,
+    subtitle: context.isCoda && !isDesktopPlatform
+        ? context.l10n.optionsExtensionStoreCoda
+        : context.l10n.optionsExtensionStoreSubtitle,
     value: settings.showExtensionStore,
     onChanged: (v) =>
         ref.read(settingsProvider.notifier).setShowExtensionStore(v),

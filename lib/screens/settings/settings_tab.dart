@@ -25,6 +25,7 @@ import 'package:mornye/screens/settings/cache_management_page.dart';
 import 'package:mornye/screens/settings/donate_page.dart';
 import 'package:mornye/screens/settings/download_settings_page.dart';
 import 'package:mornye/screens/settings/extensions_page.dart';
+import 'package:mornye/screens/repo_tab.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
 import 'package:mornye/screens/settings/home_layout_page.dart';
 import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
@@ -84,6 +85,7 @@ enum _Page {
   linkDesktop,
   download,
   extensions,
+  repository,
   files,
   metadata,
   app,
@@ -458,6 +460,18 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       searchEntries: () => searchCatalog.extensions,
       pageBuilder: () => const ExtensionsPage(),
     );
+    // The Repo is no tab in Coda's bar, so it has a place here as well.
+    final repository = coda && !isDesktopPlatform
+        ? _Destination(
+            id: _Page.repository,
+            icon: Icons.save_alt,
+            iconColor: Colors.indigo,
+            title: l10n.storeTitle,
+            subtitle: l10n.searchGetExtensions,
+            keywords: const ['store', 'repository', 'plugin', 'install'],
+            pageBuilder: () => const RepoTab(),
+          )
+        : null;
     final files = _Destination(
       id: _Page.files,
       icon: Icons.folder_outlined,
@@ -625,10 +639,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       if (builtInPlayer) ...[
         _Group([appearance, playback, lyrics, spoken]),
         sources,
-        _Group([download, extensions, files, metadata]),
+        _Group([download, extensions, ?repository, files, metadata]),
       ] else ...[
         // Download focus: what shapes a download leads the list.
-        _Group([download, files, metadata, lyrics, extensions]),
+        _Group([download, files, metadata, lyrics, extensions, ?repository]),
         sources,
         _Group([appearance, playback]),
       ],

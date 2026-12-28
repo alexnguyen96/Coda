@@ -2077,7 +2077,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: _showsBrowse
-            ? CodaBrowseEmpty(onOpenExtensions: () => _openExtensions(context))
+            ? CodaBrowseEmpty(
+                onOpenExtensions: () => _getExtensions(context, ref),
+              )
             : _buildNoSearchProviderMessage(colorScheme),
       ),
     );

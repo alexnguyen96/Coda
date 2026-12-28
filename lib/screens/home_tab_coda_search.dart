@@ -123,7 +123,7 @@ extension _CodaSearch on _HomeTabState {
   Widget _buildCodaNoProvider() => SliverToBoxAdapter(
     child: Builder(
       builder: (context) => CodaPress(
-        onTap: () => _openExtensions(context),
+        onTap: () => _getExtensions(context, ref),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             CodaTheme.pageInset,

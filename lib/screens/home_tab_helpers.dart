@@ -6,6 +6,16 @@ Future<void> _openExtensions(BuildContext context) => openSettingsPart(
   page: (_) => const ExtensionsPage(),
 );
 
+/// Where new extensions come from: Coda's Repo, or their settings where that
+/// is a tab of its own or hidden.
+void _getExtensions(BuildContext context, WidgetRef ref) {
+  if (_codaLook(context) && ref.read(settingsProvider).showExtensionStore) {
+    ShellNavigationService.requestTab(ShellTab.repository);
+  } else {
+    unawaited(_openExtensions(context));
+  }
+}
+
 /// The settings of the other side: the computer's from a phone, the phones'
 /// from a computer.
 Future<void> _openDevices(BuildContext context) => openSettingsPart(

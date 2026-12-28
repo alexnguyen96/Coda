@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -6,10 +5,12 @@ import 'package:mornye/providers/repo_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/nav_destination_icons.dart';
 
-/// Opens the Store, a tab in the other styles, from Browse. It counts the
-/// updates waiting there.
+/// Opens the Store, a tab in the other styles, from Browse. It says so in a
+/// word, as nobody finds it behind a picture, and counts the updates waiting
+/// there.
 class CodaStoreButton extends ConsumerWidget {
   const CodaStoreButton({super.key});
 
@@ -18,15 +19,26 @@ class CodaStoreButton extends ConsumerWidget {
     if (!ref.watch(settingsProvider.select((s) => s.showExtensionStore))) {
       return const SizedBox.shrink();
     }
-    return IconButton(
-      key: const ValueKey('coda-open-store'),
-      tooltip: context.l10n.storeTitle,
-      icon: NavigationBadge(
-        watchCount: (ref) =>
-            ref.watch(repoProvider.select((s) => s.updatesAvailableCount)),
-        child: const Icon(CupertinoIcons.square_grid_2x2, size: 23),
+    return Tooltip(
+      message: context.l10n.storeTitle,
+      child: TextButton(
+        key: const ValueKey('coda-open-store'),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          minimumSize: const Size(44, 44),
+          foregroundColor: Theme.of(context).colorScheme.primary,
+          textStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontSize: 17,
+            fontWeight: context.isPaper ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+        onPressed: () => ShellNavigationService.requestTab(ShellTab.repository),
+        child: NavigationBadge(
+          watchCount: (ref) =>
+              ref.watch(repoProvider.select((s) => s.updatesAvailableCount)),
+          child: Text(context.l10n.navStore),
+        ),
       ),
-      onPressed: () => ShellNavigationService.requestTab(ShellTab.repository),
     );
   }
 }

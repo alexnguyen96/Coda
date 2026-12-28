@@ -287,7 +287,7 @@ class _HomeFirstState extends ConsumerState<_HomeFirst> {
           : ExpressiveAction(
               icon: Icons.extension,
               label: l10n.homeFirstWayExtensions,
-              onTap: () => _openExtensions(context),
+              onTap: () => _getExtensions(context, ref),
             ),
       server: ExpressiveAction(
         icon: Icons.storage,
