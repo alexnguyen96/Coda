@@ -1,7 +1,7 @@
 //! An AirPlay 1 session against a small receiver that keeps what it is sent.
 
-use crate::airplay::{alac, connect, device};
-use crate::discovery::{Device, Kind};
+use crate::airplay::{Access, alac, connect, device};
+use crate::discovery::{Device, Kind, Registry};
 use crate::session::{Control, Item, Remote};
 use crate::status::{Status, state};
 use mdns_sd::ServiceInfo;
@@ -57,7 +57,8 @@ impl Speaker {
             address.ip(),
             address.port(),
         );
-        device.signs = true;
+        device.airplay.signs = true;
+        device.airplay.classic = true;
 
         let (kept, socket) = (Arc::clone(&heard), Arc::clone(&audio));
         tokio::spawn(async move {
@@ -171,14 +172,19 @@ async fn serve(
     }
 }
 
-struct App {
-    remote: Remote,
+pub(crate) struct App {
+    pub(crate) remote: Remote,
+    pub(crate) pairing: Option<String>,
     status: Arc<Mutex<Status>>,
     feeds: mpsc::UnboundedReceiver<Value>,
 }
 
 impl App {
     async fn new(speaker: &Speaker) -> Result<Self, String> {
+        Self::open(&speaker.device, Access::default()).await
+    }
+
+    pub(crate) async fn open(device: &Device, access: Access) -> Result<Self, String> {
         let status: Arc<Mutex<Status>> = Arc::default();
         let (sender, feeds) = mpsc::unbounded_channel();
         let emit = Arc::new(move |event: &str, payload: Value| {
@@ -186,9 +192,11 @@ impl App {
                 sender.send(payload["castFeed"].clone()).unwrap();
             }
         });
-        let remote = connect(speaker.device.clone(), Arc::clone(&status), emit).await?;
+        let device = device.clone();
+        let (remote, pairing) = connect(device, access, Arc::clone(&status), emit).await?;
         Ok(Self {
             remote,
+            pairing,
             status,
             feeds,
         })
@@ -209,7 +217,7 @@ impl App {
         position
     }
 
-    async fn load(&mut self, song: &[u8]) -> Result<(), String> {
+    pub(crate) async fn load(&mut self, song: &[u8]) -> Result<(), String> {
         let item = Item {
             url: "http://127.0.0.1:1/media/a".into(),
             mime: "audio/flac".into(),
@@ -225,11 +233,11 @@ impl App {
         result
     }
 
-    fn snapshot(&self) -> Value {
+    pub(crate) fn snapshot(&self) -> Value {
         self.status.lock().unwrap().snapshot()
     }
 
-    async fn until(&self, what: &str, wanted: impl Fn(&Value) -> bool) {
+    pub(crate) async fn until(&self, what: &str, wanted: impl Fn(&Value) -> bool) {
         let waiting = async {
             while !wanted(&self.snapshot()) {
                 time::sleep(Duration::from_millis(10)).await;
@@ -241,12 +249,12 @@ impl App {
 }
 
 /// A song in which every frame differs from the others.
-fn song(seconds: f64) -> Vec<u8> {
+pub(crate) fn song(seconds: f64) -> Vec<u8> {
     let samples = (seconds * 44_100.0) as u32;
     (0..samples).flat_map(u32::to_le_bytes).collect()
 }
 
-fn frames(song: &[u8]) -> Vec<Vec<u8>> {
+pub(crate) fn frames(song: &[u8]) -> Vec<Vec<u8>> {
     song.chunks(alac::PCM_BYTES).map(alac::encode).collect()
 }
 
@@ -414,26 +422,82 @@ async fn a_speaker_that_goes_away_ends_the_session() {
     assert!(app.snapshot()["reason"].as_str().is_some());
 }
 
+fn announced(kind: &str, instance: &str, txt: &[(&str, &str)]) -> Option<Device> {
+    let service = ServiceInfo::new(kind, instance, "host.local.", "192.168.1.9", 7000, txt);
+    device(&service.unwrap().as_resolved_service())
+}
+
 #[test]
 fn speakers_are_found_by_their_name() {
-    let find = |instance: &str, txt: &[(&str, &str)]| {
-        let service = ServiceInfo::new(
-            "_raop._tcp.local.",
-            instance,
-            "host.local.",
-            "192.168.1.9",
-            7000,
-            txt,
-        );
-        device(&service.unwrap().as_resolved_service())
-    };
+    let find = |instance: &str, txt: &[(&str, &str)]| announced("_raop._tcp.local.", instance, txt);
     let found = find("AABBCCDDEEFF@Living Room", &[("et", "0,4"), ("am", "One")]).unwrap();
     assert_eq!(found.id, "airplay:AABBCCDDEEFF");
     assert_eq!(
         (found.name.as_str(), found.model.as_str()),
         ("Living Room", "One")
     );
-    assert_eq!((found.port, found.signs), (7000, true));
-    assert!(!find("AA@Hall", &[("et", "0,1")]).unwrap().signs);
+    assert_eq!((found.port, found.airplay.signs), (7000, true));
+    assert!(!find("AA@Hall", &[("et", "0,1")]).unwrap().airplay.signs);
     assert!(find("no address", &[]).is_none());
+}
+
+#[test]
+fn a_receiver_says_what_it_takes() {
+    let first = |txt: &[(&str, &str)]| {
+        let found = announced("_raop._tcp.local.", "AABBCCDDEEFF@Den", txt).unwrap();
+        let of = found.airplay;
+        (of.classic, of.modern, of.coded, of.locked)
+    };
+    let homepod = ("ft", "0x4A7FCA00,0x3C354BD0");
+    let speaker = ("am", "AudioAccessory5,1");
+    assert_eq!(first(&[homepod, speaker]), (false, true, false, false));
+    let asks = [homepod, ("am", "AppleTV6,2"), ("sf", "0x644")];
+    assert_eq!(first(&asks), (false, true, true, false));
+    let old = [("ft", "0x5A7FFFF7"), ("am", "AppleTV3,2")];
+    assert_eq!(first(&old), (true, false, false, false));
+    let sonos = [("ft", "0x445F8A00,0x1C340"), ("am", "One")];
+    assert_eq!(first(&sonos), (true, true, false, false));
+    assert_eq!(first(&[("pw", "true")]), (true, false, false, true));
+    assert_eq!(first(&[("sf", "0x80")]), (true, false, false, true));
+
+    let second = |features: &str| {
+        let txt = [
+            ("deviceid", "aa:bb:cc:dd:ee:ff"),
+            ("features", features),
+            ("model", "TV"),
+        ];
+        announced("_airplay._tcp.local.", "Den", &txt)
+    };
+    let found = second("0x7F8AD0,0x38BCF46").unwrap();
+    assert_eq!(found.id, "airplay:AABBCCDDEEFF");
+    assert_eq!((found.name.as_str(), found.model.as_str()), ("Den", "TV"));
+    assert!(found.airplay.modern && !found.airplay.classic);
+    // One that takes pictures only, and one of the first version.
+    assert!(second("0x7F88D0,0x38BCF46").is_none());
+    assert!(second("0x5A7FFFF7").is_none());
+}
+
+#[test]
+fn both_names_of_a_receiver_are_one() {
+    let devices: Arc<Mutex<std::collections::BTreeMap<String, Device>>> = Arc::default();
+    let registry = Registry::new(Arc::clone(&devices), |_| {});
+    let features = "0x445F8A00,0x1C340";
+    let first = announced(
+        "_raop._tcp.local.",
+        "AABBCCDDEEFF@Den",
+        &[("ft", features), ("et", "0,4")],
+    );
+    let second = announced(
+        "_airplay._tcp.local.",
+        "Den",
+        &[("features", features), ("deviceid", "AA:BB:CC:DD:EE:FF")],
+    );
+    for order in [[&first, &second], [&second, &first]] {
+        for device in order {
+            registry.upsert(device.clone().unwrap());
+        }
+        let mut list = devices.lock().unwrap();
+        assert_eq!(list.len(), 1);
+        assert!(list.pop_first().unwrap().1.airplay.classic);
+    }
 }

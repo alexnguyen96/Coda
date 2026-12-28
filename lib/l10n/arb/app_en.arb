@@ -22180,18 +22180,18 @@
       }
     }
   },
-  "audioOutputAirplayPairing": "{device} only takes music from paired Apple devices.",
+  "audioOutputAirplayPairing": "{device} only takes music from its own home. In the Home app, allow anyone on the same network to play on speakers and TVs.",
   "@audioOutputAirplayPairing": {
-    "description": "Shown in the cast device list when an AirPlay receiver (such as a HomePod or Apple TV) refuses this app. {device} is its name.",
+    "description": "Shown in the cast device list when an AirPlay receiver (such as a HomePod) refuses this app because of its settings in Apple's Home app. {device} is its name.",
     "placeholders": {
       "device": {
         "type": "String"
       }
     }
   },
-  "audioOutputAirplayPassword": "{device} asks for a password, which Coda cannot send yet. Turn it off in the settings of the speaker.",
+  "audioOutputAirplayPassword": "Enter the password of {device}.",
   "@audioOutputAirplayPassword": {
-    "description": "Shown in the cast device list when an AirPlay speaker is protected by a password. {device} is its name.",
+    "description": "Message of a dialog with a password field, when an AirPlay speaker is protected by a password. {device} is its name.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -22281,5 +22281,35 @@
   "codaSetupAccountsNote": "Sign in to Last.fm, Spotify or Apple Music in Settings › Accounts.",
   "@codaSetupAccountsNote": {
     "description": "Note of the row about music accounts on the last page of the first run"
+  },
+  "audioOutputAirplayPasswordAgain": "That was not the password. Try again.",
+  "@audioOutputAirplayPasswordAgain": {
+    "description": "Message of the password dialog after a wrong password for an AirPlay speaker"
+  },
+  "audioOutputAirplayCode": "Enter the code shown on {device}. This is needed only once.",
+  "@audioOutputAirplayCode": {
+    "description": "Message of a dialog with a field for the code that a TV or Apple TV shows before it takes music over AirPlay. {device} is its name.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "audioOutputAirplayCodeAgain": "That was not the code. Enter the one shown on {device} now.",
+  "@audioOutputAirplayCodeAgain": {
+    "description": "Message of the same dialog after a wrong code. The TV shows a new one. {device} is its name.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "audioOutputAirplayCodeLabel": "Code",
+  "@audioOutputAirplayCodeLabel": {
+    "description": "Label of the field for the code a TV shows"
+  },
+  "audioOutputAirplayConnect": "Connect",
+  "@audioOutputAirplayConnect": {
+    "description": "Button of the dialog for the code or password of an AirPlay receiver"
   }
 }

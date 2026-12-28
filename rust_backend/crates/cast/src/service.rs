@@ -10,7 +10,7 @@
 //! |--------------|------------------------------------|-------------------|
 //! | `discover`   | `{"on": bool, "kinds"?: [kind]}`   | null              |
 //! | `devices`    |                                    | `[device]`        |
-//! | `connect`    | `{"deviceId"}`                     | null              |
+//! | `connect`    | `{"deviceId",...}`                 | null or a pairing |
 //! | `disconnect` |                                    | null              |
 //! | `state`      |                                    | snapshot          |
 //! | `position`   |                                    | milliseconds      |
@@ -22,10 +22,16 @@
 //! | `register`   | `{"source","mime"}`                | `{"url"}`         |
 //! | `clearMedia`, `closeMedia` |                      | null              |
 //!
+//! An AirPlay receiver can refuse a `connect` with `AIRPLAY_CODE_REQUIRED`
+//! while it shows a code, or with `AIRPLAY_PASSWORD_REQUIRED`. The next one
+//! brings it as `code` or `password`. After a code the result is
+//! `{"pairing"}`, for the app to keep and to give along from then on.
+//!
 //! Kinds are `cast`, `dlna`, `fcast`, `bluos`, `airplay` and `roku`; without
 //! `kinds` all are browsed. Android keeps Google's sender for Google Cast and
 //! uses this one for the other kinds and the media methods.
 
+use crate::airplay::{Access, Door};
 use crate::discovery::{Device, Discovery, Kind, Registry};
 use crate::media::{MediaServer, local_address_towards};
 use crate::sender::{self, Emit};
@@ -50,6 +56,7 @@ pub struct CastService {
     session: Arc<tokio::sync::Mutex<Option<Session>>>,
     status: Arc<Mutex<Status>>,
     media: Arc<Mutex<Option<MediaServer>>>,
+    door: Door,
 }
 
 impl CastService {
@@ -68,6 +75,7 @@ impl CastService {
             session: Arc::default(),
             status: Arc::default(),
             media: Arc::default(),
+            door: Door::default(),
         })
     }
 
@@ -119,6 +127,12 @@ impl CastService {
                     .get(&id)
                     .cloned()
                     .ok_or_else(|| gone(&id))?;
+                let access = Access {
+                    code: text("code"),
+                    password: text("password"),
+                    pairing: text("pairing"),
+                    door: self.door.clone(),
+                };
                 let (slot, status, emit) = (
                     Arc::clone(&self.session),
                     Arc::clone(&self.status),
@@ -129,8 +143,9 @@ impl CastService {
                     if let Some(previous) = slot.take() {
                         let _ = previous.control(Control::Disconnect).await;
                     }
-                    *slot = Some(session::connect(device, status, emit).await?);
-                    Ok(Value::Null)
+                    let (session, pairing) = session::connect(device, access, status, emit).await?;
+                    *slot = Some(session);
+                    Ok(pairing.map_or(Value::Null, |pairing| json!({"pairing": pairing})))
                 });
                 if result.is_ok()
                     && let Some(server) = self.media.lock().expect("cast media").as_ref()

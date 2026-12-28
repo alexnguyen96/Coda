@@ -33,7 +33,7 @@ pub(crate) const BLUOS: Service = Service {
 };
 
 pub(crate) const AIRPLAY: Service = Service {
-    types: &["_raop._tcp.local."],
+    types: &["_raop._tcp.local.", "_airplay._tcp.local."],
     parse: crate::airplay::device,
 };
 

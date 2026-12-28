@@ -1,8 +1,10 @@
-//! AirPlay 1, which AirPort Express, Sonos and most hi-fi brands take. The
-//! receiver fetches nothing by itself: the app decodes the song, and this
-//! device sends the audio as it is to be heard, by a clock the two share.
+//! AirPlay, in its first version, which AirPort Express, Sonos and most
+//! hi-fi brands take, and in the second, which HomePods, Apple TVs and TVs
+//! ask for. The receiver fetches nothing by itself: the app decodes the
+//! song, and this device sends the audio as it is to be heard, by a clock
+//! the two share.
 
-use crate::discovery::{Device, Kind};
+use crate::discovery::{Airplay, Device, Kind};
 use crate::sender::{self, Emit};
 use crate::session::{Commands, Control, Item, LOAD_BUDGET, Remote, Reply};
 use crate::status::{self, Status, state};
@@ -10,7 +12,7 @@ use crate::{http, mdns};
 use bytes::Bytes;
 use mdns_sd::ResolvedService;
 use serde_json::json;
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::AsyncReadExt;
@@ -21,11 +23,18 @@ use tokio::time::{self, Instant, MissedTickBehavior};
 use url::Url;
 
 pub(crate) mod alac;
+mod classic;
+mod modern;
+mod pairing;
+mod plist;
 mod rtsp;
+mod sealed;
 mod stream;
+#[cfg(test)]
+mod tests;
 
 use rtsp::{Failure, Rtsp};
-use stream::{Event, Ports, Stream};
+use stream::{Event, Stream};
 
 /// How long the app may take to open a song and begin to send it.
 const FEED_LIMIT: Duration = Duration::from_secs(20);
@@ -33,6 +42,7 @@ const FEED_LIMIT: Duration = Duration::from_secs(20);
 const LOAD_LIMIT: Duration = LOAD_BUDGET.saturating_sub(Duration::from_secs(5));
 /// How often a receiver is asked whether it is still there.
 const ALIVE: Duration = Duration::from_secs(10);
+const FEEDBACK: Duration = Duration::from_secs(2);
 const PROGRESS: Duration = Duration::from_millis(500);
 const PICTURE_LIMIT: usize = 2 << 20;
 const PICTURE_TIMEOUT: Duration = Duration::from_secs(20);
@@ -45,24 +55,73 @@ const MUTE: f64 = -144.0;
 const NOTHING: &str = "No audio is loaded";
 const UNREADABLE: &str = "The song could not be decoded for AirPlay";
 const GONE: &str = "The AirPlay device did not respond";
+const NOWHERE: &str = "The AirPlay device gave no address for the audio";
 
-/// An instance is called `<hardware address>@<name>`.
+/// Two hexadecimal numbers in one, such as `0x4A7FDFD5,0xBC157FDE`, of which
+/// the first is the lower half.
+fn bits(text: &str) -> u64 {
+    let part = |text: &str| {
+        let digits = text.trim().trim_start_matches("0x");
+        u64::from_str_radix(digits, 16).unwrap_or_default()
+    };
+    match text.split_once(',') {
+        Some((low, high)) => part(high) << 32 | part(low) & 0xffff_ffff,
+        None => part(text),
+    }
+}
+
+/// A receiver announces itself for each version. In the first an instance is
+/// called `<hardware address>@<name>`, in the second just by its name.
 pub(crate) fn device(service: &ResolvedService) -> Option<Device> {
     let instance = mdns_sd::instance_name_unescaped(&service.fullname);
-    let (address, name) = instance.split_once('@')?;
-    let name = name.trim();
+    let text = |key: &str| mdns::txt(service, key);
+    let either = |first: &str, second: &str| {
+        let value = text(first);
+        if value.is_empty() {
+            text(second)
+        } else {
+            value
+        }
+    };
+    let second = service.ty_domain.starts_with("_airplay.");
+    let (address, name) = if second {
+        (text("deviceid").replace(':', ""), &*instance)
+    } else {
+        let (address, name) = instance.split_once('@')?;
+        (address.to_owned(), name)
+    };
+    let (address, name) = (address.to_ascii_uppercase(), name.trim());
     if address.is_empty() || name.is_empty() || service.port == 0 {
+        return None;
+    }
+    let model = either("am", "model");
+    let features = bits(&either("ft", "features"));
+    let state = bits(&either("sf", "flags"));
+    // Media control and pairing of the second version.
+    let modern = features & (1 << 38 | 1 << 48) != 0;
+    let speaker = model.starts_with("AudioAccessory");
+    let classic = !second && !(modern && (speaker || model.starts_with("AppleTV")));
+    let airplay = Airplay {
+        signs: classic && text("et").split(',').any(|kind| kind == "4"),
+        classic,
+        modern,
+        // A HomePod has nothing to show a code on.
+        coded: state & 0x208 != 0 && !speaker,
+        locked: state & 0x80 != 0 || text("pw") == "true",
+    };
+    // What takes only pictures is of no use.
+    if second && (!modern || features & 1 << 9 == 0) {
         return None;
     }
     let mut device = Device::new(
         Kind::Airplay,
         &format!("airplay:{address}"),
         name,
-        &mdns::txt(service, "am"),
+        &model,
         mdns::ipv4(service)?,
         service.port,
     );
-    device.signs = mdns::txt(service, "et").split(',').any(|kind| kind == "4");
+    device.airplay = airplay;
     Some(device)
 }
 
@@ -82,9 +141,11 @@ fn level(answer: &[u8]) -> Option<f64> {
         .filter_map(|line| line.split_once(':'))
         .find(|(name, _)| name.trim() == "volume")?;
     let value: f64 = value.trim().parse().ok()?;
-    value
-        .is_finite()
-        .then(|| (value / RANGE + 1.0).clamp(0.0, 1.0))
+    value.is_finite().then(|| slider(value))
+}
+
+fn slider(decibels: f64) -> f64 {
+    (decibels / RANGE + 1.0).clamp(0.0, 1.0)
 }
 
 /// Ends its task when dropped.
@@ -116,92 +177,110 @@ fn place((sequence, time): (u16, u32)) -> String {
     format!("seq={sequence};rtptime={time}")
 }
 
+/// What the app has to open a receiver that lets not everybody in.
+#[derive(Clone, Default)]
+pub(crate) struct Access {
+    /// The code the receiver shows.
+    pub(crate) code: Option<String>,
+    pub(crate) password: Option<String>,
+    /// What an earlier `connect` returned for it.
+    pub(crate) pairing: Option<String>,
+    pub(crate) door: Door,
+}
+
+/// The connection to the receiver that is showing a code, with its id.
+#[derive(Clone, Default)]
+pub(crate) struct Door(Arc<tokio::sync::Mutex<Option<(String, Rtsp)>>>);
+
+/// How a receiver is kept from giving up on this app.
+#[derive(Clone, Copy)]
+enum Alive {
+    Options,
+    Feedback,
+}
+
+/// A session that is set up and waits for a song.
+struct Opened {
+    rtsp: Rtsp,
+    stream: Arc<Stream>,
+    events: mpsc::UnboundedReceiver<(u64, Event)>,
+    volume: Option<f64>,
+    alive: Alive,
+    tasks: Vec<Task>,
+    pairing: Option<String>,
+}
+
+struct Sockets {
+    audio: UdpSocket,
+    control: UdpSocket,
+    timing: UdpSocket,
+    control_port: u16,
+    timing_port: u16,
+}
+
+async fn sockets(local: IpAddr) -> Result<Sockets, String> {
+    let socket = async || {
+        let socket = UdpSocket::bind((local, 0)).await?;
+        let port = socket.local_addr()?.port();
+        Ok((socket, port))
+    };
+    let failed = |error: std::io::Error| format!("Could not open a port for AirPlay: {error}");
+    let ((audio, _), (control, control_port), (timing, timing_port)) = (
+        socket().await.map_err(failed)?,
+        socket().await.map_err(failed)?,
+        socket().await.map_err(failed)?,
+    );
+    Ok(Sockets {
+        audio,
+        control,
+        timing,
+        control_port,
+        timing_port,
+    })
+}
+
+/// Speakers of other makers take either version, and the older one asks for
+/// less. Who refuses that gets the newer one, and Apple's own only that.
+async fn open(device: &Device, access: &Access) -> Result<Opened, String> {
+    let traits = device.airplay;
+    let known = access.code.is_some() || access.pairing.is_some();
+    if traits.modern && (known || !traits.classic) {
+        return Ok(modern::open(device, access).await?);
+    }
+    let failure = match classic::open(device, access).await {
+        Ok(opened) => return Ok(opened),
+        Err(failure) => failure,
+    };
+    if !traits.modern || matches!(failure, Failure::Refused(401 | 453)) {
+        return Err(failure.into());
+    }
+    modern::open(device, access).await.map_err(String::from)
+}
+
+/// Returns the session, and the pairing where a new one was made.
 pub(crate) async fn connect(
     device: Device,
+    access: Access,
     status: Arc<Mutex<Status>>,
     emit: Emit,
-) -> Result<Remote, String> {
-    let mut random = [0; 36];
-    getrandom::fill(&mut random).map_err(|error| error.to_string())?;
-    let (key, id) = random.split_at(32);
-    let id = u32::from_be_bytes(id.try_into().expect("four bytes"));
-    let address = SocketAddr::new(device.host, device.port);
-    let mut rtsp = Rtsp::connect(address, id).await?;
-    match rtsp.request("OPTIONS", "*", &[], &[]).await {
-        // Whether there is more to do shows with the next request.
-        Ok(_) | Err(Failure::Refused(_)) => {}
-        Err(failure) => return Err(failure.into()),
-    }
-    if device.signs {
-        // The receiver signs our key, which is of interest to no one here.
-        // It takes no session before that.
-        let body = [&[1], key].concat();
-        let headers = [("Content-Type", "application/octet-stream")];
-        rtsp.request("POST", "/auth-setup", &headers, &body).await?;
-    }
-
-    let local = rtsp.local()?;
-    let host = device.host;
-    let session = format!(
-        "v=0\r\no=iTunes {id} 0 IN IP4 {local}\r\ns=iTunes\r\nc=IN IP4 {host}\r\nt=0 0\r\n\
-         m=audio 0 RTP/AVP 96\r\na=rtpmap:96 AppleLossless\r\n\
-         a=fmtp:96 {} 0 16 40 10 14 2 255 0 0 44100\r\n",
-        alac::FRAMES
-    );
-    let headers = [("Content-Type", "application/sdp")];
-    rtsp.ask("ANNOUNCE", &headers, session.as_bytes()).await?;
-
-    let socket = async || {
-        UdpSocket::bind((local, 0))
-            .await
-            .map_err(|error| format!("Could not open a port for AirPlay: {error}"))
-    };
-    let (audio, control, timing) = (socket().await?, socket().await?, socket().await?);
-    let port = |socket: &UdpSocket| socket.local_addr().map(|a| a.port()).unwrap_or_default();
-    let transport = format!(
-        "RTP/AVP/UDP;unicast;interleaved=0-1;mode=record;control_port={};timing_port={}",
-        port(&control),
-        port(&timing),
-    );
-    // The receiver asks for the time as soon as it knows where.
-    let clock = Task::spawn(stream::keep_time(timing, host));
-    let answer = rtsp.ask("SETUP", &[("Transport", &transport)], &[]).await?;
-    rtsp.join(&answer);
-    let agreed = answer.header("Transport").unwrap_or_default();
-    let (Some(to), Some(control_to)) = (
-        rtsp::port(agreed, "server_port"),
-        rtsp::port(agreed, "control_port"),
-    ) else {
-        return Err("The AirPlay device gave no address for the audio".into());
-    };
-
-    let (teller, events) = mpsc::unbounded_channel();
-    let stream = Stream::new(teller)?;
-    let headers = [("Range", "npt=0-"), ("RTP-Info", &place(stream.mark()))];
-    rtsp.ask("RECORD", &headers, &[]).await?;
-    let ports = Ports {
-        audio: SocketAddr::new(host, to),
-        control: SocketAddr::new(host, control_to),
-    };
-    let sending = Task::spawn(stream::send(Arc::clone(&stream), audio, control, ports));
-
-    let volume = match parameters(&mut rtsp, "GET_PARAMETER", "volume\r\n").await {
-        Ok(answer) => level(&answer.body),
-        Err(_) => None,
-    };
-    let volume = match volume {
+) -> Result<(Remote, Option<String>), String> {
+    let mut opened = open(&device, &access).await?;
+    let volume = match opened.volume {
         Some(volume) => Some(volume),
         // Some take a volume without telling theirs.
-        None => set_volume(&mut rtsp, QUIET).await.ok().map(|()| QUIET),
+        None => set_volume(&mut opened.rtsp, QUIET)
+            .await
+            .ok()
+            .map(|()| QUIET),
     };
-    if rtsp.is_lost() {
+    if opened.rtsp.is_lost() {
         return Err(GONE.into());
     }
 
     let (painter, pictures) = mpsc::unbounded_channel();
     let player = Player {
-        rtsp,
-        stream,
+        rtsp: opened.rtsp,
+        stream: opened.stream,
         status,
         emit,
         song: None,
@@ -210,12 +289,13 @@ pub(crate) async fn connect(
         feed: None,
         painter,
         painting: None,
-        _tasks: [clock, sending],
+        alive: opened.alive,
+        _tasks: opened.tasks,
     };
     player.update(|status| status.start(device, volume));
     let (remote, commands) = Remote::channel();
-    tokio::spawn(player.run(commands, events, pictures));
-    Ok(remote)
+    tokio::spawn(player.run(commands, opened.events, pictures));
+    Ok((remote, opened.pairing))
 }
 
 struct Song {
@@ -245,7 +325,8 @@ struct Player {
     feed: Option<Task>,
     painter: mpsc::UnboundedSender<(i64, Bytes)>,
     painting: Option<Task>,
-    _tasks: [Task; 2],
+    alive: Alive,
+    _tasks: Vec<Task>,
 }
 
 impl Player {
@@ -266,7 +347,11 @@ impl Player {
     ) {
         let mut progress = time::interval(PROGRESS);
         progress.set_missed_tick_behavior(MissedTickBehavior::Skip);
-        let mut alive = time::interval_at(Instant::now() + ALIVE, ALIVE);
+        let pause = match self.alive {
+            Alive::Options => ALIVE,
+            Alive::Feedback => FEEDBACK,
+        };
+        let mut alive = time::interval_at(Instant::now() + pause, pause);
         alive.set_missed_tick_behavior(MissedTickBehavior::Skip);
         loop {
             let until = self.loading.as_ref().map(|(_, until)| *until);
@@ -305,7 +390,11 @@ impl Player {
                     }
                 }
                 _ = alive.tick() => {
-                    let _ = self.rtsp.request("OPTIONS", "*", &[], &[]).await;
+                    let (method, of) = match self.alive {
+                        Alive::Options => ("OPTIONS", "*"),
+                        Alive::Feedback => ("POST", "/feedback"),
+                    };
+                    let _ = self.rtsp.request(method, of, &[], &[]).await;
                 }
                 () = time::sleep_until(until.unwrap_or_else(Instant::now)), if until.is_some() => {
                     self.refuse(UNREADABLE);

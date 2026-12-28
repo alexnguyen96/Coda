@@ -1,8 +1,9 @@
-//! The audio of AirPlay 1: packets sent a little ahead of when they are to
+//! The audio of AirPlay: packets sent a little ahead of when they are to
 //! be heard, the clock the receiver sets itself by, and what it asks to be
 //! sent again. All of it goes over UDP.
 
 use super::alac::FRAMES;
+use super::sealed::Lock;
 use bytes::Bytes;
 use std::collections::VecDeque;
 use std::net::SocketAddr;
@@ -73,6 +74,8 @@ struct State {
     /// The timestamp of the next packet.
     time: u32,
     source: u32,
+    /// Seals the audio of AirPlay 2.
+    lock: Option<Lock>,
     /// Encoded and not sent.
     ready: VecDeque<Bytes>,
     /// Sent and perhaps not heard, in the order of the song.
@@ -98,7 +101,11 @@ pub(crate) struct Stream {
 }
 
 impl Stream {
-    pub(crate) fn new(events: mpsc::UnboundedSender<(u64, Event)>) -> Result<Arc<Self>, String> {
+    /// With a `key` the audio is sealed.
+    pub(crate) fn new(
+        events: mpsc::UnboundedSender<(u64, Event)>,
+        key: Option<&[u8; 32]>,
+    ) -> Result<Arc<Self>, String> {
         let mut random = [0; 10];
         getrandom::fill(&mut random).map_err(|error| error.to_string())?;
         let word = |at: usize| u32::from_be_bytes(random[at..at + 4].try_into().expect("four"));
@@ -108,6 +115,7 @@ impl Stream {
                 sequence: u16::from_be_bytes([random[8], random[9]]),
                 time: word(0),
                 source: word(4),
+                lock: key.map(Lock::new),
                 ready: VecDeque::new(),
                 unheard: VecDeque::new(),
                 next: 0,
@@ -278,7 +286,7 @@ impl Stream {
             let Some(payload) = state.ready.pop_front() else {
                 break;
             };
-            let packet = audio_packet(&state, &payload);
+            let packet = audio_packet(&mut state, &payload);
             state.fresh = false;
             let sequence = state.sequence;
             state.kept.push_back((sequence, packet.clone()));
@@ -324,14 +332,24 @@ fn heard(state: &State, now: Instant) -> u64 {
     (anchor.packet + played / FRAMES as u64).min(state.next)
 }
 
-fn audio_packet(state: &State, payload: &Bytes) -> Bytes {
-    let mut packet = Vec::with_capacity(12 + payload.len());
+fn audio_packet(state: &mut State, payload: &Bytes) -> Bytes {
+    let mut packet = Vec::with_capacity(36 + payload.len());
     // The first after a break is marked.
     packet.extend([0x80, if state.fresh { 0xe0 } else { 0x60 }]);
     packet.extend(state.sequence.to_be_bytes());
     packet.extend(state.time.to_be_bytes());
     packet.extend(state.source.to_be_bytes());
-    packet.extend_from_slice(payload);
+    match &mut state.lock {
+        // The seal is over the timestamp and source as well, and its number
+        // follows it.
+        Some(lock) => {
+            let mut sealed = payload.to_vec();
+            let number = lock.seal(&packet[4..12], &mut sealed);
+            packet.extend(sealed);
+            packet.extend(number);
+        }
+        None => packet.extend_from_slice(payload),
+    }
     packet.into()
 }
 
@@ -437,7 +455,7 @@ mod tests {
 
     fn filled(packets: usize) -> (Arc<Stream>, mpsc::UnboundedReceiver<(u64, Event)>, u64) {
         let (sender, events) = mpsc::unbounded_channel();
-        let stream = Stream::new(sender).unwrap();
+        let stream = Stream::new(sender, None).unwrap();
         let turn = stream.reset();
         for number in 0..packets {
             let packet = Bytes::from((number as u32).to_be_bytes().to_vec());

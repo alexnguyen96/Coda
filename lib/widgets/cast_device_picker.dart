@@ -15,6 +15,7 @@ import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/desktop/desktop_sheet_controls.dart';
+import 'package:mornye/widgets/desktop/link_text_input_dialog.dart';
 import 'package:mornye/widgets/settings_group.dart'
     show materialRefreshedLayout;
 import 'package:mornye/widgets/sheet_choice_settle.dart';
@@ -144,7 +145,39 @@ class _CastDeviceListState extends State<CastDeviceList>
     }
   }
 
-  Future<void> _connect(CastDevice device) async {
+  /// Asks for what [reason] says the receiver wants. [again] is set when
+  /// what was given before did not open it.
+  Future<({String? code, String? password})?> _ask(
+    CastDevice device,
+    String reason, {
+    required bool again,
+  }) async {
+    final l10n = context.l10n;
+    final coded = reason.contains('AIRPLAY_CODE_REQUIRED');
+    if (!coded && !reason.contains('AIRPLAY_PASSWORD_REQUIRED')) return null;
+    final text = await showLinkTextInputDialog(
+      context,
+      title: device.name,
+      message: switch ((coded, again)) {
+        (true, false) => l10n.audioOutputAirplayCode(device.name),
+        (true, true) => l10n.audioOutputAirplayCodeAgain(device.name),
+        (false, false) => l10n.audioOutputAirplayPassword(device.name),
+        (false, true) => l10n.audioOutputAirplayPasswordAgain,
+      },
+      label: coded ? l10n.audioOutputAirplayCodeLabel : l10n.subsonicPassword,
+      confirmLabel: l10n.audioOutputAirplayConnect,
+      keyboardType: coded ? TextInputType.number : null,
+      secret: !coded,
+    );
+    if (text == null) return null;
+    return coded ? (code: text, password: null) : (code: null, password: text);
+  }
+
+  Future<void> _connect(
+    CastDevice device, {
+    String? code,
+    String? password,
+  }) async {
     if (_connecting != null || choiceSettling) return;
     final output = widget.output;
     if (output.connected && output.deviceId == device.id) {
@@ -158,7 +191,7 @@ class _CastDeviceListState extends State<CastDeviceList>
     try {
       // The player moves its queue to the receiver once the session reports in.
       if (identical(output, CastOutput.instance)) await initMusicPlayer();
-      await output.connect(device.id);
+      await output.connect(device.id, code: code, password: password);
       // Material shows the receiver checked before the sheet closes.
       if (mounted) {
         settleThen(
@@ -171,8 +204,14 @@ class _CastDeviceListState extends State<CastDeviceList>
       if (!mounted) return;
       final l10n = context.l10n;
       final message = error is PlatformException ? error.message ?? '' : '';
+      final again = code != null || password != null;
+      setState(() => _connecting = null);
+      final given = await _ask(device, message, again: again);
+      if (!mounted) return;
+      if (given != null) {
+        return _connect(device, code: given.code, password: given.password);
+      }
       setState(() {
-        _connecting = null;
         _notice = switch (message) {
           _ when message.contains('BLUOS_PRIMARY_REQUIRED') =>
             l10n.audioOutputBluosPrimary,
@@ -180,8 +219,11 @@ class _CastDeviceListState extends State<CastDeviceList>
             l10n.audioOutputBluosSetup,
           _ when message.contains('AIRPLAY_PAIRING_REQUIRED') =>
             l10n.audioOutputAirplayPairing(device.name),
-          _ when message.contains('AIRPLAY_PASSWORD_REQUIRED') =>
-            l10n.audioOutputAirplayPassword(device.name),
+          // The question was put off, which needs no comment.
+          _
+              when message.contains('AIRPLAY_CODE_REQUIRED') ||
+                  message.contains('AIRPLAY_PASSWORD_REQUIRED') =>
+            null,
           _ when message.contains('AIRPLAY_BUSY') =>
             l10n.audioOutputAirplayBusy(device.name),
           _ => l10n.audioOutputCastConnectFailed(device.name),

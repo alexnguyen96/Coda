@@ -26,6 +26,9 @@ url.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 getrandom.workspace = true
+ring.workspace = true
+num-bigint.workspace = true
+md-5.workspace = true
 mornye-network.workspace = true
 
 [dev-dependencies]

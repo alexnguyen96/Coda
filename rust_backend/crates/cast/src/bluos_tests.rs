@@ -76,6 +76,7 @@ impl Node {
         let changes = self.changes.clone();
         session::connect(
             self.device.clone(),
+            crate::airplay::Access::default(),
             Arc::clone(&self.status),
             Arc::new(move |kind, event| {
                 assert_eq!(kind, "castStatus");
@@ -83,6 +84,7 @@ impl Node {
             }),
         )
         .await
+        .map(|(session, _)| session)
     }
 
     fn snapshot(&self) -> Value {

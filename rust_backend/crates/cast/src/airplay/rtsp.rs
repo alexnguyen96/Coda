@@ -1,10 +1,13 @@
-//! The control connection of AirPlay 1: RTSP requests over TCP, one at a
-//! time, each answered in order.
+//! The control connection: RTSP requests over TCP, one at a time, each
+//! answered in order.
 
+use super::sealed::{Lock, Opener, Sealer};
+use md5::{Digest, Md5};
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
-use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufStream};
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::net::TcpStream;
+use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::time;
 
 const TIMEOUT: Duration = Duration::from_secs(8);
@@ -12,6 +15,7 @@ const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST: usize = 64 * 1024;
 
 pub(crate) const PAIRING: &str = "AIRPLAY_PAIRING_REQUIRED";
+pub(crate) const CODE: &str = "AIRPLAY_CODE_REQUIRED";
 pub(crate) const PASSWORD: &str = "AIRPLAY_PASSWORD_REQUIRED";
 pub(crate) const BUSY: &str = "AIRPLAY_BUSY";
 const SILENT: &str = "The AirPlay device did not respond";
@@ -23,6 +27,12 @@ pub(crate) enum Failure {
     Lost(String),
     /// The receiver answered no.
     Refused(u16),
+}
+
+impl From<String> for Failure {
+    fn from(reason: String) -> Self {
+        Self::Lost(reason)
+    }
 }
 
 impl From<Failure> for String {
@@ -52,8 +62,19 @@ impl Answer {
     }
 }
 
+/// What a receiver with a password wants to have it proven with.
+struct Realm {
+    name: String,
+    nonce: String,
+}
+
 pub(crate) struct Rtsp {
-    stream: BufStream<TcpStream>,
+    reader: BufReader<Opener<OwnedReadHalf>>,
+    writer: Sealer<OwnedWriteHalf>,
+    local: IpAddr,
+    agent: &'static str,
+    password: Option<String>,
+    realm: Option<Realm>,
     sequence: u32,
     uri: String,
     session: Option<String>,
@@ -64,7 +85,11 @@ pub(crate) struct Rtsp {
 }
 
 impl Rtsp {
-    pub(crate) async fn connect(address: SocketAddr, id: u32) -> Result<Self, String> {
+    pub(crate) async fn connect(
+        address: SocketAddr,
+        id: u32,
+        agent: &'static str,
+    ) -> Result<Self, String> {
         let stream = time::timeout(TIMEOUT, TcpStream::connect(address))
             .await
             .ok()
@@ -79,8 +104,17 @@ impl Rtsp {
         let mut random = [0; 12];
         getrandom::fill(&mut random).map_err(|error| error.to_string())?;
         let (client, remote) = random.split_at(8);
+        let (reader, writer) = stream.into_split();
         Ok(Self {
-            stream: BufStream::new(stream),
+            reader: BufReader::new(Opener::new(reader, None)),
+            writer: Sealer {
+                inner: writer,
+                lock: None,
+            },
+            local,
+            agent,
+            password: None,
+            realm: None,
             sequence: 0,
             uri: format!("rtsp://{host}/{id}"),
             session: None,
@@ -90,9 +124,19 @@ impl Rtsp {
         })
     }
 
-    pub(crate) fn local(&self) -> Result<IpAddr, String> {
-        let address = self.stream.get_ref().local_addr();
-        Ok(address.map_err(|_| SILENT)?.ip())
+    pub(crate) fn local(&self) -> IpAddr {
+        self.local
+    }
+
+    /// The password to give when asked for one.
+    pub(crate) fn admit(&mut self, password: Option<String>) {
+        self.password = password;
+    }
+
+    /// From here on everything goes sealed.
+    pub(crate) fn seal(&mut self, writing: &[u8; 32], reading: &[u8; 32]) {
+        self.writer.lock = Some(Lock::new(writing));
+        self.reader.get_mut().lock = Some(Lock::new(reading));
     }
 
     /// Later requests belong to the session the receiver has named.
@@ -127,7 +171,15 @@ impl Rtsp {
         if self.lost {
             return Err(Failure::Lost(SILENT.into()));
         }
-        let result = time::timeout(TIMEOUT, self.exchange(method, uri, headers, body)).await;
+        let mut result = time::timeout(TIMEOUT, self.exchange(method, uri, headers, body)).await;
+        if let Ok(Ok((401, answer))) = &result
+            && self.password.is_some()
+            && let Some(realm) = Realm::read(answer)
+        {
+            // Asked anew, a receiver may have a new number to count with.
+            self.realm = Some(realm);
+            result = time::timeout(TIMEOUT, self.exchange(method, uri, headers, body)).await;
+        }
         match result {
             Ok(Ok((200..=299, answer))) => Ok(answer),
             Ok(Ok((code, _))) => Err(Failure::Refused(code)),
@@ -152,14 +204,19 @@ impl Rtsp {
     ) -> Result<(u16, Answer), &'static str> {
         self.sequence += 1;
         let mut head = format!(
-            "{method} {uri} RTSP/1.0\r\nCSeq: {}\r\nUser-Agent: Coda/1.0\r\n\
+            "{method} {uri} RTSP/1.0\r\nCSeq: {}\r\nUser-Agent: {}\r\n\
              Client-Instance: {id}\r\nDACP-ID: {id}\r\nActive-Remote: {}\r\n",
             self.sequence,
+            self.agent,
             self.remote,
             id = self.client,
         );
         if let Some(session) = &self.session {
             head.push_str(&format!("Session: {session}\r\n"));
+        }
+        if let (Some(realm), Some(password)) = (&self.realm, &self.password) {
+            let proof = realm.prove(password, method, uri);
+            head.push_str(&format!("Authorization: {proof}\r\n"));
         }
         for (name, value) in headers {
             head.push_str(&format!("{name}: {value}\r\n"));
@@ -168,14 +225,39 @@ impl Rtsp {
             head.push_str(&format!("Content-Length: {}\r\n", body.len()));
         }
         head.push_str("\r\n");
-        let stream = &mut self.stream;
-        stream
-            .write_all(head.as_bytes())
-            .await
-            .map_err(|_| SILENT)?;
-        stream.write_all(body).await.map_err(|_| SILENT)?;
-        stream.flush().await.map_err(|_| SILENT)?;
-        read_answer(stream).await
+        let message = [head.as_bytes(), body].concat();
+        self.writer.send(&message).await.map_err(|_| SILENT)?;
+        read_answer(&mut self.reader).await
+    }
+}
+
+impl Realm {
+    fn read(answer: &Answer) -> Option<Self> {
+        let wish = answer.header("WWW-Authenticate")?;
+        let field = |name: &str| {
+            let (_, rest) = wish.split_once(&format!("{name}=\""))?;
+            rest.split_once('"').map(|(value, _)| value.to_owned())
+        };
+        Some(Self {
+            name: field("realm")?,
+            nonce: field("nonce")?,
+        })
+    }
+
+    fn prove(&self, password: &str, method: &str, uri: &str) -> String {
+        const USER: &str = "iTunes";
+        let hash = |text: String| -> String {
+            let sum = Md5::digest(text.as_bytes());
+            sum.iter().map(|byte| format!("{byte:02x}")).collect()
+        };
+        let Self { name, nonce } = self;
+        let who = hash(format!("{USER}:{name}:{password}"));
+        let what = hash(format!("{method}:{uri}"));
+        let proof = hash(format!("{who}:{nonce}:{what}"));
+        format!(
+            "Digest username=\"{USER}\", realm=\"{name}\", nonce=\"{nonce}\", \
+             uri=\"{uri}\", response=\"{proof}\""
+        )
     }
 }
 
@@ -198,19 +280,13 @@ async fn read_line(
         .map_err(|_| INVALID)
 }
 
-async fn read_answer(
+/// One message: its first line, then the headers and the body. The receiver
+/// sends requests too, on a connection of their own.
+pub(crate) async fn read_message(
     stream: &mut (impl AsyncBufRead + Unpin),
-) -> Result<(u16, Answer), &'static str> {
+) -> Result<(String, Answer), &'static str> {
     let mut left = LARGEST as u64;
-    let status = read_line(stream, &mut left).await?;
-    let mut words = status.split(' ');
-    let known = words
-        .next()
-        .is_some_and(|word| word.starts_with("RTSP/") || word.starts_with("HTTP/"));
-    let code = words.next().and_then(|code| code.parse().ok());
-    let (true, Some(code)) = (known, code) else {
-        return Err(INVALID);
-    };
+    let first = read_line(stream, &mut left).await?;
     let mut headers = Vec::new();
     loop {
         let text = read_line(stream, &mut left).await?;
@@ -237,7 +313,22 @@ async fn read_answer(
         .read_exact(&mut answer.body)
         .await
         .map_err(|_| SILENT)?;
-    Ok((code, answer))
+    Ok((first, answer))
+}
+
+async fn read_answer(
+    stream: &mut (impl AsyncBufRead + Unpin),
+) -> Result<(u16, Answer), &'static str> {
+    let (status, answer) = read_message(stream).await?;
+    let mut words = status.split(' ');
+    let known = words
+        .next()
+        .is_some_and(|word| word.starts_with("RTSP/") || word.starts_with("HTTP/"));
+    let code = words.next().and_then(|code| code.parse().ok());
+    match code {
+        Some(code) if known => Ok((code, answer)),
+        _ => Err(INVALID),
+    }
 }
 
 /// A value of a list such as `RTP/AVP/UDP;server_port=6000;control_port=6001`.
@@ -303,6 +394,25 @@ mod tests {
         assert_eq!(
             song_tags("Ab", "", ""),
             b"mlit\0\0\0\x13mikd\0\0\0\x01\x02minm\0\0\0\x02Ab"
+        );
+    }
+
+    /// The example of RFC 2617 has another user, so this one was made with
+    /// Python's hashlib.
+    #[test]
+    fn a_password_is_proven_and_not_sent() {
+        let answer = Answer {
+            headers: vec![(
+                "WWW-Authenticate".into(),
+                "Digest realm=\"raop\", nonce=\"0123\"".into(),
+            )],
+            body: Vec::new(),
+        };
+        let realm = Realm::read(&answer).unwrap();
+        assert_eq!(
+            realm.prove("secret", "ANNOUNCE", "rtsp://192.0.2.1/7"),
+            "Digest username=\"iTunes\", realm=\"raop\", nonce=\"0123\", \
+             uri=\"rtsp://192.0.2.1/7\", response=\"f28615e683e04cc07351c637b07b91e2\""
         );
     }
 

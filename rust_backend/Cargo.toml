@@ -35,6 +35,9 @@ hmac = "0.13"
 # Mornye Link pairing. 0.4 is the newest release of spake2 that is not a
 # preview; it brings its own older sha2 and hkdf.
 spake2 = "=0.4.0"
+# AirPlay 2 pairing. Both came with other crates before.
+ring = "0.17"
+num-bigint = "0.4"
 hkdf = "0.13"
 aes-gcm = "=0.11.1"
 aes = { version = "=0.9.4", features = ["zeroize"] }

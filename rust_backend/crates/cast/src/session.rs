@@ -134,13 +134,15 @@ impl Session {
     }
 }
 
-/// Connects to `device` with the sender of its kind.
+/// Connects to `device` with the sender of its kind. An AirPlay receiver can
+/// give a pairing along, for the next time.
 pub(crate) async fn connect(
     device: Device,
+    access: airplay::Access,
     status: Arc<Mutex<Status>>,
     emit: Emit,
-) -> Result<Session, String> {
-    match device.kind {
+) -> Result<(Session, Option<String>), String> {
+    let session = match device.kind {
         Kind::Cast => sender::connect(device, status, emit)
             .await
             .map(Session::Cast),
@@ -153,11 +155,13 @@ pub(crate) async fn connect(
         Kind::Bluos => bluos::connect(device, status, emit)
             .await
             .map(Session::Remote),
-        Kind::Airplay => airplay::connect(device, status, emit)
-            .await
-            .map(Session::Remote),
+        Kind::Airplay => {
+            let (remote, pairing) = airplay::connect(device, access, status, emit).await?;
+            return Ok((Session::Remote(remote), pairing));
+        }
         Kind::Roku => Err("Roku devices are not supported".into()),
-    }
+    };
+    session.map(|session| (session, None))
 }
 
 #[cfg(test)]

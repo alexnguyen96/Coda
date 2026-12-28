@@ -49,6 +49,21 @@ impl Kind {
     }
 }
 
+/// What an AirPlay receiver says of itself.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Airplay {
+    /// It trades signatures before it takes a session.
+    pub(crate) signs: bool,
+    /// It takes AirPlay 1.
+    pub(crate) classic: bool,
+    /// It takes AirPlay 2.
+    pub(crate) modern: bool,
+    /// It shows a code to who comes for the first time.
+    pub(crate) coded: bool,
+    /// It has a password.
+    pub(crate) locked: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Device {
     /// Google Cast ids as the receiver gives them; other kinds are prefixed
@@ -62,9 +77,8 @@ pub struct Device {
     /// Where a DLNA renderer's description lives.
     #[serde(skip)]
     pub(crate) location: Option<String>,
-    /// An AirPlay speaker that trades signatures before it takes a session.
     #[serde(skip)]
-    pub(crate) signs: bool,
+    pub(crate) airplay: Airplay,
 }
 
 impl Device {
@@ -84,7 +98,7 @@ impl Device {
             port,
             kind,
             location: None,
-            signs: false,
+            airplay: Airplay::default(),
         }
     }
 }
@@ -113,7 +127,13 @@ impl Registry {
     pub(crate) fn upsert(&self, device: Device) {
         let changed = {
             let mut list = self.devices.lock().expect("cast devices");
-            (list.get(&device.id) != Some(&device))
+            // Of the two ways an AirPlay receiver announces itself, the one
+            // that tells more stays.
+            let known = list.get(&device.id);
+            if known.is_some_and(|known| known.airplay.classic) && !device.airplay.classic {
+                return;
+            }
+            (known != Some(&device))
                 .then(|| list.insert(device.id.clone(), device))
                 .is_some()
         };

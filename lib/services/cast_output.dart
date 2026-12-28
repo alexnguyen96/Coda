@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mornye/services/cast_access_store.dart';
 import 'package:mornye/services/cast_bonjour.dart';
 import 'package:mornye/services/cast_feed.dart';
 import 'package:mornye/services/platform_bridge.dart';
@@ -146,11 +147,13 @@ class CastOutput extends ChangeNotifier {
     bool? nativePicker,
     BluosBonjour? bonjour,
     Future<void> Function(Map<Object?, Object?> wish) feed = feedCast,
+    CastAccessStore access = const CastAccessStore(),
   }) : _transport =
            transport ??
            MethodChannelCastTransport(channel: channel, eventStream: events),
        _nativePicker = nativePicker,
        _bonjour = bonjour,
+       _access = access,
        _feed = feed;
 
   static final instance = CastOutput(
@@ -166,6 +169,7 @@ class CastOutput extends ChangeNotifier {
   final bool? _nativePicker;
   final CastTransport _transport;
   final BluosBonjour? _bonjour;
+  final CastAccessStore _access;
 
   /// Decodes a song for a receiver that takes sound instead of a file.
   final Future<void> Function(Map<Object?, Object?> wish) _feed;
@@ -295,11 +299,47 @@ class CastOutput extends ChangeNotifier {
     }
   }
 
-  Future<void> connect(String deviceId) async {
+  /// An AirPlay receiver can want the [code] it shows or its [password]. What
+  /// opened it once is kept and given along from then on.
+  Future<void> connect(
+    String deviceId, {
+    String? code,
+    String? password,
+  }) async {
     await initialize();
-    await _transport
-        .invoke('connect', {'deviceId': deviceId})
+    final kept = await _kept(deviceId);
+    final result = await _transport
+        .invoke('connect', {
+          'deviceId': deviceId,
+          'code': ?code,
+          'password': ?(password ?? kept.password),
+          'pairing': ?kept.pairing,
+        })
         .timeout(const Duration(seconds: 45));
+    final pairing = switch (result) {
+      {'pairing': final String pairing} => pairing,
+      _ => null,
+    };
+    if (pairing == null && password == null) return;
+    try {
+      await _access.write(deviceId, (pairing: pairing, password: password));
+    } on Object catch (error) {
+      // The session is there, it only has to be asked for again next time.
+      _log.w('Could not keep the access to the receiver: $error');
+    }
+  }
+
+  Future<CastAccess> _kept(String deviceId) async {
+    if (!deviceId.startsWith('${CastKind.airplay.wireName}:')) {
+      return CastAccessStore.none;
+    }
+    try {
+      // A keyring that is locked can keep silent for good.
+      return await _access.read(deviceId).timeout(const Duration(seconds: 5));
+    } on Object catch (error) {
+      _log.w('Could not read the access to the receiver: $error');
+      return CastAccessStore.none;
+    }
   }
 
   /// Backstops above the Rust sender's own limits (30 s for a command, 50 s

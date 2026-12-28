@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -75,6 +76,7 @@ void main() {
   late CastOutput output;
 
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     sender = _FakeSender();
     output = CastOutput(transport: sender, nativePicker: false);
   });
@@ -333,12 +335,8 @@ void main() {
   for (final (reason, notice) in [
     (
       'AIRPLAY_PAIRING_REQUIRED',
-      'Den only takes music from paired Apple devices.',
-    ),
-    (
-      'AIRPLAY_PASSWORD_REQUIRED',
-      'Den asks for a password, which Coda cannot send yet. Turn it off in '
-          'the settings of the speaker.',
+      'Den only takes music from its own home. In the Home app, allow anyone '
+          'on the same network to play on speakers and TVs.',
     ),
     ('AIRPLAY_BUSY', 'Den is playing something from another device.'),
   ]) {
@@ -358,6 +356,71 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(notice), findsOneWidget);
       expect(output.connected, isFalse);
+    });
+  }
+
+  for (final (name, reason, first, again, given) in [
+    (
+      'code',
+      'AIRPLAY_CODE_REQUIRED',
+      'Enter the code shown on Den. This is needed only once.',
+      'That was not the code. Enter the one shown on Den now.',
+      '4711',
+    ),
+    (
+      'password',
+      'AIRPLAY_PASSWORD_REQUIRED',
+      'Enter the password of Den.',
+      'That was not the password. Try again.',
+      'secret',
+    ),
+  ]) {
+    testWidgets('AirPlay asks for the $name and keeps what opened it', (
+      tester,
+    ) async {
+      output.dispose();
+      final guarded = _GuardedConnect(sender, reason, name, given);
+      output = CastOutput(transport: guarded, nativePicker: false);
+      await open(tester, mornye: false);
+      sender.devices(const [
+        {'id': 'airplay:A1', 'name': 'Den', 'kind': 'airplay'},
+      ]);
+      await tester.pumpAndSettle();
+
+      // Put off, the question leaves no complaint.
+      await tester.tap(find.text('Den'));
+      await tester.pumpAndSettle();
+      expect(find.text(first), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('cast-notice')), findsNothing);
+
+      await tester.tap(find.text('Den'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), 'wrong');
+      await tester.pump();
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+      expect(find.text(again), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), given);
+      await tester.pump();
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).obscureText,
+        name == 'password',
+      );
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CastDeviceList), findsNothing);
+
+      // The next time nobody is asked.
+      guarded.asked.clear();
+      await output.connect('airplay:A1');
+      expect(guarded.asked.single, {
+        'deviceId': 'airplay:A1',
+        if (name == 'code') 'pairing': 'kept' else 'password': given,
+      });
+      await output.connect('dlna:1');
+      expect(guarded.asked.last, {'deviceId': 'dlna:1'});
     });
   }
 
@@ -435,6 +498,35 @@ class _FailingConnect implements CastTransport {
               : PlatformException(code: 'CAST_UNAVAILABLE', message: reason),
         )
       : inner.invoke(method, arguments);
+
+  @override
+  Stream<Object?> events() => inner.events();
+}
+
+/// Lets in only who brings [secret] as [name], or the pairing it gave.
+class _GuardedConnect implements CastTransport {
+  _GuardedConnect(this.inner, this.reason, this.name, this.secret);
+
+  final _FakeSender inner;
+  final String reason;
+  final String name;
+  final String secret;
+  final asked = <Map<String, Object?>>[];
+
+  @override
+  Future<Object?> invoke(
+    String method, [
+    Map<String, Object?>? arguments,
+  ]) async {
+    if (method != 'connect') return inner.invoke(method, arguments);
+    asked.add({...?arguments});
+    if (arguments?['deviceId'] != 'airplay:A1') return null;
+    if (arguments?['pairing'] == 'kept') return null;
+    if (arguments?[name] != secret) {
+      throw PlatformException(code: 'CAST_UNAVAILABLE', message: reason);
+    }
+    return name == 'code' ? {'pairing': 'kept'} : null;
+  }
 
   @override
   Stream<Object?> events() => inner.events();
