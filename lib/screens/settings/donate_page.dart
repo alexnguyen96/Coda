@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -379,7 +380,7 @@ class _MonthlyDonationGoalCard extends StatelessWidget {
           wavy: false,
           value: goal.progressRatio,
           minHeight: form && !phone ? 6 : 8,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: Corners.circular(4),
           semanticsLabel: goal.title,
           semanticsValue: goal.showPercentage
               ? '${numberFormat.format(goal.progressPercent)}%'
@@ -457,7 +458,7 @@ class _MonthlyDonationGoalCard extends StatelessWidget {
       elevation: 0,
       mornyeSurface: false,
       color: cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(20)),
       child: Padding(padding: const EdgeInsets.all(20), child: content),
     );
   }
@@ -477,7 +478,7 @@ class _DonateLinksCard extends StatelessWidget {
       elevation: 0,
       mornyeSurface: false,
       color: cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,7 +545,7 @@ class _RecentSupportersCard extends StatelessWidget {
       elevation: 0,
       mornyeSurface: false,
       color: _donateCardColor(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -593,7 +594,7 @@ class _RecentSupportersCard extends StatelessWidget {
                     Chip(
                       backgroundColor: colorScheme.secondaryContainer,
                       side: BorderSide.none,
-                      shape: const StadiumBorder(),
+                      shape: Corners.stadium(),
                       avatar: CircleAvatar(
                         backgroundColor: colorScheme.primary.withValues(
                           alpha: 0.2,
@@ -638,7 +639,7 @@ class _DonateNoticeCard extends StatelessWidget {
       elevation: 0,
       mornyeSurface: false,
       color: colorScheme.secondaryContainer.withValues(alpha: 0.3),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -760,7 +761,7 @@ class _DonateMethodItem extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 color: colorScheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: Corners.circular(12),
               ),
               child: Center(
                 child: _methodIcon(method, colorScheme.onSecondaryContainer),

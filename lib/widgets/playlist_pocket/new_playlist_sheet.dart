@@ -13,6 +13,7 @@ import 'package:mornye/providers/smart_playlist_provider.dart';
 import 'package:mornye/services/playlist_sources.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -445,7 +446,7 @@ class _SourceTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(context.tokens.radiusCard),
+    borderRadius: Corners.circular(context.tokens.radiusCard),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       spacing: _gap,

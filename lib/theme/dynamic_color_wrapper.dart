@@ -5,15 +5,24 @@ import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/custom_font_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 
-class DynamicColorWrapper extends ConsumerWidget {
+class DynamicColorWrapper extends ConsumerStatefulWidget {
   final Widget Function(ThemeData light, ThemeData dark, ThemeMode mode)
   builder;
 
   const DynamicColorWrapper({super.key, required this.builder});
+
+  @override
+  ConsumerState<DynamicColorWrapper> createState() =>
+      _DynamicColorWrapperState();
+}
+
+class _DynamicColorWrapperState extends ConsumerState<DynamicColorWrapper> {
+  bool _drawn = false;
 
   static final _materialThemeCache = <Object, (ThemeData, ThemeData)>{};
   static const int _maxMaterialThemeCache = 12;
@@ -97,7 +106,7 @@ class DynamicColorWrapper extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     // Lyrics size and font names live in ThemeSettings but not in ThemeData.
     final themeSettings = ref.watch(
       themeProvider.select(
@@ -121,6 +130,16 @@ class DynamicColorWrapper extends ConsumerWidget {
       customFontFamilyProvider.select((font) => font.asData?.value),
     );
 
+    final small =
+        !isDesktopPlatform &&
+        (themeSettings.style == AppThemeStyle.coda ||
+            themeSettings.paperMode && themeSettings.style.isCupertino);
+    if (Corners.small != small) {
+      Corners.small = small;
+      if (_drawn) _rebuildAll(context);
+    }
+    _drawn = true;
+
     // Both styles build below the same _DynamicColorBuilder. Switching styles
     // must update the app in place: a different parent remounted the whole
     // app, losing its state and briefly mounting a second macOS menu bar.
@@ -137,7 +156,7 @@ class DynamicColorWrapper extends ConsumerWidget {
           final coda =
               themeSettings.style == AppThemeStyle.coda ||
               themeSettings.paperMode;
-          return builder(
+          return widget.builder(
             MornyeTheme.build(
               Brightness.light,
               accent: themeSettings.accent,
@@ -174,10 +193,23 @@ class DynamicColorWrapper extends ConsumerWidget {
           paper: themeSettings.paperMode,
         );
 
-        return builder(lightTheme, darkTheme, themeSettings.themeMode);
+        return widget.builder(lightTheme, darkTheme, themeSettings.themeMode);
       },
     );
   }
+
+  /// The corners are no part of the theme, so what stands on none of its
+  /// colors would keep the old ones.
+  static void _rebuildAll(BuildContext context) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        void rebuild(Element element) {
+          element.markNeedsBuild();
+          element.visitChildren(rebuild);
+        }
+
+        (context as Element).visitChildren(rebuild);
+      });
 
   /// Lower the light surfaces together so cards still stand apart from the
   /// page. The tint follows the wallpaper or seed and leaves accents alone.

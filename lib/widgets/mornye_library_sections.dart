@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
@@ -97,7 +98,7 @@ class MornyeLibraryHeaderControls extends StatelessWidget {
               child: CupertinoButton(
                 padding: EdgeInsets.zero,
                 minimumSize: const Size.square(44),
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: Corners.circular(22),
                 color: colors.primary,
                 onPressed: onDone,
                 child: AppIcon.adaptive(

@@ -41,6 +41,7 @@ import 'package:mornye/screens/onboarding/steps/permissions_step.dart';
 import 'package:mornye/screens/onboarding/steps/ready_step.dart';
 import 'package:mornye/screens/onboarding/steps/save_step.dart';
 import 'package:mornye/screens/onboarding/steps/welcome_step.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
@@ -879,7 +880,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow>
       child: StageButton(
         color: ink,
         ink: ground,
-        radius: BorderRadius.circular(32),
+        radius: Corners.circular(32),
         onPressed: _next,
         child: AnimatedSwitcher(
           duration: stage.still
@@ -1054,7 +1055,7 @@ class _HeroPainter extends CustomPainter {
         Paint()..color = Colors.black.withValues(alpha: opacity),
       );
     }
-    canvas.clipRRect(RRect.fromRectAndRadius(cover, Radius.circular(radius)));
+    canvas.clipRRect(RRect.fromRectAndRadius(cover, Corners.radius(radius)));
     SampleCover.paint(
       canvas,
       stage.now,

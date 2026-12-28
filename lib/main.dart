@@ -18,6 +18,7 @@ import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/app_icon_variant.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/models/theme_settings.dart' show kPaperModeKey;
 import 'package:mornye/lock_screen_main.dart';
 import 'package:mornye/providers/app_icon_provider.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
@@ -64,6 +65,7 @@ import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/lock_player_service.dart';
 import 'package:mornye/services/media_library_browser.dart';
 import 'package:mornye/services/music_player_service.dart';
+import 'package:mornye/services/paper_device.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/player_widget_service.dart';
 import 'package:mornye/screens/library_hit_page.dart';
@@ -282,6 +284,10 @@ void main() {
         desktopMiniPlayerLyrics.value = PageChoices.miniPlayerLyrics;
         desktopBindings.restore(prefs);
         restoreDesktopSongsColumns(prefs);
+      }
+      // The first launch on an e-ink phone starts in paper mode.
+      if (Platform.isAndroid && !prefs.containsKey(kPaperModeKey)) {
+        await prefs.setBool(kPaperModeKey, await runsOnPaper());
       }
       final bootstrapTheme = loadBootstrapThemeSettings(prefs);
       final initialSafValidation = safValidation == null

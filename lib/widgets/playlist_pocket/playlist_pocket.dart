@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
@@ -173,7 +174,7 @@ class _PlaylistPocketState extends State<PlaylistPocket>
         : math.min(104 * unit, flyingCoverSide);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13 * unit),
+        borderRadius: Corners.circular(13 * unit),
         // Tells a cover from one like it behind it.
         boxShadow: [
           BoxShadow(
@@ -184,7 +185,7 @@ class _PlaylistPocketState extends State<PlaylistPocket>
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13 * unit),
+        borderRadius: Corners.cover(13 * unit),
         child: PocketSongCover(song: card.song, side: side),
       ),
     );
@@ -282,7 +283,7 @@ Path pocketFrontPath(Size size, double open) {
   const corner = 21.0;
   Offset at(double x, double y) => Offset(x * unit, y * unit);
   final path = Path()..moveTo(0, corner * unit);
-  final round = Radius.circular(corner * unit);
+  final round = Corners.radius(corner * unit);
   void curve(Offset a, Offset b, Offset end) =>
       path.cubicTo(a.dx, a.dy, b.dx, b.dy, end.dx, end.dy);
   path.arcToPoint(at(corner, 0), radius: round);

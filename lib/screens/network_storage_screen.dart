@@ -12,6 +12,7 @@ import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/network_stream_quality.dart';
 import 'package:mornye/services/network_storage_error.dart';
 import 'package:mornye/services/network_certificate.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -863,14 +864,14 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
                               child: Material(
                                 color: settingsGroupColor(context),
                                 borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(
+                                  top: Corners.radius(
                                     index == 0
                                         ? (context.isMornye
                                               ? 28
                                               : context.tokens.radiusCard)
                                         : 0,
                                   ),
-                                  bottom: Radius.circular(
+                                  bottom: Corners.radius(
                                     index == visible.length - 1
                                         ? (context.isMornye
                                               ? 28
@@ -1623,7 +1624,7 @@ class _NetworkConnectionFormState
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: Corners.circular(14),
       borderSide: BorderSide.none,
     );
     return Padding(
@@ -1663,7 +1664,7 @@ class _NetworkConnectionFormState
                   border: border,
                   enabledBorder: border,
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: Corners.circular(14),
                     borderSide: BorderSide(color: colors.primary, width: 1.5),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
@@ -2700,9 +2701,7 @@ class _NetworkMessage extends StatelessWidget {
                     color: context.isMornye
                         ? MornyeTheme.controlFill(context)
                         : scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(
-                      context.isMornye ? 16 : 24,
-                    ),
+                    borderRadius: Corners.circular(context.isMornye ? 16 : 24),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),

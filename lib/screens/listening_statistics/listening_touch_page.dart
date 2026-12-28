@@ -19,6 +19,7 @@ import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/services/listening_chart.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/animation_utils.dart' show SkeletonBox;
 import 'package:mornye/widgets/app_action_button.dart';
@@ -581,8 +582,8 @@ class _ListeningTouchPageState extends ConsumerState<ListeningTouchPage> {
             button: true,
             child: ExpressivePressable(
               onTap: () => openLibraryArtist(context, artist),
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(20)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Corners.radius(20)),
               ),
               child: Column(
                 children: [
@@ -820,7 +821,7 @@ class _SongRow extends StatelessWidget {
                 children: [
                   ExcludeSemantics(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: Corners.cover(14),
                       child: SizedBox.square(
                         dimension: 52,
                         child: PlayerArtwork(

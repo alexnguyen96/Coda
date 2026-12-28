@@ -6,6 +6,7 @@ import 'package:flutter/physics.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/routes/card_entrance.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// A page opening from a card. Both styles follow the source as it scrolls
 /// and can return to it even if Back interrupts a cancelled swipe.
@@ -192,7 +193,7 @@ abstract class CardPageRoute<T> extends PageRoute<T> with SteadyStartRoute<T> {
                   : null,
               borderRadius: cropToCard
                   ? BorderRadius.zero
-                  : BorderRadius.circular(radius),
+                  : Corners.cover(radius),
               child: Opacity(
                 opacity: pose.opacity,
                 child: RepaintBoundary(child: child),
@@ -246,7 +247,7 @@ class _OutlineClip extends CustomClipper<RRect> {
   @override
   RRect getClip(Size size) => RRect.fromRectAndRadius(
     Rect.fromLTWH(0, 0, size.width, math.min(height, size.height)),
-    Radius.circular(radius),
+    Corners.radius(radius),
   );
 
   @override

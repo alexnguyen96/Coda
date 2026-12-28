@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart' show CodaPress;
 import 'package:mornye/widgets/desktop/desktop_push_button.dart'
     show DesktopScopeCapsule;
 import 'package:mornye/widgets/mornye_glass_press.dart';
@@ -328,8 +330,8 @@ class MornyeGlass extends ConsumerWidget {
     if (context.isCoda && !isDesktopPlatform) {
       return CodaPlate(
         radius: BorderRadius.vertical(
-          top: firstInGroup ? Radius.circular(radius) : Radius.zero,
-          bottom: lastInGroup ? Radius.circular(radius) : Radius.zero,
+          top: firstInGroup ? Corners.radius(radius) : Radius.zero,
+          bottom: lastInGroup ? Corners.radius(radius) : Radius.zero,
         ),
         color: _isColored(tintColor) ? tintColor : null,
         child: child,
@@ -353,8 +355,8 @@ class MornyeGlass extends ConsumerWidget {
     final dark = scheme.brightness == Brightness.dark;
     final outlines = MornyeTheme.glassOutlinesOf(context);
     final shape = BorderRadius.vertical(
-      top: firstInGroup ? Radius.circular(radius) : Radius.zero,
-      bottom: lastInGroup ? Radius.circular(radius) : Radius.zero,
+      top: firstInGroup ? Corners.radius(radius) : Radius.zero,
+      bottom: lastInGroup ? Corners.radius(radius) : Radius.zero,
     );
     var tint = scheme.surfaceContainerHigh;
     if (translucent) {
@@ -705,6 +707,7 @@ class MornyeFilterChip extends StatelessWidget {
         ),
       );
     }
+    if (context.isCoda) return _coda(context);
     final content = Semantics(
       button: true,
       selected: selected,
@@ -742,7 +745,69 @@ class MornyeFilterChip extends StatelessWidget {
     return MornyeGlassPress(
       radius: 24,
       enabled: onTap != null,
-      child: ClipRRect(borderRadius: BorderRadius.circular(24), child: content),
+      child: ClipRRect(borderRadius: Corners.circular(24), child: content),
+    );
+  }
+
+  /// A small plate with the corners of the search field, the chosen one in
+  /// the accent. Its target is a finger's.
+  Widget _coda(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final paper = context.isPaper;
+    final ink = selected
+        ? scheme.onPrimary
+        : onTap == null
+        ? scheme.onSurfaceVariant
+        : scheme.onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      child: CodaPress(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: selected
+                    ? scheme.primary
+                    : paper
+                    ? scheme.surface
+                    : MornyeTheme.controlFill(context, enabled: onTap != null),
+                borderRadius: Corners.circular(Corners.control),
+                border: paper
+                    ? Border.all(color: scheme.primary, width: 1.5)
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(
+                      icon,
+                      size: 15,
+                      color: selected ? ink : scheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      height: 1.25,
+                      color: ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

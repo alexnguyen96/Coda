@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/services/lastfm/lastfm_api.dart';
 import 'package:mornye/services/lastfm/lastfm_service.dart';
+import 'package:mornye/widgets/account_keys_sheet.dart';
 import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/widgets/scrobble_settings.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -46,6 +48,28 @@ class _LastfmSettingsState extends State<LastfmSettings> {
     }
   }
 
+  /// Takes the person's own API account, and goes on to connect with it.
+  Future<void> _enterKeys() async {
+    final l10n = context.l10n;
+    final values = await showAccountKeysSheet(
+      context,
+      title: l10n.lastfmKeysTitle,
+      help: l10n.lastfmKeysHelp,
+      page: Uri.https('www.last.fm', '/api/account/create'),
+      pageLabel: l10n.lastfmKeysCreate,
+      fields: [
+        AccountKeyField(label: l10n.lastfmKeyLabel),
+        AccountKeyField(label: l10n.lastfmSecretLabel, secret: true),
+      ],
+    );
+    if (values == null || !mounted) return;
+    final [key, secret] = values;
+    await widget.service.useKeys(
+      LastfmCredentials(apiKey: key, apiSecret: secret),
+    );
+    if (mounted) await widget.service.beginConnection();
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = widget.service;
@@ -58,6 +82,12 @@ class _LastfmSettingsState extends State<LastfmSettings> {
       listenable: service,
       builder: (context, _) {
         final rows = scrobbleAccountRows(context, service, labels);
+        final needsKeys = service.takesKeys && !service.configured;
+        // Last.fm ties an account to the key it was connected with.
+        final offersKeys =
+            service.takesKeys &&
+            !service.connected &&
+            !service.awaitingAuthorization;
         return accountRows(run: widget.run, [
           SettingsItem(
             leading: AccountLogoTile(widget.logo),
@@ -69,20 +99,39 @@ class _LastfmSettingsState extends State<LastfmSettings> {
                 : service.awaitingAuthorization
                 ? l10n.lastfmFinishConnection
                 : labels.connect,
-            subtitle: !service.configured
+            subtitle: !service.configured && !needsKeys
                 ? labels.unavailable
                 : service.awaitingAuthorization
                 ? l10n.lastfmAuthorizeHelp
                 : labels.description,
-            onTap: service.busy || !service.configured || service.connected
+            onTap:
+                service.busy ||
+                    !service.configured && !needsKeys ||
+                    service.connected
                 ? null
                 : () => unawaited(
-                    service.awaitingAuthorization
+                    needsKeys
+                        ? _enterKeys()
+                        : service.awaitingAuthorization
                         ? service.finishConnection()
                         : service.beginConnection(),
                   ),
-            showDivider: service.awaitingAuthorization || rows.isNotEmpty,
+            showDivider:
+                service.awaitingAuthorization || offersKeys || rows.isNotEmpty,
           ),
+          if (offersKeys)
+            SettingsItem(
+              key: const ValueKey('lastfm-keys'),
+              icon: Icons.key_outlined,
+              title: l10n.lastfmKeysTitle,
+              subtitle: needsKeys
+                  ? l10n.lastfmKeysNeeded
+                  : service.ownKeys
+                  ? l10n.lastfmKeysYours
+                  : l10n.lastfmKeysBuiltIn,
+              onTap: service.busy ? null : () => unawaited(_enterKeys()),
+              showDivider: rows.isNotEmpty,
+            ),
           if (service.awaitingAuthorization)
             SettingsItem(
               icon: Icons.close,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart'
     show AppLifecycleListener, AppLifecycleState;
 import 'package:mornye/services/lastfm/lastfm_api.dart';
+import 'package:mornye/services/lastfm/lastfm_key_store.dart';
 import 'package:mornye/services/lastfm/lastfm_store.dart';
 import 'package:mornye/services/scrobbling/scrobble_listening.dart';
 import 'package:mornye/services/scrobbling/scrobble_store.dart';
@@ -15,12 +16,15 @@ class LastfmService extends Scrobbler<LastfmSession> {
   LastfmService({
     LastfmApi? api,
     LastfmStore? store,
+    LastfmKeyStore? keys,
     DateTime Function()? now,
     Duration Function()? elapsed,
     Future<bool> Function(Uri)? openBrowser,
   }) : this._(
          api ?? LastfmApi(),
          store ?? LocalLastfmStore(),
+         // A service with a store of its own says where its keys are.
+         keys ?? (store == null ? const LastfmKeyStore() : null),
          openBrowser ?? _launch,
          now,
          elapsed,
@@ -29,6 +33,7 @@ class LastfmService extends Scrobbler<LastfmSession> {
   LastfmService._(
     this._api,
     LastfmStore store,
+    this._keys,
     this._openBrowser,
     DateTime Function()? now,
     Duration Function()? elapsed,
@@ -46,6 +51,8 @@ class LastfmService extends Scrobbler<LastfmSession> {
 
   final LastfmApi _api;
   final LastfmStore _authorizations;
+  final LastfmKeyStore? _keys;
+  bool _ownKeys = false;
   final Future<bool> Function(Uri) _openBrowser;
   String? _token;
   DateTime? _tokenCreated;
@@ -58,8 +65,45 @@ class LastfmService extends Scrobbler<LastfmSession> {
   bool get configured => _api.credentials.configured;
   bool get awaitingAuthorization => _token != null;
 
+  /// Whether the person can enter an API account, and whether they have.
+  bool get takesKeys => _keys != null;
+  bool get ownKeys => _ownKeys;
+
+  /// The key public reads go with, such as those that fill Home.
+  String get apiKey => _api.credentials.apiKey;
+
+  /// Connects through the person's own API account from now on, or through
+  /// the build's again with null. An account signed in through the one before
+  /// is signed out, since Last.fm ties the two together.
+  Future<void> useKeys(LastfmCredentials? keys) async {
+    final store = _keys;
+    if (closed || store == null) return;
+    await initialize();
+    if (awaitingAuthorization) cancelConnection();
+    if (connected) await disconnect();
+    try {
+      await store.write(keys);
+    } on Object {
+      problem = ScrobbleProblem.storage;
+      notify();
+      return;
+    }
+    _api.credentials = keys ?? _api.server.credentials;
+    _ownKeys = keys != null;
+    problem = null;
+    notify();
+  }
+
   @override
   Future<void> readPendingConnection() async {
+    try {
+      if (await _keys?.read() case final keys?) {
+        _api.credentials = keys;
+        _ownKeys = true;
+      }
+    } on Object {
+      // Without them, only the build's own key is left to connect with.
+    }
     try {
       _restoring = await _authorizations.readAuthorization();
     } catch (_) {

@@ -5,6 +5,7 @@ import 'package:mornye/services/hires_check_service.dart';
 import 'package:mornye/services/audio_analysis_jobs.dart';
 import 'package:mornye/services/network_audio_analysis_input.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/widgets/app_action_button.dart';
@@ -194,7 +195,7 @@ class _HiResCheckCardState extends State<HiResCheckCard> {
     return AppContentCard(
       elevation: 0,
       color: settingsGroupColor(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(20)),
       child: Padding(
         padding: EdgeInsets.all(mornye ? 20 : 16),
         // The card grows to its report rather than jumping.

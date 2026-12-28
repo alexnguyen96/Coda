@@ -23,6 +23,7 @@ import 'package:mornye/services/library_search.dart' show LibrarySearchQuery;
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -1121,7 +1122,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
                   builder: (context, onPress) => ShelfTileInk(
                     onTap: open,
                     onHighlightChanged: onPress,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: Corners.cover(12),
                     child: tile,
                   ),
                 ),
@@ -1141,9 +1142,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
     return TrackCard(
       style: collectionTrackCardStyle(context),
       dense: plain,
-      leadingRadius: plain
-          ? BorderRadius.circular(materialRowCoverRadius)
-          : null,
+      leadingRadius: plain ? Corners.circular(materialRowCoverRadius) : null,
       leading: plain
           ? _FolderArtwork(
               folder: folder,
@@ -1192,7 +1191,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
           style: collectionTrackCardStyle(context),
           dense: plain,
           leadingRadius: plain
-              ? BorderRadius.circular(materialRowCoverRadius)
+              ? Corners.circular(materialRowCoverRadius)
               : null,
           leading: _SongArtwork(
             item: item,
@@ -1406,7 +1405,7 @@ class _FolderArtwork extends StatelessWidget {
           );
     final cover = folder.cover;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: Corners.cover(radius),
       child: SizedBox.square(
         dimension: size,
         child: cover == null
@@ -1667,7 +1666,7 @@ class _SongArtwork extends StatelessWidget {
           );
     final local = item.localItem;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(
+      borderRadius: Corners.cover(
         size == materialRowCoverSize && materialPhoneLayout(context)
             ? materialRowCoverRadius
             : size > 40

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// Mornye TrackInfoView's vertically stacked label and value.
 class MornyeMetadataRow extends StatelessWidget {
@@ -54,7 +55,7 @@ class MornyeMetadataRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: Corners.circular(8),
       child: content,
     );
   }

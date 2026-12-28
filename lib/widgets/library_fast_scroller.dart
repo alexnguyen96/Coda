@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -391,7 +392,7 @@ class _LibraryFastScrollerState extends State<LibraryFastScroller> {
                                 height: double.infinity,
                                 decoration: ShapeDecoration(
                                   color: color,
-                                  shape: const StadiumBorder(),
+                                  shape: Corners.stadium(),
                                 ),
                               ),
                             ),
@@ -574,7 +575,7 @@ class _Bubble extends StatelessWidget {
       return DecoratedBox(
         decoration: BoxDecoration(
           color: colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: Corners.circular(12),
           boxShadow: kElevationToShadow[1],
         ),
         child: Padding(
@@ -607,13 +608,13 @@ class _Bubble extends StatelessWidget {
             shadows: kElevationToShadow[2],
             shape: RoundedRectangleBorder(
               borderRadius: mornye
-                  ? BorderRadius.circular(18)
+                  ? Corners.circular(18)
                   // The sharp corner points at the thumb.
-                  : const BorderRadiusDirectional.only(
-                      topStart: Radius.circular(36),
-                      topEnd: Radius.circular(36),
-                      bottomStart: Radius.circular(36),
-                      bottomEnd: Radius.circular(6),
+                  : BorderRadiusDirectional.only(
+                      topStart: Corners.radius(36),
+                      topEnd: Corners.radius(36),
+                      bottomStart: Corners.radius(36),
+                      bottomEnd: Corners.radius(6),
                     ),
             ),
           ),

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:mornye/routes/player_morph.dart';
 import 'package:mornye/services/app_orientation.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart'
@@ -1577,7 +1578,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
         }
       }
       if (_coverRises) {
-        final corner = BorderRadius.circular(6 + 6 * open);
+        final corner = Corners.circular(6 + 6 * open);
         cover = Positioned.fromRect(
           rect: Rect.lerp(_openFrom!.artwork, _openCoverTo, open)!,
           // A finger can catch the page through this copy of its artwork.
@@ -1634,7 +1635,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
                 key: const ValueKey('player-drag-page'),
                 opacity: opacity,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(radius),
+                  borderRadius: Corners.cover(radius),
                   child: growingPage(
                     context: context,
                     size: size,
@@ -1683,7 +1684,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
                           ? Clip.antiAlias
                           : Clip.none,
                       borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(cornerRadius),
+                        top: Corners.coverRadius(cornerRadius),
                       ),
                       child: child,
                     )
@@ -1753,7 +1754,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     rect: Rect.lerp(cover.bounds, artwork, progress)!,
     child: ClipRRect(
       key: const ValueKey('player-minimize-artwork'),
-      borderRadius: BorderRadius.circular(
+      borderRadius: Corners.cover(
         cover.fullBleed ? 6 * progress : 12 - 6 * progress,
       ),
       child: cover.fullBleed
@@ -1878,7 +1879,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
           : radius == 0
           ? Clip.hardEdge
           : Clip.antiAlias,
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: Corners.cover(radius),
       child: OverflowBox(
         alignment: Alignment.topLeft,
         minWidth: bounds == null ? null : size.width,
@@ -1984,7 +1985,7 @@ class _CardCoverShuttle extends StatelessWidget {
     final slot = square
         ? ClipRRect(
             key: key,
-            borderRadius: BorderRadius.circular(radius),
+            borderRadius: Corners.cover(radius),
             child: FittedBox(
               fit: BoxFit.fill,
               child: SizedBox.fromSize(size: playerSize, child: child),
@@ -2003,7 +2004,7 @@ class _CardCoverShuttle extends StatelessWidget {
               slot ??
               ClipRRect(
                 key: key,
-                borderRadius: BorderRadius.circular(radius * (1 - toPlayer)),
+                borderRadius: Corners.cover(radius * (1 - toPlayer)),
                 child: child,
               ),
         );

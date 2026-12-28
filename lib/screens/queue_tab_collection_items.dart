@@ -12,7 +12,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
     final look = _songCellLook(context);
     final radius = look == null
         ? context.tokens.borderRadiusThumb
-        : BorderRadius.circular(look.radius);
+        : Corners.circular(look.radius);
 
     final cover = LocalOrNetworkCoverImage(
       url: item.track.coverUrl ?? '',
@@ -131,7 +131,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
   }) {
     final track = item.track;
     final coverSize = grid ? null : _queueCoverSize();
-    final radius = BorderRadius.circular(8);
+    final radius = Corners.circular(8);
     final unifiedItem = historyItem == null
         ? null
         : UnifiedLibraryItem.fromDownloadHistory(historyItem);
@@ -286,7 +286,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
               ? radius
               : look == null
               ? context.tokens.borderRadiusThumb
-              : BorderRadius.circular(look.radius),
+              : Corners.cover(look.radius),
         ),
     ];
     if (!grid) {
@@ -460,7 +460,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
       return TrackCard(
         dense: true,
         leading: ClipRRect(
-          borderRadius: BorderRadius.circular(materialRowCoverRadius),
+          borderRadius: Corners.cover(materialRowCoverRadius),
           child: SizedBox.square(
             dimension: materialRowCoverSize,
             child:
@@ -490,7 +490,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
             color: context.isMornye
                 ? iconBgColor ?? colorScheme.surfaceContainerHighest
                 : colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: Corners.circular(8),
           ),
           child: AppIcon(
             icon ?? Icons.folder,
@@ -632,7 +632,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
             color: context.isMornye
                 ? iconBgColor ?? colorScheme.surfaceContainerHighest
                 : colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: Corners.circular(8),
           ),
           child: AppIcon(
             icon ?? Icons.folder,
@@ -733,10 +733,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           children: [
             AspectRatio(
               aspectRatio: 1,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: cover,
-              ),
+              child: ClipRRect(borderRadius: Corners.cover(8), child: cover),
             ),
             SizedBox(height: desktop ? 5 : 6),
             Text(
@@ -809,7 +806,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
               onTap: onTap,
               onLongPress: onLongPress,
               onHighlightChanged: pressed,
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: Corners.cover(radius),
               hoverColor: isDesktopPlatform ? Colors.transparent : null,
               bare: pocket != null,
               child: _collectionCaption(
@@ -848,10 +845,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
         else
           AspectRatio(
             aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(radius),
-              child: cover,
-            ),
+            child: ClipRRect(borderRadius: Corners.cover(radius), child: cover),
           ),
         const SizedBox(height: 8),
         Text(
@@ -982,7 +976,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           curve: tint.curve,
           decoration: isHovering
               ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.circular(12),
                   border: Border.all(color: colorScheme.primary, width: 2),
                   color: colorScheme.primary.withValues(alpha: 0.1),
                 )
@@ -1132,7 +1126,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
                       color: isSelected
                           ? colorScheme.primary.withValues(alpha: 0.3)
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(
+                      borderRadius: Corners.circular(
                         materialRefreshedLayout(context)
                             ? _collectionRadius(context)
                             : 8,

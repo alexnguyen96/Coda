@@ -1087,9 +1087,7 @@ class _BrowseRow extends StatelessWidget {
                   AppShapeClip(kind: AppShapes.artist, child: artwork)
                 else
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      context.tokens.radiusThumb,
-                    ),
+                    borderRadius: Corners.cover(context.tokens.radiusThumb),
                     child: artwork,
                   ),
                 const SizedBox(width: 16),

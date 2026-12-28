@@ -5,6 +5,7 @@ import 'package:mornye/providers/podcast_episode_sort_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
@@ -155,7 +156,7 @@ class PodcastShowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final radius = BorderRadius.circular(podcastCoverRadius(context));
+    final radius = Corners.circular(podcastCoverRadius(context));
     return Semantics(
       button: true,
       label: semanticLabel ?? '$title, $subtitle',

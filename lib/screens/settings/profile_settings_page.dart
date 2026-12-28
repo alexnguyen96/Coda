@@ -20,6 +20,7 @@ import 'package:mornye/screens/settings/profile_edit_page.dart';
 import 'package:mornye/screens/settings/profile_share_screen.dart';
 import 'package:mornye/services/listening_rewind.dart';
 import 'package:mornye/services/user_profile_store.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/string_utils.dart' show formatClock;
@@ -573,7 +574,7 @@ class _NowPlayingProgress extends ConsumerWidget {
                         wavy: false,
                         color: colors.primary,
                         trackColor: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: Corners.circular(2),
                       );
                     },
                   ),
@@ -625,7 +626,7 @@ class _Cover extends StatelessWidget {
       child: round
           ? AppShapeClip(kind: AppShapes.artist, child: image)
           : ClipRRect(
-              borderRadius: BorderRadius.circular(size >= 64 ? 12 : 8),
+              borderRadius: Corners.cover(size >= 64 ? 12 : 8),
               child: image,
             ),
     );
@@ -722,7 +723,7 @@ class _Bars extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final peak = values.fold(0, math.max);
-    final radius = Radius.circular(gap >= 6 ? 4 : 2);
+    final radius = Corners.radius(gap >= 6 ? 4 : 2);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [

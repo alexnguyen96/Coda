@@ -479,7 +479,7 @@ class _PlaceSwitch extends StatelessWidget {
           opacity: shown,
           child: Material(
             color: scheme.secondaryContainer.withValues(alpha: fill),
-            shape: const StadiumBorder(),
+            shape: Corners.stadium(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: selected ? null : onTap,

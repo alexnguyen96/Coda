@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/settings_group.dart' show materialPhoneLayout;
 
 /// Where the floating mini player's cover sits in the root overlay, null
@@ -286,7 +287,7 @@ class MiniPlayerHandoff extends ChangeNotifier {
             child: _PaintWhen(
               shows: _drawn,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(_radius),
+                borderRadius: Corners.cover(_radius),
                 child: FittedBox(fit: BoxFit.fill, child: cover),
               ),
             ),

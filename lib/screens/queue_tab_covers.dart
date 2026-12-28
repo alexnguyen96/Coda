@@ -776,7 +776,7 @@ extension _QueueTabCovers on _QueueTabState {
       DecoratedBox(
         decoration: BoxDecoration(
           color: colors.primary.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: Corners.circular(radius),
           border: Border.all(color: colors.primary, width: 2),
         ),
       ),
@@ -1005,9 +1005,7 @@ extension _QueueTabCovers on _QueueTabState {
                         ],
                         radius: GenreCard.coverRadius,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(
-                            GenreCard.coverRadius,
-                          ),
+                          borderRadius: Corners.cover(GenreCard.coverRadius),
                           child: _browseCover(
                             context,
                             entry,
@@ -1196,7 +1194,7 @@ class _CoverCell extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         onHighlightChanged: pressed,
-        borderRadius: BorderRadius.circular(look.radius),
+        borderRadius: Corners.cover(look.radius),
         // The cover itself shows the pointer: see [_HoverShade].
         hoverColor: isDesktopPlatform ? Colors.transparent : null,
         child: Column(
@@ -1292,7 +1290,7 @@ class _SortNameState extends State<_SortName> {
         message: widget.tooltip,
         child: ExpressivePressable(
           onTap: _choose,
-          shape: const StadiumBorder(),
+          shape: Corners.stadium(),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: context.tokens.minTouchTarget,

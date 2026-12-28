@@ -7,6 +7,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/services/playable_media.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/editorial_notes.dart' show editorialNotesLine;
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -365,7 +366,7 @@ class _ProgressLine extends StatelessWidget {
     return Semantics(
       value: '${(fraction * 100).round()}%',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: Corners.cover(2),
         child: SizedBox(
           height: 3,
           width: double.infinity,
@@ -432,7 +433,7 @@ class PodcastEpisodeGridCell extends ConsumerWidget {
       art: PodcastArtwork(
         url: view.episode.imageUrl ?? view.show.imageUrl,
         size: DesktopRowGrid.art,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: Corners.cover(6),
       ),
       caption: view.show.title,
       title: view.episode.title,

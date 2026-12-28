@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/services/extension_storage_service.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -239,7 +240,7 @@ class _PanelCheckRow extends StatelessWidget {
                             : colors.onSurface.withValues(
                                 alpha: dark ? 0.1 : 0,
                               ),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: Corners.circular(4),
                         border: value || dark
                             ? null
                             : Border.all(

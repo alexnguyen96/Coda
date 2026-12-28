@@ -9,6 +9,7 @@ import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/home_sections.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
+import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
@@ -86,6 +87,7 @@ class HomeLayoutPage extends ConsumerWidget {
     );
     final home = HomeArrangement(
       mornye: mornye,
+      coda: context.isCoda,
       stage: materialRefreshedLayout(context),
       player: ref.watch(playerUiEnabledProvider),
       radio: radio,
@@ -109,6 +111,7 @@ class HomeLayoutPage extends ConsumerWidget {
         pinsApart: home.available(HomeSection.pins),
         stage: home.stage,
       ),
+      source: context.isCoda ? homeSourceName(l10n, section) : null,
     );
     // The reorderable list asks for its rows again on pointer down and drag
     // updates. Reuse them until the page supplies a new order or layout.
@@ -254,6 +257,7 @@ class _SectionRow extends ConsumerWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.source,
   });
 
   final HomeSection section;
@@ -268,6 +272,9 @@ class _SectionRow extends ConsumerWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// Who fills the section, on a tag over its name.
+  final String? source;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -348,6 +355,8 @@ class _SectionRow extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (source case final source?)
+                        _SourceTag(source, source: section.source),
                       Text(
                         title,
                         maxLines: 1,
@@ -400,4 +409,36 @@ class _SectionRow extends ConsumerWidget {
   static Widget _dragged(int? index, Widget row) => index == null
       ? row
       : ReorderableDelayedDragStartListener(index: index, child: row);
+}
+
+/// Names who fills a section: Last.fm in its own red, the rest in quiet ink.
+class _SourceTag extends StatelessWidget {
+  const _SourceTag(this.name, {required this.source});
+
+  final String name;
+  final HomeSource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final lastfm = source == HomeSource.lastfm && !context.isPaper;
+    final ink = lastfm ? AccountLogo.lastfm.ground : scheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: Border.all(color: ink)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+          child: Text(
+            name,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: ink,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

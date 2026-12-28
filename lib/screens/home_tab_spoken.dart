@@ -136,7 +136,7 @@ class _HomeSpokenContinueShelf extends ConsumerWidget {
                     ? AppProgressIndicator.linear(
                         value: item.fraction,
                         minHeight: 3,
-                        borderRadius: BorderRadius.circular(1.5),
+                        borderRadius: Corners.circular(1.5),
                         wavy: false,
                         color: Colors.white,
                         trackColor: Colors.black.withValues(alpha: 0.35),
@@ -144,7 +144,7 @@ class _HomeSpokenContinueShelf extends ConsumerWidget {
                     : AppProgressIndicator.linear(
                         value: item.fraction,
                         minHeight: 4,
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: Corners.circular(2),
                         wavy: false,
                       ),
               ),

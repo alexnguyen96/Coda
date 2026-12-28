@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mornye/models/lock_player_look.dart';
 import 'package:mornye/models/lock_player_state.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/decorative_phase.dart';
 import 'package:mornye/widgets/lock_player/lock_player_cover.dart';
 import 'package:mornye/widgets/lock_player/lock_player_layout.dart';
@@ -680,7 +681,7 @@ class LockPlayerViewState extends State<LockPlayerView>
               scale: 1 - .05 * math.min(1, away * 4),
               child: ClipRRect(
                 clipBehavior: away == 0 ? Clip.none : Clip.antiAlias,
-                borderRadius: BorderRadius.circular(40 * math.min(1, away * 8)),
+                borderRadius: Corners.circular(40 * math.min(1, away * 8)),
                 child: child,
               ),
             ),

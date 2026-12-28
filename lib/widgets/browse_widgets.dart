@@ -4,6 +4,8 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_choice_chip.dart';
@@ -13,8 +15,11 @@ import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 
 /// Where a page's tiles and chips start, in line with its rows.
-double browseTileInset(BuildContext context) =>
-    context.isMornye ? 20 : context.tokens.gapLg;
+double browseTileInset(BuildContext context) => context.isCoda
+    ? CodaTheme.pageInset
+    : context.isMornye
+    ? 20
+    : context.tokens.gapLg;
 
 /// Single-choice filter chips in one row that scrolls, with [leading] before
 /// them. Desktop wraps the chips, since a mouse cannot swipe a clipped row.
@@ -165,7 +170,7 @@ class BrowseTileGrid extends StatelessWidget {
       itemBuilder: (context, index) => CupertinoButton(
         padding: const EdgeInsetsDirectional.only(start: 16, end: 20),
         minimumSize: Size.zero,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Corners.circular(12),
         // 62 on the reference app's 35 page.
         color: colors.onSurface.withValues(alpha: dark ? 0.12 : 0.05),
         onPressed: () => onOpen(index),
@@ -202,7 +207,7 @@ class BrowseTileGrid extends StatelessWidget {
     final fill = mornye
         ? MornyeTheme.controlFill(context)
         : settingsGroupColor(context);
-    final radius = BorderRadius.circular(mornye ? 12 : 16);
+    final radius = Corners.circular(mornye ? 12 : 16);
     final height = MediaQuery.textScalerOf(context).scale(20) + 32;
     return SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: inset),

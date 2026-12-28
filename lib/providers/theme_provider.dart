@@ -102,6 +102,7 @@ ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
     mornyeAccent: _loadMornyeAccent(prefs),
     codaAccent: codaAccentFromString(prefs.getString(kCodaAccentKey)),
     paperMode: prefs.getBool(kPaperModeKey) ?? false,
+    paperPages: prefs.getBool(kPaperPagesKey) ?? true,
     keepPlayerColor: prefs.getBool(kKeepPlayerColorKey) ?? false,
     useSystemFont: prefs.getBool(kUseSystemFontKey) ?? false,
     customFontId: prefs.getString(kCustomFontIdKey) ?? '',
@@ -206,6 +207,9 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
       }
       if (previous == null || previous.paperMode != snapshot.paperMode) {
         writes.add(prefs.setBool(kPaperModeKey, snapshot.paperMode));
+      }
+      if (previous == null || previous.paperPages != snapshot.paperPages) {
+        writes.add(prefs.setBool(kPaperPagesKey, snapshot.paperPages));
       }
       if (previous == null ||
           previous.keepPlayerColor != snapshot.keepPlayerColor) {
@@ -355,6 +359,11 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
 
   Future<void> setPaperMode(bool value) async {
     _editState((current) => current.copyWith(paperMode: value));
+    await _saveToStorage();
+  }
+
+  Future<void> setPaperPages(bool value) async {
+    _editState((current) => current.copyWith(paperPages: value));
     await _saveToStorage();
   }
 

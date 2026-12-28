@@ -20,6 +20,7 @@ import 'package:mornye/screens/mornye_library_screen.dart'
     show LibraryBrowseArtwork;
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -525,7 +526,7 @@ class _AlbumShelf extends StatelessWidget {
                 key: ValueKey(items[index].id),
                 item: items[index],
                 size: geometry.cover,
-                radius: BorderRadius.circular(geometry.radius),
+                radius: Corners.cover(geometry.radius),
                 styles: styles,
               ),
             ),

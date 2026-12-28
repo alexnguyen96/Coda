@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
@@ -54,7 +55,7 @@ class AppContentCard extends StatelessWidget {
             ? (shape as RoundedRectangleBorder).borderRadius.resolve(
                 Directionality.of(context),
               )
-            : BorderRadius.circular(20);
+            : Corners.circular(20);
         final borderSide =
             shape is RoundedRectangleBorder &&
                 (shape as RoundedRectangleBorder).side.style != BorderStyle.none
@@ -143,7 +144,7 @@ class AppContentCard extends StatelessWidget {
     );
     final surface = Material(
       color: preserveColor ? color : MornyeTheme.controlFill(context),
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: Corners.circular(28),
       clipBehavior: Clip.antiAlias,
       child: onTap != null || onLongPress != null
           ? InkWell(onTap: onTap, onLongPress: onLongPress, child: content)

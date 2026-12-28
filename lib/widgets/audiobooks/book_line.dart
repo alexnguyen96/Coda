@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
 import 'package:mornye/widgets/audiobooks/book_timeline.dart';
@@ -418,7 +419,7 @@ class _BookLineState extends State<BookLine>
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: scheme.onSurface,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: Corners.circular(18),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -650,7 +651,7 @@ class _LinePainter extends CustomPainter {
           math.max(0, middle - reach),
           at + half,
           math.min(size.height, middle + reach),
-          Radius.circular(half),
+          Corners.radius(half),
         ),
         Paint()..color = handle,
       );

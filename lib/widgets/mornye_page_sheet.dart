@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
@@ -412,9 +413,7 @@ class _PageSheetState extends State<_PageSheet> {
     return Padding(
       padding: EdgeInsets.only(top: media.padding.top + _topGap),
       child: ClipRSuperellipse(
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(_radius),
-        ),
+        borderRadius: BorderRadius.vertical(top: Corners.radius(_radius)),
         child: ColoredBox(
           color: color,
           child: LayoutBuilder(

@@ -9,6 +9,7 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -567,7 +568,7 @@ class _DesktopServiceIcon extends StatelessWidget {
     if (iconPath == null) return fallback;
     final cache = (16 * MediaQuery.devicePixelRatioOf(context)).ceil();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: Corners.cover(4),
       child: Image.file(
         File(iconPath),
         width: 16,
@@ -715,7 +716,7 @@ class _ServiceChip extends StatelessWidget {
     Widget serviceIcon(Widget fallback) {
       final cacheSize = (18 * MediaQuery.devicePixelRatioOf(context)).ceil();
       return ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: Corners.cover(4),
         child: Image.file(
           File(iconPath!),
           width: 18,
@@ -738,7 +739,7 @@ class _ServiceChip extends StatelessWidget {
         hint: isRecommended ? recommended : null,
         child: CupertinoButton(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: Corners.circular(24),
           color: isSelected
               ? colorScheme.primary.withValues(alpha: 0.14)
               : colorScheme.onSurface.withValues(alpha: 0.05),
@@ -804,7 +805,7 @@ class _ServiceChip extends StatelessWidget {
         color: isSelected
             ? colorScheme.primaryContainer
             : colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Corners.circular(12),
         border: isSelected
             ? null
             : Border.all(
@@ -923,7 +924,7 @@ class _NoDownloadProviderHint extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: Corners.circular(16),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.4),
         ),
@@ -993,9 +994,9 @@ class _TrackInfoHeaderState extends State<_TrackInfoHeader> {
         onTap: _isOverflowing
             ? () => setState(() => _expanded = !_expanded)
             : null,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(28),
-          topRight: Radius.circular(28),
+        borderRadius: BorderRadius.only(
+          topLeft: Corners.radius(28),
+          topRight: Corners.radius(28),
         ),
         child: Column(
           children: [
@@ -1004,7 +1005,7 @@ class _TrackInfoHeaderState extends State<_TrackInfoHeader> {
               child: Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: Corners.cover(8),
                     child: widget.coverUrl != null
                         ? Image.network(
                             widget.coverUrl!,

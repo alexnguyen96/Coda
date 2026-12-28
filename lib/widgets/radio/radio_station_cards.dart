@@ -7,6 +7,7 @@ import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/services/radio/radio_genres.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
@@ -40,7 +41,7 @@ double _presetHeight(BuildContext context) =>
     math.max(_presetArt, MediaQuery.textScalerOf(context).scale(40)) + 16;
 
 BorderRadius _presetRadius(BuildContext context) =>
-    BorderRadius.circular(context.isMornye ? 12 : 16);
+    Corners.circular(context.isMornye ? 12 : 16);
 
 Color _presetFill(BuildContext context) => context.isMornye
     ? MornyeTheme.controlFill(context)
@@ -276,7 +277,7 @@ double _cardGap(BuildContext context) => !context.isMornye
     ? 20
     : 16;
 
-BorderRadius _cardRadius(BuildContext context) => BorderRadius.circular(
+BorderRadius _cardRadius(BuildContext context) => Corners.circular(
   materialRefreshedLayout(context)
       ? materialTileCoverRadius
       : !context.isMornye
@@ -602,7 +603,7 @@ class RadioLogoRow extends StatelessWidget {
 
 /// The corners of a station logo [size] wide on the Radio page.
 BorderRadius radioLogoRadius(BuildContext context, double size) =>
-    BorderRadius.circular(
+    Corners.circular(
       context.isMornye
           ? (size * 0.1).clamp(8.0, 14.0)
           : (size * 0.29).clamp(12.0, 26.0),
@@ -648,7 +649,7 @@ class RadioOnAirMark extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: mediaMarkShade,
-      borderRadius: BorderRadius.circular(context.isMornye ? 6 : 10),
+      borderRadius: Corners.circular(context.isMornye ? 6 : 10),
     ),
     child: Padding(
       padding: const EdgeInsets.all(6),

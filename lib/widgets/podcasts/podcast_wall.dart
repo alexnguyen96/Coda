@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/browse_widgets.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/loaded_sliver_fade_in.dart' show fadeLoadedState;
@@ -329,7 +330,7 @@ class _NewMark extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(
       color: mediaMarkShade,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: Corners.circular(12),
     ),
     child: Text(
       label,

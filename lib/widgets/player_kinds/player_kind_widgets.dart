@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
@@ -200,7 +201,7 @@ class PlayerSpeedChip extends ConsumerWidget {
       ref.watch(playerSpokenSpeedProvider),
     );
     final mornye = context.isMornye;
-    final radius = BorderRadius.circular(20);
+    final radius = Corners.circular(20);
     final label = '${l10n.playbackTempoSpeed}, $speed';
     // Styled like the audio format label songs show here.
     final pill = Container(
@@ -294,7 +295,7 @@ class PlayerChapterLine extends ConsumerWidget {
       excludeSemantics: true,
       child: PhonePressable(
         builder: (context, onPress) => InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Corners.circular(8),
           onTap: onTap ?? () => showPlayerChaptersSheet(context),
           onHighlightChanged: onPress,
           child: ConstrainedBox(

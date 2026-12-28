@@ -3,6 +3,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/recognized_song.dart';
 import 'package:mornye/screens/recognition/recognition_parts.dart';
 import 'package:mornye/screens/recognition/recognition_stage.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/expressive_actions.dart';
@@ -95,7 +96,7 @@ class RecognitionSongInfo extends StatelessWidget {
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: colors.tonal,
-                shape: const StadiumBorder(),
+                shape: Corners.stadium(),
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),

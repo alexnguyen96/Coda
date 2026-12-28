@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/user_facing_error.dart' show isRateLimitMessage;
@@ -550,7 +551,7 @@ class _PhoneStateState extends State<_PhoneState> {
       state = DecoratedBox(
         decoration: BoxDecoration(
           color: settingsGroupColor(context),
-          borderRadius: BorderRadius.circular(tokens.radiusCard),
+          borderRadius: Corners.circular(tokens.radiusCard),
         ),
         child: Padding(
           padding: EdgeInsets.all(tokens.gapLg),
@@ -612,7 +613,7 @@ class _DetailText extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: filled ? colors.surfaceContainerHigh : null,
-        borderRadius: BorderRadius.circular(tokens.radiusControl),
+        borderRadius: Corners.circular(tokens.radiusControl),
       ),
       child: Padding(
         padding: EdgeInsetsDirectional.only(start: filled ? tokens.gapMd : 0),

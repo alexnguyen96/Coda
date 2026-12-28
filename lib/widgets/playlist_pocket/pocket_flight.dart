@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/playlist_pocket/playlist_pocket.dart';
 import 'package:mornye/widgets/playlist_pocket/pocket_motion.dart';
@@ -77,7 +78,7 @@ class PocketHand extends StatelessWidget {
                       angle: turn * math.pi / 180,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(size * 16 / 84),
+                          borderRadius: Corners.circular(size * 16 / 84),
                           boxShadow: count > 1
                               ? const [
                                   BoxShadow(
@@ -88,7 +89,7 @@ class PocketHand extends StatelessWidget {
                               : null,
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(size * 16 / 84),
+                          borderRadius: Corners.cover(size * 16 / 84),
                           child: PocketSongCover(
                             song: songs[i],
                             side: flyingCoverSide,
@@ -435,7 +436,7 @@ class PocketFlightsState extends State<PocketFlights>
             opacity: flight.opacity,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(side / 8),
+                borderRadius: Corners.circular(side / 8),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x40000000),
@@ -445,7 +446,7 @@ class PocketFlightsState extends State<PocketFlights>
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(side / 8),
+                borderRadius: Corners.cover(side / 8),
                 child: flight.cover,
               ),
             ),

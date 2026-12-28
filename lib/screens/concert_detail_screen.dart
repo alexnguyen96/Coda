@@ -11,6 +11,7 @@ import 'package:mornye/services/concert_calendar_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -335,7 +336,7 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                               color: Theme.of(
                                 context,
                               ).colorScheme.surfaceContainer,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: Corners.circular(12),
                               border: Border.all(color: Colors.white24),
                             ),
                             child: Column(
@@ -508,14 +509,14 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                           const SizedBox(height: 12),
                           InkWell(
                             onTap: _openSetList,
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: Corners.circular(28),
                             child: Container(
                               decoration: _glassDecoration,
                               padding: const EdgeInsets.all(12),
                               child: Row(
                                 children: [
                                   ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: Corners.cover(8),
                                     child: SizedBox.square(
                                       dimension: 88,
                                       child: LocalOrNetworkCoverImage(
@@ -885,7 +886,7 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: headerScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: Corners.circular(16),
                                   ),
                                   child: Column(
                                     children: [
@@ -1047,7 +1048,7 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
                       children: [
                         ListTile(
                           leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: Corners.cover(8),
                             child: SizedBox.square(
                               dimension: 56,
                               child: LocalOrNetworkCoverImage(
@@ -1195,7 +1196,7 @@ class _ConcertDetailScreenState extends State<ConcertDetailScreen> {
 
   BoxDecoration get _glassDecoration => BoxDecoration(
     color: Colors.black.withValues(alpha: 0.15),
-    borderRadius: BorderRadius.circular(28),
+    borderRadius: Corners.circular(28),
     border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
   );
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -575,7 +576,7 @@ class MediaLeadPill extends StatelessWidget {
     padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 14, 6),
     decoration: BoxDecoration(
       color: mediaMarkShade,
-      borderRadius: BorderRadius.circular(context.isMornye ? 6 : 17),
+      borderRadius: Corners.circular(context.isMornye ? 6 : 17),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -641,7 +642,7 @@ class MediaPlayMark extends StatelessWidget {
 
 /// The corners of a wall tile.
 BorderRadius mediaWallRadius(BuildContext context, {bool large = false}) =>
-    BorderRadius.circular(
+    Corners.circular(
       context.isMornye
           ? 8
           : large
@@ -750,9 +751,7 @@ class MediaColumnRow extends StatelessWidget {
             )
           : ExpressivePressable(
               color: selected ? colors.secondaryContainer : Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: Corners.circular(14)),
               onTap: onTap,
               child: text,
             ),
@@ -776,7 +775,7 @@ class MornyeRowSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: fill ?? Colors.transparent,
-    borderRadius: BorderRadius.circular(8),
+    borderRadius: Corners.circular(8),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,

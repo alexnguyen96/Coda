@@ -14,6 +14,7 @@ import 'package:mornye/screens/listening_rewind/rewind_story.dart'
     show listeningRewindPeriodLabel;
 import 'package:mornye/services/listening_rewind.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
@@ -811,7 +812,7 @@ class ListeningRewindBanner extends ConsumerWidget {
     final yearly = spotlight == ListeningRewindSpotlight.yearly;
     // Which card the year gets is known before one shows.
     final shown = spotlight != null && (!yearly || !watched.isLoading);
-    final corners = BorderRadius.circular(
+    final corners = Corners.circular(
       context.isMornye
           ? 22
           : yearly
@@ -913,7 +914,7 @@ class ListeningRewindStrip extends ConsumerWidget {
               form: periods.single == ListeningRewindPeriod.year
                   ? RewindCardForm.slim
                   : RewindCardForm.low,
-              corners: BorderRadius.circular(mornye ? 18 : 28),
+              corners: Corners.circular(mornye ? 18 : 28),
             )
           else
             LayoutBuilder(
@@ -936,8 +937,8 @@ class ListeningRewindStrip extends ConsumerWidget {
                 final small = year
                     ? math.min(most, (room - least) / others)
                     : room / periods.length;
-                const outer = Radius.circular(28);
-                const inner = Radius.circular(9);
+                final outer = Corners.radius(28);
+                final inner = Corners.radius(9);
                 return Row(
                   children: [
                     for (final (i, period) in periods.indexed) ...[
@@ -953,7 +954,7 @@ class ListeningRewindStrip extends ConsumerWidget {
                           strip: width,
                           late: i * .16,
                           corners: mornye
-                              ? BorderRadius.circular(18)
+                              ? Corners.circular(18)
                               : BorderRadiusDirectional.horizontal(
                                   start: i == 0 ? outer : inner,
                                   end: i == others ? outer : inner,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
@@ -61,7 +62,7 @@ class AudiobookCover extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final cover = book.coverPath;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius ?? context.tokens.radiusThumb),
+      borderRadius: Corners.cover(radius ?? context.tokens.radiusThumb),
       child: SizedBox.square(
         dimension: size,
         child: cover == null
@@ -148,7 +149,7 @@ class AudiobookProgressLine extends StatelessWidget {
       value: value,
       wavy: false,
       minHeight: 4,
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: Corners.circular(2),
       // The refreshed look takes the episode line's neutral track.
       trackColor: context.isMornye || materialRefreshedLayout(context)
           ? colorScheme.onSurface.withValues(alpha: 0.12)

@@ -8,6 +8,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/coda/coda_browse.dart';
 import 'package:mornye/widgets/coda/coda_feed.dart';
 import 'package:mornye/widgets/coda/coda_feed_page.dart';
@@ -69,12 +70,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/status_icons.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart';
+import 'package:mornye/widgets/coda/coda_search_field.dart';
+import 'package:mornye/widgets/account_logo.dart';
+import 'package:mornye/services/music_recognition_library.dart';
+import 'package:mornye/screens/settings/accounts_page.dart';
+import 'package:mornye/providers/music_recognition_provider.dart';
+import 'package:mornye/providers/lastfm_home_provider.dart';
+import 'package:mornye/models/recognized_song.dart';
+import 'package:mornye/models/lastfm_pick.dart';
 import 'package:mornye/models/download_item.dart' show DownloadStatus;
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
+import 'package:mornye/providers/search_terms_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/app_crash_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
@@ -291,6 +304,7 @@ import 'package:mornye/screens/library_directory_screen.dart';
 
 export 'package:mornye/screens/extension_collection_screens.dart';
 
+part 'home_tab_coda_search.dart';
 part 'home_tab_context.dart';
 part 'home_tab_covers.dart';
 part 'home_tab_desktop.dart';
@@ -302,6 +316,7 @@ part 'home_tab_first.dart';
 part 'home_tab_recent.dart';
 part 'home_tab_import.dart';
 part 'home_tab_intro.dart';
+part 'home_tab_lastfm.dart';
 part 'home_tab_pins.dart';
 part 'home_tab_quick.dart';
 part 'home_tab_recommended.dart';
@@ -407,12 +422,11 @@ class _HomeTabState extends ConsumerState<HomeTab>
   static const int _minSubmitSearchChars = 2;
   static const Duration _liveSearchDelay = Duration(milliseconds: 800);
 
-  /// The Mornye desktop Search page can switch between the library and the
-  /// selected online provider.
+  /// Coda's Search and the Mornye desktop page can switch between the
+  /// library and the selected online provider.
   bool get _offersLibraryScope =>
       widget.mode == HomeTabMode.search &&
-      context.isMornye &&
-      isDesktopPlatform;
+      (context.isMornye && isDesktopPlatform || _codaLook(context));
   bool _searchesLibrary = false;
   String _libraryQuery = '';
   Timer? _libraryQueryDebounce;
@@ -888,6 +902,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
     }
     if (mounted && generation == _searchGeneration) {
       ref.read(settingsProvider.notifier).setHasSearchedBefore();
+      ref.read(searchTermsProvider.notifier).add(query);
     }
   }
 
@@ -1131,7 +1146,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
     final isSearchProviderLoading =
         !extensionReadiness.isInitialized && extensionReadiness.error == null;
-    final searchToolbar = _offersLibraryScope;
+    final searchToolbar = _offersLibraryScope && !_codaLook(context);
     final canShowRecentAccess =
         _showsSearch &&
         !isLoading &&
@@ -1187,7 +1202,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
         canShowRecentAccess &&
         (searchToolbar ||
             isSearchFocused ||
-            (!feedExpected && !nothingToSearch) ||
+            (!feedExpected && (!nothingToSearch || _codaLook(context))) ||
             ref.watch(trackProvider.select((s) => s.isShowingRecentAccess)));
     final hasResults =
         hasSearchInput || hasActualResults || isLoading || showRecentAccess;
@@ -1210,7 +1225,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
     // Only Search asks for a search provider. Home works without one, so
     // it never stops at this prompt.
     final showEmptyHomeState =
-        nothingToSearch && !hasResults || nothingToBrowse;
+        nothingToSearch &&
+            (!hasResults || _codaLook(context) && !hasSearchInput) ||
+        nothingToBrowse;
     // A feed that failed with nothing cached says so above the recents,
     // with Retry and pull to refresh.
     final showFeedError =
@@ -1224,7 +1241,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
         );
     final showLibraryResults = _searchingLibrary && hasSearchInput;
     // The library scope waits for input before showing local matches.
-    final showLibraryPrompt = _searchingLibrary && !hasSearchInput;
+    // Coda keeps what was searched for before.
+    final showLibraryPrompt =
+        _searchingLibrary && !hasSearchInput && !_codaLook(context);
     // A section opening or closing moves everything below it, as much as a
     // screen at a time, so it stops at its size: Material's standard spatial
     // spring, whose overshoot is a thousandth of the travel, and Mornye's
@@ -1292,7 +1311,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
     List<Widget> contentSlivers() => [
       if (hasActiveSearchSurface && !showRecentAccess && !showLibraryResults)
-        _buildSearchFilterSliver(colorScheme),
+        _codaLook(context)
+            ? SliverPadding(
+                padding: const EdgeInsets.only(top: 6),
+                sliver: _buildSearchFilterSliver(colorScheme),
+              )
+            : _buildSearchFilterSliver(colorScheme),
       if (showFeedError)
         SliverToBoxAdapter(
           child: Padding(
@@ -1310,6 +1334,11 @@ class _HomeTabState extends ConsumerState<HomeTab>
             ),
           ),
         ),
+      if (showRecentAccess &&
+          _codaLook(context) &&
+          !showLibraryResults &&
+          !showLibraryPrompt)
+        _buildCodaSearchTerms(),
       if (showRecentAccess && !showLibraryResults && !showLibraryPrompt)
         _buildRecentAccessSliver(colorScheme: colorScheme),
       if (showLibraryResults) _buildLibrarySearchSliver(),
@@ -1336,6 +1365,10 @@ class _HomeTabState extends ConsumerState<HomeTab>
           showEmptySearchResult: showEmptySearchResult,
         ),
     ];
+    final refreshesLastfm =
+        _showsHome &&
+        context.isCoda &&
+        ref.watch(lastfmListenerProvider.select((s) => s != null));
     final page = GestureDetector(
       onTap: () {
         if (_searchFocusNode.hasFocus) {
@@ -1368,9 +1401,11 @@ class _HomeTabState extends ConsumerState<HomeTab>
               )
             : folding(
                 AppRefreshIndicator(
-                  onRefresh: () => ref.read(exploreProvider.notifier).refresh(),
+                  onRefresh: () => refreshesLastfm
+                      ? _refreshLastfm()
+                      : ref.read(exploreProvider.notifier).refresh(),
                   notificationPredicate: (notification) =>
-                      showExplore || showFeedError,
+                      showExplore || showFeedError || refreshesLastfm,
                   child: CustomScrollView(
                     controller: _homeScrollController,
                     physics: hasFirstHome && _firstHolds
@@ -1381,6 +1416,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
                     slivers: [
                       if (searchToolbar)
                         ..._buildDesktopSearchToolbarSlivers(searchExtension)
+                      else if (_showsSearch && _codaLook(context))
+                        _buildCodaSearchHeader()
                       else if (greeting != null && _homeDesktop(context))
                         _HomeCoversHeader(greeting: greeting)
                       else
@@ -1399,18 +1436,24 @@ class _HomeTabState extends ConsumerState<HomeTab>
                               : const _HomeStatusLine(),
                         ),
                       AppRefreshIndicator.sliver(
-                        enabled: showExplore || showFeedError,
+                        enabled:
+                            showExplore || showFeedError || refreshesLastfm,
                       ),
                       if (_showsHome && !crashNotice)
                         const SliverToBoxAdapter(child: AppCrashBanner()),
-                      if (_showsSearch && !searchToolbar)
+                      if (_showsSearch && !searchToolbar && !_codaLook(context))
                         _buildSearchBarSliver(),
-                      _buildHomeIntroSliver(
-                        sectionMotion: sectionMotion,
-                        colorScheme: colorScheme,
-                        screenHeight: screenHeight,
-                        showEmptyHomeState: showEmptyHomeState,
-                      ),
+                      if (showEmptyHomeState &&
+                          _showsSearch &&
+                          _codaLook(context))
+                        _buildCodaNoProvider()
+                      else
+                        _buildHomeIntroSliver(
+                          sectionMotion: sectionMotion,
+                          colorScheme: colorScheme,
+                          screenHeight: screenHeight,
+                          showEmptyHomeState: showEmptyHomeState,
+                        ),
                       // Material Search dissolves between its feed, the
                       // recents and the results.
                       if (feedTints)
@@ -1473,6 +1516,13 @@ class _HomeTabState extends ConsumerState<HomeTab>
         child: child!,
       ),
     );
+  }
+
+  /// Pulling Home down asks Last.fm again.
+  Future<void> _refreshLastfm() async {
+    ref.read(lastfmRefreshProvider.notifier).now();
+    // The rest arrives while the page is read.
+    await ref.read(lastfmShelfProvider(LastfmShelf.recent).future);
   }
 
   void _setSearchScope({required bool library}) {
@@ -2009,6 +2059,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
                     ref.watch(extensionProvider.select((s) => s.extensions)),
                   ),
                   toolsBesideFilters: wide,
+                  filters: _codaLook(context)
+                      ? ref.watch(_searchFiltersProvider)
+                      : null,
                 ),
         );
       },

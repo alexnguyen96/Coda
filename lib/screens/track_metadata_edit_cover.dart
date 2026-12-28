@@ -228,14 +228,14 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
         children: [
           Container(
             foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: Corners.circular(6),
               border: Border.all(
                 color: cs.onSurface.withValues(alpha: 0.15),
                 width: 0.5,
               ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: Corners.cover(6),
               child: Image.file(
                 File(path),
                 width: side,
@@ -328,7 +328,7 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: Corners.circular(12),
                   ),
                 ),
               ),
@@ -406,7 +406,7 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
       children: [
         Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: Corners.circular(12),
             boxShadow: [
               BoxShadow(
                 color: cs.shadow.withValues(alpha: 0.15),
@@ -416,7 +416,7 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: Corners.cover(12),
             child: Image.file(
               File(path),
               height: 160,
@@ -433,7 +433,7 @@ extension _EditMetadataSheetCover on _EditMetadataSheetState {
                 height: 160,
                 decoration: BoxDecoration(
                   color: cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.circular(12),
                 ),
                 child: Icon(
                   Icons.broken_image,

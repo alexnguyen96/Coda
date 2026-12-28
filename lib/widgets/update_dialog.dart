@@ -7,6 +7,7 @@ import 'package:mornye/services/release_notes.dart';
 import 'package:mornye/services/update_checker.dart';
 import 'package:mornye/services/update_download.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -230,7 +231,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
           Text(context.l10n.updateDownloading, style: small),
           const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: Corners.circular(2),
             child: AppProgressIndicator.linear(
               value: _progress,
               minHeight: 4,
@@ -268,7 +269,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
           Container(
             constraints: const BoxConstraints(maxHeight: 180),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: Corners.circular(6),
               border: border,
             ),
             child: SingleChildScrollView(
@@ -398,7 +399,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       canPop: !widget.forced,
       child: AppDialogSurface(
         backgroundColor: colorScheme.surfaceContainerHigh,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: Corners.circular(28)),
         child: ConstrainedBox(
           // Keeps the changelog column readable on tablets/landscape.
           constraints: const BoxConstraints(maxWidth: 480),
@@ -411,7 +412,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: Corners.circular(16),
                     ),
                     child: Icon(
                       Icons.system_update_rounded,
@@ -440,7 +441,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 decoration: context.isMornye
                     ? BoxDecoration(
                         color: MornyeTheme.controlFill(context),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: Corners.circular(16),
                       )
                     : null,
                 child: Row(
@@ -481,7 +482,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   decoration: context.isMornye
                       ? BoxDecoration(
                           color: MornyeTheme.controlFill(context),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: Corners.circular(16),
                         )
                       : null,
                   child: Column(
@@ -504,7 +505,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       ),
                       const SizedBox(height: 12),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: Corners.circular(4),
                         child: AppProgressIndicator.linear(
                           value: _progress,
                           minHeight: 6,
@@ -556,7 +557,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     color: context.isMornye
                         ? MornyeTheme.controlFill(context)
                         : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: Corners.circular(16),
                   ),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
@@ -737,7 +738,7 @@ class _VersionChip extends StatelessWidget {
                 : isNew
                 ? colorScheme.primaryContainer
                 : colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: Corners.circular(20),
           ),
           child: Text(
             'v$version',

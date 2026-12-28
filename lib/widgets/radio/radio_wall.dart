@@ -8,6 +8,7 @@ import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/screens/radio/radio_browse_screen.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/browse_widgets.dart';
@@ -450,9 +451,7 @@ class _CountryButton extends ConsumerWidget {
             )
           : ExpressivePressable(
               color: colors.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: Corners.circular(16)),
               onTap: choose,
               child: content,
             ),

@@ -274,7 +274,7 @@ class _FilenameFormatEditorSheetState
                 alpha: 0.3,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: Corners.circular(16),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -343,7 +343,7 @@ class _FilenameFormatEditorSheetState
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: Corners.circular(16),
                     ),
                   ),
                   child: Text(context.l10n.dialogCancel),
@@ -363,7 +363,7 @@ class _FilenameFormatEditorSheetState
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: Corners.circular(16),
                     ),
                   ),
                   child: Text(context.l10n.dialogSave),

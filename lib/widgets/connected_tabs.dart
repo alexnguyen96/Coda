@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/opens_at.dart';
@@ -207,7 +208,7 @@ class _Tab extends StatelessWidget {
       const AppMotionSpec(Duration(milliseconds: 200), Curves.easeOutCubic),
     );
     final round = Radius.circular(height / 2);
-    const tight = Radius.circular(8);
+    final tight = Corners.radius(8);
     BorderRadius corners({required bool selected}) => selected
         ? BorderRadius.all(round)
         : BorderRadiusDirectional.horizontal(

@@ -9,6 +9,7 @@ import 'package:mornye/providers/download_verification_retry_guard.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/extension_session_callback.dart';
 import 'package:mornye/utils/logger.dart';
@@ -482,7 +483,7 @@ Future<bool> showExtensionVerificationHelpDialog(
                       color: Theme.of(
                         dialogContext,
                       ).colorScheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: Corners.circular(8),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),

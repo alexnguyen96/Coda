@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/app_switch.dart';
 import 'package:mornye/widgets/extension_row.dart';
@@ -134,7 +135,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: Corners.circular(12),
                     ),
                     child: Row(
                       children: [

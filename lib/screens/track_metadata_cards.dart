@@ -825,7 +825,7 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
         color: emphasized
             ? colorScheme.primaryContainer
             : colorScheme.surfaceContainerHighest,
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(

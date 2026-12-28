@@ -194,7 +194,7 @@ void main() {
         colors: colors,
         preferences: {
           kThemeStyleKey: style.name,
-          kUseDynamicColorKey: style == AppThemeStyle.mornye,
+          kUseDynamicColorKey: style.isCupertino,
         },
       );
       await launch.settleFrames(tester);
@@ -207,7 +207,7 @@ void main() {
       expect(launch.themeBuilds, 1);
 
       final notifier = launch.container.read(themeProvider.notifier);
-      if (style == AppThemeStyle.mornye) {
+      if (style.isCupertino) {
         await notifier.setStyle(AppThemeStyle.material);
       } else {
         await notifier.setUseDynamicColor(true);

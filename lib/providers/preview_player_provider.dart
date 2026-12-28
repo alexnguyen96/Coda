@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/providers/lastfm_home_provider.dart'
+    show musicCatalogProvider;
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -55,6 +57,17 @@ final previewLinkRefreshProvider =
 
         var answered = false;
         Object? failure;
+        // A song Home found through the open catalog gets its link there.
+        if (track.id.startsWith('deezer:')) {
+          try {
+            final link = await ref
+                .read(musicCatalogProvider)
+                .preview(track.id.substring('deezer:'.length));
+            if (link != null && link != old) return link;
+          } on Object catch (error) {
+            failure = error;
+          }
+        }
         final extensionId = track.source ?? '';
         if (extensionId.isNotEmpty && track.id.isNotEmpty) {
           try {

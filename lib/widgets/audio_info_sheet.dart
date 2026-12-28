@@ -20,6 +20,7 @@ import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/usb_output.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/int_utils.dart';
@@ -463,7 +464,7 @@ class _FactGroup extends StatelessWidget {
       ),
       child: Material(
         color: MornyeTheme.controlFill(context),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),

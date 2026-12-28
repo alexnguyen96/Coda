@@ -16,6 +16,7 @@ import 'package:material_3_expressive/components/progress_indicators/components/
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/coda_cover_wash.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/coda/coda_player_layout.dart';
 import 'package:mornye/widgets/coda/coda_scrubber.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
@@ -708,7 +709,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
           cover: includeArtwork
               ? piece(
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(floatingCoverRadius),
+                    borderRadius: Corners.cover(floatingCoverRadius),
                     child: SizedBox.square(
                       dimension: coverSize,
                       child: PlayerArtwork(
@@ -777,7 +778,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
           children: [
             if (includeArtwork)
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: Corners.cover(12),
                 child: SizedBox.square(
                   dimension: coverSize,
                   child: PlayerArtwork(
@@ -1134,7 +1135,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                 // The floating card rounds off and fills into the page.
                 Widget rounded(Widget child) => floating
                     ? ClipRRect(
-                        borderRadius: BorderRadius.circular(
+                        borderRadius: Corners.cover(
                           floatingCardRadius * (1 - progress),
                         ),
                         child: ColoredBox(
@@ -1197,9 +1198,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                         opacity: (progress / 0.2).clamp(0.0, 1.0),
                         child: ClipRRect(
                           key: const ValueKey('mini-player-drag-preview'),
-                          borderRadius: BorderRadius.circular(
-                            32 * (1 - progress),
-                          ),
+                          borderRadius: Corners.cover(32 * (1 - progress)),
                           child: ground,
                         ),
                       ),
@@ -1208,7 +1207,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       rect: Rect.lerp(miniArtwork, restingCover, progress)!,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6 + 6 * progress),
+                          borderRadius: Corners.circular(6 + 6 * progress),
                           boxShadow: [
                             BoxShadow.lerp(
                               null,
@@ -1219,7 +1218,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                         ),
                         child: ClipRRect(
                           key: const ValueKey('mini-player-drag-cover'),
-                          borderRadius: BorderRadius.circular(6 + 6 * progress),
+                          borderRadius: Corners.cover(6 + 6 * progress),
                           child: child,
                         ),
                       ),
@@ -1247,7 +1246,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     rect: bounds,
                     child: ClipRRect(
                       key: const ValueKey('mini-player-drag-preview'),
-                      borderRadius: BorderRadius.circular(cornerRadius),
+                      borderRadius: Corners.cover(cornerRadius),
                       child: NowPlayingRoute.growingPage(
                         context: context,
                         size: size,
@@ -1588,7 +1587,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       transitionOnUserGestures: !mornye && !isDesktopPlatform,
       child: ClipRRect(
         key: _artworkKey,
-        borderRadius: BorderRadius.circular(
+        borderRadius: Corners.cover(
           mornye
               ? 6
               : floating
@@ -1991,7 +1990,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                             return ValueListenableBuilder(
                               valueListenable: RowPlayer.instance.holder,
                               child: FloatingChromeSurface(
-                                borderRadius: BorderRadius.circular(
+                                borderRadius: Corners.circular(
                                   floatingCardRadius,
                                 ),
                                 blur: ref.watch(backdropBlurEnabledProvider),
@@ -2264,7 +2263,7 @@ class _BesideClip extends CustomClipper<RRect> {
         width,
         size.height,
       ),
-      const Radius.circular(floatingCardRadius),
+      Corners.radius(floatingCardRadius),
     );
   }
 
@@ -2301,7 +2300,7 @@ class _DragPage extends StatelessWidget {
               height: 5,
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.36),
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: Corners.circular(3),
               ),
             ),
             const SizedBox(height: 24),
@@ -2316,7 +2315,7 @@ class _DragPage extends StatelessWidget {
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: Corners.cover(12),
                       child: artwork,
                     ),
                   ),

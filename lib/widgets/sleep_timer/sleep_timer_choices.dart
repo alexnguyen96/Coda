@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
@@ -385,7 +386,7 @@ class SleepTimerChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final height = dense ? denseHeight : 56.0;
     final round = Radius.circular(height / 2);
-    const inner = Radius.circular(8);
+    final inner = Corners.radius(8);
     return MergeSemantics(
       child: Semantics(
         selected: chosen,

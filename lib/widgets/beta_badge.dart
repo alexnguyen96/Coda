@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// A small tonal tag marking a feature that is still in beta.
 class BetaBadge extends StatelessWidget {
@@ -11,7 +12,7 @@ class BetaBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: Corners.circular(6),
       ),
       child: Text(
         'Beta',

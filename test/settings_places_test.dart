@@ -39,6 +39,9 @@ import 'support/page_back.dart';
 import 'support/tooltip_finder.dart';
 
 const _phone = Size(412, 915);
+
+/// Shows the theme part down to its colors, under three styles and paper mode.
+const _tallPhone = Size(412, 1120);
 const _tablet = Size(1280, 800);
 const _computer = Size(1160, 760);
 
@@ -846,7 +849,7 @@ void main() {
   testWidgets('places say how they are set and open at their first part', (
     tester,
   ) async {
-    await _pump(tester);
+    await _pump(tester, size: _tallPhone);
     for (final place in SettingsPlace.values) {
       expect(_tile(place), findsOneWidget, reason: place.name);
       // Each part belongs to one place alone.
@@ -1300,6 +1303,7 @@ void main() {
   ) async {
     final container = await _pump(
       tester,
+      size: _tallPhone,
       still: false,
       tier: MaterialMotionTier.mid,
     );
@@ -1326,7 +1330,12 @@ void main() {
   testWidgets('a fading part stops accepting taps until it returns', (
     tester,
   ) async {
-    await _pump(tester, still: false, tier: MaterialMotionTier.mid);
+    await _pump(
+      tester,
+      size: _tallPhone,
+      still: false,
+      tier: MaterialMotionTier.mid,
+    );
     await _open(tester, SettingsPlace.appearance);
     final first = find
         .descendant(
@@ -1586,14 +1595,19 @@ void main() {
   testWidgets('resizing keeps the active tab and its controls together', (
     tester,
   ) async {
-    await _pump(tester, still: false, tier: MaterialMotionTier.mid);
+    await _pump(
+      tester,
+      size: _tallPhone,
+      still: false,
+      tier: MaterialMotionTier.mid,
+    );
     await _open(tester, SettingsPlace.appearance);
     expect(find.text(_l10n.appearanceDynamicColor), findsOneWidget);
     tester.view.physicalSize = _tablet;
     await _settle(tester);
     await _tap(tester, _tab(SettingsPart.text));
     expect(find.text(_l10n.appearanceCustomFont), findsOneWidget);
-    tester.view.physicalSize = _phone;
+    tester.view.physicalSize = _tallPhone;
     await _settle(tester);
     final tabs = tester.widget<PlaceTabs>(find.byType(PlaceTabs));
     expect(tabs.selected, SettingsPart.text);

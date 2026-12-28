@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/platform_bridge.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -282,7 +283,7 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
         ? const TextInputType.numberWithOptions(decimal: true, signed: true)
         : TextInputType.text;
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: Corners.circular(12),
       borderSide: BorderSide.none,
     );
     final themedBorder = theme.inputDecorationTheme.enabledBorder;
@@ -305,7 +306,7 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
           ? CupertinoButton(
               onPressed: () => _chooseOption(field),
               color: MornyeTheme.controlFill(context),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: Corners.circular(12),
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
@@ -360,7 +361,7 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: MornyeTheme.controlFill(context),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: Corners.circular(12),
               ),
               style: theme.textTheme.bodyLarge,
               obscureText: secret,

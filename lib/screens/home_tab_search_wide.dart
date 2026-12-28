@@ -358,7 +358,7 @@ class _SearchTopResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final radius = BorderRadius.circular(10);
+    final radius = Corners.circular(10);
     final placeholder = Container(
       width: _artwork,
       height: _artwork,
@@ -403,7 +403,7 @@ class _SearchTopResultCard extends StatelessWidget {
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: Corners.cover(5),
                   child: coverUrl?.isNotEmpty == true
                       ? CachedCoverImage(
                           imageUrl: coverUrl!,
@@ -630,7 +630,7 @@ Widget _searchCoverCell(
   final hasCover = item.coverUrl?.isNotEmpty == true;
   final desktopMornye = searchMornyeDesktop(context);
   // The Library grids' cover corners; Home's shelf corners on a computer.
-  final radius = BorderRadius.circular(
+  final radius = Corners.circular(
     desktopMornye
         ? _homeShelfRadiusOf(context)
         : mornye

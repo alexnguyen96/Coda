@@ -35,7 +35,7 @@ class _PartsChart extends StatelessWidget {
           label: label,
           child: ExcludeSemantics(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: Corners.cover(7),
               child: SizedBox(
                 height: 14,
                 child: Row(

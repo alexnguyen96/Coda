@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/desktop/desktop_info_section.dart';
 import 'package:mornye/widgets/settings_group.dart' show materialPhoneLayout;
@@ -155,7 +156,7 @@ class MetadataTextField extends StatelessWidget {
   /// The box of a choice, outlined while it has focus.
   InputDecoration _boxDecoration(BuildContext context) {
     OutlineInputBorder box(BorderSide side) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(metadataEditorBoxRadius),
+      borderRadius: Corners.circular(metadataEditorBoxRadius),
       borderSide: side,
     );
     return InputDecoration(

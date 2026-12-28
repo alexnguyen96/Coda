@@ -168,8 +168,8 @@ class _HomeStatusPart extends StatelessWidget {
       button: true,
       child: PhonePressable(
         builder: (context, onPress) => InkWell(
-          borderRadius: phone ? null : BorderRadius.circular(8),
-          customBorder: phone ? const StadiumBorder() : null,
+          borderRadius: phone ? null : Corners.circular(8),
+          customBorder: phone ? Corners.stadium() : null,
           onTap: onTap,
           onHighlightChanged: onPress,
           child: ConstrainedBox(
@@ -394,7 +394,7 @@ class _HomeDownloadingRow extends ConsumerWidget {
           wavy: false,
           value: finalizing ? 1 : item.percent / 100,
           minHeight: 4,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: Corners.circular(2),
           semanticsLabel: item.title,
         ),
       ),

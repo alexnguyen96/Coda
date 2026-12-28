@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
@@ -275,7 +276,7 @@ class PromptProgress extends StatelessWidget {
         AppProgressIndicator.linear(
           value: value,
           minHeight: 6,
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: Corners.circular(3),
           trackColor: colorScheme.surfaceContainerHighest,
           semanticsLabel: semanticsLabel,
           semanticsValue: percent,

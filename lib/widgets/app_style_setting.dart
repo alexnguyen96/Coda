@@ -62,8 +62,29 @@ class PaperModeSetting extends ConsumerWidget {
     subtitle: context.l10n.appearancePaperModeSubtitle,
     value: ref.watch(themeProvider.select((theme) => theme.paperMode)),
     onChanged: ref.read(themeProvider.notifier).setPaperMode,
-    showDivider: false,
+    showDivider: ref.watch(themeProvider.select((theme) => theme.paperMode)),
   );
+}
+
+/// Turns lists by pages while [PaperModeSetting] is on.
+class PaperPagesSetting extends ConsumerWidget {
+  const PaperPagesSetting({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(themeProvider.select((theme) => theme.paperMode))) {
+      return const SizedBox.shrink();
+    }
+    return SettingsSwitchItem(
+      key: const ValueKey('paper-pages'),
+      icon: CupertinoIcons.doc_text,
+      title: context.l10n.appearancePaperPages,
+      subtitle: context.l10n.appearancePaperPagesSubtitle,
+      value: ref.watch(themeProvider.select((theme) => theme.paperPages)),
+      onChanged: ref.read(themeProvider.notifier).setPaperPages,
+      showDivider: false,
+    );
+  }
 }
 
 /// Leaves the status bar and the small player in the cover's colors after

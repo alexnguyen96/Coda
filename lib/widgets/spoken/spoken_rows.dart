@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/collection_hero/hero_scope.dart'
@@ -201,7 +202,7 @@ class _SpokenRowState extends State<SpokenRow> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: fill,
-              borderRadius: BorderRadius.circular(_BoxPainter.radius),
+              borderRadius: Corners.circular(_BoxPainter.radius),
             ),
             child: AnimatedSize(
               duration: size.duration,
@@ -239,7 +240,7 @@ class _SpokenRowState extends State<SpokenRow> {
       context,
       const AppMotionSpec(Duration.zero, Curves.linear),
     );
-    Radius corner(bool outer) => Radius.circular(
+    Radius corner(bool outer) => Corners.radius(
       widget.open
           ? SpokenRow._opened
           : outer
@@ -422,8 +423,7 @@ class _BoxPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    Radius corner(bool outer) =>
-        outer ? const Radius.circular(radius) : Radius.zero;
+    Radius corner(bool outer) => outer ? Corners.radius(radius) : Radius.zero;
     canvas.drawRRect(
       RRect.fromLTRBAndCorners(
         0,
@@ -513,7 +513,7 @@ class _RenderRowsHighlight extends RenderProxySliver {
         top + edges.$1 + 1,
         offset.dx + constraints.crossAxisExtent - inset,
         top + edges.$2 - 1,
-        const Radius.circular(_BoxPainter.radius - inset),
+        Corners.radius(_BoxPainter.radius - inset),
       ),
       Paint()..color = _color.withValues(alpha: _color.a * alpha),
     );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/link/link_transfers.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -300,7 +301,7 @@ class _TransferGroup extends StatelessWidget {
   });
 
   /// The corner of a Mornye group, as [SettingsGroup] draws it.
-  static const _mornyeRadius = Radius.circular(28);
+  static Radius get _mornyeRadius => Corners.radius(28);
 
   final List<LinkTransfer> transfers;
   final Set<String> expanded;
@@ -367,7 +368,7 @@ class _TransferGroup extends StatelessWidget {
       group = DecoratedSliver(
         decoration: BoxDecoration(
           color: color,
-          borderRadius: const BorderRadius.all(_mornyeRadius),
+          borderRadius: BorderRadius.all(_mornyeRadius),
         ),
         sliver: group,
       );

@@ -15,7 +15,7 @@ class _ThemePreviewCard extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: Corners.circular(20),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,7 +89,7 @@ class _ThemePreviewCard extends StatelessWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               color: colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: Corners.circular(28),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -129,7 +129,7 @@ class _ThemePreviewCard extends StatelessWidget {
                     padding: EdgeInsets.all(innerPadding),
                     decoration: BoxDecoration(
                       color: colorScheme.surface,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: Corners.circular(20),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.1),
@@ -145,7 +145,7 @@ class _ThemePreviewCard extends StatelessWidget {
                           height: artworkSize,
                           decoration: BoxDecoration(
                             color: colorScheme.primary,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: Corners.circular(16),
                           ),
                           child: AppIcon(
                             Icons.music_note,
@@ -164,7 +164,7 @@ class _ThemePreviewCard extends StatelessWidget {
                                 height: 14,
                                 decoration: BoxDecoration(
                                   color: colorScheme.onSurface,
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: Corners.circular(4),
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -173,7 +173,7 @@ class _ThemePreviewCard extends StatelessWidget {
                                 height: 10,
                                 decoration: BoxDecoration(
                                   color: colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: Corners.circular(4),
                                 ),
                               ),
                               const SizedBox(height: 24),
@@ -222,7 +222,7 @@ class _ThemePreviewCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: Corners.circular(20),
                     ),
                     child: Text(
                       isDark
@@ -417,7 +417,7 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
             enabled: !contrastBlocked,
             child: ExcludeSemantics(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: Corners.circular(20),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -718,7 +718,7 @@ class _ColorPaletteItem extends StatelessWidget {
         Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(borderRadius: Corners.circular(20)),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [

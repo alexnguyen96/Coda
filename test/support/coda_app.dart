@@ -26,10 +26,12 @@ import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/screens/main_shell.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/services/music_player_service.dart' show SleepTimerMode;
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
+import 'package:mornye/widgets/paper_gray.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,8 +49,10 @@ void setUpCoda() {
     messenger.setMockMethodCallHandler(backend, (_) async => null);
     debugDesktopPlatformOverride = false;
     desktopSidebarLink.value = null;
+    Corners.small = true;
   });
   tearDown(() {
+    Corners.small = false;
     SchedulerBinding.instance.schedulingStrategy = schedulingStrategy;
     messenger.setMockMethodCallHandler(backend, null);
     debugDesktopPlatformOverride = null;
@@ -89,6 +93,9 @@ Future<void> pumpCoda(
   Stream<double>? volume,
   ExploreState explore = const ExploreState(),
   LibraryCollectionsState? collections,
+
+  /// The provider Search looks in; none by default.
+  List<Extension> searchWith = const [],
   RecentAccessState recent = const RecentAccessState(isLoaded: true),
   MusicPlayerController? controller,
   List<Override> overrides = const [],
@@ -119,7 +126,7 @@ Future<void> pumpCoda(
       overrides: [
         initialSettingsProvider.overrideWithValue(settings),
         settingsProvider.overrideWith(CodaTestSettings.new),
-        extensionProvider.overrideWith(_Extensions.new),
+        extensionProvider.overrideWith(() => _Extensions(searchWith)),
         exploreProvider.overrideWith(() => _Explore(explore)),
         downloadHistoryProvider.overrideWith(_History.new),
         recentAccessProvider.overrideWith(() => _Recent(recent)),
@@ -165,7 +172,10 @@ Future<void> pumpCoda(
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
           theme: theme,
-          scrollBehavior: appScrollBehavior(disableOverscrollEffects: false),
+          scrollBehavior: appScrollBehavior(
+            disableOverscrollEffects: false,
+            paper: paper,
+          ),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
@@ -175,7 +185,12 @@ Future<void> pumpCoda(
               disableAnimations: disableAnimations || paper,
               highContrast: paper,
             ),
-            child: CodaStatusStrip(child: AppScaffoldMessenger(child: child!)),
+            child: PaperGray(
+              on: paper,
+              child: CodaStatusStrip(
+                child: AppScaffoldMessenger(child: child!),
+              ),
+            ),
           ),
         ),
       ),
@@ -239,8 +254,13 @@ class CodaTestSettings extends SettingsNotifier {
 }
 
 class _Extensions extends ExtensionNotifier {
+  _Extensions(this.installed);
+
+  final List<Extension> installed;
+
   @override
-  ExtensionState build() => const ExtensionState(isInitialized: true);
+  ExtensionState build() =>
+      ExtensionState(isInitialized: true, extensions: installed);
 }
 
 class _Explore extends ExploreNotifier {

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// The outline of the glass lens: Flutter's continuous-corner superellipse.
 /// The fill, shadow, clip and rim must agree to avoid cutting off the glass edge.
@@ -24,7 +25,7 @@ class MornyeSquircleBorder extends ShapeBorder {
       _pathCache.remove(_pathCache.keys.first);
     }
     final path = RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: Corners.circular(radius),
     ).getOuterPath(Offset.zero & size);
     _pathCache[key] = path;
     return path;

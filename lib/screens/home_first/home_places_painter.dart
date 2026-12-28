@@ -39,10 +39,7 @@ class HomePlacesPainter extends CustomPainter {
   // The endpoints keep their outlines throughout a flight. A resize can
   // change a shelf's size or corners, so retain just its latest outline.
   final _ends = <int, (BorderRadius, Size, List<double>)>{};
-  static final _mini = _corners(
-    BorderRadius.circular(11),
-    const Size.square(23),
-  );
+  static final _mini = _corners(Corners.circular(11), const Size.square(23));
 
   List<double> _end(int index, BorderRadius radius, Size half) {
     final old = _ends[index];

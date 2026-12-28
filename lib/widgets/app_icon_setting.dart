@@ -8,6 +8,7 @@ import 'package:mornye/models/app_icon_variant.dart';
 import 'package:mornye/providers/app_icon_provider.dart';
 import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/seasonal_decoration.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -214,11 +215,11 @@ class AppIconTile extends StatelessWidget {
         : BorderSide.none;
     final shape = mornye
         ? RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(size * 0.225),
+            borderRadius: Corners.circular(size * 0.225),
             side: side,
           )
         : RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(size * 20 / 64),
+            borderRadius: Corners.circular(size * 20 / 64),
             side: side,
           );
     // The tile gives under the finger, as the color swatches beside it.

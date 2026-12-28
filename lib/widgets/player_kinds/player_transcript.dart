@@ -6,6 +6,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/transcript_provider.dart';
 import 'package:mornye/services/lyrics_translation.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
@@ -279,7 +280,7 @@ class _TranscriptEmpty extends ConsumerWidget {
       color: colorScheme.onSurface,
       trackColor: colorScheme.onSurface.withValues(alpha: 0.16),
       minHeight: 4,
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: Corners.circular(2),
       wavy: false,
     );
   }

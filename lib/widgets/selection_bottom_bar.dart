@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/desktop_page_controls.dart'
@@ -681,7 +682,7 @@ class SelectionBottomBar extends StatelessWidget {
                     ).closeButtonTooltip,
                     child: CupertinoButton(
                       color: MornyeTheme.controlFill(context),
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: Corners.circular(28),
                       padding: const EdgeInsets.all(12),
                       onPressed: onClose,
                       child: Icon(
@@ -793,7 +794,7 @@ class SelectionBottomBar extends StatelessWidget {
         shadowColor: colorScheme.shadow,
         elevation: 3,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tokens.radiusSheet),
+          borderRadius: Corners.circular(tokens.radiusSheet),
         ),
         clipBehavior: Clip.antiAlias,
         child: MediaQuery.removePadding(
@@ -1118,7 +1119,7 @@ class _MaterialPhoneSelectionBarState
 
     final bar = FloatingChromeSurface(
       key: _bar,
-      borderRadius: BorderRadius.circular(tokens.radiusSheet),
+      borderRadius: Corners.circular(tokens.radiusSheet),
       blur: false,
       child: MediaQuery.removePadding(
         context: context,

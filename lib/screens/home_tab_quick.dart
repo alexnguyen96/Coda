@@ -504,8 +504,8 @@ class _HomeQuickRowTile extends ConsumerWidget {
       context,
       slot: slot,
       song: song,
-      radius: const BorderRadiusDirectional.horizontal(
-        start: Radius.circular(_homePhoneTileRadius),
+      radius: BorderRadiusDirectional.horizontal(
+        start: Corners.coverRadius(_homePhoneTileRadius),
       ).resolve(Directionality.of(context)),
       child: _homeLibraryCover(
         song,
@@ -532,7 +532,7 @@ class _HomeQuickRowTile extends ConsumerWidget {
           final scheme = Theme.of(context).colorScheme;
           final along = on.clamp(0.0, 1.0);
           final shape = RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(
+            borderRadius: Corners.circular(
               ui.lerpDouble(_homePhoneTileRadius, _playingRadius, along)!,
             ),
           );
@@ -732,7 +732,7 @@ class _HomeQuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final mornye = context.isMornye;
-    final radius = BorderRadius.circular(mornye ? 10 : 12);
+    final radius = Corners.circular(mornye ? 10 : 12);
     return Semantics(
       button: true,
       label: context.l10n.a11yOpenTrackByArtist(

@@ -14,6 +14,7 @@ import 'package:mornye/services/headphones/autoeq_directory.dart';
 import 'package:mornye/services/lyrics_output.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -397,7 +398,7 @@ class _ChosenPair extends ConsumerWidget {
                 children: [
                   ExcludeSemantics(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(tokens.radiusControl),
+                      borderRadius: Corners.cover(tokens.radiusControl),
                       child: ColoredBox(
                         color: colors.surfaceContainerHighest,
                         child: SizedBox.square(

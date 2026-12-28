@@ -288,7 +288,7 @@ void main() {
       kThemeModeKey: ThemeMode.dark.name,
     });
     final prefs = await SharedPreferences.getInstance();
-    await openSettings(tester, prefs);
+    await openSettings(tester, prefs, window: const Size(390, 1200));
     final toggle = find.text('AMOLED Dark');
     await tester.ensureVisible(toggle);
     await tester.pumpAndSettle();
@@ -365,6 +365,7 @@ void main() {
       tester,
       prefs,
       lowEnd: lowEnd,
+      window: const Size(390, 1200),
       home: const Scaffold(body: Text('Settings')),
     );
     final navigator = Navigator.of(tester.element(find.text('Settings')));

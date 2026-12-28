@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -739,9 +740,7 @@ class _HeaderCover extends StatelessWidget {
     child: subject.arts.length > 1
         ? _fan(context)
         : ClipRRect(
-            borderRadius: BorderRadius.circular(
-              _corner * SheetLift.pictureExtent,
-            ),
+            borderRadius: Corners.cover(_corner * SheetLift.pictureExtent),
             child: _picture,
           ),
   );
@@ -752,7 +751,7 @@ class _HeaderCover extends StatelessWidget {
     Widget picture(int index) => SizedBox.square(
       dimension: 66,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(context.tokens.radiusCover),
+        borderRadius: Corners.cover(context.tokens.radiusCover),
         child: _Picture(art: arts[index], icon: subject.icon),
       ),
     );

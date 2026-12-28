@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/retail_barcode.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/settings_group.dart' show settingsRowPress;
@@ -42,7 +43,7 @@ class MetadataBarcode extends StatelessWidget {
     }
     Widget surface(ValueChanged<bool>? onPress) => Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: Corners.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onCopy,
@@ -118,7 +119,7 @@ class MetadataBarcode extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(10, 12, 10, 9),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: Corners.circular(radius),
     ),
     child: Column(
       children: [

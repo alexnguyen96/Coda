@@ -7,6 +7,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -682,7 +683,7 @@ class PlaybackTempoBadge extends ConsumerWidget {
     ].join(', ');
     // Styled like the audio format label beside it.
     final mornye = context.isMornye;
-    final radius = BorderRadius.circular(20);
+    final radius = Corners.circular(20);
     final pill = Container(
       padding: EdgeInsets.symmetric(
         horizontal: mornye ? 8 : 10,

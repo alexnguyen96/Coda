@@ -46,7 +46,7 @@ class _LogEntryTile extends StatelessWidget {
             onTap: selectionMode ? onTap : null,
             onLongPress: onLongPress,
             onSecondaryTapUp: isDesktopPlatform ? (_) => onLongPress() : null,
-            borderRadius: form ? BorderRadius.circular(6) : null,
+            borderRadius: form ? Corners.circular(6) : null,
             child: Container(
               width: double.infinity,
               padding: form
@@ -58,7 +58,7 @@ class _LogEntryTile extends StatelessWidget {
                     : isError && !plain
                     ? colorScheme.errorContainer.withValues(alpha: 0.2)
                     : null,
-                borderRadius: form ? BorderRadius.circular(6) : null,
+                borderRadius: form ? Corners.circular(6) : null,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +81,7 @@ class _LogEntryTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: levelColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: Corners.circular(6),
                         ),
                         child: Text(
                           entry.level,
@@ -101,7 +101,7 @@ class _LogEntryTile extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: colorScheme.secondaryContainer,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: Corners.circular(4),
                           ),
                           child: Text(
                             'Native',
@@ -207,7 +207,7 @@ class _LogSummaryCard extends StatelessWidget {
         color: analysis.hasISPBlocking
             ? colorScheme.errorContainer.withValues(alpha: 0.5)
             : colorScheme.tertiaryContainer.withValues(alpha: 0.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: Corners.circular(12)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -508,7 +508,7 @@ class _IssueBadge extends StatelessWidget {
           ? null
           : BoxDecoration(
               color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: Corners.circular(8),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

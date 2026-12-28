@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/services/metadata_autofill_service.dart';
 import 'package:mornye/services/metadata_cover_resources.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/isrc_utils.dart';
@@ -314,7 +315,7 @@ class _MetadataCandidateArtworkState extends State<_MetadataCandidateArtwork> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ClipRRect(borderRadius: BorderRadius.circular(10), child: image),
+          ClipRRect(borderRadius: Corners.cover(10), child: image),
           if (details != null) ...[
             const SizedBox(height: 3),
             Text(

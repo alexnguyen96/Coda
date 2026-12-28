@@ -17,6 +17,8 @@ extension _CodaBar on _MiniPlayerBodyState {
   }) {
     final scheme = Theme.of(context).colorScheme;
     final ink = wash?.ink ?? scheme.onSurface;
+    // The controls are the accent, unless the cover colors the bar.
+    final tint = wash?.ink ?? scheme.primary;
     final paper = context.isPaper;
     final kind = mediaKindOf(mediaItem);
     final controller = ref.read(musicPlayerControllerProvider);
@@ -27,13 +29,16 @@ extension _CodaBar on _MiniPlayerBodyState {
       clip: true,
       child: PlayerTrackSwipeTitles(
         current: mediaItem,
-        builder: (item) => _codaNames(
-          context,
-          item,
-          ink: ink,
-          dim: wash?.dim ?? scheme.onSurfaceVariant,
-          remote: remote,
-          playing: playing && !paper,
+        builder: (item) => SizedBox(
+          width: double.infinity,
+          child: _codaNames(
+            context,
+            item,
+            ink: ink,
+            dim: wash?.dim ?? scheme.onSurfaceVariant,
+            remote: remote,
+            playing: playing && !paper,
+          ),
         ),
       ),
     );
@@ -51,7 +56,7 @@ extension _CodaBar on _MiniPlayerBodyState {
                 width: 52,
                 child: AppIconButton(
                   key: const ValueKey('mini-player-play-pause'),
-                  color: ink,
+                  color: tint,
                   iconSize: 21,
                   tooltip: playing
                       ? context.l10n.actionPause
@@ -70,12 +75,12 @@ extension _CodaBar on _MiniPlayerBodyState {
               ),
               Expanded(child: names),
               if (ref.watch(linkPhoneClientProvider) != null)
-                LinkDevicesButton(color: ink),
+                LinkDevicesButton(color: tint),
               SizedBox(
                 width: 52,
                 child: AppIconButton(
                   key: const ValueKey('mini-player-menu'),
-                  color: ink,
+                  color: tint,
                   iconSize: 21,
                   tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
                   icon: const AppIcon(CupertinoIcons.ellipsis),
@@ -83,6 +88,14 @@ extension _CodaBar on _MiniPlayerBodyState {
                 ),
               ),
             ],
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              height: CodaTheme.lineWidth(context),
+              width: double.infinity,
+              child: ColoredBox(color: CodaTheme.barLine(context)),
+            ),
           ),
           // A station has no progress to show.
           if (!kind.isLive)
@@ -117,7 +130,13 @@ extension _CodaBar on _MiniPlayerBodyState {
       letterSpacing: 0,
       color: dim,
     );
-    final subtitle = remote ? '' : playerSubtitle(context, ref, item);
+    final album = mediaKindOf(item) == MediaKind.song ? item.album ?? '' : '';
+    final subtitle = remote
+        ? ''
+        : [
+            playerSubtitle(context, ref, item),
+            album,
+          ].where((part) => part.trim().isNotEmpty).join(' \u2013 ');
     return RepaintBoundary(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

@@ -7,6 +7,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/listenbrainz/listenbrainz_api.dart';
 import 'package:mornye/services/listenbrainz/listenbrainz_service.dart';
 import 'package:mornye/services/scrobbling/scrobbler.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -377,7 +378,7 @@ class _ListenBrainzConnectSheetState extends State<_ListenBrainzConnectSheet> {
     );
     final fieldDecoration = BoxDecoration(
       color: mornye ? MornyeTheme.controlFill(context) : null,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: Corners.circular(12),
     );
     // The token keeps a dedicated secret field, as other credentials do.
     final token = mornye

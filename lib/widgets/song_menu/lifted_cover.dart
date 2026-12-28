@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/mini_player_handoff.dart';
 import 'package:mornye/widgets/soft_cover.dart' show RenderSoftClip;
@@ -368,9 +369,7 @@ class _CoverFlightState extends State<CoverFlight> {
   Widget build(BuildContext context) {
     final header = LayoutBuilder(
       builder: (_, constraints) => ClipRRect(
-        borderRadius: BorderRadius.circular(
-          widget.corner * constraints.maxWidth,
-        ),
+        borderRadius: Corners.cover(widget.corner * constraints.maxWidth),
         child: widget.child,
       ),
     );
@@ -505,7 +504,7 @@ class _RenderFlyingCover extends RenderProxyBox {
         box,
         RRect.fromRectAndRadius(
           box,
-          Radius.circular(math.max(0, round * extent)),
+          Corners.radius(math.max(0, round * extent)),
         ),
         super.paint,
         oldLayer: _clip.layer,
@@ -637,7 +636,7 @@ class _HopPainter extends CustomPainter {
     )!;
     canvas
       ..save()
-      ..clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(corner)));
+      ..clipRRect(RRect.fromRectAndRadius(rect, Corners.radius(corner)));
     paintImage(canvas: canvas, rect: rect, image: hop.image, fit: BoxFit.cover);
     canvas.restore();
   }

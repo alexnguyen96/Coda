@@ -11,6 +11,7 @@ extension _HomeTabRecentUI on _HomeTabState {
       widget.mode == HomeTabMode.search;
 
   Widget _buildRecentAccess(_RecentAccessView view, ColorScheme colorScheme) {
+    if (_codaLook(context)) return _buildCodaRecentAccess(view, colorScheme);
     final items = view.uniqueItems;
     final layout = _recentAccessAsCards
         ? _RecentLayout.card
@@ -440,7 +441,7 @@ extension _HomeTabRecentUI on _HomeTabState {
     final textTheme = Theme.of(context).textTheme;
     final row = InkWell(
       onTap: open,
-      borderRadius: plain ? null : BorderRadius.circular(8),
+      borderRadius: plain ? null : Corners.circular(8),
       child: Padding(
         padding: plain
             ? _boxedRowPadding

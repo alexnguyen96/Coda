@@ -18,6 +18,7 @@ import 'package:mornye/screens/track_metadata_screen.dart';
 import 'package:mornye/services/library_search.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/android_tv.dart';
@@ -506,7 +507,7 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults>
           style: collectionTrackCardStyle(context),
           dense: plain,
           leadingRadius: plain && hit.kind != LibrarySearchKind.artists
-              ? BorderRadius.circular(materialRowCoverRadius)
+              ? Corners.circular(materialRowCoverRadius)
               : null,
           leading: cover,
           title: hit.title,
@@ -679,7 +680,7 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults>
       child: Semantics(
         header: true,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Corners.circular(8),
           onTap: () => _select(kind),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -766,7 +767,7 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults>
               ? null
               : (details) => _showHitMenu(hit, details.globalPosition),
           child: InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: Corners.circular(8),
             // While selecting, song taps toggle and other results stay inert.
             onTap: !_selecting
                 ? () => _open(hit)

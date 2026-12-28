@@ -19,6 +19,7 @@ import 'package:mornye/services/metadata_persistence_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/utils/artist_utils.dart';
@@ -768,7 +769,7 @@ class _EditMetadataSheetState extends State<EditMetadataSheet> {
                               backgroundColor: cs.surfaceContainerHigh,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: Corners.circular(12),
                               ),
                             ),
                             icon: const Icon(Icons.manage_search),

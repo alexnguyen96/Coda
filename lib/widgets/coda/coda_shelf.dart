@@ -505,6 +505,57 @@ class CodaCoverShelf extends StatelessWidget {
   );
 }
 
+/// Every cover of a shelf, line under line, for a page that shows it whole.
+/// It builds them all, so it is for shelves rather than libraries.
+class CodaCoverGrid extends StatelessWidget {
+  const CodaCoverGrid({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.captionLines = 2,
+  });
+
+  final int itemCount;
+  final Widget Function(BuildContext context, int index, double side)
+  itemBuilder;
+  final int captionLines;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final measure = CodaCoverMeasure.of(constraints.maxWidth);
+      final extent = CodaCoverMeasure.extent(
+        context,
+        measure.side,
+        lines: captionLines,
+      );
+      return Column(
+        children: [
+          for (var first = 0; first < itemCount; first += measure.columns)
+            SizedBox(
+              height: extent,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: codaCoverGap,
+                children: [
+                  for (
+                    var index = first;
+                    index < math.min(first + measure.columns, itemCount);
+                    index++
+                  )
+                    SizedBox(
+                      width: measure.side,
+                      child: itemBuilder(context, index, measure.side),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
 /// A line of a list: a square cover, two lines of text, and a button or two,
 /// over a hairline that starts at the text.
 class CodaListRow extends StatelessWidget {
@@ -522,13 +573,23 @@ class CodaListRow extends StatelessWidget {
     this.onMenu,
     this.last = false,
     this.coverSide = 44,
+    this.coverWidth,
+    this.subtitleLine,
+    this.semanticLabel,
   });
 
   final String title;
   final String subtitle;
   final Widget? cover;
   final double coverSide;
+
+  /// Wider than [coverSide] for the still of a video.
+  final double? coverWidth;
   final bool round;
+
+  /// Stands in for [subtitle], such as names that open pages.
+  final Widget? subtitleLine;
+  final String? semanticLabel;
 
   /// Its place in a chart.
   final int? number;
@@ -544,7 +605,7 @@ class CodaListRow extends StatelessWidget {
   final bool last;
 
   static double heightOf(BuildContext context) =>
-      math.max(57, MediaQuery.textScalerOf(context).scale(35) + 20);
+      math.max(57, MediaQuery.textScalerOf(context).scale(37) + 18);
 
   @override
   Widget build(BuildContext context) {
@@ -561,17 +622,14 @@ class CodaListRow extends StatelessWidget {
             child: CodaPress(
               onTap: onTap,
               onMenu: onMenu,
+              label: semanticLabel,
               child: Row(
                 children: [
                   if (cover != null) ...[
-                    SizedBox.square(
-                      dimension: coverSide,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          round ? coverSide / 2 : 2,
-                        ),
-                        child: cover,
-                      ),
+                    SizedBox(
+                      width: coverWidth ?? coverSide,
+                      height: coverSide,
+                      child: round ? ClipOval(child: cover) : cover,
                     ),
                     const SizedBox(width: 11),
                   ],
@@ -605,21 +663,23 @@ class CodaListRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyLarge?.copyWith(
-                              fontSize: 15.5,
+                              fontSize: 16.5,
                               height: 1.25,
                               letterSpacing: -0.2,
                               fontWeight: paper ? FontWeight.w600 : null,
                               color: tinted ? scheme.primary : scheme.onSurface,
                             ),
                           ),
-                          if (subtitle.isNotEmpty)
+                          if (subtitleLine case final line?)
+                            line
+                          else if (subtitle.isNotEmpty)
                             Text(
                               subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: CodaTheme.caption(
                                 context,
-                              ).copyWith(fontSize: 12.5),
+                              ).copyWith(fontSize: 13),
                             ),
                         ],
                       ),
@@ -660,4 +720,135 @@ class _Lined extends StatelessWidget {
     ),
     child: SizedBox(height: double.infinity, child: child),
   );
+}
+
+/// The name over a group of search results, on the page itself: "Songs >".
+class CodaPlainHeading extends StatelessWidget {
+  const CodaPlainHeading({
+    super.key,
+    required this.title,
+    this.onOpen,
+    this.openLabel,
+    this.trailing,
+  });
+
+  final String title;
+  final VoidCallback? onOpen;
+  final String? openLabel;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: math.max(44, MediaQuery.textScalerOf(context).scale(14) + 28),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              button: onOpen != null,
+              label: openLabel ?? title,
+              onTap: onOpen,
+              excludeSemantics: true,
+              child: CodaPress(
+                onTap: onOpen,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: CodaTheme.pageInset,
+                  ),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          CodaTheme.caps(title),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CodaTheme.sectionTitle(context).copyWith(
+                            fontSize: 13,
+                            fontWeight: context.isPaper
+                                ? FontWeight.w700
+                                : null,
+                          ),
+                        ),
+                      ),
+                      if (onOpen != null)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 3),
+                          child: Icon(
+                            CupertinoIcons.chevron_forward,
+                            size: 13,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// A line of words behind a small glyph, as one searched for before.
+class CodaTextRow extends StatelessWidget {
+  const CodaTextRow({
+    super.key,
+    required this.text,
+    this.icon,
+    this.onTap,
+    this.last = false,
+    this.trailing,
+  });
+
+  final String text;
+  final IconData? icon;
+  final VoidCallback? onTap;
+  final bool last;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return CodaPress(
+      onTap: onTap,
+      child: SizedBox(
+        height: math.max(46, MediaQuery.textScalerOf(context).scale(20) + 24),
+        child: Row(
+          children: [
+            if (icon case final icon?) ...[
+              Icon(icon, size: 17, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: _Lined(
+                line: !last,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontSize: 16,
+                          letterSpacing: -0.2,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    ?trailing,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

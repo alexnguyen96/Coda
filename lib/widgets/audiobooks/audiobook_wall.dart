@@ -10,6 +10,7 @@ import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/screens/audiobooks/audiobook_screen.dart';
 import 'package:mornye/services/media_kind.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_view_data.dart';
@@ -370,20 +371,20 @@ class _HeardLine extends StatelessWidget {
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
       color: mediaMarkShade,
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: Corners.circular(5),
     ),
     child: DecoratedBox(
       decoration: ShapeDecoration(
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
         color: Colors.white.withValues(alpha: 0.24),
       ),
       child: FractionallySizedBox(
         alignment: AlignmentDirectional.centerStart,
         // A book barely begun still shows a dot.
         widthFactor: fraction.clamp(0.04, 1.0),
-        child: const DecoratedBox(
+        child: DecoratedBox(
           decoration: ShapeDecoration(
-            shape: StadiumBorder(),
+            shape: Corners.stadium(),
             color: Colors.white,
           ),
           child: SizedBox(height: 4),
@@ -400,7 +401,7 @@ class _FinishedMark extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: mediaMarkShade,
-      borderRadius: BorderRadius.circular(context.isMornye ? 6 : 10),
+      borderRadius: Corners.circular(context.isMornye ? 6 : 10),
     ),
     child: const Padding(
       padding: EdgeInsets.all(5),

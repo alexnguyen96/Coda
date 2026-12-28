@@ -17,6 +17,7 @@ import 'package:mornye/screens/settings/profile_settings_page.dart';
 import 'package:mornye/screens/settings/profile_share_screen.dart'
     show profileTraitLine;
 import 'package:mornye/screens/settings/about_page.dart';
+import 'package:mornye/screens/settings/accounts_page.dart';
 import 'package:mornye/screens/settings/app_settings_page.dart';
 import 'package:mornye/screens/settings/appearance_settings_page.dart';
 import 'package:mornye/screens/settings/backup_restore_page.dart';
@@ -25,6 +26,7 @@ import 'package:mornye/screens/settings/donate_page.dart';
 import 'package:mornye/screens/settings/download_settings_page.dart';
 import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
+import 'package:mornye/screens/settings/home_layout_page.dart';
 import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
 import 'package:mornye/screens/settings/link_desktop_settings_page.dart';
@@ -40,6 +42,7 @@ import 'package:mornye/screens/settings/places/place_parts.dart'
     show settingsLinkInUseProvider;
 import 'package:mornye/screens/settings/places/settings_places_root.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/services/cache_overview.dart';
@@ -66,6 +69,8 @@ import 'package:mornye/widgets/track_card.dart';
 
 /// Names a Settings page, so the open one stays open when the list changes.
 enum _Page {
+  accounts,
+  homePage,
   donate,
   appearance,
   playback,
@@ -188,6 +193,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   bool? _cachedShowsRadioTab;
   bool? _cachedLinkListed;
   bool? _cachedMornye;
+  bool? _cachedCoda;
   bool? _cachedHolidaySeason;
   List<_Group>? _cachedGroups;
   final _query = ValueNotifier('');
@@ -270,12 +276,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         ref.read(settingsLinkInUseProvider);
     // Search leaves out the rows only the other style shows.
     final mornye = context.isMornye;
+    final coda = context.isCoda;
     final holidaySeason = ref.read(holidaySeasonProvider);
     if (identical(_cachedLocalizations, l10n) &&
         _cachedBuiltInPlayer == builtInPlayer &&
         _cachedShowsRadioTab == settings.showsRadioTab &&
         _cachedLinkListed == linkListed &&
         _cachedMornye == mornye &&
+        _cachedCoda == coda &&
         _cachedHolidaySeason == holidaySeason &&
         _cachedGroups != null) {
       return _cachedGroups!;
@@ -568,7 +576,26 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       pageBuilder: () => const AboutPage(),
     );
     final sources = _Group([library, networkStorage, ?link, ?linkDesktop]);
+    final accounts = _Destination(
+      id: _Page.accounts,
+      icon: Icons.account_circle_outlined,
+      iconColor: Colors.pink,
+      title: l10n.accountsTitle,
+      subtitle: l10n.accountsSubtitle,
+      keywords: const ['last.fm', 'lastfm', 'scrobble', 'login', 'sign in'],
+      pageBuilder: () => const AccountsPage(),
+    );
+    final homePage = _Destination(
+      id: _Page.homePage,
+      icon: Icons.home_outlined,
+      iconColor: Colors.red,
+      title: l10n.homeEdit,
+      subtitle: l10n.homeEditSubtitle,
+      keywords: const ['section', 'order', 'hide', 'rearrange', 'last.fm'],
+      pageBuilder: () => const HomeLayoutPage(),
+    );
     final groups = [
+      if (coda) _Group([homePage, accounts]),
       if (builtInPlayer) ...[
         _Group([appearance, playback, lyrics, spoken]),
         sources,
@@ -583,6 +610,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       // Support sits with the pages about the app, after the settings.
       _Group([logs, donate, about]),
     ];
+    // A computer opens on the first page, which stays Mornye's own.
+    if (mornye && !coda) groups.insert(1, _Group([accounts]));
     // The list changes with the player choice; the open category stays open.
     final previous = _cachedGroups;
     if (previous != null && _selected != _profileSelection) {
@@ -607,6 +636,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     _cachedShowsRadioTab = settings.showsRadioTab;
     _cachedLinkListed = linkListed;
     _cachedMornye = mornye;
+    _cachedCoda = coda;
     _cachedHolidaySeason = holidaySeason;
     _cachedGroups = groups;
     return groups;
@@ -1298,7 +1328,7 @@ class _CategoryRow extends StatelessWidget {
     final desktop = MornyeSettingsTheme.desktopList(context);
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(8);
+    final radius = Corners.circular(8);
     final dark = colorScheme.brightness == Brightness.dark;
     final foreground = colorScheme.onSurface;
     return Padding(
@@ -1391,7 +1421,7 @@ class _CategoryIcon extends StatelessWidget {
       height: desktop ? 20 : 24,
       decoration: BoxDecoration(
         color: color[600],
-        borderRadius: BorderRadius.circular(desktop ? 5 : 6),
+        borderRadius: Corners.circular(desktop ? 5 : 6),
       ),
       alignment: Alignment.center,
       child: AppIcon.adaptive(

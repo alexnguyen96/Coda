@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/routes/card_entrance.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -459,7 +460,7 @@ class _BoxSweep extends CustomPainter {
 }
 
 class _SweepBox extends Decoration {
-  _SweepBox(this.ink, double radius) : radius = Radius.circular(radius);
+  _SweepBox(this.ink, double radius) : radius = Corners.radius(radius);
 
   final Paint ink;
   final Radius radius;
@@ -537,7 +538,7 @@ class SkeletonBox extends StatelessWidget {
       decoration: ink == null
           ? BoxDecoration(
               color: _colorOn(context, group),
-              borderRadius: BorderRadius.circular(borderRadius),
+              borderRadius: Corners.circular(borderRadius),
             )
           : _SweepBox(ink, borderRadius),
     );
@@ -1040,7 +1041,7 @@ class _DesktopTrackListSkeleton extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: tokens.gapXs),
                     child: Column(children: rows),
                   ),
-                  BorderRadius.circular(tokens.radiusCard),
+                  Corners.circular(tokens.radiusCard),
                 ),
             ],
           ),
@@ -1397,7 +1398,7 @@ class ArtistScreenSkeleton extends StatelessWidget {
                     color: Theme.of(
                       context,
                     ).colorScheme.onSurface.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: Corners.circular(14),
                   ),
                   child: const Row(
                     spacing: 14,
@@ -2115,7 +2116,7 @@ class HomeSearchSkeleton extends StatelessWidget {
             margin: EdgeInsets.symmetric(horizontal: 16 + inset),
             decoration: BoxDecoration(
               color: groupColor,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: Corners.circular(24),
             ),
             child: Column(
               children: [
@@ -2139,8 +2140,8 @@ class HomeSearchSkeleton extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: groupColor,
                       borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(index == 0 ? 20 : 4),
-                        bottom: Radius.circular(
+                        top: Corners.radius(index == 0 ? 20 : 4),
+                        bottom: Corners.radius(
                           index == rows.length - 1 ? 20 : 4,
                         ),
                       ),
@@ -2481,7 +2482,7 @@ class _TopResultsSkeleton extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             decoration: BoxDecoration(
                               color: fill,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: Corners.circular(10),
                             ),
                             alignment: AlignmentDirectional.centerStart,
                             child: const ShimmerLoading(

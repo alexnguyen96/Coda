@@ -210,7 +210,7 @@ class AlbumTrackTile extends ConsumerWidget {
                 icon: Icon(
                   CupertinoIcons.ellipsis,
                   size: 18,
-                  color: Theme.of(button).colorScheme.onSurfaceVariant,
+                  color: button.moreColor,
                 ),
                 onPressed: () => onMore(button),
               ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show Theme;
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/link/link_digit_shapes.dart';
 
 /// Six digits to type or to compare with another screen, each in the shape
@@ -75,7 +76,7 @@ class _LinkPairingDigitsState extends State<LinkPairingDigits>
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: linkCodePaper,
-            borderRadius: BorderRadius.circular(low ? 22 : 28),
+            borderRadius: Corners.circular(low ? 22 : 28),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

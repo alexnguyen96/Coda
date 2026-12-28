@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart'
@@ -459,9 +460,12 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         tokens,
       ],
     );
-    final controlShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-    );
+    // Coda's controls have iOS 9's small corners on a phone.
+    final small = coda && !isDesktopPlatform;
+    final controlCorners = BorderRadius.circular(small ? Corners.control : 12);
+    final controlShape = RoundedRectangleBorder(borderRadius: controlCorners);
+    RoundedRectangleBorder shaped(double radius) =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     return base.copyWith(
       cupertinoOverrideTheme: text.fontFamily == type.textStyle.fontFamily
           ? null
@@ -486,10 +490,19 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         centerTitle: true,
         titleTextStyle: text.copyWith(fontWeight: FontWeight.w600),
       ),
+      iconButtonTheme: small
+          ? IconButtonThemeData(
+              style: IconButton.styleFrom(shape: controlShape),
+            )
+          : null,
+      chipTheme: small ? ChipThemeData(shape: controlShape) : null,
+      popupMenuTheme: small
+          ? PopupMenuThemeData(shape: shaped(Corners.panel))
+          : null,
       cardTheme: CardThemeData(
         color: grouped,
         elevation: 0,
-        shape: controlShape,
+        shape: small ? shaped(Corners.card) : controlShape,
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
@@ -517,7 +530,7 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         filled: true,
         fillColor: grouped,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: controlCorners,
           borderSide: BorderSide.none,
         ),
       ),
@@ -529,7 +542,7 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: grouped,
-        shape: controlShape,
+        shape: small ? shaped(Corners.panel) : controlShape,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -541,7 +554,7 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         elevation: 0,
         insetPadding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(small ? Corners.card : 24),
           side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
@@ -643,6 +656,12 @@ extension MornyeThemeContext on BuildContext {
 
   /// Paper mode in a Cupertino style.
   bool get isPaper => Theme.of(this).extension<MornyeTheme>()?.paper ?? false;
+
+  /// The three dots at the end of a row: Coda's are the accent.
+  Color get moreColor {
+    final scheme = Theme.of(this).colorScheme;
+    return isCoda ? scheme.primary : scheme.onSurfaceVariant;
+  }
 }
 
 /// Marks a computer's Settings list. Sheets and dialogs capture the themes

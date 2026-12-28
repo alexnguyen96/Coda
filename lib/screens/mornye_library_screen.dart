@@ -20,6 +20,7 @@ import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/routes/mornye_zoom_route.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/album_gap_fill_sheet.dart';
 import 'package:mornye/widgets/album_related_shelves.dart'
     show openLibraryAlbum;
@@ -421,7 +422,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
             animation: animation,
             child: Material(
               color: colors.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: Corners.circular(12),
               child: child,
             ),
           ),
@@ -557,7 +558,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                         colors.onSurface.withValues(alpha: 0.12),
                         colors.surface,
                       ),
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: Corners.circular(7),
               ),
             ),
           ),
@@ -976,7 +977,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: colors.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: Corners.circular(12),
         ),
         child: Text(
           completeness.badge,
@@ -1636,7 +1637,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                                   );
                                   final leading = _genres
                                       ? ClipRRect(
-                                          borderRadius: BorderRadius.circular(
+                                          borderRadius: Corners.cover(
                                             desktop ? 6 : 8,
                                           ),
                                           child: artwork,
@@ -2106,7 +2107,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
     int? coverExtent,
   }) {
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(materialTileCoverRadius);
+    final radius = Corners.circular(materialTileCoverRadius);
     final completeness = entry.completeness;
     return MornyeZoomSource(
       radius: materialTileCoverRadius,
@@ -2207,7 +2208,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                   fit: StackFit.expand,
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: Corners.cover(8),
                       child: LibraryBrowseArtwork(
                         entry: entry,
                         localCacheExtent: coverExtent,

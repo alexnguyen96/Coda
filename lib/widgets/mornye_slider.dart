@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_liquid_backdrop.dart';
@@ -333,7 +334,7 @@ class _MornyeSliderState extends ConsumerState<MornyeSlider>
         child: style.focus != null
             ? DecoratedBox(
                 decoration: ShapeDecoration(
-                  shape: StadiumBorder(
+                  shape: Corners.stadium(
                     side: BorderSide(
                       color: style.focus!,
                       width: 3,
@@ -456,7 +457,7 @@ class _TrackPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const half = MornyeSlider.trackThickness / 2;
-    const radius = Radius.circular(half);
+    final radius = Corners.radius(half);
     final across = (vertical ? size.width : size.height) / 2;
     final near = across - half;
     final far = across + half;
@@ -521,7 +522,7 @@ class _LiftShadowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final shape = RRect.fromRectAndRadius(
       Offset.zero & size,
-      Radius.circular(radius),
+      Corners.radius(radius),
     );
     canvas.save();
     canvas.clipPath(

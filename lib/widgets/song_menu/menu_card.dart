@@ -156,7 +156,7 @@ class _MenuSurface extends StatelessWidget {
     elevation: 8,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: Corners.circular(radius),
       side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: ControlSurface(color: color, onSheet: true, child: child),

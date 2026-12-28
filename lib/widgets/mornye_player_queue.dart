@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart' show mornyeIconFor;
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
@@ -209,7 +210,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                   foregroundColor: fg,
                   minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  shape: const StadiumBorder(),
+                  shape: Corners.stadium(),
                 ),
                 onPressed: onPressed,
                 child: Icon(icon, semanticLabel: stateLabel, size: 24),
@@ -238,7 +239,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
               // The panel's buttons keep their 30pt over the compact density.
               visualDensity: panelLook ? VisualDensity.standard : null,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: const StadiumBorder(),
+              shape: Corners.stadium(),
               textStyle: type.bodyMedium?.copyWith(fontSize: 12),
             ),
             onPressed: onPressed,
@@ -516,7 +517,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                 animation: animation,
                 child: Material(
                   color: colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.circular(12),
                   child: child,
                 ),
               ),

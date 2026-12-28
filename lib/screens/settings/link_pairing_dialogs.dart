@@ -8,6 +8,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/link/client/link_client_pairing.dart';
 import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
@@ -31,7 +32,7 @@ InputDecoration _linkFieldDecoration(
     );
   }
   final scheme = Theme.of(context).colorScheme;
-  final radius = BorderRadius.circular(context.tokens.radiusControl);
+  final radius = Corners.circular(context.tokens.radiusControl);
   OutlineInputBorder outline(Color color, double width) => OutlineInputBorder(
     borderRadius: radius,
     borderSide: BorderSide(color: color, width: width),

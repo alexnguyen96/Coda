@@ -10,6 +10,7 @@ import 'package:mornye/providers/podcast_episode_sort_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -1347,7 +1348,7 @@ class _GoOn extends StatelessWidget {
     return ExpressivePressable.tracking(
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: Corners.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
@@ -1490,7 +1491,7 @@ class PodcastShowActions extends StatelessWidget {
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         minimumSize: Size(0, tokens.minTouchTarget),
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Text(playLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
@@ -1501,7 +1502,7 @@ class PodcastShowActions extends StatelessWidget {
         backgroundColor: scheme.secondaryContainer,
         foregroundColor: scheme.onSecondaryContainer,
         minimumSize: Size(0, tokens.minTouchTarget),
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Text(followLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
     );

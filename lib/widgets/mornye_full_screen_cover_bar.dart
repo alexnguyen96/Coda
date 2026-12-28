@@ -5,6 +5,7 @@ import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/mornye_player_favorite_button.dart';
 import 'package:mornye/widgets/overflow_marquee.dart';
@@ -89,7 +90,7 @@ class MornyeFullScreenCoverBar extends ConsumerWidget {
                   Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: Corners.cover(8),
                         child: SizedBox.square(
                           dimension: _coverSize,
                           child: PlayerArtwork(

@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/track_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/editorial_notes.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
@@ -97,7 +98,7 @@ class _ArtistFeaturedAlbumCardState extends State<ArtistFeaturedAlbumCard> {
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
       child: Material(
         color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: Corners.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
@@ -106,7 +107,7 @@ class _ArtistFeaturedAlbumCardState extends State<ArtistFeaturedAlbumCard> {
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: Corners.cover(6),
                   child: SizedBox.square(
                     dimension: 96,
                     child: LocalOrNetworkCoverImage(

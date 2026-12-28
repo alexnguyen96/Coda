@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/text_direction.dart';
@@ -120,7 +121,7 @@ Widget buildLyricsEditorRow(
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: selected ? scheme.onSurface.withValues(alpha: 0.08) : null,
-          borderRadius: selected ? BorderRadius.circular(5) : null,
+          borderRadius: selected ? Corners.circular(5) : null,
           border: selected || last
               ? null
               : Border(bottom: BorderSide(color: desktopPlainRule(scheme))),
@@ -129,8 +130,8 @@ Widget buildLyricsEditorRow(
       ),
     );
   }
-  final outer = Radius.circular(context.tokens.radiusCard);
-  final inner = Radius.circular(context.tokens.radiusThumb);
+  final outer = Corners.radius(context.tokens.radiusCard);
+  final inner = Corners.radius(context.tokens.radiusThumb);
   final rest = RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(
       top: first ? outer : inner,

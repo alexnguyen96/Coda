@@ -8,6 +8,7 @@ import 'package:mornye/screens/listening_rewind/rewind_page.dart';
 import 'package:mornye/screens/lyrics_share_screen.dart'
     show LyricsCardSaver, saveShareCardWithSystemDialog;
 import 'package:mornye/services/listening_rewind.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -485,7 +486,7 @@ class _RewindShareSheetState extends State<RewindShareSheet> {
               height: previewHeight,
               width: previewHeight * rewindShareCardSize.aspectRatio,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: Corners.circular(20),
                 child: FittedBox(
                   child: RepaintBoundary(
                     key: _cardKey,

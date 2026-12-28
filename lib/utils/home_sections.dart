@@ -12,9 +12,13 @@ class HomeArrangement {
     required this.stage,
     required this.player,
     required this.radio,
+    this.coda = false,
   });
 
   final bool mornye;
+
+  /// The Coda style, whose Home has the Last.fm sections.
+  final bool coda;
 
   /// Home leads with the stage of Top Picks: the Material Home anywhere but
   /// on TV.
@@ -26,6 +30,7 @@ class HomeArrangement {
 
   bool available(HomeSection section) => section.availableIn(
     mornye: mornye,
+    coda: coda,
     player: player,
     radio: radio,
     desktop: isDesktopPlatform,
@@ -68,12 +73,13 @@ class HomeArrangement {
   bool operator ==(Object other) =>
       other is HomeArrangement &&
       mornye == other.mornye &&
+      coda == other.coda &&
       stage == other.stage &&
       player == other.player &&
       radio == other.radio;
 
   @override
-  int get hashCode => Object.hash(mornye, stage, player, radio);
+  int get hashCode => Object.hash(mornye, coda, stage, player, radio);
 }
 
 /// [stage] as in [HomeArrangement.stage]: the mixes then are the Top Picks.
@@ -101,6 +107,17 @@ String homeSectionName(
   HomeSection.recommended => l10n.homeRecommendedForYou,
   HomeSection.newReleases => l10n.weeklyReleases,
   HomeSection.onRepeat => l10n.homeOnRepeat,
+  HomeSection.lastfmAlbums => l10n.homeLastfmAlbums,
+  HomeSection.lastfmArtists => l10n.homeLastfmArtists,
+  HomeSection.lastfmSongs => l10n.homeLastfmSongs,
+  HomeSection.lastfmReleases => l10n.homeLastfmReleases,
+  HomeSection.lastfmRecent => l10n.homeLastfmRecent,
+  HomeSection.lastfmBlast => l10n.homeLastfmBlast,
+  HomeSection.lastfmTopAlbums => l10n.homeLastfmTopAlbums,
+  HomeSection.lastfmTopArtists => l10n.homeLastfmTopArtists,
+  HomeSection.lastfmTopSongs => l10n.homeLastfmTopSongs,
+  HomeSection.lastfmLoved => l10n.homeLastfmLoved,
+  HomeSection.lastfmCharts => l10n.homeLastfmCharts,
 };
 
 /// One line on what [section] shows, for the page that arranges Home.
@@ -134,7 +151,26 @@ String homeSectionAbout(
   HomeSection.recommended => l10n.appearanceRecommendationsSubtitle,
   HomeSection.newReleases => l10n.homeSectionAboutNewReleases,
   HomeSection.onRepeat => l10n.homeSectionAboutOnRepeat,
+  HomeSection.lastfmAlbums => l10n.homeSectionAboutLastfmAlbums,
+  HomeSection.lastfmArtists => l10n.homeSectionAboutLastfmArtists,
+  HomeSection.lastfmSongs => l10n.homeSectionAboutLastfmSongs,
+  HomeSection.lastfmReleases => l10n.homeSectionAboutLastfmReleases,
+  HomeSection.lastfmRecent => l10n.homeSectionAboutLastfmRecent,
+  HomeSection.lastfmBlast => l10n.homeSectionAboutLastfmBlast,
+  HomeSection.lastfmTopAlbums => l10n.homeSectionAboutLastfmTopAlbums,
+  HomeSection.lastfmTopArtists => l10n.homeSectionAboutLastfmTopArtists,
+  HomeSection.lastfmTopSongs => l10n.homeSectionAboutLastfmTopSongs,
+  HomeSection.lastfmLoved => l10n.homeSectionAboutLastfmLoved,
+  HomeSection.lastfmCharts => l10n.homeSectionAboutLastfmCharts,
 };
+
+/// Who [section] comes from, as the page that arranges Home names it.
+String homeSourceName(AppLocalizations l10n, HomeSection section) =>
+    switch (section.source) {
+      HomeSource.lastfm => 'Last.fm',
+      HomeSource.mornye => 'Mornye',
+      HomeSource.extensions => l10n.homeSourceExtensions,
+    };
 
 IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
     switch (section) {
@@ -157,4 +193,15 @@ IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
       HomeSection.recommended => Icons.auto_awesome_outlined,
       HomeSection.newReleases => Icons.new_releases_outlined,
       HomeSection.onRepeat => Icons.repeat,
+      HomeSection.lastfmAlbums => Icons.album_outlined,
+      HomeSection.lastfmArtists => Icons.people_outline,
+      HomeSection.lastfmSongs => Icons.auto_awesome_outlined,
+      HomeSection.lastfmReleases => Icons.new_releases_outlined,
+      HomeSection.lastfmRecent => Icons.history,
+      HomeSection.lastfmBlast => Icons.restore,
+      HomeSection.lastfmTopAlbums => Icons.album_outlined,
+      HomeSection.lastfmTopArtists => Icons.person_outline,
+      HomeSection.lastfmTopSongs => Icons.bar_chart,
+      HomeSection.lastfmLoved => Icons.favorite_outline,
+      HomeSection.lastfmCharts => Icons.trending_up,
     };

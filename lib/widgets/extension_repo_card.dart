@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_content_card.dart';
 
@@ -26,9 +27,7 @@ class ExtensionRepoCard extends StatelessWidget {
         elevation: 0,
         color: color,
         margin: margin,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: Corners.circular(radius)),
         child: child,
       );
     }
@@ -37,7 +36,7 @@ class ExtensionRepoCard extends StatelessWidget {
       child: Material(
         // Callers' Material tones can match the grouped page background.
         color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(context.tokens.radiusCard),
+        borderRadius: Corners.circular(context.tokens.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: child,
       ),

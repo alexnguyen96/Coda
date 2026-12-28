@@ -437,7 +437,7 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
               child: Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: Corners.cover(8),
                     child: _buildOptionsHeaderCover(colorScheme),
                   ),
                   const SizedBox(width: 12),

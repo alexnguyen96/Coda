@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -185,6 +186,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
                   if (KeepPlayerColorSetting.applies(context))
                     const KeepPlayerColorSetting(),
                   const PaperModeSetting(),
+                  const PaperPagesSetting(),
                 ],
               ),
             ),
@@ -493,6 +495,7 @@ class _AppearancePhonePageState extends ConsumerState<_AppearancePhonePage> {
             if (KeepPlayerColorSetting.applies(context))
               const KeepPlayerColorSetting(),
             const PaperModeSetting(),
+            const PaperPagesSetting(),
           ],
         ),
       ),

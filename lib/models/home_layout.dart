@@ -1,4 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:mornye/models/lastfm_pick.dart';
+
+/// Where a part of Home gets what it shows.
+enum HomeSource { lastfm, mornye, extensions }
 
 /// A part of Home the person can move or hide, in the order Home ships.
 /// Settings store the names, so renaming a value drops it from saved layouts.
@@ -29,10 +33,23 @@ enum HomeSection {
   /// The person's Hi-Res albums, while a DAC or exclusive output plays.
   hiRes,
 
+  /// Albums by artists like the ones heard most, those artists, and songs
+  /// like the ones heard lately.
+  lastfmAlbums(LastfmShelf.albums),
+  lastfmArtists(LastfmShelf.artists),
+  lastfmSongs(LastfmShelf.songs),
+
+  /// What the artists heard most just released or soon will.
+  lastfmReleases(LastfmShelf.releases),
+
   /// The Material mixes shelf, which leads the Top Picks on a computer;
   /// Mornye shows the mixes in [topPicks].
   mixes,
   recentlyAdded,
+
+  /// The albums scrobbled last, and those of this week in earlier years.
+  lastfmRecent(LastfmShelf.recent),
+  lastfmBlast(LastfmShelf.blast),
 
   /// The newest episodes of the followed shows.
   newEpisodes,
@@ -45,18 +62,42 @@ enum HomeSection {
   recommended,
   newReleases,
 
+  /// What the listener's Last.fm profile counts most, and loves.
+  lastfmTopAlbums(LastfmShelf.topAlbums),
+  lastfmTopArtists(LastfmShelf.topArtists),
+  lastfmTopSongs(LastfmShelf.topSongs),
+  lastfmLoved(LastfmShelf.loved),
+
+  /// What everyone on Last.fm plays.
+  lastfmCharts(LastfmShelf.charts),
+
   /// The most played songs, or Library albums without a listening record.
   onRepeat;
 
+  const HomeSection([this.lastfm]);
+
+  /// The Last.fm shelf the section shows, or null for one of the app's own.
+  final LastfmShelf? lastfm;
+
+  HomeSource get source => switch (this) {
+    _ when lastfm != null => HomeSource.lastfm,
+    // Found by asking the installed extensions.
+    recommended || newReleases => HomeSource.extensions,
+    _ => HomeSource.mornye,
+  };
+
   /// Whether the section exists at all in the style, with the built-in
   /// [player] or with another app playing, and with the [radio] tab on.
+  /// [coda] is the style whose Home has the [HomeSource.lastfm] sections.
   bool availableIn({
     required bool mornye,
+    bool coda = false,
     bool player = true,
     bool radio = true,
     bool desktop = false,
     bool ios = false,
   }) => switch (this) {
+    _ when lastfm != null => coda,
     // A DAC or exclusive output plays only through the app's own player,
     // and iOS has neither.
     hiRes => player && !ios,

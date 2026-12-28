@@ -9,6 +9,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/settings/donate_page.dart';
 import 'package:mornye/screens/settings/log_screen.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -345,7 +346,7 @@ class _AppHeaderCard extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: plain ? null : cardColor,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: Corners.circular(20),
           ),
           padding: EdgeInsets.all(contentPadding),
           child: Column(
@@ -368,7 +369,7 @@ class _AppHeaderCard extends StatelessWidget {
                   color: colorScheme.onPrimary,
                   fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: Corners.cover(24),
                     child: Image.asset(
                       'assets/images/logo.png',
                       width: logoSize,
@@ -398,7 +399,7 @@ class _AppHeaderCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.circular(12),
                 ),
                 child: Text(
                   'v${AppInfo.displayVersion}',
@@ -453,7 +454,7 @@ class _ContributorItem extends StatelessWidget {
         ),
       );
       return ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.3),
+        borderRadius: Corners.cover(size * 0.3),
         child: CachedNetworkImage(
           imageUrl: 'https://github.com/$githubUsername.png',
           width: size,
@@ -679,7 +680,7 @@ class _TranslatorsSection extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: Corners.circular(20),
         ),
         padding: const EdgeInsets.all(16),
         child: Wrap(
@@ -705,13 +706,13 @@ class _TranslatorChip extends StatelessWidget {
 
     return Material(
       color: colorScheme.secondaryContainer,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: Corners.circular(20),
       child: InkWell(
         onTap: () => _launchUrl(
           context,
           'https://crowdin.com/profile/${translator.crowdinUsername}',
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: Corners.circular(20),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
@@ -767,7 +768,7 @@ class _FormTranslatorName extends StatelessWidget {
           context,
           'https://crowdin.com/profile/${translator.crowdinUsername}',
         ),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: Corners.circular(6),
         hoverColor: colors.onSurface.withValues(alpha: 0.05),
         highlightColor: colors.onSurface.withValues(alpha: 0.08),
         splashFactory: NoSplash.splashFactory,

@@ -9,6 +9,7 @@ import 'package:mornye/screens/settings/profile/profile_figures.dart';
 import 'package:mornye/screens/settings/profile/profile_motion.dart';
 import 'package:mornye/screens/settings/profile/profile_plan.dart';
 import 'package:mornye/screens/settings/profile/profile_words.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/motion/rolling_line.dart';
 import 'package:mornye/widgets/repainting_slide_transition.dart';
@@ -603,8 +604,8 @@ class _FaceButton extends StatelessWidget {
           curve: motion.curve,
           builder: (context, open, text) {
             final along = open.clamp(0.0, 1.0);
-            final start = Radius.circular(mix(first ? 23 : 9, 23, along));
-            final end = Radius.circular(mix(last ? 23 : 9, 23, along));
+            final start = Corners.radius(mix(first ? 23 : 9, 23, along));
+            final end = Corners.radius(mix(last ? 23 : 9, 23, along));
             final shape = RoundedRectangleBorder(
               borderRadius: BorderRadiusDirectional.horizontal(
                 start: start,

@@ -6,6 +6,7 @@ import 'package:mornye/screens/onboarding/onboarding_flow.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/android_tv.dart';
@@ -296,7 +297,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                               : colorScheme.onSurfaceVariant.withValues(
                                   alpha: 0.4,
                                 ),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: Corners.circular(4),
                         ),
                       );
                     }),
@@ -312,7 +313,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                           onPressed: _nextPage,
                           style: FilledButton.styleFrom(
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
+                              borderRadius: Corners.circular(28),
                             ),
                           ),
                           child: Text(
@@ -357,7 +358,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: Corners.circular(16),
                   ),
                   child: AppIcon.adaptive(
                     feature.$1,
@@ -395,7 +396,7 @@ class _AnimatedReadyCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
       ),
       child: Row(
         children: [
@@ -453,7 +454,7 @@ class _InteractiveSearchExampleState extends State<_InteractiveSearchExample> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
@@ -492,7 +493,7 @@ class _InteractiveSearchExampleState extends State<_InteractiveSearchExample> {
                             height: 56,
                             decoration: BoxDecoration(
                               color: colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: Corners.circular(12),
                             ),
                             child: Icon(
                               Icons.music_note_rounded,
@@ -512,7 +513,7 @@ class _InteractiveSearchExampleState extends State<_InteractiveSearchExample> {
                                     color: colorScheme.onSurface.withValues(
                                       alpha: 0.1,
                                     ),
-                                    borderRadius: BorderRadius.circular(7),
+                                    borderRadius: Corners.circular(7),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -522,7 +523,7 @@ class _InteractiveSearchExampleState extends State<_InteractiveSearchExample> {
                                   decoration: BoxDecoration(
                                     color: colorScheme.onSurfaceVariant
                                         .withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: Corners.circular(6),
                                   ),
                                 ),
                               ],
@@ -630,7 +631,7 @@ class _InteractiveDownloadExampleState
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: Corners.circular(28),
             border: Border.all(
               color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
@@ -642,7 +643,7 @@ class _InteractiveDownloadExampleState
                 height: coverSize,
                 decoration: BoxDecoration(
                   color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: Corners.circular(20),
                 ),
                 child: Icon(
                   Icons.album_rounded,
@@ -660,13 +661,13 @@ class _InteractiveDownloadExampleState
                       height: 14,
                       decoration: BoxDecoration(
                         color: colorScheme.onSurface,
-                        borderRadius: BorderRadius.circular(7),
+                        borderRadius: Corners.circular(7),
                       ),
                     ),
                     const SizedBox(height: 10),
                     if (_isDownloading)
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: Corners.circular(6),
                         child: AppProgressIndicator.linear(
                           value: _progress,
                           minHeight: 12,
@@ -680,7 +681,7 @@ class _InteractiveDownloadExampleState
                         height: 12,
                         decoration: BoxDecoration(
                           color: colorScheme.onSurfaceVariant,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: Corners.circular(6),
                         ),
                       ),
                   ],

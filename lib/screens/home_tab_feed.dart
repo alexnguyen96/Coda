@@ -334,7 +334,7 @@ class _FeedSourceButton extends ConsumerWidget {
       final path = extension.iconPath;
       if (path == null || path.isEmpty) return fallback;
       return ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: Corners.cover(6),
         child: Image(
           image: ExtensionIconImage(
             FileImage(File(path)),

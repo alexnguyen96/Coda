@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -168,11 +169,11 @@ class FactTile extends StatefulWidget {
   static Color hoverFill(BuildContext context) =>
       Theme.of(context).colorScheme.surfaceContainerHighest;
 
-  static const shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(FactRun.innerRadius)),
+  static OutlinedBorder get shape => RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Corners.radius(FactRun.innerRadius)),
   );
-  static const pressedShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(FactRun.outerRadius)),
+  static OutlinedBorder get pressedShape => RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Corners.radius(FactRun.outerRadius)),
   );
 
   @override
@@ -362,7 +363,7 @@ class TrackDial extends StatelessWidget {
                 color: i == number
                     ? scheme.primary
                     : scheme.onSurfaceVariant.withValues(alpha: 0.38),
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: Corners.circular(3),
               ),
             ),
         ],
@@ -525,8 +526,8 @@ class SongPill extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(height / 2),
             ),
-            pressedShape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(13)),
+            pressedShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Corners.radius(13)),
             ),
             onTap: onPressed,
             child: child!,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/motion/rolling_line.dart';
@@ -140,7 +141,7 @@ class _SongRowState extends State<_SongRow> {
         child: InkWell(
           onTap: widget.onPlay,
           excludeFromSemantics: true,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: Corners.circular(14),
           hoverColor: ink.withValues(alpha: 0.08),
           focusColor: ink.withValues(alpha: 0.12),
           highlightColor: ink.withValues(alpha: 0.1),

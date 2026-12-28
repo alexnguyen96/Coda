@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
@@ -266,7 +267,7 @@ class SongPlaceGroup extends StatelessWidget {
     final l10n = context.l10n;
     final fill = FactTile.fill(context);
     const outer = Radius.circular(_height / 2);
-    const inner = Radius.circular(6);
+    final inner = Corners.radius(6);
     Widget arrow(int step, IconData icon, String label) {
       final enabled = index + step >= 0 && index + step < length;
       return Tooltip(
@@ -315,7 +316,7 @@ class SongPlaceGroup extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: fill,
-            borderRadius: const BorderRadius.all(inner),
+            borderRadius: BorderRadius.all(inner),
           ),
           child: RollingWords(
             l10n.songNumberOfTotal('${index + 1}', '$length'),

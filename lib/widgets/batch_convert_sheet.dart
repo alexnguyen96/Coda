@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/widgets/app_action_button.dart';
@@ -338,7 +339,7 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
                       ? null
                       : BoxDecoration(
                           color: cs.primaryContainer,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: Corners.circular(14),
                         ),
                   child: Row(
                     children: [
@@ -947,7 +948,7 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: settingsGroupColor(context),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: Corners.circular(20),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(

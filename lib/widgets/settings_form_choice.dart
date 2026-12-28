@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart'
     show MornyeContextMenu, MornyeMenuAction, showMornyeContextMenu;
@@ -295,7 +296,7 @@ class _SettingsFormPopUpState extends State<SettingsFormPopUp> {
                       ? 0.13
                       : 0.075,
                 ),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: Corners.circular(6),
               ),
         child: SizedBox(
           height: SettingsFormMetrics.controlHeight,

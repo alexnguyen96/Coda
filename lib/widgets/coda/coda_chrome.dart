@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/status_icons.dart';
 import 'package:mornye/widgets/profile_avatar.dart';
@@ -92,7 +93,8 @@ class CodaPlate extends StatelessWidget {
   final BorderRadius radius;
   final Color? color;
 
-  static const double maxRadius = 8;
+  /// The small corners of a control.
+  static const double maxRadius = Corners.control;
 
   static Radius _small(Radius radius) =>
       Radius.circular(math.min(radius.x, maxRadius));
@@ -154,10 +156,11 @@ class CodaSegmentedControl extends StatelessWidget {
       height: 1.2,
       letterSpacing: 0,
     );
-    const radius = Radius.circular(4);
+    const corner = Radius.circular(5);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     // The control is 29 high; its target is a finger's.
     return SizedBox(
-      height: math.max(48, height),
+      height: math.max(44, height),
       child: Row(
         children: [
           for (final (index, label) in labels.indexed)
@@ -170,28 +173,31 @@ class CodaSegmentedControl extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(index),
                   child: Center(
-                    child: Container(
-                      height: height,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: index == selectedIndex ? scheme.primary : null,
-                        borderRadius: BorderRadiusDirectional.horizontal(
-                          start: index == 0 ? radius : Radius.zero,
-                          end: index == labels.length - 1
-                              ? radius
-                              : Radius.zero,
-                        ),
-                        border: Border.all(color: scheme.primary),
+                    child: CustomPaint(
+                      painter: _SegmentPainter(
+                        tint: scheme.primary,
+                        filled: index == selectedIndex,
+                        line: context.isPaper ? 1.5 : 1,
+                        left: index == (rtl ? labels.length - 1 : 0)
+                            ? corner
+                            : Radius.zero,
+                        right: index == (rtl ? 0 : labels.length - 1)
+                            ? corner
+                            : Radius.zero,
                       ),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: style?.copyWith(
-                          color: index == selectedIndex
-                              ? scheme.onPrimary
-                              : scheme.primary,
+                      child: Container(
+                        height: height,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style?.copyWith(
+                            color: index == selectedIndex
+                                ? scheme.onPrimary
+                                : scheme.primary,
+                          ),
                         ),
                       ),
                     ),
@@ -203,6 +209,57 @@ class CodaSegmentedControl extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One segment. Its outline runs half over its neighbor's, so that the line
+/// between two of them is as thin as the one around.
+class _SegmentPainter extends CustomPainter {
+  const _SegmentPainter({
+    required this.tint,
+    required this.filled,
+    required this.line,
+    required this.left,
+    required this.right,
+  });
+
+  final Color tint;
+  final bool filled;
+  final double line;
+  final Radius left;
+  final Radius right;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Rect.fromLTRB(
+      left == Radius.zero ? 0 : line / 2,
+      line / 2,
+      size.width - (right == Radius.zero ? 0 : line / 2),
+      size.height - line / 2,
+    );
+    final shape = RRect.fromRectAndCorners(
+      box,
+      topLeft: left,
+      bottomLeft: left,
+      topRight: right,
+      bottomRight: right,
+    );
+    if (filled) canvas.drawRRect(shape, Paint()..color = tint);
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = line
+        ..color = tint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SegmentPainter oldDelegate) =>
+      tint != oldDelegate.tint ||
+      filled != oldDelegate.filled ||
+      line != oldDelegate.line ||
+      left != oldDelegate.left ||
+      right != oldDelegate.right;
 }
 
 /// iOS 9's navigation bar over a page's list: its name in the middle, the
@@ -411,12 +468,13 @@ class _Tab extends StatelessWidget {
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // Air between the hairline and the icons.
+              const SizedBox(height: 8),
               IconTheme.merge(
-                data: IconThemeData(color: color, size: 26),
+                data: IconThemeData(color: color, size: 25),
                 child: SizedBox(
-                  height: 28,
+                  height: 25,
                   child: Center(
                     child: selected
                         ? destination.selectedIcon ?? destination.icon

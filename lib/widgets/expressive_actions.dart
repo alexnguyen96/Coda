@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 
 /// Something to do, offered by the large buttons at the foot of a page.
@@ -45,7 +46,7 @@ class ExpressiveLeadButton extends StatelessWidget {
           },
     style: ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size.fromHeight(tonal ? 56 : 64)),
-      shape: const WidgetStatePropertyAll(StadiumBorder()),
+      shape: WidgetStatePropertyAll(Corners.stadium()),
       backgroundColor: _whenSet(color),
       foregroundColor: _whenSet(ink),
       iconColor: _whenSet(ink),
@@ -85,8 +86,8 @@ class ExpressiveButtonPair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const round = Radius.circular(28);
-    const inner = Radius.circular(8);
+    final round = Corners.radius(28);
+    final inner = Corners.radius(8);
     // Large text needs the whole width for one label.
     final stacked = MediaQuery.textScalerOf(context).scale(14) > 19;
     final buttons = [
@@ -106,7 +107,7 @@ class ExpressiveButtonPair extends StatelessWidget {
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(
                 borderRadius: stacked
-                    ? const BorderRadius.all(round)
+                    ? BorderRadius.all(round)
                     : BorderRadiusDirectional.horizontal(
                         start: index == 0 ? round : inner,
                         end: index == actions.length - 1 ? round : inner,

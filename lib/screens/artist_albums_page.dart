@@ -180,7 +180,7 @@ class _ArtistAlbumCell extends StatelessWidget {
             children: [
               _ArtistAlbumCover(album: album, size: coverSize),
               DesktopCoverHover(
-                borderRadius: BorderRadius.circular(_albumCoverRadius(context)),
+                borderRadius: Corners.cover(_albumCoverRadius(context)),
               ),
               if (showTypeBadge && !_isMaterialPhone(context))
                 _ArtistAlbumTypeBadge(album: album),
@@ -209,9 +209,7 @@ class _ArtistAlbumCell extends StatelessWidget {
               : ShelfTileInk(
                   onTap: onTap,
                   onHighlightChanged: pressed,
-                  borderRadius: BorderRadius.circular(
-                    _albumCoverRadius(context),
-                  ),
+                  borderRadius: Corners.cover(_albumCoverRadius(context)),
                   child: body,
                 ),
         ),
@@ -246,7 +244,7 @@ class _ArtistAlbumCover extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(_albumCoverRadius(context)),
+          borderRadius: Corners.cover(_albumCoverRadius(context)),
           child: album.coverUrl != null
               ? CachedCoverImage(
                   imageUrl: album.coverUrl!,
@@ -282,7 +280,7 @@ class _ArtistAlbumTypeBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: Corners.circular(4),
       ),
       child: Text(
         album.albumType == 'ep'

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/theme/app_motion.dart';
@@ -628,7 +629,7 @@ class _CacheManagementPageState extends ConsumerState<CacheManagementPage> {
           color: mornye
               ? scheme.surfaceContainer
               : scheme.primaryContainer.withValues(alpha: 0.28),
-          borderRadius: BorderRadius.circular(mornye ? 28 : 18),
+          borderRadius: Corners.circular(mornye ? 28 : 18),
         ),
         child: content,
       ),

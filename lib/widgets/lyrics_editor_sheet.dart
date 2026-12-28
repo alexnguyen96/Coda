@@ -11,6 +11,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -834,7 +835,7 @@ class _LyricsEditorRow extends StatelessWidget {
               alpha: scheme.primaryContainer.a * play,
             ),
           },
-          shape: const StadiumBorder(),
+          shape: Corners.stadium(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: time == null || onSeek == null ? onSelect : onSeek,

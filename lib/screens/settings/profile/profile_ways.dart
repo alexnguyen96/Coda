@@ -21,6 +21,7 @@ import 'package:mornye/screens/settings/profile/profile_pictures.dart';
 import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/listening_rewind.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/animation_utils.dart' show slidePageRoute;
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/player_artwork.dart';
@@ -200,11 +201,9 @@ class _Way extends StatelessWidget {
         button: true,
         child: ExpressivePressable(
           color: color,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: Corners.circular(28)),
           pressedShape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: Corners.circular(22),
           ),
           onTap: motion.browsing ? _open : null,
           child: Column(
@@ -323,7 +322,7 @@ class _LibraryWay extends ConsumerWidget {
                   children: [
                     for (var i = 0; i < count; i++)
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: Corners.cover(12),
                         child: PlayerArtwork(
                           artUri: covers[i % covers.length],
                           colorScheme: Theme.of(context).colorScheme,
@@ -464,7 +463,7 @@ class _MonthBars extends CustomPainter {
             step * .64,
             height,
           ),
-          Radius.circular(math.min(5, step * .32)),
+          Corners.radius(math.min(5, step * .32)),
         ),
         Paint()..color = time == longest ? most : color,
       );

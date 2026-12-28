@@ -13,6 +13,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/string_utils.dart' show formatClock;
 import 'package:mornye/widgets/app_icon.dart';
@@ -859,7 +860,7 @@ class _UpNextPageState extends ConsumerState<UpNextPage> {
                   child: PressTracker(
                     onHighlightChanged: press,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(corner),
+                      borderRadius: Corners.circular(corner),
                       splashFactory: NoSplash.splashFactory,
                       highlightColor: Colors.transparent,
                       onHighlightChanged: press,
@@ -962,7 +963,7 @@ class _UpNextPageState extends ConsumerState<UpNextPage> {
             child: MergeSemantics(
               child: Material(
                 color: colors.row,
-                borderRadius: BorderRadius.circular(26),
+                borderRadius: Corners.circular(26),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => notifier.setAutoplay(!view.autoplay),
@@ -1167,7 +1168,7 @@ class _UpNextPageState extends ConsumerState<UpNextPage> {
               type: MaterialType.transparency,
               child: InkWell(
                 key: const ValueKey('up-next-play'),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: Corners.circular(18),
                 onTap: view.loading
                     ? null
                     : () => controller.togglePlayPause(view.playing),
@@ -1223,7 +1224,7 @@ class _UpNextPageState extends ConsumerState<UpNextPage> {
               type: MaterialType.transparency,
               child: InkWell(
                 key: const ValueKey('up-next-played'),
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: Corners.circular(24),
                 onTap: () => _scene.spread(!_scene.showsPlayed),
               ),
             ),

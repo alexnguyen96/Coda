@@ -6,6 +6,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/app_crash_report.dart';
 import 'package:mornye/providers/app_crash_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -167,7 +168,7 @@ class _AppCrashBannerState extends ConsumerState<AppCrashBanner> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: settingsGroupColor(context),
-          borderRadius: BorderRadius.circular(tokens.radiusCard),
+          borderRadius: Corners.circular(tokens.radiusCard),
         ),
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(

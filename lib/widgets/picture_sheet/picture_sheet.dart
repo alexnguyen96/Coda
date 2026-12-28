@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -148,7 +149,7 @@ class PictureSheet extends StatelessWidget {
     final failed = picture.urgent || moment == SheetMoment.failed;
     return ClipRRect(
       borderRadius: BorderRadius.vertical(
-        top: Radius.circular(context.tokens.radiusSheet),
+        top: Corners.coverRadius(context.tokens.radiusSheet),
       ),
       child: Stack(
         children: [
@@ -226,7 +227,7 @@ class PictureCard extends StatelessWidget {
       elevation: elevation,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(context.tokens.radiusSheet),
+        borderRadius: Corners.circular(context.tokens.radiusSheet),
       ),
       clipBehavior: Clip.antiAlias,
       child: SettingsGroupOnSheet(

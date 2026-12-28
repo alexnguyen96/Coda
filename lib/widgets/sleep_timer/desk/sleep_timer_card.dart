@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/widgets/player_kinds/player_sleep_timer.dart';
 import 'package:mornye/widgets/sleep_timer/desk/sleep_dial.dart';
@@ -63,7 +64,7 @@ class SleepTimerCardState extends ConsumerState<SleepTimerCard> {
   static const _typing = Duration(milliseconds: 1100);
 
   static const _pad = 18.0;
-  static const _corners = BorderRadius.all(Radius.circular(28));
+  static BorderRadius get _corners => BorderRadius.all(Corners.radius(28));
 
   final _flower = GlobalKey();
   final _focus = FocusScopeNode(debugLabel: 'SleepTimerCard');

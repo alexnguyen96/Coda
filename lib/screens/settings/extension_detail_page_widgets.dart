@@ -18,7 +18,7 @@ class _ExtensionOverviewSurface extends StatelessWidget {
         color: Theme.of(
           context,
         ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: Corners.circular(20),
       ),
       child: content,
     );
@@ -690,7 +690,7 @@ class _SettingItemState extends State<_SettingItem> {
                       alpha: 0.3,
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: Corners.circular(12),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -757,7 +757,7 @@ class _PostProcessingHookItem extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: Corners.circular(4),
                   ),
                   child: Text(
                     format.toUpperCase(),
@@ -842,7 +842,7 @@ class _ExtensionFeatureRow extends StatelessWidget {
                   color: context.isMornye
                       ? Colors.transparent
                       : colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: Corners.circular(10),
                 ),
                 child: AppIcon(
                   context.isMornye ? cupertinoIcon : materialIcon,
@@ -884,7 +884,7 @@ class _ExtensionFeatureRow extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: pillColor,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: Corners.circular(8),
                   ),
                   child: Text(
                     pill!,
@@ -925,7 +925,7 @@ class _URLHandlerInfo extends StatelessWidget {
                   color: context.isMornye
                       ? Colors.transparent
                       : colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.circular(12),
                 ),
                 child: AppIcon(
                   context.isMornye ? CupertinoIcons.link : Icons.link,
@@ -970,7 +970,7 @@ class _URLHandlerInfo extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: Corners.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

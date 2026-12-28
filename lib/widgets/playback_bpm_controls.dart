@@ -7,6 +7,7 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/song_bpm_provider.dart';
 import 'package:mornye/services/song_bpm.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/beat_taps.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -370,7 +371,7 @@ class _PlaybackBpmControlsState extends ConsumerState<PlaybackBpmControls> {
     void done(String _) => _focus.unfocus();
     void leave(PointerDownEvent _) => _focus.unfocus();
     OutlineInputBorder outline(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(context.tokens.radiusControl),
+      borderRadius: Corners.circular(context.tokens.radiusControl),
       borderSide: BorderSide(color: color, width: width),
     );
     final width = MediaQuery.textScalerOf(context).scale(small ? 44 : 64);
@@ -392,7 +393,7 @@ class _PlaybackBpmControlsState extends ConsumerState<PlaybackBpmControls> {
                 style: style,
                 decoration: BoxDecoration(
                   color: colors.onSurface.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(small ? 6 : 10),
+                  borderRadius: Corners.circular(small ? 6 : 10),
                 ),
                 padding: EdgeInsets.symmetric(vertical: small ? 4 : 10),
                 onSubmitted: done,

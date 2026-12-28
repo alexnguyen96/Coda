@@ -746,7 +746,7 @@ extension _EditMetadataSheetAutoFill on _EditMetadataSheetState {
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.circular(12),
                 ),
               ),
               // The button is disabled while fetching, so the spinner uses
@@ -783,7 +783,7 @@ extension _EditMetadataSheetAutoFill on _EditMetadataSheetState {
                 backgroundColor: phone ? null : cs.surfaceContainerHigh,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Corners.circular(12),
                 ),
               ),
               icon: _fetchingMusicBrainz
@@ -832,14 +832,14 @@ extension _EditMetadataSheetAutoFill on _EditMetadataSheetState {
               ),
               child: Container(
                 foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: Corners.circular(6),
                   border: Border.all(
                     color: cs.onSurface.withValues(alpha: 0.15),
                     width: 0.5,
                   ),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: Corners.cover(6),
                   child: Image.file(
                     File(coverPath),
                     width: 96,
@@ -912,7 +912,7 @@ extension _EditMetadataSheetAutoFill on _EditMetadataSheetState {
           ? null
           : BoxDecoration(
               color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: Corners.circular(12),
               border: Border.all(color: cs.outlineVariant),
             ),
       child: Column(
@@ -934,7 +934,7 @@ extension _EditMetadataSheetAutoFill on _EditMetadataSheetState {
           if (preview.coverPath case final coverPath?) ...[
             Center(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: Corners.cover(10),
                 child: Image.file(
                   File(coverPath),
                   width: 112,

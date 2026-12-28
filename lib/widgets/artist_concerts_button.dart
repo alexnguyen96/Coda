@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/artist_concert.dart';
 import 'package:mornye/screens/artist_concerts_screen.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -59,7 +60,7 @@ class ArtistConcertsButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
         tapTargetSize: MaterialTapTargetSize.padded,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: Corners.circular(7),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
         ),
         // A button's own text style takes no family from the theme.

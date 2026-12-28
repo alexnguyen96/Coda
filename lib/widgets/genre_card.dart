@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/shelf_tile_ink.dart';
@@ -121,12 +122,12 @@ class GenreCard extends StatelessWidget {
     return ExpressivePressable.builder(
       builder: (context, pressed) => Material(
         color: box,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: Corners.circular(radius),
         clipBehavior: Clip.antiAlias,
         child: ShelfTileInk(
           onTap: onTap,
           onHighlightChanged: pressed,
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: Corners.cover(radius),
           child: Stack(
             children: [
               PositionedDirectional(

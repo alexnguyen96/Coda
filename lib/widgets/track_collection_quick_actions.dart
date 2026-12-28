@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -167,13 +168,11 @@ class TrackCollectionQuickActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return AppIconButton(
       tooltip: MaterialLocalizations.of(context).showMenuTooltip,
       icon: AppIcon(
         context.isMornye ? CupertinoIcons.ellipsis : Icons.more_vert,
-        color: colorScheme.onSurfaceVariant,
+        color: context.moreColor,
         size: 20,
       ),
       onPressed: () => showTrackOptionsSheet(
@@ -742,7 +741,7 @@ class _TrackOptionsSheet extends ConsumerWidget {
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: Corners.cover(10),
                   child: track.coverUrl != null && track.coverUrl!.isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: track.coverUrl!,

@@ -11,6 +11,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -646,7 +647,7 @@ class PocketChip extends StatelessWidget {
       selected: selected,
       child: ExpressivePressable(
         color: chosen ? colors.secondaryContainer : pocketTone(context),
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44, maxWidth: 260),

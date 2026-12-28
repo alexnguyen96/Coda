@@ -720,7 +720,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                     coverUrl: item.coverUrl,
                     baseName: '${item.artists} - ${item.name}',
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: Corners.cover(8),
                       child: LocalOrNetworkCoverImage(
                         url: item.coverUrl ?? '',
                         width: 64,
@@ -967,14 +967,12 @@ extension _HomeTabExploreUI on _HomeTabState {
             builder: (_, pressed) => Material(
               color: fill,
               // Home's cover corners; no ink, as shelf tiles on a computer.
-              borderRadius: BorderRadius.circular(_homeShelfRadiusOf(context)),
+              borderRadius: Corners.circular(_homeShelfRadiusOf(context)),
               clipBehavior: Clip.antiAlias,
               child: ShelfTileInk(
                 onHighlightChanged: pressed,
                 onTap: () => _openExploreSection(section),
-                borderRadius: BorderRadius.circular(
-                  _homeShelfRadiusOf(context),
-                ),
+                borderRadius: Corners.cover(_homeShelfRadiusOf(context)),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final height = constraints.maxHeight;
@@ -1172,7 +1170,7 @@ class _ExploreSectionPage extends StatelessWidget {
   Widget _featuredCard(BuildContext context, ExploreItem item, double width) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final radius = BorderRadius.circular(context.tokens.radiusThumb);
+    final radius = Corners.circular(context.tokens.radiusThumb);
     final cover = item.coverUrl;
     final thumbSize = width * 0.16;
     final description = item.description?.trim() ?? '';
@@ -1305,12 +1303,12 @@ class _ExploreSectionPage extends StatelessWidget {
     );
     return Builder(
       builder: (itemContext) => InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: Corners.circular(8),
         onTap: () => onOpen(item, itemContext),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(context.tokens.radiusThumb),
+              borderRadius: Corners.cover(context.tokens.radiusThumb),
               child: SizedBox.square(
                 dimension: coverSize,
                 child: LocalOrNetworkCoverImage(

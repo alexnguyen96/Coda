@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/control_surface.dart';
 import 'package:mornye/widgets/playlist_cover.dart';
@@ -242,7 +243,7 @@ class _PlaylistShelfState<T extends Object>
           key: const ValueKey('library-playlist-shelf'),
           color: color,
           elevation: 3,
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: Corners.circular(30),
           clipBehavior: Clip.antiAlias,
           child: ControlSurface(
             color: color,

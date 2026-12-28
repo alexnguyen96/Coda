@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/settings_previews.dart';
 
 double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
@@ -197,7 +198,7 @@ class LyricsTranslationPreview extends StatelessWidget with SettingsDrawing {
                             height: 12,
                             decoration: BoxDecoration(
                               color: colors.outlineVariant,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: Corners.circular(6),
                             ),
                           ),
                         ),

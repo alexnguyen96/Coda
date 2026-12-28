@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
@@ -253,7 +254,7 @@ Widget buildShareCardPreview(
   required Widget Function(BuildContext context, Color? coverColor) builder,
 }) {
   final colors = Theme.of(context).colorScheme;
-  final radius = BorderRadius.circular(28);
+  final radius = Corners.circular(28);
   return Center(
     child: AspectRatio(
       aspectRatio: shape.size.aspectRatio,
@@ -1215,7 +1216,7 @@ class ShareCardBackgroundPicker extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: ShapeDecoration(
         color: colors.surfaceContainerHigh,
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1247,7 +1248,7 @@ class ShareCardBackgroundPicker extends StatelessWidget {
                           height: option == value ? 42 : 32,
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
+                            borderRadius: Corners.circular(
                               option == value ? 14 : 17,
                             ),
                             gradient: swatches[option],
@@ -1316,7 +1317,7 @@ class _SelectionCount extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: ShapeDecoration(
         color: active ? colors.primaryContainer : colors.surfaceContainerHigh,
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Text(
         '$count/$lyricsShareMaxLines',
@@ -1351,10 +1352,10 @@ class _LineChoice extends StatelessWidget {
     final colors = theme.colorScheme;
     // Segmented list: rows sit 2dp apart with large outer corners and small
     // inner ones; a selected row rounds fully and turns tonal.
-    const outer = Radius.circular(20);
-    const inner = Radius.circular(6);
+    final outer = Corners.radius(20);
+    final inner = Corners.radius(6);
     final radius = selected
-        ? const BorderRadius.all(outer)
+        ? BorderRadius.all(outer)
         : BorderRadius.vertical(
             top: first ? outer : inner,
             bottom: last ? outer : inner,
@@ -1384,7 +1385,7 @@ class _LineChoice extends StatelessWidget {
               height: 24,
               decoration: BoxDecoration(
                 color: selected ? colors.primary : null,
-                borderRadius: BorderRadius.circular(selected ? 8 : 12),
+                borderRadius: Corners.circular(selected ? 8 : 12),
                 border: selected
                     ? null
                     : Border.all(color: colors.outline, width: 2),
@@ -1429,7 +1430,7 @@ class _LineChoice extends StatelessWidget {
                       bottom: last ? outer : inner,
                     ),
                   ),
-                  selectedShape: const RoundedRectangleBorder(
+                  selectedShape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(outer),
                   ),
                   restColor: colors.surfaceContainerLow,
@@ -1600,7 +1601,7 @@ class LyricsShareCard extends StatelessWidget {
                         color: foreground.withValues(
                           alpha: light ? 0.06 : 0.12,
                         ),
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: Corners.circular(28),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1643,7 +1644,7 @@ class LyricsShareCard extends StatelessWidget {
       children: [
         AppShapeClip(
           kind: AppShapes.lyrics,
-          fallbackRadius: BorderRadius.circular(10),
+          fallbackRadius: Corners.cover(10),
           child: SizedBox.square(
             dimension: cover,
             child: PlayerArtwork(
@@ -1802,7 +1803,7 @@ class ShareCardBrand extends StatelessWidget {
     padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 14, 6),
     decoration: ShapeDecoration(
       color: foreground.withValues(alpha: light ? 0.06 : 0.14),
-      shape: const StadiumBorder(),
+      shape: Corners.stadium(),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

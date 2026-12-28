@@ -15,6 +15,7 @@ const String kLyricsTextScaleKey = 'lyrics_text_scale';
 const String kCodaAccentKey = 'coda_accent';
 const String kPaperModeKey = 'paper_mode';
 const String kKeepPlayerColorKey = 'keep_player_color';
+const String kPaperPagesKey = 'paper_pages';
 
 double normalizeLyricsTextScale(num? value) =>
     value != null && value.isFinite ? value.toDouble().clamp(0.8, 1.4) : 1.0;
@@ -68,8 +69,13 @@ MornyeAccent mornyeAccentFromString(String? value) =>
 MornyeAccent codaAccentFromString(String? value) =>
     MornyeAccent.values.asNameMap()[value] ?? MornyeAccent.pink;
 
+/// Stands in for Coda in tests of the other styles, which name no style.
+@visibleForTesting
+AppThemeStyle Function()? debugDefaultAppThemeStyle;
+
 /// Style used until the person picks one.
-AppThemeStyle defaultAppThemeStyle() => AppThemeStyle.coda;
+AppThemeStyle defaultAppThemeStyle() =>
+    debugDefaultAppThemeStyle?.call() ?? AppThemeStyle.coda;
 
 AppThemeStyle themeStyleFromString(String? value) => AppThemeStyle.values
     .firstWhere((style) => style.name == value, orElse: defaultAppThemeStyle);
@@ -90,6 +96,9 @@ class ThemeSettings {
   /// Draws every style for an e-ink screen: black on white, without motion,
   /// blur or gradients.
   final bool paperMode;
+
+  /// Turns lists by whole pages in [paperMode] instead of scrolling them.
+  final bool paperPages;
 
   /// Leaves the status bar and the small player in the colors of the cover
   /// while Coda's player is closed.
@@ -114,6 +123,7 @@ class ThemeSettings {
     this.mornyeAccent = MornyeAccent.blue,
     this.codaAccent = MornyeAccent.pink,
     this.paperMode = false,
+    this.paperPages = true,
     this.keepPlayerColor = false,
     this.useSystemFont = false,
     this.customFontId = '',
@@ -145,6 +155,7 @@ class ThemeSettings {
     MornyeAccent? mornyeAccent,
     MornyeAccent? codaAccent,
     bool? paperMode,
+    bool? paperPages,
     bool? keepPlayerColor,
     bool? useSystemFont,
     String? customFontId,
@@ -166,6 +177,7 @@ class ThemeSettings {
       mornyeAccent: mornyeAccent ?? this.mornyeAccent,
       codaAccent: codaAccent ?? this.codaAccent,
       paperMode: paperMode ?? this.paperMode,
+      paperPages: paperPages ?? this.paperPages,
       keepPlayerColor: keepPlayerColor ?? this.keepPlayerColor,
       useSystemFont: useSystemFont ?? this.useSystemFont,
       customFontId: customFontId ?? this.customFontId,
@@ -196,6 +208,7 @@ class ThemeSettings {
     kMornyeAccentKey: mornyeAccent.name,
     kCodaAccentKey: codaAccent.name,
     kPaperModeKey: paperMode,
+    kPaperPagesKey: paperPages,
     kKeepPlayerColorKey: keepPlayerColor,
     kUseSystemFontKey: useSystemFont,
     kCustomFontIdKey: customFontId,
@@ -219,6 +232,7 @@ class ThemeSettings {
       mornyeAccent: mornyeAccentFromString(json[kMornyeAccentKey] as String?),
       codaAccent: codaAccentFromString(json[kCodaAccentKey] as String?),
       paperMode: json[kPaperModeKey] as bool? ?? false,
+      paperPages: json[kPaperPagesKey] as bool? ?? true,
       keepPlayerColor: json[kKeepPlayerColorKey] as bool? ?? false,
       useSystemFont: json[kUseSystemFontKey] as bool? ?? false,
       customFontId: json[kCustomFontIdKey] as String? ?? '',
@@ -249,6 +263,7 @@ class ThemeSettings {
         other.mornyeAccent == mornyeAccent &&
         other.codaAccent == codaAccent &&
         other.paperMode == paperMode &&
+        other.paperPages == paperPages &&
         other.keepPlayerColor == keepPlayerColor &&
         other.useSystemFont == useSystemFont &&
         other.customFontId == customFontId &&
@@ -270,7 +285,7 @@ class ThemeSettings {
       softLightBackground.hashCode ^
       style.hashCode ^
       mornyeAccent.hashCode ^
-      Object.hash(codaAccent, paperMode, keepPlayerColor) ^
+      Object.hash(codaAccent, paperMode, paperPages, keepPlayerColor) ^
       useSystemFont.hashCode ^
       customFontId.hashCode ^
       customFontName.hashCode ^

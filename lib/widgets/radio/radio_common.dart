@@ -7,6 +7,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -62,7 +63,7 @@ double mediaRowCoverSize(BuildContext context) =>
 /// The corners of a media row's cover: 10 in the refreshed Material look.
 BorderRadius mediaRowCoverRadius(BuildContext context) =>
     materialRefreshedLayout(context)
-    ? BorderRadius.circular(materialRowCoverRadius)
+    ? Corners.circular(materialRowCoverRadius)
     : context.tokens.borderRadiusThumb;
 
 /// A page's search row, [row], held to a width you take in at a glance at
@@ -265,7 +266,7 @@ class MediaSectionHeading extends StatelessWidget {
             builder: (context, pressed) => InkWell(
               onTap: onShowAll,
               onHighlightChanged: pressed,
-              customBorder: const StadiumBorder(),
+              customBorder: Corners.stadium(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: tokens.minTouchTarget),
                 child: Padding(

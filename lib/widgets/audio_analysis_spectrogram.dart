@@ -121,7 +121,7 @@ class _SpectrogramView extends StatelessWidget {
                 child: Container(
                   height: 6,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: Corners.circular(3),
                     gradient: LinearGradient(colors: _legendColors()),
                   ),
                 ),
@@ -265,7 +265,7 @@ class _SpectrogramView extends StatelessWidget {
                   child: Container(
                     height: 8,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: Corners.circular(4),
                       gradient: LinearGradient(colors: _legendColors()),
                     ),
                   ),
@@ -626,7 +626,7 @@ Future<Uint8List> renderAudioSpectrogramPng({
     rowCenter + legendHeight / 2,
   );
   canvas.drawRRect(
-    RRect.fromRectAndRadius(bar, const Radius.circular(4)),
+    RRect.fromRectAndRadius(bar, Corners.radius(4)),
     Paint()
       ..shader = LinearGradient(
         colors: _SpectrogramView._legendColors(),

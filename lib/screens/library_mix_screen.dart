@@ -28,6 +28,7 @@ import 'package:mornye/services/library_mixes.dart';
 import 'package:mornye/services/local_track_redownload_service.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/album_quality.dart';
@@ -1353,7 +1354,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
                     leadingArtwork: true,
                     leadingWidth: tokens.coverCompact,
                     leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(tokens.radiusThumb),
+                      borderRadius: Corners.cover(tokens.radiusThumb),
                       child: LibraryItemArtwork(
                         item: item,
                         size: tokens.coverCompact,
@@ -1419,7 +1420,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
                 _ => null,
               },
               leading: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: Corners.cover(4),
                 child: LibraryItemArtwork(item: item, size: 32, iconSize: 16),
               ),
               cover: collageItemKey(item),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/release_notes.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/connected_tabs.dart';
 import 'package:mornye/widgets/eased_size.dart';
 import 'package:mornye/widgets/motion/step_swap.dart';
@@ -194,7 +195,7 @@ class _Change extends StatelessWidget {
                   expanded: open,
                   child: InkWell(
                     onTap: onTap,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: Corners.circular(8),
                     splashFactory: NoSplash.splashFactory,
                     hoverColor: Colors.transparent,
                     highlightColor: Colors.transparent,

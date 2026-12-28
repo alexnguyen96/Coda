@@ -1144,7 +1144,7 @@ class _HighlightPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawRRect(
-    RRect.fromRectAndRadius(rect, const Radius.circular(_PointerRow.radius)),
+    RRect.fromRectAndRadius(rect, Corners.radius(_PointerRow.radius)),
     Paint()..color = color,
   );
 
@@ -1220,7 +1220,7 @@ class _PointerRow extends StatelessWidget {
         _ => null,
       },
       shape: (_) =>
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+          RoundedRectangleBorder(borderRadius: Corners.circular(radius)),
       builder: (context, _) => Opacity(
         opacity: live ? 1 : 0.38,
         child: ConstrainedBox(
@@ -1343,8 +1343,8 @@ class _PointerButtons extends StatelessWidget {
         ? scheme.primary
         : scheme.onSurface.withValues(alpha: 0.07);
     final loved = action.kind == MenuKind.love && action.checked;
-    const outer = Radius.circular(16);
-    const inner = Radius.circular(5);
+    final outer = Corners.radius(16);
+    final inner = Corners.radius(5);
     final live = action.onSelected != null;
     return Tooltip(
       message: action.label,
@@ -1362,7 +1362,7 @@ class _PointerButtons extends StatelessWidget {
           gives: true,
           shape: (lit) => RoundedRectangleBorder(
             borderRadius: lit
-                ? BorderRadius.circular(18)
+                ? Corners.circular(18)
                 : BorderRadiusDirectional.horizontal(
                     start: first ? outer : inner,
                     end: last ? outer : inner,
@@ -1450,7 +1450,7 @@ class _QuestionInPlaceState extends State<_QuestionInPlace> {
         onRun: (_) => onRun(),
         gives: true,
         shape: (lit) => RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(lit ? 18 : 12),
+          borderRadius: Corners.circular(lit ? 18 : 12),
         ),
         fill: (lit) =>
             lit ? Color.alphaBlend(text.withValues(alpha: 0.12), fill) : fill,
@@ -1486,7 +1486,7 @@ class _QuestionInPlaceState extends State<_QuestionInPlace> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(_PointerRow.radius),
+              borderRadius: Corners.circular(_PointerRow.radius),
             ),
             child: Row(
               children: [

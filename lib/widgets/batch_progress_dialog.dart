@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/batch_work.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -88,7 +89,7 @@ Widget _bar(
     );
   }
   return ClipRRect(
-    borderRadius: BorderRadius.circular(4),
+    borderRadius: Corners.circular(4),
     child: AppProgressIndicator.linear(
       value: value,
       trackColor: colorScheme.surfaceContainerHighest,
@@ -340,7 +341,7 @@ class _BatchProgressDialogState extends State<BatchProgressDialog> {
 
     return AppAlertDialog(
       backgroundColor: colorScheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(28)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -331,6 +331,10 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     required bool showLocalLibraryIndicator,
     required Map<String, (double, double)> thumbnailSizesByExtensionId,
     bool toolsBesideFilters = false,
+
+    /// Under All, Coda shows the first results of each kind, and the kind's
+    /// title opens the rest.
+    ({SearchBehavior behavior, String selected})? filters,
   }) {
     final hasActualData = tracks.isNotEmpty;
     // Material dissolves from the skeleton to new results, as the cover
@@ -416,12 +420,22 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
         sections.isEmpty ||
         (split && sortedTracks.isEmpty && sections.length == 1);
 
+    VoidCallback? opens(String kind) {
+      if (filters == null || filters.selected != 'all' || kinds < 2) {
+        return null;
+      }
+      final id = filters.behavior.filterIdForKind(kind);
+      return id == null ? null : () => _openCodaResults(id);
+    }
+
     for (final (items, kind, title, open) in collections) {
       if (items.isEmpty) continue;
+      final onOpen = opens(kind);
       sections.add(
         _buildVirtualizedResultSection(
           title: title,
-          itemCount: items.length,
+          onOpen: onOpen,
+          itemCount: onOpen == null ? items.length : math.min(items.length, 3),
           colorScheme: colorScheme,
           showSortButton: !sortButtonShown,
           first: leadsColumn(),
@@ -449,6 +463,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           first: sections.isEmpty || split,
           inColumn: split,
           columns: alone,
+          onOpen: opens('track'),
           searchExtensionId: searchExtensionId,
           showLocalLibraryIndicator: showLocalLibraryIndicator,
           thumbnailSizesByExtensionId: thumbnailSizesByExtensionId,
@@ -541,11 +556,13 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     bool first = false,
     bool inColumn = false,
     bool columns = false,
+    VoidCallback? onOpen,
   }) {
     final history = _historySnapshot.pagedHistoryFor(tracks);
     return _buildVirtualizedResultSection(
       title: context.l10n.searchSongs,
-      itemCount: tracks.length,
+      onOpen: onOpen,
+      itemCount: onOpen == null ? tracks.length : math.min(tracks.length, 5),
       colorScheme: colorScheme,
       showSortButton: showSortButton,
       first: first,
@@ -577,7 +594,19 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     bool first = false,
     bool inColumn = false,
     bool tiles = false,
+    VoidCallback? onOpen,
   }) {
+    if (_codaLook(context)) {
+      return [
+        _codaResults(
+          title,
+          itemCount,
+          itemBuilder,
+          onOpen: onOpen,
+          sort: showSortButton,
+        ),
+      ];
+    }
     // Material result groups are grouped rows, on the settings group tier.
     final sectionColor = colorScheme.surfaceContainer;
     final mornye = context.isMornye;
@@ -657,10 +686,10 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
                   color: colorScheme.surfaceContainer,
                   borderRadius: BorderRadius.vertical(
                     top: isFirst
-                        ? Radius.circular(context.tokens.radiusCard)
+                        ? Corners.radius(context.tokens.radiusCard)
                         : Radius.zero,
                     bottom: isLast
-                        ? Radius.circular(context.tokens.radiusCard)
+                        ? Corners.radius(context.tokens.radiusCard)
                         : Radius.zero,
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -670,7 +699,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
             }
             // Connected list: each result is its own surface, separated by a
             // 2dp gap with tight inner corners instead of row dividers.
-            const inner = Radius.circular(4);
+            final inner = Corners.radius(4);
             return StaggeredListItem(
               index: index,
               child: Container(
@@ -678,8 +707,8 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
                 decoration: BoxDecoration(
                   color: sectionColor,
                   borderRadius: BorderRadius.vertical(
-                    top: isFirst ? const Radius.circular(20) : inner,
-                    bottom: isLast ? const Radius.circular(20) : inner,
+                    top: isFirst ? Corners.radius(20) : inner,
+                    bottom: isLast ? Corners.radius(20) : inner,
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -1124,6 +1153,13 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           icon: filter.icon == null ? null : _getFilterIcon(filter.icon!),
         ),
     ];
+    if (_codaLook(context)) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: CodaTheme.pageInset),
+        child: Row(spacing: 8, children: chips),
+      );
+    }
     // The chips never overlap, so their glass shares one backdrop read.
     final chipRow = GlassBackdropGroup(
       // A mouse cannot swipe a clipped row, so desktop windows wrap every
@@ -1286,6 +1322,23 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
   }
 
   Widget _buildSearchBar() {
+    if (_codaLook(context)) {
+      return AppSearchField(
+        controller: _urlController,
+        focusNode: _searchFocusNode,
+        hintText: _searchingLibrary
+            ? context.l10n.librarySearchHint
+            : _getSearchHint(),
+        clearTooltip: context.l10n.dialogClear,
+        onClear: _clearAndRefresh,
+        prefixIcon: _searchingLibrary
+            ? null
+            : _SearchProviderDropdown(
+                onProviderChanged: _onSearchProviderChanged,
+              ),
+        onSubmitted: (_) => _onSearchSubmitted(),
+      );
+    }
     final hasText = _urlController.text.isNotEmpty;
     // Material keeps the resting field clean; import and paste appear once
     // it is focused.
@@ -1416,6 +1469,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     }
 
     if (text.length >= _HomeTabState._minSubmitSearchChars) {
+      ref.read(searchTermsProvider.notifier).add(text, submitted: true);
       _performSearch(text);
     }
     _searchFocusNode.unfocus();

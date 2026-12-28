@@ -11,6 +11,7 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -1679,7 +1680,7 @@ class _Pressed extends StatelessWidget {
             motion.wake();
           },
           canRequestFocus: !row,
-          borderRadius: BorderRadius.circular(row ? 14 : 20),
+          borderRadius: Corners.circular(row ? 14 : 20),
           splashFactory: NoSplash.splashFactory,
           highlightColor: Colors.transparent,
           hoverColor: row
@@ -1689,7 +1690,7 @@ class _Pressed extends StatelessWidget {
             decoration: marked
                 ? BoxDecoration(
                     color: colors.onSurface.withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: Corners.circular(14),
                   )
                 : null,
             child: child,

@@ -450,10 +450,10 @@ class _SongPageState extends ConsumerState<_SongPage>
                 side,
                 source != null,
                 landing: form == CollectionForm.over
-                    ? const BorderRadius.vertical(
-                        bottom: Radius.circular(HeroMetrics.corner),
+                    ? BorderRadius.vertical(
+                        bottom: Corners.coverRadius(HeroMetrics.corner),
                       )
-                    : BorderRadius.circular(HeroMetrics.corner),
+                    : Corners.cover(HeroMetrics.corner),
               ),
             ),
         child: SizedBox.square(
@@ -917,7 +917,7 @@ class _SongPageState extends ConsumerState<_SongPage>
               height: 44,
               decoration: BoxDecoration(
                 color: FactTile.hoverFill(context),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: Corners.circular(14),
               ),
               alignment: Alignment.center,
               child: AppIcon(
@@ -1332,7 +1332,7 @@ class _HeaderLinkState extends State<_HeaderLink> {
             ? (hovered) => setState(() => _hovered = hovered)
             : null,
         hoverColor: Colors.transparent,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: Corners.circular(4),
         child: RollingWords(
           widget.text,
           maxLines: 1,

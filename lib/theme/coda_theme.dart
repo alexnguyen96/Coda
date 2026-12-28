@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 
 /// Coda's palette and measures: the Music app of iOS 9 over Mornye's
@@ -21,7 +22,7 @@ abstract final class CodaTheme {
   /// The navigation bar below the status bar, and the tab bar above the
   /// home indicator.
   static const double navBarHeight = 44;
-  static const double tabBarHeight = 49;
+  static const double tabBarHeight = 53;
 
   /// The strip above the tab bar with the song that plays.
   static const double miniPlayerHeight = 44;
@@ -43,12 +44,12 @@ abstract final class CodaTheme {
       };
 
   static final tokens = MornyeTheme.tokens.copyWith(
-    radiusBadge: 3,
-    radiusThumb: 3,
-    radiusCover: 4,
-    radiusControl: 6,
-    radiusCard: 8,
-    radiusSheet: 13,
+    radiusBadge: 2,
+    radiusThumb: 0,
+    radiusCover: 0,
+    radiusControl: Corners.control,
+    radiusCard: Corners.card,
+    radiusSheet: Corners.panel,
     rowPaddingH: pageInset,
     rowPaddingV: 9,
     trackRowPaddingV: 9,

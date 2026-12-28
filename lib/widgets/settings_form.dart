@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart' show MornyeSettingsTheme;
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
@@ -177,7 +178,7 @@ BoxDecoration settingsFormButtonFace(
         : held
         ? _held(context, fill)
         : fill,
-    borderRadius: BorderRadius.circular(6),
+    borderRadius: Corners.circular(6),
     boxShadow: focused
         ? _focusRing(context)
         : light
@@ -283,7 +284,7 @@ class SettingsFormTextField extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final style = _text(context);
     final rim = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: Corners.circular(5),
       borderSide: BorderSide(
         color: colors.onSurface.withValues(alpha: 0.18),
         width: 0.5,
@@ -816,7 +817,7 @@ class SettingsFormSegments extends StatelessWidget {
                       : held
                       ? colors.onSurface.withValues(alpha: 0.1)
                       : null,
-                  borderRadius: BorderRadius.circular(4.5),
+                  borderRadius: Corners.circular(4.5),
                   boxShadow: focused
                       ? _focusRing(context)
                       : selected && !dark
@@ -858,7 +859,7 @@ class SettingsFormSegments extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: _bezel(context),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: Corners.circular(6),
           ),
           child: Padding(
             padding: const EdgeInsets.all(1),
@@ -919,7 +920,7 @@ class SettingsFormLinkRow extends StatelessWidget {
       button: onTap != null,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: Corners.circular(6),
         hoverColor: colors.onSurface.withValues(alpha: 0.05),
         highlightColor: colors.onSurface.withValues(alpha: 0.08),
         splashFactory: NoSplash.splashFactory,

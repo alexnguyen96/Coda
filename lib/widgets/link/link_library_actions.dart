@@ -18,6 +18,7 @@ import 'package:mornye/services/link/link_client_api.dart';
 import 'package:mornye/services/link/link_permissions.dart';
 import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/audio_conversion_utils.dart';
@@ -1141,7 +1142,7 @@ class _LinkLibraryJobRowState extends State<LinkLibraryJobRow> {
                       ? null
                       : job.finished / job.total,
                   minHeight: 4,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: Corners.circular(2),
                 ),
               ),
             )

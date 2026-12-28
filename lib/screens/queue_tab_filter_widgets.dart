@@ -1618,7 +1618,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
                       child: Stack(
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: Corners.cover(12),
                             child:
                                 coverWidget ?? _albumPlaceholder(colorScheme),
                           ),
@@ -1636,7 +1636,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
                                 ),
                                 decoration: BoxDecoration(
                                   color: colorScheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: Corners.circular(12),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,

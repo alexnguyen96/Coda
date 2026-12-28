@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -1008,7 +1009,7 @@ class AppDialogAction extends StatelessWidget {
         onPressed: onPressed,
         color: emphasized ? scheme.primary : MornyeTheme.controlFill(context),
         disabledColor: MornyeTheme.controlFill(context, enabled: false),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: DefaultTextStyle(
           textAlign: TextAlign.center,

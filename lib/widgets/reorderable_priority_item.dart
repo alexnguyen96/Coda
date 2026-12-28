@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -16,7 +17,7 @@ Widget formDragProxy(Widget child, int index, Animation<double> animation) =>
     Builder(
       builder: (context) => Material(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: Corners.circular(6),
         elevation: 3,
         child: child,
       ),
@@ -105,7 +106,7 @@ BorderRadius priorityRowRadius(
   required bool first,
   required bool last,
 }) => context.isMornye
-    ? BorderRadius.circular(16)
+    ? Corners.circular(16)
     : connectedRowRadius(context, first: first, last: last);
 
 /// Space under a priority list row: the connected gap between Material rows,
@@ -217,7 +218,7 @@ class ReorderablePriorityItem extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final tokens = context.tokens;
     final trailing = this.trailing;
-    const end = Radius.circular(MornyeSettingsTheme.desktopGroupRadius);
+    final end = Corners.radius(MornyeSettingsTheme.desktopGroupRadius);
     return ReorderableDragStartListener(
       index: index,
       child: MouseRegion(

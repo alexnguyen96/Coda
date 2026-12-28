@@ -14,6 +14,7 @@ import 'package:mornye/services/link/features/link_connect_devices.dart';
 import 'package:mornye/services/link/features/link_remote_playback.dart';
 import 'package:mornye/services/link/link_client_api.dart';
 import 'package:mornye/services/link/together/link_together_controller.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
@@ -461,7 +462,7 @@ class _LinkDevicesStageState extends State<LinkDevicesStage>
               child: InkWell(
                 key: ValueKey(key),
                 onTap: device.onTap,
-                borderRadius: BorderRadius.circular(40),
+                borderRadius: Corners.circular(40),
                 splashColor: Colors.transparent,
                 highlightColor: Colors.transparent,
                 child: Padding(

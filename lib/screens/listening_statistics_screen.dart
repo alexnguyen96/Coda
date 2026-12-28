@@ -15,6 +15,7 @@ import 'package:mornye/screens/listening_statistics/listening_touch_page.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -931,7 +932,7 @@ class _ListeningStatisticsScreenState
                               value: day.value / peakDay,
                               minHeight: 8,
                               wavy: false,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: Corners.circular(8),
                             ),
                     ),
                     const SizedBox(width: 12),
@@ -992,7 +993,7 @@ class _ListeningStatisticsScreenState
               child: ListTile(
                 leading: ExcludeSemantics(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: Corners.cover(8),
                     child: SizedBox.square(
                       dimension: cover,
                       child: PlayerArtwork(
@@ -1106,7 +1107,7 @@ class _DesktopActivityRow extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: Corners.cover(3),
               child: SizedBox(
                 height: 6,
                 child: ColoredBox(
@@ -1149,7 +1150,7 @@ class _ActivityBar extends StatelessWidget {
       height: 12,
       decoration: ShapeDecoration(
         color: colors.surfaceContainerHighest,
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       alignment: AlignmentDirectional.centerStart,
       child: TweenAnimationBuilder<double>(
@@ -1163,7 +1164,7 @@ class _ActivityBar extends StatelessWidget {
           child: DecoratedBox(
             decoration: ShapeDecoration(
               color: peak ? colors.primary : colors.secondary,
-              shape: const StadiumBorder(),
+              shape: Corners.stadium(),
             ),
           ),
         ),

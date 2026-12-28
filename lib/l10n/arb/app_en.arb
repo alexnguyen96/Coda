@@ -21733,5 +21733,165 @@
   "searchClearSearchesMessage": "Clear your recent searches?",
   "@searchClearSearchesMessage": {
     "description": "Search tab: question before all recent searches are removed"
+  },
+  "homeSourceExtensions": "Extensions",
+  "@homeSourceExtensions": {
+    "description": "Tag on a Home section whose content is found by the installed extensions"
+  },
+  "homeLastfmAlbums": "Albums for You",
+  "@homeLastfmAlbums": {
+    "description": "Title of the Home section with recommended albums from Last.fm"
+  },
+  "homeLastfmArtists": "Artists for You",
+  "@homeLastfmArtists": {
+    "description": "Title of the Home section with recommended artists from Last.fm"
+  },
+  "homeLastfmSongs": "Songs for You",
+  "@homeLastfmSongs": {
+    "description": "Title of the Home section with recommended songs from Last.fm"
+  },
+  "homeLastfmReleases": "New Releases for You",
+  "@homeLastfmReleases": {
+    "description": "Title of the Home section with new and coming releases by the artists heard most on Last.fm"
+  },
+  "homeLastfmRecent": "Recent Albums",
+  "@homeLastfmRecent": {
+    "description": "Title of the Home section with the albums played last according to Last.fm"
+  },
+  "homeLastfmBlast": "Blast from the Past",
+  "@homeLastfmBlast": {
+    "description": "Title of the Home section with the albums played around this day in earlier years"
+  },
+  "homeLastfmTopAlbums": "Your Top Albums",
+  "@homeLastfmTopAlbums": {
+    "description": "Title of the Home section with the albums played most according to Last.fm"
+  },
+  "homeLastfmTopArtists": "Your Top Artists",
+  "@homeLastfmTopArtists": {
+    "description": "Title of the Home section with the artists played most according to Last.fm"
+  },
+  "homeLastfmTopSongs": "Your Top Songs",
+  "@homeLastfmTopSongs": {
+    "description": "Title of the Home section with the songs played most according to Last.fm"
+  },
+  "homeLastfmLoved": "Loved on Last.fm",
+  "@homeLastfmLoved": {
+    "description": "Title of the Home section with the songs loved on Last.fm"
+  },
+  "homeLastfmCharts": "Trending on Last.fm",
+  "@homeLastfmCharts": {
+    "description": "Title of the Home section with the songs everyone plays most on Last.fm"
+  },
+  "homeSectionAboutLastfmAlbums": "Albums by artists like the ones you play most.",
+  "@homeSectionAboutLastfmAlbums": {
+    "description": "What the Albums for You section of Home shows"
+  },
+  "homeSectionAboutLastfmArtists": "Artists like your favorites that you do not play yet.",
+  "@homeSectionAboutLastfmArtists": {
+    "description": "What the Artists for You section of Home shows"
+  },
+  "homeSectionAboutLastfmSongs": "Songs like the ones you played lately.",
+  "@homeSectionAboutLastfmSongs": {
+    "description": "What the Songs for You section of Home shows"
+  },
+  "homeSectionAboutLastfmReleases": "What the artists you play most released lately or will soon.",
+  "@homeSectionAboutLastfmReleases": {
+    "description": "What the New Releases for You section of Home shows"
+  },
+  "homeSectionAboutLastfmRecent": "The albums you scrobbled last, from any app.",
+  "@homeSectionAboutLastfmRecent": {
+    "description": "What the Recent Albums section of Home shows"
+  },
+  "homeSectionAboutLastfmBlast": "What you played this week in earlier years.",
+  "@homeSectionAboutLastfmBlast": {
+    "description": "What the Blast from the Past section of Home shows"
+  },
+  "homeSectionAboutLastfmTopAlbums": "The albums you played most this month.",
+  "@homeSectionAboutLastfmTopAlbums": {
+    "description": "What the Your Top Albums section of Home shows"
+  },
+  "homeSectionAboutLastfmTopArtists": "The artists you played most this month.",
+  "@homeSectionAboutLastfmTopArtists": {
+    "description": "What the Your Top Artists section of Home shows"
+  },
+  "homeSectionAboutLastfmTopSongs": "The songs you played most this month.",
+  "@homeSectionAboutLastfmTopSongs": {
+    "description": "What the Your Top Songs section of Home shows"
+  },
+  "homeSectionAboutLastfmLoved": "The songs you loved on Last.fm.",
+  "@homeSectionAboutLastfmLoved": {
+    "description": "What the Loved on Last.fm section of Home shows"
+  },
+  "homeSectionAboutLastfmCharts": "The songs everyone plays most right now.",
+  "@homeSectionAboutLastfmCharts": {
+    "description": "What the Trending on Last.fm section of Home shows"
+  },
+  "homeLastfmReleaseOut": "Out {date}",
+  "@homeLastfmReleaseOut": {
+    "description": "Under a release that is not out yet; {date} is a short date such as Jan 8"
+  },
+  "homeLastfmConnectTitle": "Bring in your Last.fm",
+  "@homeLastfmConnectTitle": {
+    "description": "Title of the Home row that leads to connecting Last.fm"
+  },
+  "homeLastfmConnectMessage": "Recommendations, new releases, recent albums and a blast from the past, on this page.",
+  "@homeLastfmConnectMessage": {
+    "description": "Text of the Home row that leads to connecting Last.fm"
+  },
+  "lastfmKeysTitle": "Last.fm API Account",
+  "@lastfmKeysTitle": {
+    "description": "Title of the row and the sheet where the person enters their own Last.fm API key and secret"
+  },
+  "lastfmKeysHelp": "Coda reaches Last.fm through an API account of your own. It is free: create one at Last.fm, then paste its key and shared secret here. They stay on this device.",
+  "@lastfmKeysHelp": {
+    "description": "Explains why and where to get a Last.fm API key and shared secret"
+  },
+  "lastfmKeysNeeded": "Needed to connect. It is free and takes a minute.",
+  "@lastfmKeysNeeded": {
+    "description": "Under the API account row while no key is set"
+  },
+  "lastfmKeysYours": "Using your own key",
+  "@lastfmKeysYours": {
+    "description": "Under the API account row when the person entered a key"
+  },
+  "lastfmKeysBuiltIn": "Using the key this app came with",
+  "@lastfmKeysBuiltIn": {
+    "description": "Under the API account row when the app has a key of its own"
+  },
+  "lastfmKeyLabel": "API key",
+  "@lastfmKeyLabel": {
+    "description": "Label of the field for a Last.fm API key"
+  },
+  "lastfmSecretLabel": "Shared secret",
+  "@lastfmSecretLabel": {
+    "description": "Label of the field for the shared secret of a Last.fm API account"
+  },
+  "lastfmKeysCreate": "Create One",
+  "@lastfmKeysCreate": {
+    "description": "Button that opens the Last.fm page where an API account is made"
+  },
+  "accountsTitle": "Accounts",
+  "@accountsTitle": {
+    "description": "Title of the Settings page where Last.fm, Spotify and Apple Music are connected"
+  },
+  "accountsSubtitle": "Last.fm, Spotify and Apple Music",
+  "@accountsSubtitle": {
+    "description": "Under Accounts in Settings"
+  },
+  "searchScopeAll": "All Music",
+  "@searchScopeAll": {
+    "description": "Left half of the switch under the search field: search the online catalog"
+  },
+  "searchScopeMine": "My Music",
+  "@searchScopeMine": {
+    "description": "Right half of the switch under the search field: search only the person's own library"
+  },
+  "appearancePaperPages": "Turn Pages",
+  "@appearancePaperPages": {
+    "description": "Title of the switch under Paper Mode that shows the next page of a list with a swipe instead of scrolling it"
+  },
+  "appearancePaperPagesSubtitle": "A swipe shows the next page of a list at once, with a single redraw",
+  "@appearancePaperPagesSubtitle": {
+    "description": "Subtitle of the Turn Pages switch in the appearance settings"
   }
 }

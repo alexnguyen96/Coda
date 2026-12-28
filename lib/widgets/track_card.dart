@@ -4,6 +4,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -658,7 +659,7 @@ class TrackCard extends StatelessWidget {
           child: morph(
             card,
             from: RoundedRectangleBorder(borderRadius: borderRadius),
-            to: const StadiumBorder(),
+            to: Corners.stadium(),
             inset: inset,
           ),
         ),
@@ -864,7 +865,7 @@ class TrackGridCard extends StatelessWidget {
     final radius = coverRadius;
     final borderRadius = radius == null
         ? tokens.borderRadiusThumb
-        : BorderRadius.circular(radius);
+        : Corners.circular(radius);
 
     return DesktopContextMenuRegion(
       onContextMenu: onContextMenu,

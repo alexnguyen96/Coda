@@ -345,7 +345,7 @@ extension _QueueTabNavigation on _QueueTabState {
     ColorScheme colorScheme, [
     double? size,
   ]) {
-    final borderRadius = BorderRadius.circular(8);
+    final borderRadius = Corners.circular(8);
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cacheExtent = size != null
         ? (size * dpr).round().clamp(64, 1024)
@@ -403,7 +403,7 @@ extension _QueueTabNavigation on _QueueTabState {
       height: size,
       decoration: BoxDecoration(
         color: colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: Corners.circular(8),
       ),
       child: AppIcon(
         Icons.queue_music,

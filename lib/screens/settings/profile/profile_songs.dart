@@ -12,6 +12,7 @@ import 'package:mornye/screens/settings/profile/profile_pictures.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/bar_back_button.dart' show barControlStyle;
@@ -198,8 +199,8 @@ class _SongRow extends ConsumerWidget {
       builder: (context, along, child) {
         final clear = along.clamp(0.0, 1.0);
         final round = Radius.circular(height / 2);
-        const outer = Radius.circular(24);
-        const inner = Radius.circular(7);
+        final outer = Corners.radius(24);
+        final inner = Corners.radius(7);
         return Material(
           color: page,
           clipBehavior: Clip.antiAlias,
@@ -361,8 +362,8 @@ class _Bar extends ConsumerWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: const BorderRadiusDirectional.horizontal(
-                    end: Radius.circular(14),
+                  borderRadius: BorderRadiusDirectional.horizontal(
+                    end: Corners.radius(14),
                   ),
                 ),
               ),

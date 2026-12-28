@@ -7,6 +7,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/artist_concert.dart';
 import 'package:mornye/screens/concert_detail_screen.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -345,7 +346,7 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
     ].join(' · ');
     final row = InkWell(
       onTap: () => _openConcert(context, concert),
-      borderRadius: mornye ? BorderRadius.circular(12) : null,
+      borderRadius: mornye ? Corners.circular(12) : null,
       child: Padding(
         padding: mornye
             ? const EdgeInsets.symmetric(vertical: 5)
@@ -362,7 +363,7 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                   color: mornye
                       ? scheme.surfaceContainerHigh
                       : scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: Corners.circular(9),
                   border: mornye
                       ? Border.all(color: scheme.outlineVariant)
                       : null,

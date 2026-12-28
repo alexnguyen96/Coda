@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/playlist_pocket/playlist_pocket.dart';
 
@@ -48,7 +49,7 @@ class LibraryPlaylistDragChip extends StatelessWidget {
     final fold = AppMotion.surface(context);
     return Material(
       elevation: 6,
-      borderRadius: BorderRadius.circular(song == null ? 12 : 16),
+      borderRadius: Corners.circular(song == null ? 12 : 16),
       color: colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: song == null
@@ -63,7 +64,7 @@ class LibraryPlaylistDragChip extends StatelessWidget {
               label,
             ] else ...[
               ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: Corners.cover(10),
                 child: SizedBox.square(
                   dimension: 44,
                   child: PocketSongCover(song: song, side: 44),

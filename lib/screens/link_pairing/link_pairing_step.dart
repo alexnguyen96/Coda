@@ -8,6 +8,7 @@ import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/screens/onboarding/onboarding_stage.dart';
 import 'package:mornye/screens/onboarding/onboarding_step.dart';
 import 'package:mornye/screens/onboarding/stage_step.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// What a step may ask of the pairing flow around it.
 abstract interface class LinkPairingHost {
@@ -189,14 +190,14 @@ abstract class LinkPairingStep extends StageStep {
     Color? color,
     Color? labelColor,
     IconData? icon,
-    BorderRadius radius = const BorderRadius.all(Radius.circular(32)),
+    BorderRadius? radius,
     double size = 18,
     Key? key,
   }) => StageButton(
     key: key,
     color: color ?? ink,
     ink: labelColor ?? background,
-    radius: radius,
+    radius: radius ?? Corners.circular(32),
     onPressed: onPressed,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),

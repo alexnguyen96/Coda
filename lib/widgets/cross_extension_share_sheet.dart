@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -263,7 +264,7 @@ class _CrossExtensionShareTile extends StatelessWidget {
       // A 20 pt icon, the option row's own 13 and 11 pt text, a gray glyph.
       final tile = AppSheetOption(
         leading: ClipRRect(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: Corners.circular(5),
           child: SizedBox.square(
             dimension: 20,
             child: _buildIcon(context, colorScheme, size: 20),
@@ -303,7 +304,7 @@ class _CrossExtensionShareTile extends StatelessWidget {
         height: 44,
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: Corners.circular(12),
         ),
         clipBehavior: Clip.antiAlias,
         child: _buildIcon(context, colorScheme),

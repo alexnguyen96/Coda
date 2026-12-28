@@ -691,7 +691,7 @@ class _CompareExplanationState extends State<_CompareExplanation> {
               toggle ??
               InkWell(
                 key: const ValueKey('audio-compare-explain'),
-                borderRadius: BorderRadius.circular(tokens.gapSm),
+                borderRadius: Corners.circular(tokens.gapSm),
                 onTap: () => setState(() => _open = !_open),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: tokens.minTouchTarget),
@@ -768,7 +768,7 @@ class _CompareProgress extends StatelessWidget {
             Text(label, style: desktopInfoValueStyle(context)),
             const SizedBox(height: 8),
             ClipRRect(
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: Corners.circular(2),
               child: LinearProgressIndicator(
                 key: const ValueKey('audio-compare-desktop-bar'),
                 value: (stage.index + 1) / (total + 1),
@@ -1021,7 +1021,7 @@ class _CompareGroup extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Material(
         color: MornyeTheme.controlFill(context),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),

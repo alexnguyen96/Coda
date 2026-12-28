@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_content_card.dart';
@@ -29,7 +30,7 @@ class MetadataEditorOptions extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Material(
         color: MornyeTheme.controlFill(context),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
@@ -152,7 +153,7 @@ class MetadataEditorSwitchField extends StatelessWidget {
         children: [
           Material(
             color: metadataEditorFieldFill(context, cs),
-            borderRadius: BorderRadius.circular(metadataEditorBoxRadius),
+            borderRadius: Corners.circular(metadataEditorBoxRadius),
             clipBehavior: Clip.antiAlias,
             child: AppSwitchListTile(
               adaptive: true,
@@ -272,7 +273,7 @@ class MetadataEditorSelectionField extends StatelessWidget {
             CupertinoButton(
               color: metadataEditorFieldFill(context, cs),
               disabledColor: Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: Corners.circular(16),
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
               onPressed: enabled ? onTap : null,
               child: Row(
@@ -357,7 +358,7 @@ class _OpenerBox extends StatelessWidget {
     );
     return Material(
       color: metadataEditorFieldFill(context, cs),
-      borderRadius: BorderRadius.circular(metadataEditorBoxRadius),
+      borderRadius: Corners.circular(metadataEditorBoxRadius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -420,7 +421,7 @@ class MetadataEditorSectionCard extends StatelessWidget {
 
   RoundedRectangleBorder _sectionCardShape(ColorScheme cs) {
     return RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: Corners.circular(20),
       side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
     );
   }
@@ -540,7 +541,7 @@ class MetadataEditorSectionCard extends StatelessWidget {
       child: context.isMornye
           ? Material(
               color: MornyeTheme.controlFill(context),
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: Corners.circular(28),
               clipBehavior: Clip.antiAlias,
               child: DividerTheme(
                 data: DividerTheme.of(
@@ -599,7 +600,7 @@ class MetadataEditorSectionCard extends StatelessWidget {
             expanded: expanded,
             child: InkWell(
               onTap: onHeaderTap,
-              borderRadius: BorderRadius.circular(tokens.radiusControl),
+              borderRadius: Corners.circular(tokens.radiusControl),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: tokens.minTouchTarget),
                 child: Padding(

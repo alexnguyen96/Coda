@@ -570,8 +570,8 @@ class _RowBox extends StatelessWidget {
         duration: motion.duration,
         curve: motion.curve,
         builder: (context, on, child) {
-          final inner = Radius.circular(mix(6, 16, on));
-          const outer = Radius.circular(22);
+          final inner = Corners.radius(mix(6, 16, on));
+          final outer = Corners.radius(22);
           return ExpressivePressable(
             color: fill,
             shape: RoundedRectangleBorder(
@@ -753,7 +753,7 @@ class SheetProgress extends StatelessWidget {
         AppProgressIndicator.linear(
           value: value,
           minHeight: 6,
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: Corners.circular(3),
           trackColor: scheme.surfaceContainerHighest,
           semanticsLabel: semanticsLabel,
           semanticsValue: percent,

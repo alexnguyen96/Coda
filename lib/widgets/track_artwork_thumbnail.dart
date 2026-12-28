@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:mornye/services/track_artwork_folder.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// A row keeps its normal cover until the first frame of its own artwork
 /// is ready. Lists and grids only ever decode this still image.
@@ -39,7 +40,7 @@ class TrackArtworkThumbnail extends StatelessWidget {
             final artwork = snapshot.data;
             if (artwork == null) return fallback!;
             return ClipRRect(
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: Corners.cover(radius),
               child: Image.file(
                 File(artwork.poster),
                 width: size ?? double.infinity,

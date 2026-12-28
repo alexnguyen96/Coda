@@ -16,6 +16,7 @@ import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/services/link/together/link_together_controller.dart';
 import 'package:mornye/services/remote_playback.dart' show RemotePlayback;
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -674,7 +675,7 @@ class LinkPlayingOnLabel extends ConsumerWidget {
     return PhonePressable(
       builder: (context, onPress) => InkWell(
         key: const ValueKey('link-playing-on'),
-        customBorder: const StadiumBorder(),
+        customBorder: Corners.stadium(),
         onTap: () => showLinkDevicesSheet(context),
         onHighlightChanged: onPress,
         child: ConstrainedBox(

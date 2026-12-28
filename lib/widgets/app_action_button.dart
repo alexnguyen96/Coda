@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -97,7 +98,7 @@ class AppActionButton extends StatelessWidget {
         : scheme.primary;
     final action = CupertinoButton(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: Corners.circular(28),
       color: isDestructive
           ? destructiveColor
           : prominent

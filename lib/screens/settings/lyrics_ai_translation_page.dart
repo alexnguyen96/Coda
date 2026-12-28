@@ -9,6 +9,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/lyrics_ai_client.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -713,7 +714,7 @@ class _TextSheetBodyState extends State<_TextSheetBody> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: MornyeTheme.controlFill(context),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: Corners.circular(12),
             ),
             style: theme.textTheme.bodyLarge,
             suffix: paste,
@@ -928,7 +929,7 @@ class _ModelSheetState extends State<_ModelSheet> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: MornyeTheme.controlFill(context),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: Corners.circular(12),
                     ),
                     style: theme.textTheme.bodyLarge,
                     onChanged: (_) => setState(() {}),

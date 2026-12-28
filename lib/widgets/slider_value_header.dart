@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/settings_form.dart' show MornyeSettingsForm;
 import 'package:mornye/widgets/settings_group.dart'
@@ -75,7 +76,7 @@ class SliderValueHeader extends StatelessWidget {
             : held == 0
             ? colors.secondaryContainer
             : Color.lerp(colors.secondaryContainer, colors.primary, held),
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(

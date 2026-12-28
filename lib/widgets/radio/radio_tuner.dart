@@ -12,6 +12,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -637,9 +638,7 @@ class _DialLogo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(radioStationPlaybackProvider(station.id));
-    final radius = BorderRadius.circular(
-      size * (context.isMornye ? 0.1 : 0.235),
-    );
+    final radius = Corners.circular(size * (context.isMornye ? 0.1 : 0.235));
     final logo = PhonePressable(
       builder: (context, pressed) => ShelfTileInk(
         onHighlightChanged: pressed,
@@ -1057,7 +1056,7 @@ class _DialPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTRB(middle - 2.5, 0, middle + 2.5, size.height),
-        const Radius.circular(2.5),
+        Corners.radius(2.5),
       ),
       Paint()..color = needle,
     );

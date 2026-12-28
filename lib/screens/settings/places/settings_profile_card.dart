@@ -9,6 +9,7 @@ import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/screens/settings/profile_share_screen.dart'
     show profileTraitLine;
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/profile_avatar.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -134,7 +135,7 @@ class _SettingsProfileCardState extends ConsumerState<SettingsProfileCard> {
         onTap: profile == null ? null : widget.onPressed,
         child: ExpressivePressable(
           color: settingsGroupColor(context),
-          shape: const StadiumBorder(),
+          shape: Corners.stadium(),
           tapBounce: false,
           onTap: profile == null ? null : widget.onPressed,
           child: Padding(

@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/repo_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/extension_row.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
@@ -339,7 +340,7 @@ class RepoStoreCapsule extends StatelessWidget {
       onPressed: onPressed,
       padding: const EdgeInsets.symmetric(horizontal: _padding),
       minimumSize: Size(64, MediaQuery.textScalerOf(context).scale(height)),
-      borderRadius: BorderRadius.circular(height),
+      borderRadius: Corners.circular(height),
       color: colors.onSurface.withValues(alpha: dark ? 0.10 : 0.06),
       pressedOpacity: 0.4,
       child: Text(

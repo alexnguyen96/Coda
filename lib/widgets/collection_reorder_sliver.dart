@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/library_collections.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -126,7 +127,7 @@ class _CollectionReorderSliverState extends State<CollectionReorderSliver> {
       builder: (context) => DecoratedBox(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: Corners.circular(6),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.2),
@@ -193,7 +194,7 @@ class _CollectionReorderSliverState extends State<CollectionReorderSliver> {
                           url: coverUrl,
                           width: cover,
                           height: cover,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: Corners.cover(4),
                           networkCacheWidth: 96,
                           localCacheWidth: 96,
                           placeholder: (_) =>

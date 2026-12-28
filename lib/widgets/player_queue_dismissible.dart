@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
@@ -177,7 +178,7 @@ class _PlayerQueueDismissibleState extends State<PlayerQueueDismissible>
       enabled: widget.enabled,
       // Matches the row's corners, as the removal strip does.
       borderRadius: context.isMornye
-          ? BorderRadius.circular(12)
+          ? Corners.circular(12)
           : widget.materialRadius,
       // One node, so screen readers find Play next on the row itself.
       child: MergeSemantics(
@@ -231,7 +232,7 @@ class _PlayerQueueDismissibleState extends State<PlayerQueueDismissible>
   Widget _buildMornyeBackground(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: CupertinoColors.systemRed.resolveFrom(context),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: Corners.circular(12),
     ),
     child: LayoutBuilder(
       builder: (context, constraints) => ValueListenableBuilder<double>(

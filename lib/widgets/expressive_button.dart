@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -214,7 +215,7 @@ class ExpressiveButton extends StatelessWidget {
           ? Colors.transparent
           : MornyeTheme.controlFill(context, enabled: false),
       padding: padding,
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: Corners.circular(radius),
       minimumSize: minSize == null || minSize == Size.zero
           ? const Size(44, 44)
           : minSize,
@@ -234,7 +235,7 @@ class ExpressiveButton extends StatelessWidget {
           BorderSide(color: scheme.outlineVariant);
       button = DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: Corners.circular(radius),
           border: Border.fromBorderSide(side),
         ),
         child: button,

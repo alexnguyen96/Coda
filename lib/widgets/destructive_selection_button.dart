@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 
 /// Full-width delete action for selection-mode bottom bars: destructive
@@ -43,9 +44,7 @@ class DestructiveSelectionButton extends StatelessWidget {
               ? colorScheme.onError
               : colorScheme.onSurfaceVariant,
           padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: Corners.circular(16)),
         ),
       ),
     );

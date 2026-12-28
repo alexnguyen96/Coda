@@ -430,10 +430,19 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
   /// Runs while Mornye's shelves may still open together.
   Timer? _gather;
 
+  /// Looks after the Last.fm shelves when the app comes back.
+  AppLifecycleListener? _returns;
+
   @override
   void initState() {
     super.initState();
     // A slow read only holds back what is there for so long.
+    _returns = AppLifecycleListener(
+      onResume: () {
+        if (!context.isCoda) return;
+        ref.read(lastfmRefreshProvider.notifier).whatIsOld();
+      },
+    );
     _gather = Timer(const Duration(milliseconds: 400), () {
       _gather = null;
       if (mounted && !_hasShownContent && context.isMornye) setState(() {});
@@ -443,6 +452,7 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
   @override
   void dispose() {
     _gather?.cancel();
+    _returns?.dispose();
     super.dispose();
   }
 
@@ -479,6 +489,7 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
     final l10n = context.l10n;
     final showPlayer = ref.watch(playerUiEnabledProvider);
     final mornye = context.isMornye;
+    final coda = context.isCoda;
     // Without a listening record the day's albums take On repeat's place.
     // Mornye's Top Picks offer the first of them either way.
     final recordsListening =
@@ -896,7 +907,7 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
             HomeSection.continueListening: _HomeSection(
               title: l10n.homeContinueListening,
               inset: inset,
-              shelf: refreshed,
+              shelf: refreshed || _codaLook(context),
               child: resume ?? const _HomeContinueListeningCard(),
             ),
         // Mornye exposes these tools in the player and Settings. The
@@ -1054,6 +1065,10 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
               );
             },
           ),
+        for (final section in order)
+          if (section.lastfm case final lastfm?)
+            if (coda && reads(section) && hasItems(lastfmShelfProvider(lastfm)))
+              section: _HomeLastfmSection(section: section, inset: inset),
         if (hasReleases)
           HomeSection.newReleases: _HomeSection(
             title: l10n.weeklyReleases,
@@ -1283,6 +1298,7 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
               ? context.tokens.gapXl
               : 28,
         ),
+        if (coda) const _HomeLastfmInvite(),
         const _HomeEditButton(),
       ],
     ];
@@ -1296,6 +1312,8 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
         ? _homeCoversTop
         : refreshed
         ? math.max(0.0, 8 - slack)
+        : _codaLook(context)
+        ? 0.0
         : 8.0;
     final shownKeys = sections.keys.toList();
     // The section that is the stage, with the last session alone on it where
@@ -1307,6 +1325,8 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
     final stageTop = refreshed && !covers ? _homeStageTop - top : 0.0;
     double gapBefore(HomeSection section, [HomeSection? under]) {
       if (desktopMornye) return 23;
+      // A band parts one section from the next by itself.
+      if (_codaLook(context)) return 0;
       if (!refreshed) return 28;
       final at = shownKeys.indexOf(section);
       final above = under ?? (at > 0 ? shownKeys[at - 1] : null);
@@ -1476,6 +1496,7 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
 final _homeNetworkLoads = <ProviderListenable<AsyncValue<Object?>>>{
   homeNewReleasesProvider,
   homeRecommendationsProvider,
+  for (final shelf in LastfmShelf.values) lastfmShelfProvider(shelf),
 };
 
 /// Sections that show without any music: with only these, Home still says
@@ -1712,8 +1733,11 @@ class _HomeSection extends StatelessWidget {
             child
           else
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: CodaTheme.pageInset,
+              padding: const EdgeInsets.fromLTRB(
+                CodaTheme.pageInset,
+                12,
+                CodaTheme.pageInset,
+                16,
               ),
               child: child,
             ),
@@ -1834,7 +1858,7 @@ class _HomeSection extends StatelessWidget {
           builder: (context, pressed) => InkWell(
             onTap: onShowAll,
             onHighlightChanged: pressed,
-            customBorder: const StadiumBorder(),
+            customBorder: Corners.stadium(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: tokens.minTouchTarget),
               child: Padding(
@@ -2018,6 +2042,32 @@ class _HomeContinueListeningCardState
       ),
     );
 
+    if (_codaLook(context)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: CodaTheme.pageInset,
+          vertical: 14,
+        ),
+        child: _HomeCodaResume(
+          cover: artwork(_HomeCodaResume.coverSize),
+          title: mediaItem.title,
+          subtitle: [
+            artist,
+            if (album != mediaItem.title) album,
+          ].where((part) => part.isNotEmpty).join(' · '),
+          progress: progress,
+          playing: isPlaying,
+          loading: isLoading,
+          onOpen: current == null
+              ? () => _resume(openPlayer: true)
+              : () => _openHomePlayer(context),
+          onToggle: current == null
+              ? _resume
+              : () => controller.togglePlayPause(isPlaying),
+        ),
+      );
+    }
+
     if (_homeMornyeDesktop(context)) {
       // No card on a computer: the cover and text sit on the page, with the
       // album page's Play capsule as the one action.
@@ -2040,7 +2090,7 @@ class _HomeContinueListeningCardState
                 _HomeDesktopPress(
                   onTap: open,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: Corners.cover(8),
                     child: SizedBox.square(
                       dimension: coverSize,
                       child: artwork(coverSize),
@@ -2112,7 +2162,7 @@ class _HomeContinueListeningCardState
 
     return Material(
       color: container,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(28)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: isLoading
@@ -2125,7 +2175,7 @@ class _HomeContinueListeningCardState
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: Corners.cover(20),
                 child: SizedBox.square(
                   dimension: _coverSize,
                   child: artwork(_coverSize),
@@ -2192,7 +2242,7 @@ class _HomeContinueListeningProgress extends ConsumerWidget {
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: Corners.circular(2),
           child: AppProgressIndicator.linear(
             value: progress,
             minHeight: 4,
@@ -2310,6 +2360,7 @@ class _HomeShelf extends StatelessWidget {
     this.coverSize,
     this.onLead,
     this.wrap = false,
+    this.captionLines = 2,
   });
 
   final double inset;
@@ -2322,19 +2373,30 @@ class _HomeShelf extends StatelessWidget {
   /// Told which tile leads the shelf as it scrolls.
   final ValueChanged<int>? onLead;
 
-  /// Sets every tile in rows on a Mornye computer, as a page that shows a
-  /// shelf in full.
+  /// Sets every tile in rows in Coda and on a Mornye computer, as a page
+  /// that shows a shelf in full.
   final bool wrap;
+
+  /// The lines of text under every cover in Coda: 1 for artists.
+  final int captionLines;
 
   @override
   Widget build(BuildContext context) {
     if (_codaLook(context)) {
-      return CodaCoverShelf(
-        itemCount: itemCount,
-        itemBuilder: (context, index, side) =>
-            _CodaTileSide(side: side, child: itemBuilder(context, index)),
-        onLead: onLead,
-      );
+      Widget tile(BuildContext context, int index, double side) =>
+          _CodaTileSide(side: side, child: itemBuilder(context, index));
+      return wrap
+          ? CodaCoverGrid(
+              itemCount: itemCount,
+              itemBuilder: tile,
+              captionLines: captionLines,
+            )
+          : CodaCoverShelf(
+              itemCount: itemCount,
+              itemBuilder: tile,
+              captionLines: captionLines,
+              onLead: onLead,
+            );
     }
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final coverSize = this.coverSize ?? _homeShelfCoverSizeOf(context);
@@ -2439,6 +2501,7 @@ class _HomeShelfTile extends StatelessWidget {
     this.coverAction,
     this.size,
     this.explicit = false,
+    this.round = false,
   });
 
   final Widget cover;
@@ -2451,6 +2514,9 @@ class _HomeShelfTile extends StatelessWidget {
   /// Ends the title with the explicit mark on a Mornye computer, as the
   /// reference app marks its shelves.
   final bool explicit;
+
+  /// A person rather than a record, in a circle.
+  final bool round;
 
   /// A button in the cover's bottom start corner, its own target beside
   /// the tile's.
@@ -2469,6 +2535,7 @@ class _HomeShelfTile extends StatelessWidget {
         subtitle: subtitle,
         semanticLabel: semanticLabel,
         explicit: explicit,
+        round: round,
         side: side,
         onTap: onTap,
         onMenu: onLongPress == null ? null : (_) => onLongPress(),
@@ -2506,7 +2573,7 @@ class _HomeShelfTile extends StatelessWidget {
           onTap: onTap,
           onLongPress: onLongPress,
           onHighlightChanged: onHighlightChanged,
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: Corners.cover(radius),
           child: SizedBox(
             width: size,
             child: Column(
@@ -2514,7 +2581,7 @@ class _HomeShelfTile extends StatelessWidget {
               children: [
                 KickedCover(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(radius),
+                    borderRadius: Corners.cover(radius),
                     child: SizedBox.square(dimension: size, child: cover),
                   ),
                 ),
@@ -2765,7 +2832,7 @@ class _HomeRecentlyAddedShelf extends ConsumerWidget {
                   context,
                   slot: slot,
                   song: item,
-                  radius: BorderRadius.circular(_homeShelfRadiusOf(context)),
+                  radius: Corners.cover(_homeShelfRadiusOf(context)),
                   child: _homeLibraryCover(
                     item,
                     colorScheme,
@@ -2941,7 +3008,7 @@ class _HomeLibraryTile extends StatelessWidget {
         child: Material(
           color: colorScheme.surfaceContainerHigh,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_homeShelfRadiusOf(context)),
+            borderRadius: Corners.circular(_homeShelfRadiusOf(context)),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -3399,7 +3466,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
           corner: 12,
           settled: widget.settled,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: Corners.cover(12),
             child: Stack(
               children: [
                 child,
@@ -4196,7 +4263,7 @@ class _HomeShortcutTile extends StatelessWidget {
       onContextMenu: onMenu,
       child: Material(
         color: container,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: Corners.circular(24)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -4256,7 +4323,7 @@ class _HomeShortcutPill extends StatelessWidget {
         button: true,
         child: ExpressivePressable(
           color: colorScheme.surfaceContainerLow,
-          shape: const StadiumBorder(),
+          shape: Corners.stadium(),
           onTap: onTap,
           onLongPress: () {
             final origin = contextMenuOriginOf(context);

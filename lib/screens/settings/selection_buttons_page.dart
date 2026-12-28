@@ -10,6 +10,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -612,7 +613,7 @@ class SelectionBarDrawing extends StatelessWidget {
                 color: danger
                     ? scheme.errorContainer
                     : scheme.secondaryContainer,
-                shape: const StadiumBorder(),
+                shape: Corners.stadium(),
               ),
               alignment: Alignment.center,
               child: AppIcon(
@@ -748,7 +749,7 @@ class SelectionLineDrawing extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: ShapeDecoration(
           color: danger ? scheme.errorContainer : scheme.secondaryContainer,
-          shape: const StadiumBorder(),
+          shape: Corners.stadium(),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

@@ -419,7 +419,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
     if (context.isMornye) {
       return Material(
         color: MornyeTheme.controlFill(context),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
         clipBehavior: Clip.antiAlias,
         child: DividerTheme(
           data: DividerTheme.of(

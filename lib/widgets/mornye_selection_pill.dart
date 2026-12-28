@@ -7,6 +7,7 @@ import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mornye_liquid_backdrop.dart';
 import 'package:mornye/widgets/repainting_shader_mask.dart';
@@ -353,7 +354,7 @@ class _MornyeSelectionPillState extends State<MornyeSelectionPill>
       if (opacity == 0) return const BoxDecoration();
       return BoxDecoration(
         color: resting.withValues(alpha: resting.a * opacity),
-        borderRadius: BorderRadius.circular(_pillRadius),
+        borderRadius: Corners.circular(_pillRadius),
         border: outlines
             ? Border.all(
                 color: scheme.onSurface.withValues(alpha: 0.05 * opacity),
@@ -520,7 +521,7 @@ class _MornyeSelectionPillState extends State<MornyeSelectionPill>
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(_pillRadius),
+                  borderRadius: Corners.circular(_pillRadius),
                   // The moving pill supplies press feedback. An ink highlight
                   // would leave a colored patch where the drag started.
                   splashFactory: widget.selectionColor == null
@@ -583,12 +584,12 @@ class _MornyeSelectionPillState extends State<MornyeSelectionPill>
           scaleX: 1 + _heldWidthGrowth * progress,
           scaleY: 1 + _heldHeightGrowth * progress,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(_pillRadius),
+            borderRadius: Corners.circular(_pillRadius),
             // The held lens lies over its bar's glass and reads it.
             child: GlassBackdropGroup(
               enabled: false,
               child: MornyeLiquidBackdrop(
-                borderRadius: BorderRadius.circular(_pillRadius),
+                borderRadius: Corners.circular(_pillRadius),
                 interaction: true,
                 progress: progress,
                 // A deep bend with colour at its fold, as held glass has.

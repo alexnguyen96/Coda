@@ -6,6 +6,7 @@ import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/screens/onboarding/onboarding_stage.dart';
 import 'package:mornye/screens/onboarding/onboarding_step.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// The cover fills with colour while the song comes in, and a ring of dots
 /// around it opens into shapes one by one.
@@ -130,7 +131,7 @@ class SaveStep extends OnboardingStep {
   Widget buildButton() => StageButton(
     color: _startedAt == null ? _ink : _rest,
     ink: _light,
-    radius: BorderRadius.circular(39),
+    radius: Corners.circular(39),
     label: _spoken,
     onPressed: _startedAt == null ? _start : null,
     child: CustomPaint(painter: _SavePainter(this, onButton: true)),

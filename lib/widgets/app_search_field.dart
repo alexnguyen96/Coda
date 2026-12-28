@@ -3,9 +3,11 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_search_field.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/control_surface.dart';
 import 'package:mornye/widgets/desktop/desktop_window.dart'
@@ -123,6 +125,20 @@ class AppSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isCoda && !isDesktopPlatform) {
+      return CodaSearchField(
+        controller: controller,
+        hintText: hintText,
+        clearTooltip: clearTooltip,
+        onClear: onClear,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        leading: prefixIcon,
+        trailing: suffixIcon,
+      );
+    }
     final colorScheme = Theme.of(context).colorScheme;
     final mornye = context.isMornye;
     final level = !compact && mornye && besideToolbar;
@@ -142,7 +158,7 @@ class AppSearchField extends StatelessWidget {
       context,
     ).scale(form ? formHeight : (compact ? compactHeight : toolbarHeight));
     final glassRadius = fixed ? height / 2 : 28.0;
-    final radius = BorderRadius.circular(
+    final radius = Corners.circular(
       mornye ? glassRadius : context.tokens.radiusSheet,
     );
     final style = compact
@@ -424,7 +440,7 @@ class _CompactFieldFrameState extends State<_CompactFieldFrame>
               decoration: _ring.value == 0
                   ? const BoxDecoration()
                   : ShapeDecoration(
-                      shape: StadiumBorder(
+                      shape: Corners.stadium(
                         side: BorderSide(
                           color: ringColor.withValues(alpha: 0.5 * t),
                           width: 3.5,
@@ -447,7 +463,7 @@ class _CompactFieldFrameState extends State<_CompactFieldFrame>
                 color: colorScheme.onSurface.withValues(
                   alpha: (dark ? 0.1 : 0.05) * (active ? 1 : 0.6),
                 ),
-                shape: StadiumBorder(
+                shape: Corners.stadium(
                   side: BorderSide(
                     color: Colors.black.withValues(alpha: dark ? 0.6 : 0.1),
                     width: 0.5,

@@ -12,6 +12,8 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/widgets/coda/coda_switch.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_liquid_backdrop.dart';
 import 'package:mornye/widgets/repainting_slide_transition.dart';
@@ -46,6 +48,14 @@ class AppSwitch extends StatelessWidget {
     }
     if (!context.isMornye) {
       return Switch(value: value, onChanged: onChanged);
+    }
+
+    if (context.isCoda && !isDesktopPlatform) {
+      return CodaSwitch(
+        value: value,
+        onChanged: onChanged,
+        semanticLabel: semanticLabel,
+      );
     }
 
     final toggle = _MornyeSwitch(

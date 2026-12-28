@@ -11,6 +11,7 @@ import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
@@ -515,7 +516,7 @@ class AlbumDetailHeader extends StatelessWidget {
               aspectRatio: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: Corners.circular(10),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.16),
@@ -525,7 +526,7 @@ class AlbumDetailHeader extends StatelessWidget {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: Corners.cover(10),
                   child: LayoutBuilder(
                     builder: (context, constraints) =>
                         coverBuilder!(context, constraints.maxWidth),
@@ -1059,7 +1060,7 @@ class _AlbumHeaderBodyState extends State<_AlbumHeaderBody> {
             width: widget.coverSize,
             height: widget.coverSize,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(
+              borderRadius: Corners.circular(
                 widget.plainArtworkHeader ? tokens.radiusCover : coverRadius,
               ),
               boxShadow: [
@@ -1074,7 +1075,7 @@ class _AlbumHeaderBodyState extends State<_AlbumHeaderBody> {
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(coverRadius),
+              borderRadius: Corners.cover(coverRadius),
               child: widget.coverBuilder!(context, widget.coverSize),
             ),
           );
@@ -1475,7 +1476,7 @@ class AlbumPlayActions extends StatelessWidget {
             backgroundColor: scheme.primary,
             foregroundColor: scheme.onPrimary,
             minimumSize: Size(0, tokens.minTouchTarget),
-            shape: const StadiumBorder(),
+            shape: Corners.stadium(),
           ),
           child: Text(playLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
@@ -1622,7 +1623,7 @@ class HeaderFilledButton extends StatelessWidget {
         disabledBackgroundColor: scheme.primary.withValues(alpha: 0.4),
         disabledForegroundColor: scheme.onPrimary.withValues(alpha: 0.7),
         minimumSize: Size(0, tokens.minTouchTarget),
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
@@ -1986,7 +1987,7 @@ class _MornyeHeaderButton extends StatelessWidget {
               ? const EdgeInsets.symmetric(horizontal: 18)
               : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           minimumSize: desktop ? const Size(130, 36) : null,
-          borderRadius: BorderRadius.circular(desktop ? 18 : 28),
+          borderRadius: Corners.circular(desktop ? 18 : 28),
           pressedOpacity: inverse ? 1 : 0.4,
           // The inverse pill is 95% opaque: 243 on the reference app's dark
           // page, brighter than its 85% labels.
@@ -2203,7 +2204,7 @@ class AlbumQualityMeta extends StatelessWidget {
     return Semantics(
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: Corners.circular(8),
         onTap: () => showAppScrollableBottomSheet<void>(
           context: context,
           title: l10n.trackAudioQuality,

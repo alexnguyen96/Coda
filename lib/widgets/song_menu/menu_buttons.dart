@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart'
@@ -266,8 +267,8 @@ class _MenuButton extends StatelessWidget {
     final strong = action.kind!.strong;
     final enabled = action.onSelected != null;
     final tokens = context.tokens;
-    final outer = Radius.circular(strong ? tokens.radiusSheet : 22);
-    final inner = strong ? outer : const Radius.circular(8);
+    final outer = Corners.radius(strong ? tokens.radiusSheet : 22);
+    final inner = strong ? outer : Corners.radius(8);
     final foreground = strong ? scheme.onPrimary : scheme.onSurface;
     final label = menuButtonLabel(context, action);
     final filled =
@@ -283,7 +284,7 @@ class _MenuButton extends StatelessWidget {
         ),
       ),
       pressedShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(strong ? 16 : 30),
+        borderRadius: Corners.circular(strong ? 16 : 30),
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -490,8 +491,8 @@ class MenuTiles extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final rows = (tiles.length + 1) ~/ 2;
-    final outer = Radius.circular(tokens.radiusCard);
-    const inner = Radius.circular(4);
+    final outer = Corners.radius(tokens.radiusCard);
+    final inner = Corners.radius(4);
     return Padding(
       padding: EdgeInsets.fromLTRB(tokens.gapLg, 4, tokens.gapLg, 6),
       child: Column(
@@ -575,7 +576,7 @@ class _MenuTile extends StatelessWidget {
           color: on ? scheme.secondaryContainer : settingsGroupColor(context),
           shape: RoundedRectangleBorder(borderRadius: radius),
           pressedShape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: Corners.circular(30),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 62),
@@ -590,7 +591,7 @@ class _MenuTile extends StatelessWidget {
                     icon
                   else
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: Corners.cover(8),
                       child: SizedBox.square(
                         dimension: _art,
                         child: PlayerArtwork(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoButton, CupertinoIcons;
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/screens/repo/repo_desktop_catalog.dart';
 import 'package:mornye/widgets/app_text_field.dart';
@@ -485,15 +486,15 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                       : null,
                   prefixIcon: const Icon(Icons.link),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: Corners.circular(28),
                     borderSide: BorderSide(color: colorScheme.outlineVariant),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: Corners.circular(28),
                     borderSide: BorderSide(color: colorScheme.outlineVariant),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: Corners.circular(28),
                     borderSide: BorderSide(
                       color: colorScheme.primary,
                       width: 2,
@@ -519,7 +520,7 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: Corners.circular(8),
                   ),
                   child: Row(
                     children: [
@@ -574,7 +575,7 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
   ) {
     final theme = Theme.of(context);
     final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(7),
+      borderRadius: Corners.circular(7),
       borderSide: BorderSide(
         color: colorScheme.onSurface.withValues(alpha: 0.15),
       ),
@@ -667,7 +668,7 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                     onPressed: adding ? null : _submitRepoUrl,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     minimumSize: const Size(0, 28),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: Corners.circular(14),
                     color: colorScheme.primary,
                     disabledColor: colorScheme.primary.withValues(alpha: 0.4),
                     pressedOpacity: 0.6,
@@ -1371,7 +1372,7 @@ class _ExtensionItem extends StatelessWidget {
           FilledButton(
             onPressed: extension.hasUpdate ? onUpdate : onInstall,
             style: FilledButton.styleFrom(
-              shape: const StadiumBorder(),
+              shape: Corners.stadium(),
               backgroundColor: MornyeTheme.controlFill(context),
               foregroundColor: colorScheme.primary,
               padding: const EdgeInsets.symmetric(horizontal: 16),

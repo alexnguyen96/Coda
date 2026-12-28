@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// One tile of a [FactRun].
 class FactCell {
@@ -97,7 +98,7 @@ class _FactRunState extends State<FactRun> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(FactRun.outerRadius),
+    borderRadius: Corners.cover(FactRun.outerRadius),
     child: _FactGrid(
       columns: widget.columns,
       move: _move,

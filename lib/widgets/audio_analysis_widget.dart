@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/services/audio_analysis_jobs.dart';
 import 'package:mornye/services/audio_analysis_cache.dart';
@@ -553,7 +554,7 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
   ) {
     // A Material box matches the groups around it, without an outline.
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: Corners.circular(20),
       side: materialRefreshedLayout(context)
           ? BorderSide.none
           : BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
@@ -666,7 +667,7 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
         child: InkWell(
           onTap: _analyze,
           onHighlightChanged: onHighlightChanged,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: Corners.circular(20),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Row(

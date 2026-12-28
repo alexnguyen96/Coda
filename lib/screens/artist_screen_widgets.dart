@@ -238,7 +238,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                 else if (hasDiscography)
                   CupertinoButton(
                     padding: EdgeInsets.zero,
-                    borderRadius: BorderRadius.circular(37),
+                    borderRadius: Corners.circular(37),
                     color: colorScheme.primary,
                     onPressed: () =>
                         _showDiscographyOptions(context, colorScheme, albums),
@@ -905,7 +905,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: Corners.cover(8),
                   child: SizedBox.square(
                     dimension: extent,
                     child: LocalOrNetworkCoverImage(
@@ -915,7 +915,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                     ),
                   ),
                 ),
-                DesktopCoverHover(borderRadius: BorderRadius.circular(8)),
+                DesktopCoverHover(borderRadius: Corners.cover(8)),
               ],
             ),
             const SizedBox(width: 16),
@@ -1239,7 +1239,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                               imageUrl: track.coverUrl!,
                               width: 48,
                               height: 48,
-                              borderRadius: BorderRadius.circular(
+                              borderRadius: Corners.cover(
                                 materialPhone ? context.tokens.radiusThumb : 4,
                               ),
                               placeholder: (context, url) => ShimmerLoading(
@@ -1857,7 +1857,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                 onTap: onTap,
                 onLongPress: onLongPress,
                 onHighlightChanged: pressed,
-                borderRadius: BorderRadius.circular(_albumCoverRadius(context)),
+                borderRadius: Corners.cover(_albumCoverRadius(context)),
                 child: tile,
               ),
       ),
@@ -1896,9 +1896,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                     enabled: !isSelectionMode,
                   ),
                   DesktopCoverHover(
-                    borderRadius: BorderRadius.circular(
-                      _albumCoverRadius(context),
-                    ),
+                    borderRadius: Corners.cover(_albumCoverRadius(context)),
                   ),
                   if (isSelected || showsSelectionBar)
                     Positioned.fill(
@@ -1906,7 +1904,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                         duration: selectionTint.duration,
                         curve: selectionTint.curve,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
+                          borderRadius: Corners.circular(
                             _albumCoverRadius(context),
                           ),
                           color: isSelected

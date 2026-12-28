@@ -16,6 +16,7 @@ import 'package:mornye/services/cover_cache_manager.dart';
 import 'package:mornye/services/cover_download_service.dart';
 import 'package:mornye/services/full_size_cover.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -806,7 +807,7 @@ class _CoverViewerState extends ConsumerState<CoverViewer>
       width: rest.width * shrink,
       height: rest.height * shrink,
     );
-    final dragged = BorderRadius.circular(_draggedCorner * shrink);
+    final dragged = Corners.circular(_draggedCorner * shrink);
     if (_flies) {
       final (rect: from, corners: cut, header: _) = _origin!;
       return (

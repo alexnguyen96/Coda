@@ -10,6 +10,7 @@ import 'package:mornye/screens/onboarding/onboarding_stage.dart';
 import 'package:mornye/screens/onboarding/onboarding_step.dart';
 import 'package:mornye/services/link/client/link_client_controller.dart';
 import 'package:mornye/services/link/client/link_client_discovery.dart';
+import 'package:mornye/theme/corners.dart';
 
 /// Waves go out from this phone, and a device shows up where one meets it.
 class LinkLookStep extends LinkPairingStep {
@@ -327,8 +328,8 @@ class LinkLookStep extends LinkPairingStep {
         ),
       );
     }
-    const outer = Radius.circular(32);
-    const inner = Radius.circular(10);
+    final outer = Corners.radius(32);
+    final inner = Corners.radius(10);
     Widget button(
       String key,
       String label,

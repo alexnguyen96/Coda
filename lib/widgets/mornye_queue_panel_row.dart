@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/player_track_navigation.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/desktop_window.dart'
     show desktopWindowActive;
@@ -124,7 +125,7 @@ class _MornyeQueuePanelRowState extends State<MornyeQueuePanelRow> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: Corners.circular(6),
                   ),
                   child: Row(
                     children: [

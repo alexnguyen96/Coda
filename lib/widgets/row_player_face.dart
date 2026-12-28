@@ -15,6 +15,7 @@ import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -847,7 +848,7 @@ class _NextButton extends ConsumerWidget {
     final button = Material(
       color: ink.withValues(alpha: 0.14),
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(15)),
       child: InkWell(
         key: live ? const ValueKey('row-player-next') : null,
         onTap: live ? ref.read(musicPlayerControllerProvider).next : null,
@@ -1284,7 +1285,7 @@ class _RowProgressState extends ConsumerState<_RowProgress> {
                       child: DecoratedBox(
                         decoration: ShapeDecoration(
                           color: scheme.inverseSurface,
-                          shape: const StadiumBorder(),
+                          shape: Corners.stadium(),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(

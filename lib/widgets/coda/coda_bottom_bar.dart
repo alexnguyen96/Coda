@@ -22,11 +22,13 @@ List<NavigationDestination> codaDestinations(
     for (final tab in tabs)
       switch (tab) {
         ShellTab.home => NavigationDestination(
-          icon: const Icon(CupertinoIcons.house_fill),
+          icon: const Icon(CupertinoIcons.house),
+          selectedIcon: const Icon(CupertinoIcons.house_fill),
           label: l10n.navHome,
         ),
         ShellTab.browse => NavigationDestination(
-          icon: const Icon(CupertinoIcons.star_fill),
+          icon: const Icon(CupertinoIcons.star),
+          selectedIcon: const Icon(CupertinoIcons.star_fill),
           label: l10n.navBrowse,
         ),
         ShellTab.radio => NavigationDestination(

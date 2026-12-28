@@ -293,7 +293,7 @@ class _HomePinShortcutTile extends ConsumerWidget {
           ? badge
           : pin.kind == HomePinKind.artist
           ? ClipOval(child: artwork)
-          : ClipRRect(borderRadius: BorderRadius.circular(10), child: artwork),
+          : ClipRRect(borderRadius: Corners.cover(10), child: artwork),
       container: colorScheme.surfaceContainerHigh,
       onContainer: colorScheme.onSurface,
       badge: colorScheme.secondaryContainer,
@@ -339,7 +339,7 @@ class _HomePinShortcutTile extends ConsumerWidget {
       leading = pin.kind == HomePinKind.artist
           ? ClipOval(child: artwork)
           : ClipRRect(
-              borderRadius: BorderRadius.circular(context.tokens.radiusThumb),
+              borderRadius: Corners.cover(context.tokens.radiusThumb),
               child: artwork,
             );
     }

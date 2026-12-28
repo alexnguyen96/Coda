@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/screens/onboarding/stage_glyphs.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/cover_poster.dart';
 
 part 'home_places_painter.dart';

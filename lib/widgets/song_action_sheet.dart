@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/audio_quality_badges.dart';
@@ -43,7 +44,7 @@ class SongSheetHeader extends StatelessWidget {
       child: AppIcon(Icons.music_note, color: colorScheme.onSurfaceVariant),
     );
     final cover = ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: Corners.cover(10),
       child: url != null && url.isNotEmpty
           ? CachedCoverImage(
               imageUrl: url,

@@ -44,11 +44,13 @@ class CodaFeedBlock {
         items.every((item) => item.featuredCoverUrl?.isNotEmpty ?? false)) {
       return CodaFeedForm.banners;
     }
-    if (_all('track')) return CodaFeedForm.songs;
+    final wide = CoverShape.isWide(ratio);
+    // A list of songs stays one where their pictures come from videos.
+    if (_all('track') && (!wide || section.isQuickPicks || section.isRanked)) {
+      return CodaFeedForm.songs;
+    }
     if (_all('artist')) return CodaFeedForm.artists;
-    return CoverShape.isWide(ratio)
-        ? CodaFeedForm.banners
-        : CodaFeedForm.covers;
+    return wide ? CodaFeedForm.banners : CodaFeedForm.covers;
   }
 
   static List<CodaFeedBlock> of(List<ExploreSection> sections) => [
@@ -151,7 +153,7 @@ class CodaFeedSection extends StatelessWidget {
           CodaFeedForm.banners when turns => CodaSpanPager(
             itemCount: items.length,
             itemBuilder: (context, index) =>
-                CodaFeedBanner(item: items[index], host: host),
+                CodaFeedBanner(item: items[index], among: items, host: host),
           ),
           CodaFeedForm.banners => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -159,7 +161,7 @@ class CodaFeedSection extends StatelessWidget {
               for (final item in items.take(shown))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 1),
-                  child: CodaFeedBanner(item: item, host: host),
+                  child: CodaFeedBanner(item: item, among: items, host: host),
                 ),
             ],
           ),
@@ -187,9 +189,17 @@ class CodaFeedSection extends StatelessWidget {
 
 /// A banner of the feed.
 class CodaFeedBanner extends StatelessWidget {
-  const CodaFeedBanner({super.key, required this.item, required this.host});
+  const CodaFeedBanner({
+    super.key,
+    required this.item,
+    required this.among,
+    required this.host,
+  });
 
   final ExploreItem item;
+
+  /// The list [item] is looked up with, when it is a song.
+  final List<ExploreItem> among;
   final FeedHost host;
 
   static String? pictureOf(ExploreItem item) {
@@ -219,6 +229,12 @@ class CodaFeedBanner extends StatelessWidget {
             byline: byline,
             onTap: () => host.open(card, item, coverSide: width),
             onMenu: (at) => host.menu(card, item, position: at),
+            action: item.type != 'track'
+                ? null
+                : Consumer(
+                    builder: (context, ref, _) =>
+                        _songButton(context, ref, host, item, among),
+                  ),
           ),
         );
       },
@@ -410,7 +426,7 @@ class CodaFeedSong extends ConsumerWidget {
           Builder(
             builder: (button) => AppIconButton(
               tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-              color: scheme.onSurfaceVariant,
+              color: scheme.primary,
               iconSize: 19,
               icon: const AppIcon(CupertinoIcons.ellipsis),
               onPressed: () => host.menu(button, item),
@@ -502,10 +518,7 @@ class _MoodLine extends StatelessWidget {
                       width: 4,
                       height: 22,
                       margin: const EdgeInsetsDirectional.only(end: 10),
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                      color: color,
                     ),
                   Expanded(
                     child: Text(

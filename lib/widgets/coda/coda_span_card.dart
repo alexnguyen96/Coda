@@ -270,7 +270,7 @@ class _Words extends StatelessWidget {
               ),
             Text(
               CodaTheme.caps(title),
-              maxLines: context.isPaper ? 1 : 2,
+              maxLines: context.isPaper && description.isNotEmpty ? 1 : 2,
               overflow: TextOverflow.ellipsis,
               style: CodaTheme.sectionTitle(
                 context,

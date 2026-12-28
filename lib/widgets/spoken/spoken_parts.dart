@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/editorial_notes.dart';
@@ -224,7 +225,7 @@ class SpokenPill extends StatelessWidget {
             curve: tone.curve,
             builder: (context, fill, child) => Material(
               color: fill,
-              shape: const StadiumBorder(),
+              shape: Corners.stadium(),
               clipBehavior: Clip.antiAlias,
               child: child,
             ),
@@ -385,8 +386,10 @@ class _Chip extends StatelessWidget {
             scheme.onPrimary,
             tone,
           )!;
+          final round = Corners.small ? Corners.control : height / 2;
+          final inner = Corners.small ? 2.0 : 8.0;
           Radius corner(bool outer) => Radius.circular(
-            math.max(0, outer ? height / 2 : mix(8, height / 2, along)),
+            math.max(0, outer ? round : mix(inner, round, along)),
           );
           final start = corner(first);
           final end = corner(last);
@@ -785,7 +788,7 @@ class _SpokenReturnState extends State<SpokenReturn> {
                   ignoring: to == null,
                   child: Material(
                     color: scheme.primaryContainer,
-                    shape: const StadiumBorder(),
+                    shape: Corners.stadium(),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: widget.onReturn,

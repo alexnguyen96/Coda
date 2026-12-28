@@ -14,6 +14,7 @@ import 'package:mornye/services/link/link_protocol.dart'
 import 'package:mornye/services/link/link_transfers.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -273,7 +274,7 @@ class LinkTransferProgressBar extends StatelessWidget {
             ? AppProgressIndicator.linear(
                 value: value,
                 minHeight: 4,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: Corners.circular(2),
                 trackColor: scheme.surfaceContainerHighest,
               )
             : AppProgressIndicator.linear(value: value),

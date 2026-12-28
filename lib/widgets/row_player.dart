@@ -15,6 +15,7 @@ import 'package:mornye/routes/player_morph.dart'
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -661,7 +662,7 @@ class _FlightCardState extends ConsumerState<_FlightCard> {
           ),
         );
         return ClipRRect(
-          borderRadius: BorderRadius.circular(
+          borderRadius: Corners.cover(
             mix(rowPlayerRadius, floatingCardRadius, look),
           ),
           child: blur && fill.a < 1
@@ -1136,7 +1137,7 @@ class RowPlayerRowState extends ConsumerState<RowPlayerRow> {
       builder: (context, onHighlightChanged) => Material(
         color: Color.lerp(widget.restColor, fill, segment(arrived, 0, .6)),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(rowPlayerRadius),
+          borderRadius: Corners.circular(rowPlayerRadius),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

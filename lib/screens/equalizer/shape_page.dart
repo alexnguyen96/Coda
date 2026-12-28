@@ -946,8 +946,8 @@ class _SoundCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final round = Radius.circular(compact ? 20 : 28);
-    const tight = Radius.circular(8);
+    final round = Corners.radius(compact ? 20 : 28);
+    final tight = Corners.radius(8);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadiusDirectional.horizontal(
         start: first ? round : tight,
@@ -1044,7 +1044,7 @@ class _StagePill extends StatelessWidget {
         color: pressed
             ? theme.colorScheme.inverseSurface
             : theme.scaffoldBackgroundColor,
-        shape: const StadiumBorder(),
+        shape: Corners.stadium(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1190,7 +1190,7 @@ class _ShapeKey extends ConsumerWidget {
                     child: Material(
                       type: MaterialType.transparency,
                       child: InkWell(
-                        customBorder: const StadiumBorder(),
+                        customBorder: Corners.stadium(),
                         onTap: () => onChanged(!showsWithout),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 40),
@@ -1268,7 +1268,7 @@ class _CompareButton extends StatelessWidget {
                 opacity: change == null ? .5 : 1,
                 child: DecoratedBox(
                   decoration: ShapeDecoration(
-                    shape: StadiumBorder(
+                    shape: Corners.stadium(
                       side:
                           Focus.of(context).hasFocus &&
                               FocusManager.instance.highlightMode ==
@@ -1406,7 +1406,7 @@ class _ZoneWords extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: ShapeDecoration(
-                              shape: const StadiumBorder(),
+                              shape: Corners.stadium(),
                               color: zone == active
                                   ? colors.secondaryContainer
                                   : colors.secondaryContainer.withValues(
@@ -1507,7 +1507,7 @@ class _PresetTile extends StatelessWidget {
               shown,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(math.max(0, 24 + 14 * on)),
+              borderRadius: Corners.circular(math.max(0, 24 + 14 * on)),
             ),
             onTap: onTap,
             child: Stack(
@@ -1552,7 +1552,7 @@ class _PresetTile extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: ShapeDecoration(
                           color: colors.primary,
-                          shape: const StadiumBorder(),
+                          shape: Corners.stadium(),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -1740,7 +1740,7 @@ class _PresetStripState extends State<_PresetStrip> {
               : ExpressivePressable(
                   color: colors.surfaceContainerHigh,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: Corners.circular(24),
                   ),
                   onTap: widget.onAll,
                   child: Semantics(

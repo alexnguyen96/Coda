@@ -6,6 +6,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
@@ -333,15 +334,15 @@ class _PlayerQueueSheetState extends ConsumerState<PlayerQueueSheet> {
                       ? ReorderLift(
                           animation: animation,
                           fill: rowColor,
-                          landed: BorderRadius.circular(_rowRadius),
-                          lifted: BorderRadius.circular(_rowRadius + 8),
+                          landed: Corners.circular(_rowRadius),
+                          lifted: Corners.circular(_rowRadius + 8),
                           child: child,
                         )
                       : !expressive
                       ? Material(
                           elevation: 4,
                           color: rowColor,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: Corners.circular(12),
                           child: child,
                         )
                       : AnimatedBuilder(
@@ -355,7 +356,7 @@ class _PlayerQueueSheetState extends ConsumerState<PlayerQueueSheet> {
                               child: Material(
                                 elevation: 6 * t.clamp(0.0, 1.0),
                                 color: rowColor,
-                                borderRadius: BorderRadius.circular(
+                                borderRadius: Corners.circular(
                                   _rowRadius + 8 * t,
                                 ),
                                 clipBehavior: Clip.antiAlias,
@@ -520,7 +521,7 @@ class _PlayerQueueSheetState extends ConsumerState<PlayerQueueSheet> {
                                 restShape: RoundedRectangleBorder(
                                   borderRadius: radius,
                                 ),
-                                selectedShape: const StadiumBorder(),
+                                selectedShape: Corners.stadium(),
                                 restColor: rowColor,
                                 selectedColor: playing.primaryContainer,
                                 onTap: () => controller.jumpTo(i),
@@ -777,7 +778,7 @@ class _LazyArtworkRadiusMorphState extends State<_LazyArtworkRadiusMorph>
         widget.restingRadius +
         (widget.activeRadius - widget.restingRadius) * progress;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius.clamp(0.0, 22.0)),
+      borderRadius: Corners.circular(radius.clamp(0.0, 22.0)),
       child: widget.child,
     );
   }

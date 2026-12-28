@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/swipe_commit_haptic.dart';
@@ -45,8 +46,7 @@ class _SwipeDeleteDismissibleState extends State<SwipeDeleteDismissible> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final expressive = materialExpressiveEnabled(context);
-    final radius =
-        TrackCardSegment.radiusOf(context) ?? BorderRadius.circular(12);
+    final radius = TrackCardSegment.radiusOf(context) ?? Corners.circular(12);
     final margin =
         TrackCardSegment.marginOf(context) ??
         const EdgeInsets.symmetric(horizontal: 16, vertical: 4);

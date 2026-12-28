@@ -429,7 +429,7 @@ class _LibraryHeroCard extends StatelessWidget {
                 ? scanProgress / 100
                 : 0,
             minHeight: 6,
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: Corners.circular(3),
           ),
           const SizedBox(height: 4),
           Text(_scanStatus(context), style: note),
@@ -509,7 +509,7 @@ class _LibraryHeroCard extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 220),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: Corners.circular(28),
         boxShadow: [
           if (!isDark)
             BoxShadow(
@@ -556,7 +556,7 @@ class _LibraryHeroCard extends StatelessWidget {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: Corners.circular(16),
                       ),
                       child: AppIcon(
                         isScanning
@@ -577,7 +577,7 @@ class _LibraryHeroCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: colorScheme.primary,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: Corners.circular(20),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -656,7 +656,7 @@ class _LibraryHeroCard extends StatelessWidget {
                         : 0,
                     trackColor: colorScheme.surfaceContainerHighest,
                     color: colorScheme.primary,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: Corners.circular(4),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -815,7 +815,7 @@ class _ScanProgressTile extends StatelessWidget {
             value: showIndeterminateProgress ? null : progressValue,
             trackColor: colorScheme.surfaceContainerHighest,
             color: colorScheme.primary,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: Corners.circular(4),
           ),
           if (!isFinalizing &&
               currentFile != null &&
@@ -899,7 +899,7 @@ class _ArtworkProgressTile extends StatelessWidget {
             value: total > 0 ? done / total : null,
             trackColor: colorScheme.surfaceContainerHighest,
             color: colorScheme.primary,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: Corners.circular(4),
           ),
         ],
       ),

@@ -11,6 +11,7 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/playing_playlist_provider.dart';
 import 'package:mornye/providers/playlist_order_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
@@ -405,9 +406,7 @@ class _TabletNavigationBarState extends ConsumerState<TabletNavigationBar>
           child: DecoratedBox(
             decoration: ShapeDecoration(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(
-                  TabletNavigationBar._pillRadius,
-                ),
+                borderRadius: Corners.circular(TabletNavigationBar._pillRadius),
               ),
               color: chosen.fill,
             ),
@@ -647,7 +646,7 @@ class _PocketTag extends StatelessWidget {
                       // The chip's own fill, whose words it takes over.
                       color: theme.colorScheme.surfaceContainerHighest,
                       elevation: 6,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: Corners.circular(16),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -705,7 +704,7 @@ class _PanelPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.lerp(panel.end, panel.whole, open)!,
-        const Radius.circular(TabletNavigationBar._radius),
+        Corners.radius(TabletNavigationBar._radius),
       ),
       Paint()..color = color,
     );
@@ -883,7 +882,7 @@ class _Place extends StatelessWidget {
                 child: InkWell(
                   onTap: onTap,
                   onHighlightChanged: onHighlightChanged,
-                  borderRadius: BorderRadius.circular(
+                  borderRadius: Corners.circular(
                     TabletNavigationBar._pillRadius,
                   ),
                   overlayColor: WidgetStateProperty.resolveWith(

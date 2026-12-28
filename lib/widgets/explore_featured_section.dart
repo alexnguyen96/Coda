@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/providers/explore_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
@@ -179,7 +180,7 @@ class ExploreFeaturedSection extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 8),
                                     ClipRRect(
-                                      borderRadius: BorderRadius.circular(
+                                      borderRadius: Corners.cover(
                                         plain ? 16 : 12,
                                       ),
                                       child: SizedBox(

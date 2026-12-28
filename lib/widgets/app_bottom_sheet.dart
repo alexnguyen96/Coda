@@ -20,6 +20,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoButton, CupertinoDynamicColor, kCupertinoModalBarrierColor;
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -240,7 +241,7 @@ class _SheetHandlePainter extends CustomPainter {
     final radius = size.height / 2;
     if (depth.abs() < 0.01) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+        RRect.fromRectAndRadius(Offset.zero & size, Corners.radius(radius)),
         paint,
       );
       return;
@@ -1466,9 +1467,9 @@ class _AppSheetRoute<T> extends ModalBottomSheetRoute<T>
               inset: MediaQuery.paddingOf(context).top,
               shape:
                   theme.bottomSheetTheme.shape ??
-                  const RoundedRectangleBorder(
+                  RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(28),
+                      top: Corners.radius(28),
                     ),
                   ),
               dim: theme.colorScheme.scrim,
@@ -1938,9 +1939,7 @@ class AppSheetDialog extends StatelessWidget {
       backgroundColor: mornye ? Colors.transparent : dialogColor,
       surfaceTintColor: Colors.transparent,
       elevation: mornye ? 0 : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(radius)),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         width: width,

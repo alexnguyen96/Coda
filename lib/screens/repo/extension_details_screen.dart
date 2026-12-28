@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -382,7 +383,7 @@ class _OfferedExtensionPageState extends ConsumerState<_OfferedExtensionPage>
     final colors = theme.colorScheme;
     final l10n = context.l10n;
     const side = 128.0;
-    final corners = BorderRadius.circular(28);
+    final corners = Corners.circular(28);
     // Opaque, so the shadow under the tile does not show through it.
     final fallback = ColoredBox(
       color: Color.alphaBlend(
@@ -525,7 +526,7 @@ class _OfferedExtensionPageState extends ConsumerState<_OfferedExtensionPage>
               width: 100,
               height: 100,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: Corners.circular(24),
                 color: colorScheme.surfaceContainerHighest,
                 boxShadow: [
                   BoxShadow(
@@ -536,7 +537,7 @@ class _OfferedExtensionPageState extends ConsumerState<_OfferedExtensionPage>
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: Corners.cover(24),
                 child: ext.iconUrl != null && ext.iconUrl!.isNotEmpty
                     ? Image(
                         image: ExtensionIconImage(
@@ -820,7 +821,7 @@ class _OfferedExtensionPageState extends ConsumerState<_OfferedExtensionPage>
                             ?.copyWith(color: colorScheme.onSurfaceVariant),
                         side: BorderSide.none,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: Corners.circular(20),
                         ),
                       ),
               )
@@ -1089,7 +1090,7 @@ class _Badge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: Corners.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

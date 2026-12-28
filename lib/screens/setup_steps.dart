@@ -259,7 +259,7 @@ extension _SetupScreenSteps on _SetupScreenState {
                   colorScheme.primaryContainer,
                   fill.clamp(0.0, 1.0),
                 ),
-                borderRadius: BorderRadius.circular(radius.clamp(0.0, 32.0)),
+                borderRadius: Corners.circular(radius.clamp(0.0, 32.0)),
                 clipBehavior: Clip.antiAlias,
                 child: child,
               ),

@@ -11,6 +11,7 @@ import 'package:mornye/screens/audiobooks/audiobook_folders_screen.dart';
 import 'package:mornye/screens/audiobooks/audiobook_screen.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -649,7 +650,7 @@ class _StatusLine extends ConsumerWidget {
         value: reading ? scan.read / scan.total : 0,
         wavy: false,
         minHeight: 3,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: Corners.circular(2),
       );
       return Padding(
         padding: EdgeInsets.fromLTRB(inset, tokens.gapSm, inset, tokens.gapSm),
@@ -681,7 +682,7 @@ class _StatusLine extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: inset - tokens.gapSm),
       child: InkWell(
-        borderRadius: BorderRadius.circular(tokens.radiusControl),
+        borderRadius: Corners.circular(tokens.radiusControl),
         onTap: () =>
             pushPage<void>(context, (_) => const AudiobookFoldersScreen()),
         child: ConstrainedBox(
@@ -894,9 +895,7 @@ class _BookTile extends ConsumerWidget {
               ? PhonePressable(
                   builder: (_, pressed) => ShelfTileInk(
                     onHighlightChanged: pressed,
-                    borderRadius: BorderRadius.circular(
-                      audiobookGridRadius(context),
-                    ),
+                    borderRadius: Corners.cover(audiobookGridRadius(context)),
                     onTap: open,
                     child: tile,
                   ),

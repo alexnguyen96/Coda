@@ -11,6 +11,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -281,7 +282,7 @@ class AppChoiceChip extends StatelessWidget {
         selected: selected,
         child: CupertinoButton(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: Corners.circular(24),
           color: selected
               ? scheme.primary.withValues(alpha: 0.12)
               : MornyeTheme.controlFill(context),

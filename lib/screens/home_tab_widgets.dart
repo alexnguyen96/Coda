@@ -159,6 +159,9 @@ class _SearchProviderDropdown extends ConsumerWidget {
     final isProviderLoading =
         !providerReadiness.isInitialized && providerReadiness.error == null;
 
+    if (!hasAnyProvider && _codaLook(context) && !isProviderLoading) {
+      return const _CodaMagnifier();
+    }
     if (!hasAnyProvider) {
       return Padding(
         padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
@@ -196,16 +199,20 @@ class _SearchProviderDropdown extends ConsumerWidget {
     final badgeBusy = this.badgeBusy;
     final badgeInk = colorScheme.onSecondaryContainer;
     return Padding(
-      padding: EdgeInsetsDirectional.only(start: badgeBusy == null ? 8 : 0),
+      padding: EdgeInsetsDirectional.only(
+        start: badgeBusy == null && !_codaLook(context) ? 8 : 0,
+      ),
       child: AppMenuButton<String>(
         fieldPicker: true,
-        icon: badgeBusy != null
+        icon: _codaLook(context)
+            ? const _CodaMagnifier(opens: true)
+            : badgeBusy != null
             ? _TurningBadge(
                 turning: badgeBusy,
                 color: colorScheme.secondaryContainer,
                 child: iconPath != null && iconPath.isNotEmpty
                     ? ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: Corners.cover(6),
                         child: Image(
                           image: ExtensionIconImage(
                             FileImage(File(iconPath)),
@@ -227,7 +234,7 @@ class _SearchProviderDropdown extends ConsumerWidget {
                 children: [
                   if (iconPath != null && iconPath.isNotEmpty)
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: Corners.cover(4),
                       child: Image(
                         image: ExtensionIconImage(
                           FileImage(File(iconPath)),
@@ -288,7 +295,7 @@ class _SearchProviderDropdown extends ConsumerWidget {
               selected: !automatic && currentExt?.id == ext.id,
               leading: ext.iconPath != null && ext.iconPath!.isNotEmpty
                   ? ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: Corners.cover(4),
                       child: Image(
                         image: ExtensionIconImage(
                           FileImage(File(ext.iconPath!)),
@@ -330,6 +337,32 @@ class _SearchProviderDropdown extends ConsumerWidget {
       default:
         return Icons.search;
     }
+  }
+}
+
+/// The magnifier at the start of Coda's field. One that [opens] the choice of
+/// where to search has a small arrow after it.
+class _CodaMagnifier extends StatelessWidget {
+  const _CodaMagnifier({this.opens = false});
+
+  final bool opens;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: 8, end: opens ? 5 : 7),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(CupertinoIcons.search, size: 17, color: ink),
+          if (opens) ...[
+            const SizedBox(width: 2),
+            Icon(CupertinoIcons.chevron_down, size: 9, color: ink),
+          ],
+        ],
+      ),
+    );
   }
 }
 
@@ -541,6 +574,17 @@ class _TrackItemWithStatus extends ConsumerWidget {
       );
     }
 
+    if (_codaLook(context)) {
+      return _buildCoda(
+        context,
+        ref,
+        isQueued: isQueued,
+        isInHistory: isInHistory,
+        isInLocalLibrary: isInLocalLibrary,
+        ratio: thumbWidth / thumbHeight,
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -593,7 +637,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
                       excludeFromSemantics: true,
                       onLongPress: hasCover ? onSaveCover : null,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: Corners.cover(10),
                         child: LocalOrNetworkCoverImage(
                           url: track.coverUrl ?? '',
                           width: thumbWidth,
@@ -672,6 +716,116 @@ class _TrackItemWithStatus extends ConsumerWidget {
     );
   }
 
+  /// The line of iOS 9's search results: the cover, with the preview on it,
+  /// "Artist - Album" under the name, and three dots in the tint.
+  Widget _buildCoda(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isQueued,
+    required bool isInHistory,
+    required bool isInLocalLibrary,
+    required double ratio,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    const side = 46.0;
+    final width = (side * ratio).clamp(side, side * 16 / 9);
+    final hasCover = track.coverUrl?.isNotEmpty == true;
+    final hasLocalCandidate = isInHistory || isInLocalLibrary;
+    final facts = _plainTrackFacts(context, track, inLibrary: isInLocalLibrary);
+    final caption = CodaTheme.caption(context).copyWith(fontSize: 13);
+    final album = track.albumName.trim();
+    return CodaListRow(
+      title: track.name,
+      explicit: track.isExplicit,
+      last: !showDivider,
+      coverSide: side,
+      coverWidth: width,
+      cover: Semantics(
+        label:
+            '${context.l10n.dialogDownload} '
+            '${context.l10n.editMetadataFieldCover}: ${track.name}',
+        button: hasCover,
+        onLongPress: hasCover ? onSaveCover : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onLongPress: hasCover ? onSaveCover : null,
+          child: _PlainPreviewCover(
+            track: track,
+            overArtwork: hasCover,
+            cover: LocalOrNetworkCoverImage(
+              url: track.coverUrl ?? '',
+              width: width,
+              height: side,
+              placeholder: (_) => ColoredBox(
+                color: scheme.surfaceContainerHighest,
+                child: track.hasPreview
+                    ? null
+                    : Icon(Icons.music_note, color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ),
+        ),
+      ),
+      subtitleLine: Row(
+        children: [
+          Flexible(
+            flex: 3,
+            child: ClickableArtistName(
+              artistName: track.artistName,
+              artistId: track.artistId,
+              coverUrl: track.coverUrl,
+              extensionId: track.source ?? searchExtensionId,
+              style: caption,
+            ),
+          ),
+          if (album.isNotEmpty)
+            Flexible(
+              flex: 3,
+              child: Text(
+                ' - $album',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: caption,
+              ),
+            ),
+          if (facts != null)
+            Flexible(
+              flex: 2,
+              child: Text(
+                ' · $facts',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: caption,
+              ),
+            ),
+        ],
+      ),
+      trailing: [
+        TrackCollectionQuickActions(
+          track: track,
+          hasLocalPlaybackCandidate: hasLocalCandidate,
+        ),
+      ],
+      onTap: () => activate(
+        context,
+        ref,
+        track,
+        isQueued: isQueued,
+        isInHistory: isInHistory,
+        isInLocalLibrary: isInLocalLibrary,
+        onDownload: onDownload,
+      ),
+      onMenu: (_) => TrackCollectionQuickActions.showTrackOptionsSheet(
+        context,
+        ref,
+        track,
+        held: true,
+        hasLocalPlaybackCandidate: hasLocalCandidate,
+      ),
+    );
+  }
+
   /// The Material phone row, boxed by its connected run: the preview on the
   /// cover, quality as plain text and More as the one trailing control.
   Widget _buildPlain(
@@ -697,7 +851,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
       color: colorScheme.onSurfaceVariant,
     );
     final cover = ClipRRect(
-      borderRadius: BorderRadius.circular(_plainRowCoverRadius),
+      borderRadius: Corners.cover(_plainRowCoverRadius),
       child: LocalOrNetworkCoverImage(
         url: track.coverUrl ?? '',
         width: coverWidth,
@@ -955,7 +1109,11 @@ class _CollectionItemWidget extends StatelessWidget {
 
     final hasCover = item.coverUrl != null && item.coverUrl!.isNotEmpty;
     final plain = _plainSearchRows(context);
-    final coverSize = plain ? _plainRowCover : 56.0;
+    final coverSize = _codaLook(context)
+        ? 46.0
+        : plain
+        ? _plainRowCover
+        : 56.0;
     // A refreshed Material artist without a picture keeps its shape in tone.
     final tonalArtist = isArtist && materialRefreshedLayout(context);
     final image = LocalOrNetworkCoverImage(
@@ -988,15 +1146,68 @@ class _CollectionItemWidget extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         onLongPress: hasCover ? onSaveCover : null,
-        child: isArtist
+        child: _codaLook(context)
+            ? image
+            : isArtist
             ? AppShapeClip(
                 kind: AppShapes.artist,
-                fallbackRadius: BorderRadius.circular(28),
+                fallbackRadius: Corners.cover(28),
                 child: image,
               )
-            : ClipRRect(borderRadius: BorderRadius.circular(10), child: image),
+            : ClipRRect(borderRadius: Corners.cover(10), child: image),
       ),
     );
+    if (_codaLook(context)) {
+      final kind = isPlaylist
+          ? context.l10n.recentTypePlaylist
+          : isArtist
+          ? context.l10n.recentTypeArtist
+          : context.l10n.recentTypeAlbum;
+      final by = isArtist ? '' : item.artistName.trim();
+      void menu() => showMornyeContextMenu<void>(
+        context: context,
+        builder: (menu) => MornyeContextMenu(
+          groups: [
+            [
+              MornyeMenuAction(
+                icon: CupertinoIcons.arrow_up_right_square,
+                label: context.l10n.desktopMenuOpen,
+                onPressed: () {
+                  Navigator.pop(menu);
+                  onTap();
+                },
+              ),
+              if (hasCover)
+                MornyeMenuAction(
+                  icon: CupertinoIcons.photo,
+                  label: context.l10n.trackSaveCoverArt,
+                  onPressed: () {
+                    Navigator.pop(menu);
+                    onSaveCover();
+                  },
+                ),
+            ],
+          ],
+        ),
+      );
+      return CodaListRow(
+        title: item.name,
+        subtitle: [kind, if (by.isNotEmpty) by].join(' · '),
+        coverSide: 46,
+        cover: cover,
+        last: !showDivider,
+        onTap: onTap,
+        onMenu: (_) => menu(),
+        trailing: [
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+            color: colorScheme.primary,
+            icon: const Icon(CupertinoIcons.ellipsis, size: 20),
+            onPressed: menu,
+          ),
+        ],
+      );
+    }
     if (plain) {
       final textTheme = Theme.of(context).textTheme;
       // A boxed row of its run; the quiet arrow says it opens a page.
@@ -1524,9 +1735,7 @@ class _QuickPicksPageViewState extends State<_QuickPicksPageView> {
               coverUrl: item.coverUrl,
               baseName: '${item.artists} - ${item.name}',
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(
-                  plain ? _plainRowCoverRadius : 4,
-                ),
+                borderRadius: Corners.cover(plain ? _plainRowCoverRadius : 4),
                 child: item.coverUrl != null && item.coverUrl!.isNotEmpty
                     ? CachedCoverImage(
                         imageUrl: item.coverUrl!,

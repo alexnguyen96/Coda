@@ -178,7 +178,7 @@ class _Plate extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final paper = context.isPaper;
-    final radius = BorderRadius.circular(paper ? 4 : 13);
+    final radius = BorderRadius.circular(13);
     final fill = paper
         ? Colors.white
         : dark

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/catalog_track_selection.dart';
 import 'package:mornye/controllers/track_history_snapshot.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/device_transfer_sheet.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
@@ -713,7 +714,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                       url: track.coverUrl ?? '',
                       width: 48,
                       height: 48,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: Corners.cover(8),
                       placeholder: (_) => const TrackCoverPlaceholder(size: 48),
                     ),
                   ),

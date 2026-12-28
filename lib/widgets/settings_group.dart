@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
@@ -490,8 +491,8 @@ BorderRadius connectedRowRadius(
   required bool first,
   required bool last,
 }) {
-  final outer = Radius.circular(context.tokens.radiusCard);
-  const inner = Radius.circular(4);
+  final outer = Corners.radius(context.tokens.radiusCard);
+  final inner = Corners.radius(4);
   return BorderRadius.vertical(
     top: first ? outer : inner,
     bottom: last ? outer : inner,
@@ -672,7 +673,7 @@ class _GroupRowScope extends InheritedWidget {
 }
 
 class SettingsGroup extends StatelessWidget {
-  static const _mornyeCorner = Radius.circular(28);
+  static Radius get _mornyeCorner => Corners.radius(28);
 
   final List<Widget> children;
   final EdgeInsetsGeometry? margin;
@@ -714,8 +715,8 @@ class SettingsGroup extends StatelessWidget {
     final decoration = BoxDecoration(
       color: cardColor,
       borderRadius: context.isMornye
-          ? const BorderRadius.all(_mornyeCorner)
-          : BorderRadius.circular(context.tokens.radiusCard),
+          ? BorderRadius.all(_mornyeCorner)
+          : Corners.circular(context.tokens.radiusCard),
       border: context.isMornye
           ? null
           : Border.all(
@@ -761,7 +762,7 @@ class SettingsGroup extends StatelessWidget {
           Material(
             color: MornyeSettingsTheme.desktopGroupColor(context),
             clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(
+            borderRadius: Corners.circular(
               MornyeSettingsTheme.desktopGroupRadius,
             ),
             child: Column(
@@ -1004,7 +1005,7 @@ class SliverSettingsGroup extends StatelessWidget {
       final mornye = context.isMornye;
       // A computer's run is one of its Settings group boxes.
       final desktop = MornyeSettingsTheme.desktopList(context);
-      final end = Radius.circular(
+      final end = Corners.radius(
         desktop ? MornyeSettingsTheme.desktopGroupRadius : 28,
       );
       final radius = mornye
@@ -1662,7 +1663,7 @@ class SettingsChoiceChip extends StatelessWidget {
     final tokens = context.tokens;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final borderRadius = BorderRadius.circular(tokens.radiusCover);
+    final borderRadius = Corners.circular(tokens.radiusCover);
 
     final unselectedColor = context.isMornye
         ? Colors.transparent

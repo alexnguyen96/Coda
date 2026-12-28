@@ -13,6 +13,7 @@ import 'package:mornye/screens/settings/places/place_parts.dart';
 import 'package:mornye/screens/settings/places/settings_place.dart';
 import 'package:mornye/screens/settings/places/settings_place_route.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/services/frame_boost.dart';
@@ -104,7 +105,7 @@ class SettingsSearchField extends StatelessWidget {
         height: height,
         child: Material(
           color: _fieldColor(context),
-          shape: const StadiumBorder(),
+          shape: Corners.stadium(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
@@ -496,7 +497,7 @@ class _SearchPageState extends ConsumerState<_SearchPage> {
         : theme.textTheme.bodyLarge?.copyWith(fontSize: 17);
     return Material(
       color: _fieldColor(context),
-      shape: const StadiumBorder(),
+      shape: Corners.stadium(),
       clipBehavior: Clip.antiAlias,
       // A button that still grows has no room for the row yet.
       child: LayoutBuilder(
@@ -774,7 +775,7 @@ class _FoundIn extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: Corners.circular(20),
             child: Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 4, 8),
               child: Row(

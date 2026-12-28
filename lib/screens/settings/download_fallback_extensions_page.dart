@@ -4,6 +4,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -135,7 +136,7 @@ class _DownloadFallbackExtensionsPageState
                           ? null
                           : BoxDecoration(
                               color: settingsGroupColor(context),
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: Corners.circular(16),
                             ),
                       child: Text(
                         context.l10n.extensionsNoDownloadProvider,

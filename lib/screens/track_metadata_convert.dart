@@ -887,7 +887,7 @@ class CueSplitSheet extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: Corners.circular(12),
                   ),
                 ),
                 child: Text(context.l10n.cueSplitButton),

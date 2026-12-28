@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/desktop/desktop_info_section.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
@@ -60,7 +61,7 @@ class MornyePlayerDetailsSheet extends ConsumerWidget {
                         child: Row(
                           children: [
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: Corners.cover(6),
                               child: SizedBox.square(
                                 dimension: _desktopArtworkSize,
                                 child: PlayerArtwork(
@@ -194,7 +195,7 @@ class MornyePlayerDetailsSheet extends ConsumerWidget {
                           child: Row(
                             children: [
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: Corners.cover(10),
                                 child: SizedBox.square(
                                   dimension: _artworkSize,
                                   child: PlayerArtwork(

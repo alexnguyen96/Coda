@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -682,7 +683,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
                               ),
                               decoration: BoxDecoration(
                                 color: MornyeTheme.controlFill(context),
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: Corners.circular(16),
                               ),
                             ),
                           ],
@@ -886,7 +887,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
           DecoratedBox(
             decoration: BoxDecoration(
               color: MornyeTheme.controlFill(context),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: Corners.circular(16),
             ),
             child: Row(
               children: [
@@ -995,7 +996,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
       child: grouped
           ? Material(
               color: MornyeTheme.controlFill(context),
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: Corners.circular(28),
               clipBehavior: Clip.antiAlias,
               child: content,
             )

@@ -11,6 +11,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/link/link_source_names.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart' show mornyeIconFor;
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -956,7 +957,7 @@ class _PlayerPlaybackModeToolbarState extends State<PlayerPlaybackModeToolbar>
     final tokens = context.tokens;
     final height = tokens.minTouchTarget;
     final outer = Radius.circular(height / 2);
-    final inner = Radius.circular(tokens.radiusThumb);
+    final inner = Corners.radius(tokens.radiusThumb);
     final expressive = materialExpressiveEnabled(context);
     Widget slot(int index, PlayerPlaybackMode mode, BorderRadiusGeometry ends) {
       final pressed = pressedIndex;
@@ -1168,7 +1169,7 @@ class _QualityBadge extends ConsumerWidget {
         ? word
         : metadata.qualityLabel;
     if (text == null || text.isEmpty) return const SizedBox.shrink();
-    final radius = BorderRadius.circular(mornye ? 6 : 20);
+    final radius = Corners.circular(mornye ? 6 : 20);
     final badge = Container(
       padding: EdgeInsets.symmetric(
         horizontal: plain

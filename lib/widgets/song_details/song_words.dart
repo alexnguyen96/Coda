@@ -13,6 +13,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
@@ -897,7 +898,7 @@ class _SongWordsColumnState extends State<SongWordsColumn> {
                 ? Align(
                     alignment: AlignmentDirectional.topStart,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(FactRun.outerRadius),
+                      borderRadius: Corners.circular(FactRun.outerRadius),
                       child: Material(
                         color: FactTile.fill(context),
                         child: Padding(
@@ -1088,7 +1089,7 @@ class _RevealClip extends CustomClipper<RRect> {
     final value = along.value.clamp(0.0, 1.0);
     return RRect.fromRectAndRadius(
       Rect.lerp(from, Offset.zero & size, value)!,
-      Radius.circular(
+      Corners.radius(
         value == 1 ? 0 : lerpDouble(FactRun.outerRadius, 32, value)!,
       ),
     );
@@ -1150,7 +1151,7 @@ class SongWordsSheet extends StatelessWidget {
               child: Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: Corners.cover(12),
                     child: SizedBox.square(dimension: 52, child: cover),
                   ),
                   const SizedBox(width: 14),
@@ -1230,7 +1231,7 @@ class SongWordsSheet extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(FactRun.outerRadius),
+                  borderRadius: Corners.circular(FactRun.outerRadius),
                   child: RunButtons(
                     buttons: buttons,
                     height: 58,

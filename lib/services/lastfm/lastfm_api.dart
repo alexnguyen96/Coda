@@ -113,7 +113,9 @@ class LastfmApi {
        _client = client ?? http.Client();
 
   final LastfmServer server;
-  final LastfmCredentials credentials;
+
+  /// The account requests are made with: the build's, or the person's own.
+  LastfmCredentials credentials;
   final http.Client _client;
   final Uri _endpoint;
 

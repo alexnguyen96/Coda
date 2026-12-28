@@ -9,6 +9,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
@@ -378,7 +379,7 @@ class _SleepTimerPillState extends ConsumerState<SleepTimerPill> {
           onTap: onTap,
           onHighlightChanged: onPress,
           hoverColor: hover,
-          customBorder: const StadiumBorder(),
+          customBorder: Corners.stadium(),
           // The press itself answers: the pill is lower than the touch band.
           splashFactory: NoSplash.splashFactory,
           highlightColor: Colors.transparent,
@@ -409,7 +410,7 @@ class _SleepTimerPillState extends ConsumerState<SleepTimerPill> {
               child: DecoratedBox(
                 decoration: ShapeDecoration(
                   color: fill,
-                  shape: StadiumBorder(
+                  shape: Corners.stadium(
                     side: look.floats
                         ? BorderSide(
                             color: scheme.onSurface.withValues(alpha: .08),
@@ -517,7 +518,7 @@ class _SleepTimerPillState extends ConsumerState<SleepTimerPill> {
                                     ),
                                     child: Material(
                                       color: scheme.primary,
-                                      shape: const StadiumBorder(),
+                                      shape: Corners.stadium(),
                                       child: part(
                                         key: const ValueKey('sleep-timer-more'),
                                         onTap: _addTime,
@@ -549,7 +550,7 @@ class _SleepTimerPillState extends ConsumerState<SleepTimerPill> {
                                       child: DecoratedBox(
                                         decoration: ShapeDecoration(
                                           color: scheme.primary,
-                                          shape: const StadiumBorder(),
+                                          shape: Corners.stadium(),
                                         ),
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(
@@ -739,7 +740,7 @@ class SleepPausedBadge extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 6),
         decoration: ShapeDecoration(
           color: fill ?? colorScheme.surfaceContainerHigh,
-          shape: const StadiumBorder(),
+          shape: Corners.stadium(),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

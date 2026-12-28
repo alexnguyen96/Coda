@@ -591,7 +591,7 @@ extension _QueueTabSelectionActions on _QueueTabState {
                       vertical: isDesktopPlatform ? 8 : 16,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: Corners.circular(16),
                     ),
                   ),
                   child: Text(
@@ -624,7 +624,7 @@ extension _QueueTabSelectionActions on _QueueTabState {
                       vertical: isDesktopPlatform ? 8 : 16,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: Corners.circular(16),
                     ),
                   ),
                   child: Text(

@@ -660,7 +660,7 @@ class _FetchingProgressDialogState extends State<DiscographyFetchingDialog> {
               value: progress > 0 ? progress : null,
               trackColor: colorScheme.onSurface.withValues(alpha: 0.1),
               minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: Corners.circular(3),
               wavy: false,
             ),
             const SizedBox(height: 8),
@@ -706,7 +706,7 @@ class _FetchingProgressDialogState extends State<DiscographyFetchingDialog> {
 
     return AppAlertDialog(
       backgroundColor: colorScheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(28)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -742,7 +742,7 @@ class _FetchingProgressDialogState extends State<DiscographyFetchingDialog> {
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: Corners.circular(4),
             child: AppProgressIndicator.linear(
               value: progress > 0 ? progress : null,
               trackColor: colorScheme.surfaceContainerHighest,

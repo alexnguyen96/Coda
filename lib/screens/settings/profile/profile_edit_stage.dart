@@ -7,6 +7,7 @@ import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/screens/onboarding/onboarding_shapes.dart';
 import 'package:mornye/screens/settings/profile/profile_motion.dart';
 import 'package:mornye/screens/settings/profile/profile_plan.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -197,7 +198,7 @@ class ProfileEditStage extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     OutlineInputBorder border(double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: Corners.circular(20),
       borderSide: BorderSide(color: scheme.primary, width: width),
     );
     return TextField(

@@ -16,6 +16,7 @@ import 'package:mornye/screens/settings/places/settings_place.dart';
 import 'package:mornye/screens/settings/places/settings_place_route.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -143,9 +144,7 @@ class DownloadFromSheet extends ConsumerStatefulWidget {
         builder: (_) => Dialog(
           clipBehavior: Clip.antiAlias,
           constraints: BoxConstraints(maxWidth: isDesktopPlatform ? 660 : 720),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(32),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: Corners.circular(32)),
           child: sheet,
         ),
       );
@@ -472,7 +471,7 @@ class _SheetState extends ConsumerState<DownloadFromSheet>
                 color: ground,
                 borderRadius: _card
                     ? null
-                    : const BorderRadius.vertical(top: Radius.circular(32)),
+                    : BorderRadius.vertical(top: Corners.radius(32)),
                 clipBehavior: Clip.antiAlias,
                 child: _content(context),
               );
@@ -681,7 +680,7 @@ class _SheetState extends ConsumerState<DownloadFromSheet>
       child: widget.covers.length > 1
           ? _Fan(covers: widget.covers, open: _enter)
           : ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: Corners.cover(12),
               child: _Cover(widget.covers.first, size: size),
             ),
     );
@@ -795,7 +794,7 @@ class _Fan extends StatelessWidget {
     final pictures = [
       for (final cover in covers.take(3))
         ClipRRect(
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: Corners.cover(13),
           child: SizedBox.square(dimension: 66, child: _Cover(cover, size: 66)),
         ),
     ];

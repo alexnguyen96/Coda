@@ -724,7 +724,7 @@ class _BandFader extends StatelessWidget {
                 color: active && !mornye
                     ? colors.secondaryContainer
                     : Colors.transparent,
-                shape: const StadiumBorder(),
+                shape: Corners.stadium(),
                 clipBehavior: Clip.antiAlias,
                 animationDuration: tokens.motionFast,
                 child: InkWell(

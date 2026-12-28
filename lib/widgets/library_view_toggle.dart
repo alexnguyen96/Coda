@@ -11,6 +11,7 @@ import 'package:material_3_expressive/material_3_expressive.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -286,7 +287,7 @@ class _LibraryPillState extends State<LibraryPill>
     }
     _lastFill = selection;
     _lastLabel = shown;
-    const shape = StadiumBorder();
+    final shape = Corners.stadium();
     final labelColor = Color.lerp(
       colors.onSurfaceVariant,
       colors.onSecondaryContainer,

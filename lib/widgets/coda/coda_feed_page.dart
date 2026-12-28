@@ -221,7 +221,7 @@ class CodaFeedWhole extends StatelessWidget {
           itemCount: items.length,
           separatorBuilder: (_, _) => const SizedBox(height: 1),
           itemBuilder: (context, index) =>
-              CodaFeedBanner(item: items[index], host: host),
+              CodaFeedBanner(item: items[index], among: items, host: host),
         );
       case CodaFeedForm.songs:
         return SliverPadding(

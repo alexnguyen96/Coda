@@ -10,6 +10,8 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/computer_scrollbar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'flutter_test_config.dart' show originalDefaultStyle;
+
 void main() {
   tearDown(() {
     debugDesktopPlatformOverride = null;
@@ -28,28 +30,32 @@ void main() {
   });
 
   group('default theme style', () {
-    test('stays Material on mobile', () {
+    // The rest of the suite tests the styles Coda came from by default.
+    setUp(() => debugDefaultAppThemeStyle = null);
+
+    tearDown(() => debugDefaultAppThemeStyle = originalDefaultStyle);
+
+    test('is Coda on phones and computers', () {
       for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
         debugDefaultTargetPlatformOverride = platform;
-        expect(defaultAppThemeStyle(), AppThemeStyle.material);
-        expect(themeStyleFromString(null), AppThemeStyle.material);
+        expect(defaultAppThemeStyle(), AppThemeStyle.coda);
+        expect(themeStyleFromString(null), AppThemeStyle.coda);
       }
-    });
-
-    test('is Mornye on macOS and Material on Windows and Linux', () {
-      simulateDesktop(TargetPlatform.macOS);
-      expect(themeStyleFromString(null), AppThemeStyle.mornye);
-      simulateDesktop(TargetPlatform.windows);
-      expect(themeStyleFromString(null), AppThemeStyle.material);
-      simulateDesktop(TargetPlatform.linux);
-      expect(themeStyleFromString(null), AppThemeStyle.material);
+      for (final platform in [
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      ]) {
+        simulateDesktop(platform);
+        expect(themeStyleFromString(null), AppThemeStyle.coda);
+      }
     });
 
     test('applies only when no style is stored', () async {
       simulateDesktop(TargetPlatform.macOS);
       SharedPreferences.setMockInitialValues({});
       var prefs = await SharedPreferences.getInstance();
-      expect(loadBootstrapThemeSettings(prefs).style, AppThemeStyle.mornye);
+      expect(loadBootstrapThemeSettings(prefs).style, AppThemeStyle.coda);
 
       SharedPreferences.setMockInitialValues({kThemeStyleKey: 'material'});
       prefs = await SharedPreferences.getInstance();

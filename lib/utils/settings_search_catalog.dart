@@ -230,6 +230,12 @@ class SettingsSearchCatalog {
              keywords: const ['e-ink', 'eink', 'e-paper', 'black and white'],
            ),
            SettingsSearchEntry(
+             icon: Icons.auto_stories_outlined,
+             title: l10n.appearancePaperPages,
+             subtitle: l10n.appearancePaperPagesSubtitle,
+             keywords: const ['e-ink', 'eink', 'scroll', 'page'],
+           ),
+           SettingsSearchEntry(
              icon: Icons.brush_outlined,
              title: l10n.appearanceKeepPlayerColor,
              subtitle: l10n.appearanceKeepPlayerColorSubtitle,

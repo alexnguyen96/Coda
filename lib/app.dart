@@ -30,6 +30,7 @@ import 'package:mornye/theme/app_scroll_physics.dart';
 import 'package:mornye/theme/dynamic_color_wrapper.dart';
 import 'package:mornye/theme/material_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/paper_scroll.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/l10n/supported_locales.dart';
@@ -56,6 +57,7 @@ import 'package:mornye/widgets/link/link_refusal_notices.dart';
 import 'package:mornye/widgets/lyrics_accessibility.dart';
 import 'package:mornye/widgets/mornye_glass_preparation.dart';
 import 'package:mornye/widgets/opening/app_opening.dart';
+import 'package:mornye/widgets/paper_gray.dart';
 import 'package:mornye/widgets/playback_feedback.dart';
 import 'package:mornye/widgets/theme_reveal.dart';
 import 'package:mornye/widgets/tv_navigation.dart';
@@ -181,7 +183,12 @@ class _VerticalScrollbarBehavior extends MaterialScrollBehavior {
 ScrollBehavior appScrollBehavior({
   required bool disableOverscrollEffects,
   bool materialStyle = false,
+  bool paper = false,
+  bool paperPages = true,
 }) {
+  if (paper && !isDesktopPlatform) {
+    return PaperScrollBehavior(turnsPages: paperPages);
+  }
   if (disableOverscrollEffects) {
     return const _VerticalScrollbarBehavior().copyWith(overscroll: false);
   }
@@ -311,7 +318,13 @@ Widget buildAppContent(
       ),
     );
   }
-  return _AppMaterialMotion(child: _AppMediaQuery(child: appContent));
+  return Consumer(
+    builder: (context, ref, child) => PaperGray(
+      on: ref.watch(themeProvider.select((theme) => theme.paperMode)),
+      child: child!,
+    ),
+    child: _AppMaterialMotion(child: _AppMediaQuery(child: appContent)),
+  );
 }
 
 // The Linux runner can answer after the first frame. Watch only the renderer
@@ -463,12 +476,14 @@ class MornyeApp extends ConsumerWidget {
     final instantMaterial =
         !isAndroidTv && ref.watch(_motionCeiling) == MaterialMotionTier.low;
 
+    final (paper, paperPages) = ref.watch(
+      themeProvider.select((theme) => (theme.paperMode, theme.paperPages)),
+    );
+
     return DynamicColorWrapper(
       builder: (lightTheme, darkTheme, themeMode) {
         final isMornye = lightTheme.extension<MornyeTheme>() != null;
-        final reduceMotion =
-            MaterialMotionScope.reduced(context) ||
-            ref.read(themeProvider).paperMode;
+        final reduceMotion = MaterialMotionScope.reduced(context) || paper;
         final themeMotion = isMornye
             ? MornyeMotion.effects
             : AppMotionSpec(
@@ -484,6 +499,8 @@ class MornyeApp extends ConsumerWidget {
           scrollBehavior: appScrollBehavior(
             disableOverscrollEffects: disableOverscrollEffects,
             materialStyle: !isMornye,
+            paper: paper,
+            paperPages: paperPages,
           ),
           // Under a growing shape the new theme is there at once.
           themeAnimationDuration:

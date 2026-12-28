@@ -8,6 +8,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
 import 'package:mornye/services/weekly_releases.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -225,7 +226,7 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                                     url: release.coverUrl ?? '',
                                     width: 56,
                                     height: 56,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: Corners.cover(8),
                                     placeholder: (_) => const SizedBox.square(
                                       dimension: 56,
                                       child: AppIcon.adaptive(
@@ -565,7 +566,7 @@ class _PhoneReleaseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(materialRowCoverRadius);
+    final radius = Corners.circular(materialRowCoverRadius);
     final cover = release.coverUrl;
     final date = DateFormat.yMMMd(
       Localizations.localeOf(context).toLanguageTag(),

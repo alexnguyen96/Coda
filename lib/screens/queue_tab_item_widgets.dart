@@ -587,7 +587,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
 
   Widget _buildCoverArt(BuildContext context, DownloadItem item) {
     final coverSize = _queueCoverSize();
-    final radius = BorderRadius.circular(8);
+    final radius = Corners.circular(8);
 
     final cover = LocalOrNetworkCoverImage(
       url: item.track.coverUrl ?? '',
@@ -1076,7 +1076,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
     double radius = 8,
     int gridCacheWidth = 200,
   ]) {
-    final corners = BorderRadius.circular(radius);
+    final corners = Corners.circular(radius);
     final cacheSize = size != null ? (size * 2).toInt() : gridCacheWidth;
     final iconSize = size != null ? size * 0.4 : 32.0;
 
@@ -1797,9 +1797,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
       QueueSwipeActions? swipe,
     }) => TrackCard(
       dense: phone,
-      leadingRadius: phone
-          ? BorderRadius.circular(materialRowCoverRadius)
-          : null,
+      leadingRadius: phone ? Corners.circular(materialRowCoverRadius) : null,
       isSelectionMode: _isSelectionMode,
       isSelected: isSelected,
       isCurrent: current,

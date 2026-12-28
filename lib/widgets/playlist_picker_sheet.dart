@@ -7,6 +7,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
+import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -890,7 +891,7 @@ class _PlaylistPickerThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final borderRadius = BorderRadius.circular(radius);
+    final borderRadius = Corners.circular(radius);
 
     return SizedBox(
       width: size,
@@ -992,7 +993,7 @@ class _PlaylistPickerThumbnail extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: Corners.circular(radius),
       ),
       child: Icon(
         context.isMornye ? CupertinoIcons.music_note_list : Icons.queue_music,

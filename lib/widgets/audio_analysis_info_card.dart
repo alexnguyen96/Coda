@@ -153,7 +153,7 @@ class _AudioInfoCard extends StatelessWidget {
     return AppContentCard(
       elevation: 0,
       color: settingsGroupColor(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: Corners.circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
