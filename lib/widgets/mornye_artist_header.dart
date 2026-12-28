@@ -16,6 +16,10 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_collection_header.dart'
+    show CodaPictureName;
+import 'package:mornye/widgets/coda/coda_picture_header.dart';
 import 'package:mornye/widgets/desktop/desktop_top_row.dart';
 import 'package:mornye/widgets/desktop/desktop_window.dart'
     show desktopOwnTitleBarPlatform;
@@ -110,6 +114,14 @@ class _MornyeArtistSurfaceState extends State<MornyeArtistSurface> {
     // Desktop album and playlist pages keep the plain pane background and
     // app accent; artist pages keep their artwork tint.
     if (isDesktopPlatform && widget.neutralActions) return widget.child;
+    if (codaHeaders(context)) {
+      // iOS 9 left the page white, or black in the dark, whatever its cover.
+      ShellNavigationService.clearChromeBrightness(this);
+      return HeaderPalette(
+        scheme: Theme.of(context).colorScheme,
+        child: widget.child,
+      );
+    }
     final baseTheme = Theme.of(context);
     if (!identical(baseTheme, _baseTheme) ||
         defaultTargetPlatform != _basePlatform) {
@@ -325,6 +337,23 @@ class MornyeArtistHeader extends StatelessWidget {
   ];
 
   List<Widget> _slivers(BuildContext context) {
+    if (codaHeaders(context)) {
+      return CodaPictureHeader(
+        title: name,
+        identity: _ArtistIdentity(
+          name: name,
+          logoUrl: logoUrl,
+          logoSize: const Size(240, 72),
+          style: CodaPictureName.styleOf(context),
+          align: AlignmentDirectional.bottomStart,
+        ),
+        picture: artwork,
+        badge: badge,
+        note: listeners,
+        actions: actions.isEmpty ? null : CodaActionRow(children: actions),
+        barActions: toolbarActions,
+      ).slivers(context);
+    }
     final surface = Theme.of(context).colorScheme.surface;
     // The title dissolves in on the effects spring, and with reduced motion
     // as well.
@@ -460,7 +489,16 @@ class MornyeArtistHeader extends StatelessWidget {
                             constraints: BoxConstraints(
                               maxHeight: identityHeight,
                             ),
-                            child: _buildIdentity(context),
+                            child: _ArtistIdentity(
+                              name: name,
+                              logoUrl: logoUrl,
+                              logoSize: _logoSize,
+                              style: TextStyle(
+                                fontSize: _nameSize,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
                           if (listeners != null) ...[
                             const SizedBox(height: 7),
@@ -505,18 +543,31 @@ class MornyeArtistHeader extends StatelessWidget {
   static double get _nameSize => isDesktopPlatform ? 44 : 30;
   static Size get _logoSize =>
       isDesktopPlatform ? const Size(440, 128) : const Size(320, 96);
+}
 
-  Widget _buildIdentity(BuildContext context) {
+/// The artist's name, or the logo that stands for it once it is there.
+class _ArtistIdentity extends StatelessWidget {
+  const _ArtistIdentity({
+    required this.name,
+    required this.logoUrl,
+    required this.logoSize,
+    required this.style,
+    this.align = Alignment.center,
+  });
+
+  final String name;
+  final String? logoUrl;
+  final Size logoSize;
+  final TextStyle style;
+  final AlignmentGeometry align;
+
+  @override
+  Widget build(BuildContext context) {
     final fallback = Text(
       name,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: _nameSize,
-        fontWeight: FontWeight.bold,
-        color: Colors.white,
-      ),
+      textAlign: align == Alignment.center ? TextAlign.center : TextAlign.start,
+      style: style,
     );
-    final logoSize = _logoSize;
     final logo = logoUrl?.trim();
     if (logo == null || logo.isEmpty) return fallback;
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
@@ -535,6 +586,7 @@ class MornyeArtistHeader extends StatelessWidget {
           policy: ResizeImagePolicy.fit,
         ),
         fit: BoxFit.contain,
+        alignment: align,
         frameBuilder: (_, child, frame, _) => frame == null
             ? fallback
             : ConstrainedBox(

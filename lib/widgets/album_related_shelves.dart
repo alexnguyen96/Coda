@@ -32,6 +32,8 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_snack_bar.dart'
     show showCannotOpenFileSnackBar;
 import 'package:mornye/widgets/cached_cover_image.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/collection_hero/collection_press.dart';
 import 'package:mornye/widgets/cover_caption.dart';
 import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
@@ -478,6 +480,33 @@ class _AlbumShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (codaHeaders(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CodaSectionBand(title: title, onOpen: onShowAll),
+          CodaCoverShelf(
+            itemCount: items.length,
+            captionLines: items.any((item) => item.subtitle != null) ? 2 : 1,
+            itemBuilder: (context, index, side) {
+              final item = items[index];
+              return MornyeZoomSource(
+                key: ValueKey(item.id),
+                radius: 0,
+                child: CodaCoverTile(
+                  cover: item.cover(context, side),
+                  title: item.title,
+                  subtitle: item.subtitle ?? '',
+                  side: side,
+                  semanticLabel: item.semanticLabel,
+                  onTap: item.onTap,
+                ),
+              );
+            },
+          ),
+        ],
+      );
+    }
     final inset = wideListInset(context);
     final mornye = context.isMornye;
     // Headings line up with the footer and the suggestions heading; Mornye

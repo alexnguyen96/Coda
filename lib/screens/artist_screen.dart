@@ -101,7 +101,10 @@ import 'package:mornye/widgets/desktop/row_action_reveal.dart';
 import 'package:mornye/widgets/tv_navigation.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/material_expressive.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 
 part 'artist_albums_page.dart';
 part 'artist_screen_widgets.dart';
@@ -322,6 +325,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen>
       _albums = widget.albums == null
           ? null
           : sortArtistAlbumsNewestFirst(widget.albums!);
+      _releases = widget.releases;
       _topTracks = widget.topTracks;
       _headerImageUrl = widget.headerImageUrl;
       _headerVideoUrl = widget.headerVideoUrl;

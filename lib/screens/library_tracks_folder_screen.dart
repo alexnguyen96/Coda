@@ -96,6 +96,7 @@ import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/services/playable_media.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
 
 export 'package:mornye/models/library_collections.dart'
     show LibraryTracksFolderMode;
@@ -1633,6 +1634,13 @@ class _LibraryTracksFolderScreenState
                     Flexible(
                       child: _buildPlayAllCenterButton(_folderData.tracks),
                     ),
+                    _buildShuffleButton(),
+                  ],
+                ),
+                _ when CodaBareControls.of(context) => CodaActionRow(
+                  children: [
+                    _buildDownloadAllCenterButton(_folderData.tracks, count),
+                    _buildPlayAllCenterButton(_folderData.tracks),
                     _buildShuffleButton(),
                   ],
                 ),

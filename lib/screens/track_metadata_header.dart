@@ -375,6 +375,9 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
         children: [play, ?edit, ?queue],
       );
     }
+    if (CodaBareControls.of(header)) {
+      return CodaActionRow(children: [?edit, play, ?queue]);
+    }
     if (header.isMornye) {
       return Row(
         spacing: tokens.gapMd,

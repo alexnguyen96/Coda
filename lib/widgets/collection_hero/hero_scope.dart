@@ -236,7 +236,9 @@ class HeroScope extends InheritedWidget {
 
   /// Details start at the cover's edge here, and are centered elsewhere.
   static TextAlign textAlignOf(BuildContext context) =>
-      maybeOf(context) == null ? TextAlign.center : TextAlign.start;
+      maybeOf(context) == null && !DetailsAtStart.of(context)
+      ? TextAlign.center
+      : TextAlign.start;
 
   /// Fades [child] as the button from the corner takes its place in the bar.
   static Widget givesWay(BuildContext context, Widget child) {
@@ -275,4 +277,16 @@ class _Ride extends ValueListenable<double> {
 
   @override
   void removeListener(VoidCallback listener) => scroll.removeListener(listener);
+}
+
+/// Marks details that stand beside a cover without a [HeroScope], each line
+/// from its start.
+class DetailsAtStart extends InheritedWidget {
+  const DetailsAtStart({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DetailsAtStart>() != null;
+
+  @override
+  bool updateShouldNotify(DetailsAtStart oldWidget) => false;
 }

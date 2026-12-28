@@ -37,6 +37,7 @@ import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/loaded_sliver_fade_in.dart' show fadeLoadedState;
 import 'package:mornye/widgets/mornye_artist_header.dart';
@@ -1055,7 +1056,7 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
           : Builder(
               builder: (header) => Text(
                 show.author.trim(),
-                textAlign: TextAlign.center,
+                textAlign: HeroScope.textAlignOf(header),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: isDesktopPlatform
@@ -1475,6 +1476,9 @@ class PodcastShowActions extends StatelessWidget {
             SizedBox(width: 160, child: follow),
           ],
         );
+      }
+      if (CodaBareControls.of(context)) {
+        return CodaActionRow(children: [play, follow]);
       }
       return Row(
         children: [

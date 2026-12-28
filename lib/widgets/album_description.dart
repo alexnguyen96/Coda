@@ -652,7 +652,9 @@ class _AlbumDescriptionState extends State<AlbumDescription> {
                 ),
               ),
               Divider(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.15),
+                color: context.isCoda
+                    ? theme.colorScheme.outlineVariant
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.15),
               ),
             ],
           );

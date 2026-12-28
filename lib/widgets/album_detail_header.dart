@@ -28,7 +28,8 @@ import 'package:mornye/widgets/mornye_glass_press.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/bar_back_button.dart';
-import 'package:mornye/widgets/coda/coda_chrome.dart' show CodaBareControls;
+import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_collection_header.dart';
 import 'package:mornye/widgets/collection_hero/collection_hero.dart';
 import 'package:mornye/widgets/collection_hero/hero_buttons.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -342,6 +343,7 @@ class AlbumDetailHeader extends StatelessWidget {
     if (!context.isMornye || (coverBuilder == null && !immersive)) {
       return [this];
     }
+    if (codaHeaders(context)) return codaCollectionHeader(context, this);
     final scheme = Theme.of(context).colorScheme;
     final edgeInset = detailHeaderEdgeInset(context);
     final screenSize = MediaQuery.sizeOf(context);
@@ -1370,6 +1372,7 @@ class AlbumPlayActions extends StatelessWidget {
     if (isDesktopPlatform && heroScope == null) {
       return _buildDesktop(context, scheme);
     }
+    if (CodaBareControls.of(context)) return _buildBare(context);
     if (context.isMornye) {
       // The reference phone's row: round buttons either side of a 160 pt
       // Play capsule.
@@ -1491,6 +1494,35 @@ class AlbumPlayActions extends StatelessWidget {
     );
   }
 
+  /// The same four in one line of bare buttons.
+  Widget _buildBare(BuildContext context) => CodaActionRow(
+    children: [
+      if (onDownload != null)
+        HeaderCircleButton(
+          icon: Icons.download_for_offline_outlined,
+          tooltip: context.l10n.offlineSave,
+          onPressed: onDownload,
+        ),
+      HeaderFilledButton(
+        icon: isPlaying ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+        label: playLabel,
+        onPressed: onPlay,
+      ),
+      if (showShuffle)
+        HeaderCircleButton(
+          icon: CupertinoIcons.shuffle,
+          tooltip: shuffleTooltip,
+          onPressed: onShuffle,
+        ),
+      if (onAddToPlaylist != null)
+        HeaderCircleButton(
+          icon: CupertinoIcons.add,
+          tooltip: context.l10n.tooltipAddToPlaylist,
+          onPressed: onAddToPlaylist,
+        ),
+    ],
+  );
+
   /// Shuffle, Play and "+" at their own widths along the artwork's bottom
   /// edge: shuffle, the high-contrast Play capsule, then download and "+" as
   /// round buttons in Mornye; a filled Play button with tonal icon buttons
@@ -1605,6 +1637,13 @@ class HeaderFilledButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
+    if (CodaBareControls.of(context)) {
+      return CodaTextAction(
+        icon: mornyeIconFor(icon),
+        label: label,
+        onPressed: onPressed,
+      );
+    }
     if (context.isMornye) {
       return _MornyeHeaderButton(
         icon: mornyeIconFor(icon),
@@ -1722,7 +1761,8 @@ class HeaderCircleButton extends ConsumerWidget {
       return IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
-        color: iconColor,
+        // White is asked for over a picture, where a plate held the button.
+        color: iconColor == Colors.white ? null : iconColor,
         icon: AppIcon(mornyeIconFor(icon), size: 22),
       );
     }
@@ -2114,7 +2154,10 @@ class HeaderMetaRow extends StatelessWidget {
     final dot = (isDesktopPlatform && context.isMornye) || material;
     // No dot is left hanging where the details break onto a second line.
     return SeparatedWrap(
-      center: !isDesktopPlatform && !large,
+      center:
+          !isDesktopPlatform &&
+          !large &&
+          HeroScope.textAlignOf(context) == TextAlign.center,
       runSpacing: material ? 0 : 4,
       separator: Padding(
         padding: EdgeInsets.symmetric(horizontal: dot ? 4 : 6),
@@ -2155,7 +2198,7 @@ Widget libraryAlbumSubtitle(BuildContext context, String artist) => Builder(
                   fontSize: context.tokens.headerSubtitleSize,
                   fontWeight: FontWeight.w400,
                 ),
-          textAlign: TextAlign.center,
+          textAlign: HeroScope.textAlignOf(header),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

@@ -215,6 +215,36 @@ extension _ArtistScreenSections on _ArtistScreenState {
               ],
         actions: isSelectionMode
             ? const []
+            : codaHeaders(context)
+            ? [
+                if (showPlayer && (_isLoadingDiscography || hasDiscography))
+                  HeaderCircleButton(
+                    icon: CupertinoIcons.shuffle,
+                    tooltip: context.l10n.actionShuffle,
+                    onPressed: () => _shuffleArtist(context),
+                  ),
+                if (_isLoadingDiscography || hasDiscography)
+                  HeaderCircleButton(
+                    icon: CupertinoIcons.arrow_down,
+                    tooltip: context.l10n.discographyDownload,
+                    onPressed: hasDiscography
+                        ? () => _showDiscographyOptions(
+                            context,
+                            colorScheme,
+                            albums,
+                          )
+                        : null,
+                  ),
+                HeaderCircleButton(
+                  icon: isFavoriteArtist
+                      ? CupertinoIcons.star_fill
+                      : CupertinoIcons.star,
+                  tooltip: isFavoriteArtist
+                      ? context.l10n.artistOptionRemoveFromFavorites
+                      : context.l10n.artistOptionAddToFavorites,
+                  onPressed: () => _toggleFavoriteArtist(context),
+                ),
+              ]
             : [
                 // Balances the star, keeping the larger button centered.
                 // Shuffle plays here, so another player keeps only the space.
@@ -994,21 +1024,24 @@ extension _ArtistScreenSections on _ArtistScreenState {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 24, 16, 12),
-              child: joined && isDesktopPlatform && pageCount > 1
-                  ? Row(
-                      children: [
-                        Expanded(child: heading),
-                        ValueListenableBuilder<int>(
-                          valueListenable: _popularPage,
-                          builder: (context, page, _) =>
-                              _buildPopularPager(context, page, pageCount),
-                        ),
-                      ],
-                    )
-                  : heading,
-            ),
+            if (codaHeaders(context))
+              CodaSectionBand(title: context.l10n.artistPopular)
+            else
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 24, 16, 12),
+                child: joined && isDesktopPlatform && pageCount > 1
+                    ? Row(
+                        children: [
+                          Expanded(child: heading),
+                          ValueListenableBuilder<int>(
+                            valueListenable: _popularPage,
+                            builder: (context, page, _) =>
+                                _buildPopularPager(context, page, pageCount),
+                          ),
+                        ],
+                      )
+                    : heading,
+              ),
             SizedBox(
               height: rowsPerPage * rowHeight + (rowsPerPage - 1) * rowGap,
               child: PageView.builder(
@@ -1047,7 +1080,12 @@ extension _ArtistScreenSections on _ArtistScreenState {
             if (dotCount > 1)
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: EdgeInsets.fromLTRB(
+                    0,
+                    8,
+                    0,
+                    codaHeaders(context) ? 12 : 0,
+                  ),
                   child: ValueListenableBuilder<int>(
                     valueListenable: _popularPage,
                     builder: (context, page, _) {
@@ -1211,7 +1249,11 @@ extension _ArtistScreenSections on _ArtistScreenState {
                     : joined
                     ? const EdgeInsetsDirectional.fromSTEB(12, 8, 6, 8)
                     : EdgeInsetsDirectional.fromSTEB(
-                        context.isMornye ? 20 : 16,
+                        codaHeaders(context)
+                            ? CodaTheme.pageInset
+                            : context.isMornye
+                            ? 20
+                            : 16,
                         8,
                         materialPhone ? 4 : 10,
                         8,
@@ -1376,14 +1418,26 @@ extension _ArtistScreenSections on _ArtistScreenState {
           children: [
             row,
             PositionedDirectional(
-              start: compact ? 60 : 80,
-              end: compact ? 0 : 20,
+              start: compact
+                  ? 60
+                  : codaHeaders(context)
+                  ? CodaTheme.pageInset + 60
+                  : 80,
+              end: compact || codaHeaders(context) ? 0 : 20,
               bottom: 0,
-              child: Divider(
-                height: 1,
-                thickness: 0.5,
-                color: Colors.white.withValues(alpha: 0.12),
-              ),
+              child: codaHeaders(context)
+                  ? DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: codaHairline(context, row: true),
+                        ),
+                      ),
+                    )
+                  : Divider(
+                      height: 1,
+                      thickness: 0.5,
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
             ),
           ],
         );
@@ -1537,6 +1591,29 @@ extension _ArtistScreenSections on _ArtistScreenState {
         listPadding: 16 - _materialShelfGap / 2,
       );
     }
+    if (codaHeaders(context)) {
+      // Three covers to the width, almost edge to edge.
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final side = CodaCoverMeasure.of(constraints.maxWidth).side - 1;
+          return _albumShelf(
+            context,
+            title,
+            albums,
+            colorScheme,
+            label: title,
+            showTiles: showTiles,
+            onShowAll: showAll,
+            showTypeBadge: showTypeBadge,
+            tileSize: side,
+            sectionHeight: CodaCoverMeasure.extent(context, side),
+            headingStyle: null,
+            headingPadding: EdgeInsets.zero,
+            listPadding: 0,
+          );
+        },
+      );
+    }
     return _albumShelf(
       context,
       '$title (${albums.length})',
@@ -1572,7 +1649,8 @@ extension _ArtistScreenSections on _ArtistScreenState {
     required double listPadding,
   }) {
     final materialPhone = !context.isMornye && !isDesktopPlatform;
-    final gap = materialPhone ? _materialShelfGap : 8.0;
+    final coda = codaHeaders(context);
+    final gap = _albumShelfGap(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1585,6 +1663,13 @@ extension _ArtistScreenSections on _ArtistScreenState {
             final offersAll =
                 !isSelectionMode &&
                 (overflows || (_albumsNext?.isNotEmpty ?? false));
+            if (coda) {
+              return CodaSectionBand(
+                title: title,
+                onOpen: offersAll ? onShowAll : null,
+                trailing: Text('${albums.length}'),
+              );
+            }
             return Padding(
               padding: headingPadding,
               child: !offersAll
@@ -1877,9 +1962,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
     return Container(
       width: tileSize,
       height: sectionHeight,
-      margin: EdgeInsets.symmetric(
-        horizontal: _isMaterialPhone(context) ? _materialShelfGap / 2 : 4,
-      ),
+      margin: EdgeInsets.symmetric(horizontal: _albumShelfGap(context) / 2),
       child: MornyeZoomSource(
         radius: _albumCoverRadius(context),
         child: Column(
@@ -1938,7 +2021,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: codaHeaders(context) ? 6 : 8),
             Expanded(
               child: _ArtistAlbumCaption(album: album, showType: showTypeBadge),
             ),

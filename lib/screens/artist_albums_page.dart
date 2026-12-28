@@ -3,6 +3,12 @@ part of 'artist_screen.dart';
 /// Space between the covers of a Material phone shelf.
 const _materialShelfGap = 12.0;
 
+double _albumShelfGap(BuildContext context) => _isMaterialPhone(context)
+    ? _materialShelfGap
+    : codaHeaders(context)
+    ? codaCoverGap
+    : 8;
+
 bool _isMaterialPhone(BuildContext context) =>
     !context.isMornye && !isDesktopPlatform;
 
@@ -40,8 +46,10 @@ class _ArtistAlbumsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captionHeight =
-        artistAlbumSectionHeight(context) - artistAlbumTileSize(context);
+    final coda = codaHeaders(context);
+    final captionHeight = coda
+        ? CodaCoverMeasure.extent(context, 0)
+        : artistAlbumSectionHeight(context) - artistAlbumTileSize(context);
     return Scaffold(
       body: NotificationListener<ScrollMetricsNotification>(
         onNotification: (notification) => _onMetrics(notification.metrics),
@@ -57,14 +65,20 @@ class _ArtistAlbumsPage extends StatelessWidget {
                   return SliverMainAxisGroup(
                     slivers: [
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        padding: coda
+                            ? EdgeInsets.zero
+                            : const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         sliver: SliverLayoutInfoBuilder<double>(
                           select: (constraints) => constraints.crossAxisExtent,
                           builder: (context, width) {
-                            const gap = 12.0;
+                            final gap = coda ? codaCoverGap : 12.0;
                             final fit =
                                 (width + gap) ~/ (searchCoverMinExtent + gap);
-                            final count = fit < 2 ? 2 : fit;
+                            final count = coda
+                                ? CodaCoverMeasure.of(width).columns
+                                : fit < 2
+                                ? 2
+                                : fit;
                             final cover = (width - gap * (count - 1)) / count;
                             return SliverGrid.builder(
                               gridDelegate:
@@ -187,7 +201,7 @@ class _ArtistAlbumCell extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: codaHeaders(context) ? 6 : 8),
         Expanded(
           child: _ArtistAlbumCaption(album: album, showType: showTypeBadge),
         ),
@@ -327,6 +341,12 @@ class _ArtistAlbumCaption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final material = _isMaterialPhone(context);
+    if (codaHeaders(context)) {
+      return CodaCoverCaption(
+        title: album.name,
+        subtitle: _albumDetails(context, album),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

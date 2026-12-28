@@ -59,11 +59,18 @@ class CodaBareControls extends InheritedWidget {
   const CodaBareControls({
     super.key,
     this.trailing = false,
+    this.color,
     required super.child,
   });
 
   /// After the title, where no profile stands: Coda has it before the title.
   final bool trailing;
+
+  /// Stands in for the accent, such as over a picture.
+  final Color? color;
+
+  static Color? colorOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CodaBareControls>()?.color;
 
   static bool of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CodaBareControls>() != null;
@@ -76,7 +83,7 @@ class CodaBareControls extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CodaBareControls oldWidget) =>
-      trailing != oldWidget.trailing;
+      trailing != oldWidget.trailing || color != oldWidget.color;
 }
 
 /// What the Mornye style draws as floating glass, in Coda: a flat plate with
@@ -342,24 +349,30 @@ class CodaSliverNavBar extends StatelessWidget {
     );
   }
 
-  /// [child]'s buttons in the accent, with no plate behind them.
+  /// [child]'s buttons in the accent, with no plate behind them. [color]
+  /// stands in for the accent, also in a group within [child].
   static Widget bare(
     BuildContext context,
     Widget child, {
     bool trailing = false,
-  }) => CodaBareControls(
-    trailing: trailing,
-    child: IconButtonTheme(
-      data: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          foregroundColor: Theme.of(context).colorScheme.primary,
-          minimumSize: const Size.square(44),
-          padding: EdgeInsets.zero,
+    Color? color,
+  }) {
+    final own = color ?? CodaBareControls.colorOf(context);
+    return CodaBareControls(
+      trailing: trailing,
+      color: own,
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            foregroundColor: own ?? Theme.of(context).colorScheme.primary,
+            minimumSize: const Size.square(44),
+            padding: EdgeInsets.zero,
+          ),
         ),
+        child: child,
       ),
-      child: child,
-    ),
-  );
+    );
+  }
 }
 
 /// The thin arrow back to the page before.
@@ -372,7 +385,10 @@ class CodaBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-    color: color ?? Theme.of(context).colorScheme.primary,
+    color:
+        color ??
+        CodaBareControls.colorOf(context) ??
+        Theme.of(context).colorScheme.primary,
     icon: Icon(
       Directionality.of(context) == TextDirection.rtl
           ? CupertinoIcons.chevron_forward

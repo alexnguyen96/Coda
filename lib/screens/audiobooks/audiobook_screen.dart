@@ -31,6 +31,7 @@ import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/collection_hero/collection_hero.dart'
     show collectionHeroLayout;
+import 'package:mornye/widgets/collection_hero/hero_scope.dart' show HeroScope;
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_media_row.dart';
@@ -496,7 +497,7 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
                             ? FontWeight.w400
                             : FontWeight.w600,
                       ),
-                textAlign: TextAlign.center,
+                textAlign: HeroScope.textAlignOf(header),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

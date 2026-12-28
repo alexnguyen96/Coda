@@ -2,11 +2,16 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/track_provider.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/corners.dart';
+import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/editorial_notes.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart' show CodaSliverNavBar;
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/cover_stand_in.dart';
 
 /// The artist's newest album, with a short note and a download action.
@@ -94,6 +99,7 @@ class _ArtistFeaturedAlbumCardState extends State<ArtistFeaturedAlbumCard> {
       if (album.releaseDate.isNotEmpty) album.releaseDate.split('-').first,
       if (album.totalTracks > 0) l10n.tracksCount(album.totalTracks),
     ].join(' · ');
+    if (codaHeaders(context)) return _buildCoda(context, summary);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
       child: Material(
@@ -164,6 +170,88 @@ class _ArtistFeaturedAlbumCardState extends State<ArtistFeaturedAlbumCard> {
           ),
         ),
       ),
+    );
+  }
+
+  /// The release under a band, on the page itself.
+  Widget _buildCoda(BuildContext context, String summary) {
+    final l10n = context.l10n;
+    final album = widget.album;
+    final scheme = Theme.of(context).colorScheme;
+    final caption = CodaTheme.caption(context).copyWith(fontSize: 13);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CodaSectionBand(title: l10n.artistLatestRelease),
+        CodaPress(
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              CodaTheme.pageInset,
+              0,
+              4,
+              12,
+            ),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 88,
+                  child: LocalOrNetworkCoverImage(
+                    url: album.coverUrl ?? '',
+                    placeholder: (_) => CoverStandIn(
+                      [album.coverUrl],
+                      orElse: ColoredBox(color: scheme.surfaceContainerHighest),
+                    ),
+                    unavailable: (_) => ColoredBox(
+                      color: scheme.surfaceContainerHighest,
+                      child: Icon(
+                        CupertinoIcons.square_stack,
+                        size: 32,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                    children: [
+                      Text(
+                        album.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: context.isPaper
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        _note ?? summary,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: caption,
+                      ),
+                    ],
+                  ),
+                ),
+                CodaSliverNavBar.bare(
+                  context,
+                  HeaderCircleButton(
+                    icon: CupertinoIcons.arrow_down,
+                    tooltip: l10n.dialogDownload,
+                    onPressed: widget.onDownload,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:mornye/routes/card_entrance.dart';
 import 'package:mornye/services/collection_suggestions.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -15,6 +16,9 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart' show CodaSliverNavBar;
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/late_part.dart';
@@ -337,6 +341,32 @@ class _CollectionSuggestionsSliverState
         ),
       );
     }
+    final rows = [
+      for (final (index, track) in tracks.indexed)
+        TrackCardSegment.at(
+          key: ValueKey('suggestion:${track.source}:${track.id}'),
+          index: index,
+          count: tracks.length,
+          child: _SuggestionRow(
+            track: track,
+            addTooltip: addTooltip(context),
+            onAdd: () => _add(track),
+            onDownload: () => _download(track),
+          ),
+        ),
+    ];
+    if (codaHeaders(context)) {
+      return SliverMainAxisGroup(
+        slivers: [
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          SliverToBoxAdapter(child: header),
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: inset),
+            sliver: SliverList.list(children: rows),
+          ),
+        ],
+      );
+    }
     return SliverPadding(
       // A Material phone leaves 32 dp between sections.
       padding: EdgeInsets.fromLTRB(
@@ -345,23 +375,7 @@ class _CollectionSuggestionsSliverState
         inset,
         0,
       ),
-      sliver: SliverList.list(
-        children: [
-          header,
-          for (final (index, track) in tracks.indexed)
-            TrackCardSegment.at(
-              key: ValueKey('suggestion:${track.source}:${track.id}'),
-              index: index,
-              count: tracks.length,
-              child: _SuggestionRow(
-                track: track,
-                addTooltip: addTooltip(context),
-                onAdd: () => _add(track),
-                onDownload: () => _download(track),
-              ),
-            ),
-        ],
-      ),
+      sliver: SliverList.list(children: [header, ...rows]),
     );
   }
 }
@@ -429,6 +443,30 @@ class _SuggestionsHeader extends StatelessWidget {
             style: IconButton.styleFrom(
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
+          ),
+        ],
+      );
+    }
+    if (codaHeaders(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CodaSectionBand(
+            title: l10n.collectionSuggestionsTitle,
+            trailing: CodaSliverNavBar.bare(
+              context,
+              AppIconButton(
+                icon: const AppIcon.adaptive(Icons.refresh, size: 20),
+                tooltip: l10n.collectionSuggestionsRefresh,
+                onPressed: onRefresh,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: CodaTheme.pageInset,
+            ),
+            child: Text(note, style: CodaTheme.caption(context)),
           ),
         ],
       );

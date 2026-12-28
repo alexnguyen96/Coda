@@ -127,6 +127,9 @@ jobs:
       - name: Test APK signer checks
         run: python3 -m unittest discover -s scripts -p 'test_apk_signing.py'
 
+      - name: Test the failed tests script
+        run: python3 -m unittest discover -s scripts -p 'test_failed_tests.py'
+
   flutter:
     name: Flutter analyze & test
     runs-on: ubuntu-latest
@@ -173,7 +176,12 @@ jobs:
           ffprobe -version
 
       - name: Run tests
-        run: flutter test
+        run: flutter test --file-reporter "json:$RUNNER_TEMP/tests.json"
+
+      # The run's page and the public API show a count alone.
+      - name: Name the failed tests
+        if: failure()
+        run: python3 scripts/failed_tests.py "$RUNNER_TEMP/tests.json"
 
   rust:
     name: Rust checks & Android libraries

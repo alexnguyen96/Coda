@@ -700,7 +700,9 @@ class TrackCard extends StatelessWidget {
               ),
               // A light line on a dark page and a dark one on a light page.
               child: Divider(
-                color: colorScheme.onSurface.withValues(alpha: 0.16),
+                color: context.isCoda
+                    ? colorScheme.outlineVariant
+                    : colorScheme.onSurface.withValues(alpha: 0.16),
               ),
             ),
           ],

@@ -306,6 +306,60 @@ class CodaCoverMeasure {
   }
 }
 
+/// The name of a cover and a second line, centered under it.
+class CodaCoverCaption extends StatelessWidget {
+  const CodaCoverCaption({
+    super.key,
+    required this.title,
+    this.subtitle = '',
+    this.explicit = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool explicit;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final caption = CodaTheme.caption(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: title),
+                if (explicit) codaExplicitMark(scheme.onSurfaceVariant),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: caption.copyWith(
+              fontSize: 12.5,
+              height: 1.3,
+              color: scheme.onSurface,
+              fontWeight: context.isPaper ? FontWeight.w600 : null,
+            ),
+          ),
+          if (subtitle.isNotEmpty)
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: caption.copyWith(height: 1.3),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A square cover with its name and a second line centered under it.
 class CodaCoverTile extends StatelessWidget {
   const CodaCoverTile({
@@ -340,9 +394,6 @@ class CodaCoverTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final paper = context.isPaper;
-    final caption = CodaTheme.caption(context);
     final picture = round
         ? Padding(
             padding: EdgeInsets.all(side * 0.06),
@@ -365,37 +416,11 @@ class CodaCoverTile extends StatelessWidget {
           children: [
             SizedBox.square(dimension: side, child: picture),
             const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: title),
-                    if (explicit) codaExplicitMark(scheme.onSurfaceVariant),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: caption.copyWith(
-                  fontSize: 12.5,
-                  height: 1.3,
-                  color: scheme.onSurface,
-                  fontWeight: paper ? FontWeight.w600 : null,
-                ),
-              ),
+            CodaCoverCaption(
+              title: title,
+              subtitle: subtitle,
+              explicit: explicit,
             ),
-            if (subtitle.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: caption.copyWith(height: 1.3),
-                ),
-              ),
           ],
         ),
       ),

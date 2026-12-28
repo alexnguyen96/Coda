@@ -11,6 +11,7 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart';
 import 'package:mornye/widgets/collection_hero/hero_buttons.dart';
 import 'package:mornye/widgets/collection_hero/hero_scope.dart';
 import 'package:mornye/widgets/collection_queue_actions.dart';
@@ -201,6 +202,9 @@ class CollectionHeaderActions extends StatelessWidget {
           addToPlaylist,
         ],
       );
+    }
+    if (CodaBareControls.of(context)) {
+      return CodaActionRow(children: [love, download, addToPlaylist]);
     }
     if (mornye) {
       return Row(
