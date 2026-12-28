@@ -31,6 +31,7 @@ import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
 import 'package:mornye/screens/settings/link_desktop_settings_page.dart';
 import 'package:mornye/screens/settings/link_settings_page.dart';
+import 'package:mornye/screens/music_recognition_screen.dart';
 import 'package:mornye/screens/network_storage_screen.dart';
 import 'package:mornye/screens/settings/lock_player_settings_page.dart';
 import 'package:mornye/screens/settings/log_screen.dart';
@@ -71,6 +72,7 @@ import 'package:mornye/widgets/track_card.dart';
 enum _Page {
   accounts,
   homePage,
+  identify,
   donate,
   appearance,
   playback,
@@ -605,8 +607,21 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       keywords: const ['section', 'order', 'hide', 'rearrange', 'last.fm'],
       pageBuilder: () => const HomeLayoutPage(),
     );
+    // On a phone Coda's search field has no microphone.
+    final identify = coda && !isDesktopPlatform
+        ? _Destination(
+            id: _Page.identify,
+            icon: Icons.mic,
+            iconColor: Colors.blue,
+            title: l10n.recognizeTitle,
+            subtitle: l10n.recognizeSearchTooltip,
+            keywords: const ['shazam', 'microphone', 'recognize', 'listen'],
+            pageBuilder: () =>
+                const MusicRecognitionScreen(listenOnOpen: false),
+          )
+        : null;
     final groups = [
-      if (coda) _Group([homePage, accounts]),
+      if (coda) _Group([homePage, accounts, ?identify]),
       if (builtInPlayer) ...[
         _Group([appearance, playback, lyrics, spoken]),
         sources,
@@ -702,11 +717,18 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         !widget.asPage &&
         !isDesktopPlatform &&
         !useMaterialNavigationRailForWidth(MediaQuery.sizeOf(context).width);
-    await Navigator.of(
-      context,
-      rootNavigator: coversBar,
-    ).push(slidePageRoute<void>(page: MornyeSettingsTheme(child: destination)));
+    final answer = await Navigator.of(context, rootNavigator: coversBar).push(
+      slidePageRoute<Object?>(page: MornyeSettingsTheme(child: destination)),
+    );
     if (!mounted) return;
+    // The words for a song that was identified and is not in the Library.
+    if (answer is String && answer.trim().isNotEmpty) {
+      if (widget.asPage && context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      ShellNavigationService.requestSearch(query: answer);
+      return;
+    }
 
     // A route's focus scope remembers its previously focused child. Keep the
     // search field out of that restoration cycle while the child page is open,

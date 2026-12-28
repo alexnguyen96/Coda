@@ -49,8 +49,7 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
     messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
   });
-  const searching =
-      'Looking for Google Cast, DLNA, FCast and BluOS devices…';
+  const searching = 'Looking for Google Cast, DLNA, FCast and BluOS devices…';
 
   testWidgets(
     'iOS opens AirPlay from the sheet and keeps controls up until it closes',
