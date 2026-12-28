@@ -5,6 +5,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/artist_screen.dart';
+import 'package:mornye/theme/coda_tint.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/coda/coda_action_row.dart';
 import 'package:mornye/widgets/coda/coda_shelf.dart';
@@ -29,11 +30,11 @@ Track _track(int index) => Track(
   trackNumber: index + 1,
 );
 
-Widget _artist() => ArtistScreen(
+Widget _artist({int? listeners = 1200}) => ArtistScreen(
   artistId: 'ann',
   artistName: 'Ann',
   extensionId: 'example',
-  monthlyListeners: 1200,
+  monthlyListeners: listeners,
   topTracks: [for (var i = 0; i < 7; i++) _track(i)],
   releases: [_album('album', 7)],
   concerts: [
@@ -60,6 +61,9 @@ Widget _albumPage({String? cover}) => AlbumScreen(
   artistName: 'Ann',
   tracks: [for (var i = 0; i < 3; i++) _track(i)],
 );
+
+/// The status strip and the bar under it.
+const _barEnd = 88.0;
 
 void main() {
   setUpCoda();
@@ -100,57 +104,179 @@ void main() {
         'Compilations',
       });
     });
-
-    testWidgets('no button hides in its ground, paper: $paper', (tester) async {
-      await pumpCoda(tester, home: _artist(), paper: paper);
-      await settleCoda(tester);
-      final page = tester.element(find.byType(CodaActionRow));
-      for (final button
-          in find
-              .descendant(
-                of: find.byType(CodaActionRow),
-                matching: find.byType(RichText),
-              )
-              .evaluate()) {
-        final color = (button.widget as RichText).text.style?.color;
-        expect(color, isNotNull);
-        expect(
-          (color!.computeLuminance() -
-                  Theme.of(page).colorScheme.surface.computeLuminance())
-              .abs(),
-          greaterThan(0.4),
-        );
-      }
-    });
   }
 
-  testWidgets('the page follows the app in the light and the dark', (
-    tester,
-  ) async {
-    for (final brightness in Brightness.values) {
-      await pumpCoda(tester, home: _albumPage(), brightness: brightness);
-      await settleCoda(tester);
-      final page = tester.element(find.byType(HeaderFilledButton));
-      expect(Theme.of(page).brightness, brightness);
+  testWidgets('an artist has the buttons on the picture', (tester) async {
+    await pumpCoda(tester, home: _artist(listeners: null));
+    await settleCoda(tester);
+    final name = find
+        .text('Ann')
+        .evaluate()
+        .map((name) => tester.getRect(find.byWidget(name.widget)))
+        .reduce((a, b) => a.height > b.height ? a : b);
+    final band = tester.getRect(find.byType(CodaSectionBand).first);
+    for (final label in [
+      'Shuffle',
+      'Download Discography',
+      'Add to Favorite Artists',
+    ]) {
+      final button = tester.getRect(find.byTooltip(label));
+      expect(button.left, greaterThan(name.right), reason: label);
+      expect(button.bottom, lessThanOrEqualTo(band.top), reason: label);
     }
   });
 
-  testWidgets('an album has its cover before its name and its actions under '
-      'both', (tester) async {
+  test('white can be read on the page of any cover', () {
+    double contrast(Color page) => 1.05 / (page.computeLuminance() + 0.05);
+    for (final brightness in Brightness.values) {
+      for (var hue = 0; hue < 360; hue += 15) {
+        for (final saturation in [0.0, 0.5, 1.0]) {
+          for (final lightness in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+            final cover = HSLColor.fromAHSL(
+              1,
+              hue.toDouble(),
+              saturation,
+              lightness,
+            ).toColor();
+            expect(
+              contrast(CodaTint.page(cover, brightness)),
+              greaterThan(5.4),
+              reason: '$cover $brightness',
+            );
+          }
+        }
+      }
+    }
+  });
+
+  testWidgets('a page without a cover follows the app in the light and the '
+      'dark', (tester) async {
+    for (final brightness in Brightness.values) {
+      await pumpCoda(tester, home: _albumPage(), brightness: brightness);
+      await settleCoda(tester);
+      final page = tester.element(find.byType(CodaActions).first);
+      expect(Theme.of(page).brightness, brightness);
+      expect(CodaTint.of(page), isNull);
+    }
+  });
+
+  for (final paper in [false, true]) {
+    testWidgets('a page takes the color of its cover, paper: $paper', (
+      tester,
+    ) async {
+      await pumpCoda(
+        tester,
+        home: _albumPage(cover: 'https://example.com/blue.jpg'),
+        paper: paper,
+      );
+      await settleCoda(tester);
+      final page = tester.element(find.byType(CodaActions).first);
+      final scheme = Theme.of(page).colorScheme;
+      expect(CodaTint.of(page), paper ? isNull : scheme.surface);
+      expect(scheme.onSurface, paper ? Colors.black : Colors.white);
+      // Reading a cover that never arrives is given up.
+      await tester.pump(const Duration(seconds: 6));
+    });
+  }
+
+  testWidgets('an album has its buttons beside the cover, at its foot', (
+    tester,
+  ) async {
     await pumpCoda(tester, home: _albumPage());
     await settleCoda(tester);
     final cover = tester.getRect(find.byIcon(Icons.album).first);
     final name = tester.getRect(find.text('Blue').last);
     final artist = tester.getRect(find.text('Ann').first);
-    final actions = tester.getRect(find.byType(CodaActionRow));
     expect(name.left, greaterThan(cover.right));
     expect(artist.left, closeTo(name.left, 1));
     expect(artist.top, greaterThanOrEqualTo(name.bottom));
-    expect(actions.top, greaterThan(cover.bottom));
-    for (final label in ['Love All', 'Add to Playlist']) {
+    final song = tester.getRect(find.text('Song 0'));
+    for (final label in [
+      'Add to Playlist',
+      'Download',
+      'Love All',
+      'Share',
+      'Show menu',
+    ]) {
+      // Every song has a menu too.
+      final button = tester.getRect(find.byTooltip(label).first);
+      expect(button.left, greaterThanOrEqualTo(name.left - 1), reason: label);
+      expect(button.top, greaterThanOrEqualTo(artist.bottom), reason: label);
+      expect(button.bottom, lessThan(song.top), reason: label);
+    }
+    // No song of it is here to be played.
+    expect(find.byTooltip('Play'), findsNothing);
+    expect(find.byTooltip('Shuffle'), findsNothing);
+  });
+
+  testWidgets('the bar takes the buttons over once the page has scrolled', (
+    tester,
+  ) async {
+    await pumpCoda(tester, home: _albumPage(), size: const Size(390, 360));
+    await settleCoda(tester);
+    final share = tester.getTopLeft(find.byTooltip('Share'));
+    expect(share.dy, greaterThan(_barEnd));
+    await tester.dragFrom(const Offset(200, 300), const Offset(0, -240));
+    await settleCoda(tester);
+    expect(
+      tester.getTopLeft(find.byTooltip('Share').last).dy,
+      lessThan(_barEnd),
+    );
+  });
+
+  testWidgets('a small screen keeps the bar its own buttons', (tester) async {
+    await pumpCoda(tester, home: _albumPage(), size: codaKompakt, paper: true);
+    await settleCoda(tester);
+    expect(tester.getTopLeft(find.byTooltip('Share')).dy, lessThan(_barEnd));
+    for (final label in ['Add to Playlist', 'Download', 'Love All']) {
       expect(find.byTooltip(label), findsOneWidget, reason: label);
     }
-    expect(find.text('Download'), findsOneWidget);
+  });
+
+  testWidgets('Play is on the cover and Shuffle over the songs', (
+    tester,
+  ) async {
+    var played = 0, shuffled = 0;
+    await pumpCoda(
+      tester,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => CustomScrollView(
+            slivers: AlbumDetailHeader(
+              title: 'Road',
+              expandedHeight: 300,
+              showTitleInAppBar: false,
+              background: const SizedBox(),
+              coverBuilder: (_, side) => SizedBox.square(
+                key: const ValueKey('cover'),
+                dimension: side,
+              ),
+              actions: AlbumPlayActions(
+                playLabel: 'Play',
+                shuffleTooltip: 'Shuffle',
+                onPlay: () => played++,
+                onShuffle: () => shuffled++,
+                onDownload: () {},
+                onAddToPlaylist: () {},
+              ),
+            ).buildSlivers(context),
+          ),
+        ),
+      ),
+    );
+    await settleCoda(tester);
+    final cover = tester.getRect(find.byKey(const ValueKey('cover')));
+    final play = tester.getRect(find.byTooltip('Play'));
+    expect(cover.contains(play.center), isTrue);
+    final shuffle = tester.getRect(find.text('Shuffle'));
+    expect(shuffle.top, greaterThan(cover.bottom));
+    for (final label in ['Save offline', 'Add to Playlist']) {
+      final button = tester.getRect(find.byTooltip(label));
+      expect(button.left, greaterThan(cover.right), reason: label);
+    }
+    await tester.tap(find.byTooltip('Play'));
+    await tester.tap(find.text('Shuffle'));
+    expect((played, shuffled), (1, 1));
   });
 
   testWidgets('a picture wider than tall takes the whole width', (
@@ -165,5 +291,6 @@ void main() {
     final name = tester.getRect(find.text('Blue').last);
     expect(name.left, lessThan(30));
     expect(name.top, greaterThan(200));
+    await tester.pump(const Duration(seconds: 6));
   });
 }

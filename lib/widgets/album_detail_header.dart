@@ -1494,25 +1494,26 @@ class AlbumPlayActions extends StatelessWidget {
     );
   }
 
-  /// The same four in one line of bare buttons.
-  Widget _buildBare(BuildContext context) => CodaActionRow(
-    children: [
+  /// The same four at the places Coda's header has for them.
+  Widget _buildBare(BuildContext context) => CodaActions(
+    play: (
+      icon: isPlaying ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+      label: playLabel,
+      onPressed: onPlay,
+    ),
+    shuffle: showShuffle
+        ? (
+            icon: CupertinoIcons.shuffle,
+            label: shuffleTooltip,
+            onPressed: onShuffle,
+          )
+        : null,
+    icons: [
       if (onDownload != null)
         HeaderCircleButton(
           icon: Icons.download_for_offline_outlined,
           tooltip: context.l10n.offlineSave,
           onPressed: onDownload,
-        ),
-      HeaderFilledButton(
-        icon: isPlaying ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
-        label: playLabel,
-        onPressed: onPlay,
-      ),
-      if (showShuffle)
-        HeaderCircleButton(
-          icon: CupertinoIcons.shuffle,
-          tooltip: shuffleTooltip,
-          onPressed: onShuffle,
         ),
       if (onAddToPlaylist != null)
         HeaderCircleButton(
@@ -1638,6 +1639,7 @@ class HeaderFilledButton extends StatelessWidget {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
     if (CodaBareControls.of(context)) {
+      if (CodaPlaced.hides(context)) return const SizedBox.shrink();
       return CodaTextAction(
         icon: mornyeIconFor(icon),
         label: label,
@@ -1758,6 +1760,7 @@ class HeaderCircleButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (CodaBareControls.of(context)) {
+      if (CodaPlaced.hides(context)) return const SizedBox.shrink();
       return IconButton(
         tooltip: tooltip,
         onPressed: onPressed,

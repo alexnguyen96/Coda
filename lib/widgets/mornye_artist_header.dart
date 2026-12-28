@@ -19,6 +19,7 @@ import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/coda/coda_action_row.dart';
 import 'package:mornye/widgets/coda/coda_collection_header.dart'
     show CodaPictureName;
+import 'package:mornye/widgets/coda/coda_cover_ground.dart';
 import 'package:mornye/widgets/coda/coda_picture_header.dart';
 import 'package:mornye/widgets/desktop/desktop_top_row.dart';
 import 'package:mornye/widgets/desktop/desktop_window.dart'
@@ -115,10 +116,12 @@ class _MornyeArtistSurfaceState extends State<MornyeArtistSurface> {
     // app accent; artist pages keep their artwork tint.
     if (isDesktopPlatform && widget.neutralActions) return widget.child;
     if (codaHeaders(context)) {
-      // iOS 9 left the page white, or black in the dark, whatever its cover.
+      // iOS 9 gave an album the color of its cover and left an artist white,
+      // or black in the dark. The bars around the page keep their own.
       ShellNavigationService.clearChromeBrightness(this);
-      return HeaderPalette(
-        scheme: Theme.of(context).colorScheme,
+      return CodaCoverGround(
+        source: widget.neutralActions ? widget.imageSource : null,
+        previewSource: widget.previewSource,
         child: widget.child,
       );
     }
@@ -350,7 +353,7 @@ class MornyeArtistHeader extends StatelessWidget {
         picture: artwork,
         badge: badge,
         note: listeners,
-        actions: actions.isEmpty ? null : CodaActionRow(children: actions),
+        actions: actions.isEmpty ? null : CodaActions(icons: actions),
         barActions: toolbarActions,
       ).slivers(context);
     }

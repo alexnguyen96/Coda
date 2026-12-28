@@ -10,8 +10,8 @@ import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 
 /// The top of an artist's page as iOS 9 had it: a picture from side to side
-/// under the bar, the name in white at its foot, and below it what the page
-/// can do. The bar fills in once the picture has gone.
+/// under the bar, and at its foot the name and what the page can do, both in
+/// white. The bar fills in once the picture has gone.
 class CodaPictureHeader {
   const CodaPictureHeader({
     required this.title,
@@ -43,6 +43,7 @@ class CodaPictureHeader {
   /// More lines, on the page under the picture.
   final Widget? details;
 
+  /// The page's buttons, on the picture beside the name.
   final Widget? actions;
   final Widget? leading;
 
@@ -57,7 +58,15 @@ class CodaPictureHeader {
   );
 
   List<Widget> slivers(BuildContext context) {
-    final below = SliverToBoxAdapter(child: _Below(header: this));
+    final details = this.details;
+    final below = SliverToBoxAdapter(
+      child: details == null
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.all(CodaTheme.pageInset),
+              child: details,
+            ),
+    );
     if (context.isPaper) {
       // A bar over a picture would have to be read off gray. It stands above
       // the picture here, and nothing fades.
@@ -194,8 +203,6 @@ class _Picture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final note = header.note;
-    final badge = header.badge;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -220,63 +227,64 @@ class _Picture extends StatelessWidget {
         ),
         PositionedDirectional(
           start: CodaTheme.pageInset,
-          end: CodaTheme.pageInset,
+          end: 6,
           bottom: 12,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (badge != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: badge,
-                ),
-              header.identity,
-              if (note != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    note,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white.withValues(
-                        alpha: context.isPaper ? 1 : 0.85,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          child: _foot(context),
         ),
       ],
     );
   }
-}
 
-class _Below extends StatelessWidget {
-  const _Below({required this.header});
-
-  final CodaPictureHeader header;
-
-  @override
-  Widget build(BuildContext context) {
-    final details = header.details;
+  /// The name with the buttons at the end of its line, or under it where the
+  /// line is too short for both.
+  Widget _foot(BuildContext context) {
+    final note = header.note;
+    final badge = header.badge;
     final actions = header.actions;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (details != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              CodaTheme.pageInset,
-              10,
-              CodaTheme.pageInset,
-              10,
+        if (badge != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: badge,
             ),
-            child: details,
           ),
-        if (actions != null)
-          CodaActionBar(lines: details != null, child: actions),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                header.identity,
+                if (note != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      note,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white.withValues(
+                          alpha: context.isPaper ? 1 : 0.85,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (actions != null)
+              CodaSliverNavBar.bare(
+                context,
+                CodaPlaced(place: CodaPlace.icons, whole: true, child: actions),
+                color: Colors.white,
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -292,7 +300,16 @@ class CodaRevealBar extends StatelessWidget {
     this.always = false,
     this.leading,
     this.actions = const [],
+    this.actionsBelow = false,
+    this.clear = false,
   });
+
+  /// Whether [actions] also stand further down on the page, so the bar has
+  /// them only once those have gone.
+  final bool actionsBelow;
+
+  /// Whether the bar lets the page show through until it scrolls.
+  final bool clear;
 
   final String title;
 
@@ -304,32 +321,38 @@ class CodaRevealBar extends StatelessWidget {
   final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) => SliverLayoutInfoBuilder<bool>(
-    select: (constraints) =>
-        always ||
-        constraints.scrollOffset >=
-            revealAt(
-              constraints.crossAxisExtent,
-              constraints.viewportMainAxisExtent,
-            ),
-    builder: (context, shown) => CodaSliverNavBar(
-      title: title,
-      leading: leading,
-      actions: actions,
-      titleWidget: AnimatedOpacity(
-        opacity: shown ? 1 : 0,
-        duration: Duration(
-          milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180,
-        ),
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: CodaTheme.navTitle(
-            context,
-          ).copyWith(color: Theme.of(context).colorScheme.onSurface),
-        ),
-      ),
+  Widget build(BuildContext context) => SliverLayoutInfoBuilder<(bool, bool)>(
+    select: (constraints) => (
+      always ||
+          constraints.scrollOffset >=
+              revealAt(
+                constraints.crossAxisExtent,
+                constraints.viewportMainAxisExtent,
+              ),
+      clear && constraints.scrollOffset < 6,
     ),
+    builder: (context, state) {
+      final (shown, clear) = state;
+      return CodaSliverNavBar(
+        title: title,
+        leading: leading,
+        clear: clear,
+        actions: actionsBelow && !shown ? const [] : actions,
+        titleWidget: AnimatedOpacity(
+          opacity: shown ? 1 : 0,
+          duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180,
+          ),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: CodaTheme.navTitle(
+              context,
+            ).copyWith(color: Theme.of(context).colorScheme.onSurface),
+          ),
+        ),
+      );
+    },
   );
 }

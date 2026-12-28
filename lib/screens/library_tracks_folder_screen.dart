@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -97,6 +98,7 @@ import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_cover_ground.dart';
 
 export 'package:mornye/models/library_collections.dart'
     show LibraryTracksFolderMode;
@@ -438,8 +440,39 @@ class _LibraryTracksFolderScreenState
     );
   }
 
+  /// The cover that gives the page its color in Coda: the playlist's own, or
+  /// that of its first song.
+  String? _tintCover() {
+    final id = widget.playlistId;
+    final first = switch (widget.mode) {
+      // Favorites open on a heart.
+      LibraryTracksFolderMode.loved => null,
+      LibraryTracksFolderMode.wishlist => ref.watch(
+        libraryCollectionsProvider.select(
+          (state) => state.wishlist.firstOrNull?.track.coverUrl,
+        ),
+      ),
+      LibraryTracksFolderMode.playlist when id != null => ref.watch(
+        libraryCollectionsProvider.select((state) {
+          final playlist = state.playlistById(id);
+          final own = playlist?.coverImagePath ?? '';
+          return own.isEmpty ? playlist?.firstSongCover : own;
+        }),
+      ),
+      LibraryTracksFolderMode.playlist => null,
+    };
+    return collectionCoverIsPortable(first) ? first : _firstCover ?? first;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => codaHeaders(context)
+      ? CodaCoverGround(
+          source: _tintCover(),
+          child: Builder(builder: _buildPage),
+        )
+      : _buildPage(context);
+
+  Widget _buildPage(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     List<CollectionTrackEntry> entries;
 
@@ -1637,12 +1670,9 @@ class _LibraryTracksFolderScreenState
                     _buildShuffleButton(),
                   ],
                 ),
-                _ when CodaBareControls.of(context) => CodaActionRow(
-                  children: [
-                    _buildDownloadAllCenterButton(_folderData.tracks, count),
-                    _buildPlayAllCenterButton(_folderData.tracks),
-                    _buildShuffleButton(),
-                  ],
+                _ when CodaBareControls.of(context) => _buildCodaActions(
+                  _folderData.tracks,
+                  count,
                 ),
                 _ => ExpressiveButtonGroup(
                   flexible: const {1},
@@ -1710,6 +1740,33 @@ class _LibraryTracksFolderScreenState
                   .read(musicPlayerControllerProvider)
                   .togglePlayPause(playing)
             : () => _playAll(tracks),
+      );
+    },
+  );
+
+  /// Play, or Pause while a song of this list plays, with Shuffle and
+  /// Download All at the places Coda's header has for them.
+  Widget _buildCodaActions(List<Track> tracks, int count) => Consumer(
+    builder: (context, ref, _) {
+      final current = ref.watch(currentTrackIndexProvider(tracks)) >= 0;
+      final playing = current && ref.watch(playbackPlayingProvider);
+      return CodaActions(
+        play: (
+          icon: playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+          label: playing ? context.l10n.actionPause : context.l10n.tooltipPlay,
+          onPressed: current
+              ? () => ref
+                    .read(musicPlayerControllerProvider)
+                    .togglePlayPause(playing)
+              : () => _playAll(tracks),
+        ),
+        shuffle: (
+          icon: CupertinoIcons.shuffle,
+          label: context.l10n.actionShuffle,
+          onPressed: () => _shuffleAll(tracks),
+        ),
+        shuffleKey: const ValueKey('collection-shuffle'),
+        icons: [_buildDownloadAllCenterButton(tracks, count)],
       );
     },
   );

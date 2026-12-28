@@ -35,6 +35,18 @@ final collectionTrackFilesProvider = FutureProvider.autoDispose
       ),
     );
 
+/// The songs of a catalog page that can play from this device, looked up
+/// again when the Library or the downloads change.
+final collectionOwnedMediaProvider = FutureProvider.autoDispose
+    .family<List<PlayableMedia>, CollectionTrackFilesRequest>((ref, request) {
+      ref.watch(localLibraryIndexRevisionProvider);
+      ref.watch(downloadHistoryProvider.select((s) => s.loadedIndexVersion));
+      return resolveCollectionTrackFiles(
+        ref.read(playbackProvider.notifier),
+        request.tracks,
+      );
+    }, retry: (_, _) => null);
+
 /// Reads filenames for artwork, including unavailable NAS songs. The
 /// collection keeps the same immutable track list until its contents change.
 final collectionArtworkSourcesProvider = FutureProvider.autoDispose

@@ -1,12 +1,15 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
+import 'dart:math' as math;
+
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoButton, CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/album_detail_header.dart'
-    show HeaderFilledButton;
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart';
 
 export 'package:mornye/widgets/coda/coda_chrome.dart' show CodaBareControls;
 
@@ -14,59 +17,190 @@ export 'package:mornye/widgets/coda/coda_chrome.dart' show CodaBareControls;
 /// computer keeps the header it had.
 bool codaHeaders(BuildContext context) => context.isCoda && !isDesktopPlatform;
 
-/// What a page can do, in one line under its header: bare glyphs in the
-/// accent, evenly apart, the ones with a name on them with twice the room.
-class CodaActionRow extends StatelessWidget {
-  const CodaActionRow({super.key, required this.children});
+/// Where a page's buttons stand in the header iOS 9 gave an album.
+enum CodaPlace {
+  /// On the cover: what plays the page.
+  cover,
 
-  final List<Widget> children;
+  /// Beside the cover, or on a picture: the bare glyphs.
+  icons,
 
-  static const double height = 48;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final child in children)
-        Expanded(
-          key: child.key == null ? null : ValueKey(('slot', child.key)),
-          flex: child is HeaderFilledButton ? 2 : 1,
-          child: Center(child: child),
-        ),
-    ],
-  );
+  /// A row of its own over the songs: Shuffle.
+  line,
 }
 
-/// The line of a page's actions between two hairlines. Buttons in it stand
-/// bare, as on a bar.
-class CodaActionBar extends StatelessWidget {
-  const CodaActionBar({super.key, required this.child, this.lines = true});
+/// Tells the buttons under it which of them to show. The header sets the same
+/// buttons at each of its places, so a page says what it can do only once.
+class CodaPlaced extends InheritedWidget {
+  const CodaPlaced({
+    super.key,
+    required CodaPlace this.place,
+    this.more = const [],
+    this.moreCount = 0,
+    this.whole = false,
+    required super.child,
+  });
 
-  final Widget child;
+  /// Ends the place, for a button that has found its own.
+  const CodaPlaced.free({super.key, required super.child})
+    : place = null,
+      more = const [],
+      moreCount = 0,
+      whole = false;
 
-  /// Off between a picture and a band, which are apart as they are.
-  final bool lines;
+  final CodaPlace? place;
+
+  /// The bar's buttons, where they follow the page's.
+  final List<Widget> more;
+  final int moreCount;
+
+  /// Whether this place has all the buttons, as on a picture without a cover
+  /// or a row beside it.
+  final bool whole;
+
+  static CodaPlaced? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CodaPlaced>();
+
+  /// Whether a button that is not among a [CodaActions] stays out: it has
+  /// one place only, with the glyphs.
+  static bool hides(BuildContext context) => switch (of(context)?.place) {
+    CodaPlace.cover || CodaPlace.line => true,
+    _ => false,
+  };
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: CodaTheme.pageInset),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: lines
-            ? Border.symmetric(horizontal: codaHairline(context))
-            : null,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: CodaActionRow.height),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: CodaSliverNavBar.bare(context, child),
+  bool updateShouldNotify(CodaPlaced oldWidget) =>
+      place != oldWidget.place ||
+      more != oldWidget.more ||
+      moreCount != oldWidget.moreCount ||
+      whole != oldWidget.whole;
+}
+
+typedef CodaAction = ({IconData icon, String label, VoidCallback? onPressed});
+
+/// What a page can do, set out as in iOS 9: Play on the cover, Shuffle in a
+/// row over the songs, and the rest as bare glyphs beside the cover.
+class CodaActions extends StatelessWidget {
+  const CodaActions({
+    super.key,
+    this.play,
+    this.shuffle,
+    this.shuffleKey,
+    this.icons = const [],
+  });
+
+  final CodaAction? play;
+  final CodaAction? shuffle;
+  final Key? shuffleKey;
+
+  /// Buttons that draw themselves bare.
+  final List<Widget> icons;
+
+  /// A glyph's square where there is room for it.
+  static const double cell = 44;
+
+  Widget _glyph(CodaAction action, {Key? key}) => Builder(
+    builder: (context) => IconButton(
+      key: key,
+      tooltip: action.label,
+      onPressed: action.onPressed,
+      icon: AppIcon(mornyeIconFor(action.icon), size: 22),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final placed = CodaPlaced.of(context);
+    final play = this.play, shuffle = this.shuffle;
+    switch (placed?.place) {
+      case CodaPlace.cover:
+        return play == null
+            ? const SizedBox.shrink()
+            : CodaRoundButton(
+                icon: mornyeIconFor(play.icon),
+                label: play.label,
+                size: 30,
+                onPressed: play.onPressed,
+              );
+      case CodaPlace.line:
+        return shuffle == null
+            ? const SizedBox.shrink()
+            : _ShuffleLine(key: shuffleKey, action: shuffle);
+      case CodaPlace.icons || null:
+        final whole = placed?.whole ?? true;
+        final more = placed?.more ?? const <Widget>[];
+        final glyphs = [
+          if (whole && play != null) _glyph(play),
+          if (whole && shuffle != null) _glyph(shuffle, key: shuffleKey),
+          ...icons,
+        ];
+        return CodaPlaced.free(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final count = glyphs.length + (placed?.moreCount ?? 0);
+              return CodaSliverNavBar.bare(
+                context,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [...glyphs, ...more],
+                ),
+                cell: count == 0
+                    ? cell
+                    : math.min(cell, constraints.maxWidth / count),
+              );
+            },
+          ),
+        );
+    }
+  }
+}
+
+class _ShuffleLine extends StatelessWidget {
+  const _ShuffleLine({super.key, required this.action});
+
+  final CodaAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Tooltip(
+      message: action.label,
+      excludeFromSemantics: true,
+      child: CodaPress(
+        onTap: action.onPressed,
+        label: action.label,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: CodaTheme.pageInset),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.symmetric(horizontal: codaHairline(context)),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      action.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        color: color,
+                        fontWeight: context.isPaper ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
+                  Icon(CupertinoIcons.shuffle, size: 20, color: color),
+                  const SizedBox(width: 10),
+                ],
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The thin line between two parts of a page, or lighter on paper between
@@ -94,7 +228,9 @@ class CodaTextAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = onPressed == null ? scheme.onSurfaceVariant : scheme.primary;
+    final color = onPressed == null
+        ? scheme.onSurfaceVariant
+        : CodaBareControls.colorOf(context) ?? scheme.primary;
     return CupertinoButton(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       minimumSize: const Size.square(44),

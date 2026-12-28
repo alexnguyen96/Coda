@@ -376,7 +376,14 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
       );
     }
     if (CodaBareControls.of(header)) {
-      return CodaActionRow(children: [?edit, play, ?queue]);
+      return CodaActions(
+        play: (
+          icon: CupertinoIcons.play_fill,
+          label: play.label,
+          onPressed: play.onPressed,
+        ),
+        icons: [?edit, ?queue],
+      );
     }
     if (header.isMornye) {
       return Row(

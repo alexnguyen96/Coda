@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1478,7 +1479,14 @@ class PodcastShowActions extends StatelessWidget {
         );
       }
       if (CodaBareControls.of(context)) {
-        return CodaActionRow(children: [play, follow]);
+        return CodaActions(
+          play: (
+            icon: CupertinoIcons.play_fill,
+            label: playLabel,
+            onPressed: onPlay,
+          ),
+          icons: [Flexible(child: follow)],
+        );
       }
       return Row(
         children: [

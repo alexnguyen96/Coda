@@ -1,8 +1,11 @@
+import 'dart:math' show Random;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/providers/collection_playback_provider.dart';
 import 'package:mornye/providers/collection_track_files_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
@@ -204,7 +207,18 @@ class CollectionHeaderActions extends StatelessWidget {
       );
     }
     if (CodaBareControls.of(context)) {
-      return CodaActionRow(children: [love, download, addToPlaylist]);
+      return _CodaCatalogActions(
+        tracks: tracks,
+        icons: [
+          addToPlaylist,
+          HeaderCircleButton(
+            icon: CupertinoIcons.arrow_down,
+            tooltip: context.l10n.dialogDownload,
+            onPressed: enabled ? onDownloadAll : null,
+          ),
+          love,
+        ],
+      );
     }
     if (mornye) {
       return Row(
@@ -221,6 +235,59 @@ class CollectionHeaderActions extends StatelessWidget {
     return ExpressiveButtonGroup(
       flexible: const {1},
       children: [love, download, addToPlaylist],
+    );
+  }
+}
+
+/// Play and Shuffle join the page's [icons] once songs of it are on this
+/// device, and play those.
+class _CodaCatalogActions extends ConsumerWidget {
+  const _CodaCatalogActions({required this.tracks, required this.icons});
+
+  final List<Track> tracks;
+  final List<Widget> icons;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final media = tracks.isEmpty || !ref.watch(playerUiEnabledProvider)
+        ? const <PlayableMedia>[]
+        : ref
+                  .watch(
+                    collectionOwnedMediaProvider(
+                      CollectionTrackFilesRequest(tracks),
+                    ),
+                  )
+                  .value ??
+              const <PlayableMedia>[];
+    if (media.isEmpty) return CodaActions(icons: icons);
+    final l10n = context.l10n;
+    final current = ref.watch(currentTrackIndexProvider(tracks)) >= 0;
+    final playing = current && ref.watch(playbackPlayingProvider);
+    Future<void> play({required bool shuffle}) async {
+      final player = ref.read(musicPlayerControllerProvider);
+      await player.setShuffle(shuffle);
+      await player.playAll(
+        media,
+        initialIndex: shuffle ? Random().nextInt(media.length) : 0,
+      );
+    }
+
+    return CodaActions(
+      play: (
+        icon: playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+        label: playing ? l10n.actionPause : l10n.tooltipPlay,
+        onPressed: current
+            ? () => ref
+                  .read(musicPlayerControllerProvider)
+                  .togglePlayPause(playing)
+            : () => play(shuffle: false),
+      ),
+      shuffle: (
+        icon: CupertinoIcons.shuffle,
+        label: l10n.actionShuffle,
+        onPressed: () => play(shuffle: true),
+      ),
+      icons: icons,
     );
   }
 }

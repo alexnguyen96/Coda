@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/coda_tint.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 
@@ -94,6 +95,9 @@ class CodaSectionBand extends StatelessWidget {
 
   static Color fill(BuildContext context) {
     if (context.isPaper) return Colors.white;
+    if (CodaTint.of(context) case final tint?) {
+      return Color.alphaBlend(Colors.black.withValues(alpha: 0.1), tint);
+    }
     return Theme.of(context).brightness == Brightness.dark
         ? const Color(0xff131315)
         : const Color(0xfff7f7f8);

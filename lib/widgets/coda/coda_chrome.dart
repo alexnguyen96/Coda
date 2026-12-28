@@ -60,6 +60,7 @@ class CodaBareControls extends InheritedWidget {
     super.key,
     this.trailing = false,
     this.color,
+    this.cell,
     required super.child,
   });
 
@@ -68,6 +69,13 @@ class CodaBareControls extends InheritedWidget {
 
   /// Stands in for the accent, such as over a picture.
   final Color? color;
+
+  /// The width of each button where several share a short line; null is the
+  /// usual 44.
+  final double? cell;
+
+  static double? cellOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CodaBareControls>()?.cell;
 
   static Color? colorOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CodaBareControls>()?.color;
@@ -83,7 +91,9 @@ class CodaBareControls extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CodaBareControls oldWidget) =>
-      trailing != oldWidget.trailing || color != oldWidget.color;
+      trailing != oldWidget.trailing ||
+      color != oldWidget.color ||
+      cell != oldWidget.cell;
 }
 
 /// What the Mornye style draws as floating glass, in Coda: a flat plate with
@@ -281,7 +291,12 @@ class CodaSliverNavBar extends StatelessWidget {
     this.actions = const [],
     this.root = false,
     this.titleWidget,
+    this.clear = false,
   });
+
+  /// Whether the page shows through, as while the colors of a cover start
+  /// under the bar.
+  final bool clear;
 
   final String title;
 
@@ -342,30 +357,44 @@ class CodaSliverNavBar extends StatelessWidget {
           bare(context, Center(child: trailing), trailing: true),
         const SizedBox(width: 4),
       ],
-      flexibleSpace: const CodaBarSurface(
-        line: VerticalDirection.down,
-        child: SizedBox.expand(),
+      flexibleSpace: AnimatedOpacity(
+        opacity: clear ? 0 : 1,
+        duration: Duration(
+          milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180,
+        ),
+        child: const CodaBarSurface(
+          line: VerticalDirection.down,
+          child: SizedBox.expand(),
+        ),
       ),
     );
   }
 
   /// [child]'s buttons in the accent, with no plate behind them. [color]
-  /// stands in for the accent, also in a group within [child].
+  /// stands in for the accent and [cell] for the width of a button, also in
+  /// a group within [child].
   static Widget bare(
     BuildContext context,
     Widget child, {
     bool trailing = false,
     Color? color,
+    double? cell,
   }) {
     final own = color ?? CodaBareControls.colorOf(context);
+    final width = cell ?? CodaBareControls.cellOf(context);
     return CodaBareControls(
       trailing: trailing,
       color: own,
+      cell: width,
       child: IconButtonTheme(
         data: IconButtonThemeData(
           style: IconButton.styleFrom(
             foregroundColor: own ?? Theme.of(context).colorScheme.primary,
-            minimumSize: const Size.square(44),
+            minimumSize: Size(width ?? 44, 44),
+            maximumSize: width == null ? null : Size(width, 44),
+            tapTargetSize: width == null
+                ? null
+                : MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
         ),

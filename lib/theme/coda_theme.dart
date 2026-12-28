@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
+import 'package:mornye/theme/coda_tint.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 
@@ -115,6 +116,7 @@ abstract final class CodaTheme {
   /// The fill of the navigation and tab bars.
   static Color barColor(BuildContext context) {
     if (context.isPaper) return Colors.white;
+    if (CodaTint.of(context) case final tint?) return tint;
     return Theme.of(context).brightness == Brightness.dark
         ? const Color(0xf0161618)
         : const Color(0xf0f8f8f8);
@@ -123,6 +125,9 @@ abstract final class CodaTheme {
   /// The hairline between a bar and the page.
   static Color barLine(BuildContext context) {
     if (context.isPaper) return paperInk;
+    if (CodaTint.of(context) != null) {
+      return Theme.of(context).colorScheme.outlineVariant;
+    }
     return Theme.of(context).brightness == Brightness.dark
         ? const Color(0xff2c2c2e)
         : const Color(0xffb2b2b2);
