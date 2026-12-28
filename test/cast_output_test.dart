@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -106,6 +107,7 @@ void main() {
       expect(CastKind.parse('dlna'), CastKind.dlna);
       expect(CastKind.parse('fcast'), CastKind.fcast);
       expect(CastKind.parse('bluos'), CastKind.bluos);
+      expect(CastKind.parse('airplay'), CastKind.airplay);
       expect(CastKind.parse('roku'), CastKind.roku);
     });
 
@@ -179,7 +181,7 @@ void main() {
         await output.discover(true, kinds: CastKind.others);
         expect(lastDiscover(), {
           'on': true,
-          'kinds': ['dlna', 'fcast', 'bluos', 'roku'],
+          'kinds': ['airplay', 'dlna', 'fcast', 'bluos', 'roku'],
         });
         await output.discover(true);
         expect(lastDiscover(), {'on': true});
@@ -295,10 +297,22 @@ void main() {
     final id = lookupAppLocalizations(const Locale('id'));
 
     test('names the listed kinds in plain words', () {
-      expect(castKindNames(en), 'Google Cast, DLNA, FCast and BluOS');
+      expect(castKindNames(en), 'Google Cast, AirPlay, DLNA, FCast and BluOS');
       expect(castKindNames(en, {CastKind.cast}), 'Google Cast');
-      expect(castKindNames(en, CastKind.others), 'DLNA, FCast and BluOS');
-      expect(castKindNames(id, CastKind.others), 'DLNA, FCast dan BluOS');
+      expect(
+        castKindNames(en, CastKind.others),
+        'AirPlay, DLNA, FCast and BluOS',
+      );
+      expect(
+        castKindNames(id, CastKind.others),
+        'AirPlay, DLNA, FCast dan BluOS',
+      );
+    });
+
+    test('AirPlay is left to the system on iOS', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(castKindNames(en), 'Google Cast, DLNA, FCast and BluOS');
     });
 
     test('a kind left out of the named list still has its name', () {
@@ -309,11 +323,11 @@ void main() {
     test('description and searching line take the names', () {
       expect(
         en.audioOutputCastDescription(castKindNames(en)),
-        'Google Cast, DLNA, FCast and BluOS devices on the same Wi-Fi network',
+        'Google Cast, AirPlay, DLNA, FCast and BluOS devices on the same Wi-Fi network',
       );
       expect(
         id.audioOutputCastSearching(castKindNames(id, CastKind.others)),
-        'Mencari perangkat DLNA, FCast dan BluOS…',
+        'Mencari perangkat AirPlay, DLNA, FCast dan BluOS…',
       );
     });
   });

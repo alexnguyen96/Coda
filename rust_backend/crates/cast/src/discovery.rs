@@ -1,6 +1,7 @@
 //! The receivers on the local network, of every kind the app asked for. Each
-//! kind browses on its own (mDNS for Google Cast, FCast and BluOS, SSDP for DLNA)
-//! into one shared list, and one kind failing to start leaves the others.
+//! kind browses on its own (mDNS for Google Cast, FCast, BluOS and AirPlay, SSDP
+//! for DLNA) into one shared list, and one kind failing to start leaves the
+//! others.
 
 use crate::{dlna, mdns};
 use serde::Serialize;
@@ -16,12 +17,19 @@ pub enum Kind {
     Dlna,
     Fcast,
     Bluos,
+    Airplay,
     Roku,
 }
 
 impl Kind {
-    pub(crate) const ALL: [Self; 5] =
-        [Self::Cast, Self::Dlna, Self::Fcast, Self::Bluos, Self::Roku];
+    pub(crate) const ALL: [Self; 6] = [
+        Self::Cast,
+        Self::Dlna,
+        Self::Fcast,
+        Self::Bluos,
+        Self::Airplay,
+        Self::Roku,
+    ];
 
     pub(crate) fn parse(name: &str) -> Option<Self> {
         Self::ALL
@@ -35,6 +43,7 @@ impl Kind {
             Self::Dlna => "dlna",
             Self::Fcast => "fcast",
             Self::Bluos => "bluos",
+            Self::Airplay => "airplay",
             Self::Roku => "roku",
         }
     }
@@ -53,6 +62,9 @@ pub struct Device {
     /// Where a DLNA renderer's description lives.
     #[serde(skip)]
     pub(crate) location: Option<String>,
+    /// An AirPlay speaker that trades signatures before it takes a session.
+    #[serde(skip)]
+    pub(crate) signs: bool,
 }
 
 impl Device {
@@ -72,6 +84,7 @@ impl Device {
             port,
             kind,
             location: None,
+            signs: false,
         }
     }
 }
@@ -206,6 +219,9 @@ impl Discovery {
                 Kind::Bluos if cfg!(target_os = "ios") => Ok(boxed(())),
                 Kind::Bluos => mdns::Browse::start(runtime, &mdns::BLUOS, registry).map(boxed),
                 Kind::Dlna => dlna::Browse::start(runtime, registry).map(boxed),
+                // The system has AirPlay of its own there.
+                Kind::Airplay if cfg!(target_os = "ios") => continue,
+                Kind::Airplay => mdns::Browse::start(runtime, &mdns::AIRPLAY, registry).map(boxed),
                 // Roku documents no way for another device to play a URL.
                 Kind::Roku => continue,
             };
@@ -260,7 +276,8 @@ mod tests {
     fn kinds_have_the_contract_names() {
         assert_eq!(Kind::parse("DLNA"), Some(Kind::Dlna));
         assert_eq!(Kind::parse("BluOS"), Some(Kind::Bluos));
-        assert_eq!(Kind::parse("airplay"), None);
+        assert_eq!(Kind::parse("AirPlay"), Some(Kind::Airplay));
+        assert_eq!(Kind::parse("other"), None);
         let device = Device::new(
             Kind::Fcast,
             "fcast:Den",

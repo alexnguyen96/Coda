@@ -635,7 +635,7 @@ class PlatformBridge {
             });
           }
           return null;
-        case 'castStatus' || 'castDevices' || 'castLog':
+        case 'castStatus' || 'castDevices' || 'castLog' || 'castFeed':
           if (call.arguments case final Map<Object?, Object?> payload) {
             _castEvents.add(payload);
           }

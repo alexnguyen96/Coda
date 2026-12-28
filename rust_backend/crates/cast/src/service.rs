@@ -1,7 +1,10 @@
 //! The one object the app talks to, through `call(method, args)` with JSON
-//! arguments and results, and three events: `castStatus` (the session
+//! arguments and results, and four events: `castStatus` (the session
 //! snapshot, in the Android plugin's shape), `castDevices`
-//! (`{"devices": [...]}`) and `castLog` (`{"castLog": {"level","message"}}`).
+//! (`{"devices": [...]}`), `castLog` (`{"castLog": {"level","message"}}`) and
+//! `castFeed` (`{"castFeed": {"url","position","address"}}`), which asks the
+//! app to decode `url` from `position` milliseconds on and to write it to the
+//! local `address` as 16-bit little-endian stereo at 44.1 kHz.
 //!
 //! | method       | arguments                          | result            |
 //! |--------------|------------------------------------|-------------------|
@@ -19,9 +22,9 @@
 //! | `register`   | `{"source","mime"}`                | `{"url"}`         |
 //! | `clearMedia`, `closeMedia` |                      | null              |
 //!
-//! Kinds are `cast`, `dlna`, `fcast`, `bluos` and `roku`; without `kinds` all are
-//! browsed. Android keeps Google's sender for Google Cast and uses this one
-//! for the other kinds and the media methods.
+//! Kinds are `cast`, `dlna`, `fcast`, `bluos`, `airplay` and `roku`; without
+//! `kinds` all are browsed. Android keeps Google's sender for Google Cast and
+//! uses this one for the other kinds and the media methods.
 
 use crate::discovery::{Device, Discovery, Kind, Registry};
 use crate::media::{MediaServer, local_address_towards};
@@ -245,7 +248,7 @@ impl CastService {
                 .ok_or(disconnected)?
                 .clone();
             drop(guard);
-            if kind == Some(Kind::Bluos)
+            if matches!(kind, Some(Kind::Bluos | Kind::Airplay))
                 && let Control::Load(item) = &control
                 && !media
                     .lock()
@@ -316,7 +319,7 @@ mod tests {
 
     #[test]
     fn discovery_kinds_default_to_all() {
-        assert_eq!(kinds(&Value::Null).len(), 5);
+        assert_eq!(kinds(&Value::Null).len(), 6);
         let listed = kinds(&json!(["dlna", "fcast", "bluos", "roku", "other"]));
         assert_eq!(
             listed.into_iter().collect::<Vec<_>>(),
@@ -328,7 +331,7 @@ mod tests {
     #[test]
     fn kinds_not_built_or_not_known_are_ignored_without_error() {
         let service = CastService::new(|_, _| {}).unwrap();
-        let only = json!({"on": true, "kinds": ["roku", "airplay"]});
+        let only = json!({"on": true, "kinds": ["roku", "other"]});
         assert_eq!(service.call("discover", &only), Ok(Value::Null));
         assert_eq!(service.call("devices", &Value::Null), Ok(json!([])));
         let off = json!({"on": false});

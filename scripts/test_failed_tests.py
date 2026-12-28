@@ -1,7 +1,9 @@
 import json
+import os
+import tempfile
 import unittest
 
-from failed_tests import annotation, failed_tests
+from failed_tests import annotation, failed_junit_tests, failed_tests
 
 
 def report(*events):
@@ -27,6 +29,22 @@ class FailedTestsTest(unittest.TestCase):
 
     def test_skips_lines_that_are_no_events(self):
         self.assertEqual(list(failed_tests(["", "[]", "not json"])), [])
+
+    def test_reads_the_reports_gradle_writes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            place = os.path.join(folder, "testDebugUnitTest")
+            os.mkdir(place)
+            with open(os.path.join(place, "TEST-a.IconsTest.xml"), "w") as report:
+                report.write(
+                    '<testsuite><testcase name="good" classname="a.IconsTest"/>'
+                    '<testcase name="bad" classname="a.IconsTest">'
+                    '<failure message="expected:&lt;10&gt; but was:&lt;11&gt;">at x'
+                    "</failure></testcase></testsuite>"
+                )
+            self.assertEqual(
+                list(failed_junit_tests(folder)),
+                ["IconsTest | bad | expected:<10> but was:<11>"],
+            )
 
     def test_keeps_one_annotation_on_one_line(self):
         self.assertEqual(

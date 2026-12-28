@@ -22179,5 +22179,32 @@
         "type": "String"
       }
     }
+  },
+  "audioOutputAirplayPairing": "{device} only takes music from paired Apple devices.",
+  "@audioOutputAirplayPairing": {
+    "description": "Shown in the cast device list when an AirPlay receiver (such as a HomePod or Apple TV) refuses this app. {device} is its name.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "audioOutputAirplayPassword": "{device} asks for a password, which Coda cannot send yet. Turn it off in the settings of the speaker.",
+  "@audioOutputAirplayPassword": {
+    "description": "Shown in the cast device list when an AirPlay speaker is protected by a password. {device} is its name.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "audioOutputAirplayBusy": "{device} is playing something from another device.",
+  "@audioOutputAirplayBusy": {
+    "description": "Shown in the cast device list when an AirPlay speaker is in use. {device} is its name.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
   }
 }

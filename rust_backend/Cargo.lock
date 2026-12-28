@@ -1864,6 +1864,8 @@ dependencies = [
  "serde",
  "serde_json",
  "socket2",
+ "symphonia-codec-alac",
+ "symphonia-core",
  "tempfile",
  "tokio",
  "tokio-rustls",

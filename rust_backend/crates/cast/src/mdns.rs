@@ -1,6 +1,6 @@
 //! mDNS browses: Google Cast receivers (`_googlecast._tcp`, TXT `id` is a
 //! stable device id, `fn` the name the owner gave it, `md` the model),
-//! FCast receivers and BluOS players.
+//! FCast receivers, BluOS players and AirPlay speakers.
 
 use crate::discovery::{Device, Kind, Registry};
 use futures_util::{StreamExt, stream};
@@ -30,6 +30,11 @@ pub(crate) const FCAST: Service = Service {
 pub(crate) const BLUOS: Service = Service {
     types: &["_musc._tcp.local.", "_musp._tcp.local."],
     parse: crate::bluos::device,
+};
+
+pub(crate) const AIRPLAY: Service = Service {
+    types: &["_raop._tcp.local."],
+    parse: crate::airplay::device,
 };
 
 /// One player can advertise both BluOS services. Forget it only after

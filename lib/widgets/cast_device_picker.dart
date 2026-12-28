@@ -20,7 +20,7 @@ import 'package:mornye/widgets/settings_group.dart'
 import 'package:mornye/widgets/sheet_choice_settle.dart';
 
 /// The protocol names of [kinds] (every named kind when null) as one phrase,
-/// such as "Google Cast, DLNA, FCast and BluOS".
+/// such as "Google Cast, AirPlay, DLNA, FCast and BluOS".
 String castKindNames(AppLocalizations l10n, [Set<CastKind>? kinds]) {
   var names = [
     for (final kind in CastKind.named)
@@ -170,19 +170,22 @@ class _CastDeviceListState extends State<CastDeviceList>
       AppLogger('Cast').w('Could not connect to ${device.name}: $error');
       if (!mounted) return;
       final l10n = context.l10n;
-      final message =
-          device.kind == CastKind.bluos && error is PlatformException
-          ? error.message ?? ''
-          : '';
+      final message = error is PlatformException ? error.message ?? '' : '';
       setState(() {
         _connecting = null;
-        if (message.contains('BLUOS_PRIMARY_REQUIRED')) {
-          _notice = l10n.audioOutputBluosPrimary;
-        } else if (message.contains('BLUOS_SETUP_REQUIRED')) {
-          _notice = l10n.audioOutputBluosSetup;
-        } else {
-          _notice = l10n.audioOutputCastConnectFailed(device.name);
-        }
+        _notice = switch (message) {
+          _ when message.contains('BLUOS_PRIMARY_REQUIRED') =>
+            l10n.audioOutputBluosPrimary,
+          _ when message.contains('BLUOS_SETUP_REQUIRED') =>
+            l10n.audioOutputBluosSetup,
+          _ when message.contains('AIRPLAY_PAIRING_REQUIRED') =>
+            l10n.audioOutputAirplayPairing(device.name),
+          _ when message.contains('AIRPLAY_PASSWORD_REQUIRED') =>
+            l10n.audioOutputAirplayPassword(device.name),
+          _ when message.contains('AIRPLAY_BUSY') =>
+            l10n.audioOutputAirplayBusy(device.name),
+          _ => l10n.audioOutputCastConnectFailed(device.name),
+        };
       });
     }
   }
@@ -197,7 +200,9 @@ class _CastDeviceListState extends State<CastDeviceList>
   }
 
   static IconData _icon(CastKind kind, bool connected) => switch (kind) {
-    CastKind.dlna || CastKind.bluos => Icons.speaker_outlined,
+    CastKind.airplay ||
+    CastKind.dlna ||
+    CastKind.bluos => Icons.speaker_outlined,
     _ => connected ? Icons.cast_connected : Icons.cast,
   };
 

@@ -134,6 +134,14 @@ class CastPlaybackDeck implements PlaybackDeck {
     _ => throw UnsupportedError('This audio format cannot be cast'),
   };
 
+  static String _mimeOrAny(String format) {
+    try {
+      return mimeType(format);
+    } on UnsupportedError {
+      return 'audio/x-unknown';
+    }
+  }
+
   /// The extension of the last segment of [path], or '' without one; a dot
   /// in a folder or host name is no extension.
   static String _extension(String path) {
@@ -153,7 +161,10 @@ class CastPlaybackDeck implements PlaybackDeck {
     final path = Uri.tryParse(source)?.path ?? source;
     final named = item?.extras?['format'] as String?;
     final format = named == null || named.isEmpty ? _extension(path) : named;
-    final mime = mimeType(format);
+    // For AirPlay this device decodes the song, whatever its format.
+    final mime = output.kind == CastKind.airplay
+        ? _mimeOrAny(format)
+        : mimeType(format);
     _format = format.toUpperCase();
     final serving = _serving ??= output.command('serve', {
       'host':

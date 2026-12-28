@@ -144,12 +144,14 @@ void main() {
       expect(find.text('Cast to TV'), findsOneWidget);
       expect(
         find.text(
-          'Google Cast, DLNA, FCast and BluOS devices on the same Wi-Fi network',
+          'Google Cast, AirPlay, DLNA, FCast and BluOS devices on the same Wi-Fi network',
         ),
         findsOneWidget,
       );
       expect(
-        find.text('Looking for Google Cast, DLNA, FCast and BluOS devices…'),
+        find.text(
+          'Looking for Google Cast, AirPlay, DLNA, FCast and BluOS devices…',
+        ),
         findsOneWidget,
       );
       expect(lastCall('discover'), {'on': true});
@@ -215,16 +217,18 @@ void main() {
       await open(tester, mornye: mornye, kinds: CastKind.others);
       expect(find.text('Other TVs and speakers'), findsOneWidget);
       expect(
-        find.text('DLNA, FCast and BluOS devices on the same Wi-Fi network'),
+        find.text(
+          'AirPlay, DLNA, FCast and BluOS devices on the same Wi-Fi network',
+        ),
         findsOneWidget,
       );
       expect(
-        find.text('Looking for DLNA, FCast and BluOS devices…'),
+        find.text('Looking for AirPlay, DLNA, FCast and BluOS devices…'),
         findsOneWidget,
       );
       expect(lastCall('discover'), {
         'on': true,
-        'kinds': ['dlna', 'fcast', 'bluos', 'roku'],
+        'kinds': ['airplay', 'dlna', 'fcast', 'bluos', 'roku'],
       });
 
       sender.devices(_receivers);
@@ -326,8 +330,40 @@ void main() {
     });
   }
 
+  for (final (reason, notice) in [
+    (
+      'AIRPLAY_PAIRING_REQUIRED',
+      'Den only takes music from paired Apple devices.',
+    ),
+    (
+      'AIRPLAY_PASSWORD_REQUIRED',
+      'Den asks for a password, which Coda cannot send yet. Turn it off in '
+          'the settings of the speaker.',
+    ),
+    ('AIRPLAY_BUSY', 'Den is playing something from another device.'),
+  ]) {
+    testWidgets('AirPlay offers guidance for $reason', (tester) async {
+      output.dispose();
+      output = CastOutput(
+        transport: _FailingConnect(sender, reason: reason),
+        nativePicker: false,
+      );
+      await open(tester, mornye: false);
+      sender.devices(const [
+        {'id': 'airplay:A1', 'name': 'Den', 'kind': 'airplay'},
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('AirPlay'), findsOneWidget);
+      await tester.tap(find.text('Den'));
+      await tester.pumpAndSettle();
+      expect(find.text(notice), findsOneWidget);
+      expect(output.connected, isFalse);
+    });
+  }
+
   testWidgets('a search that finds nothing says what to check', (tester) async {
-    const searching = 'Looking for Google Cast, DLNA, FCast and BluOS devices…';
+    const searching =
+        'Looking for Google Cast, AirPlay, DLNA, FCast and BluOS devices…';
     const nothing =
         'No devices found yet. Check that the TV or speaker is on and on '
         'the same Wi-Fi as this device.';

@@ -340,6 +340,8 @@ internal class CastOutputPlugin : FlutterPlugin, ActivityAware, EventChannel.Str
                 }
                 sink?.success(payload)
             }
+            // Dart decodes the song for a receiver that takes sound, not files.
+            "castFeed" -> if (rustOwns) sink?.success(payload)
             "castStatus" -> {
                 val live = payload["connected"] == true
                 if (!live && rustConnected) {
@@ -349,12 +351,16 @@ internal class CastOutputPlugin : FlutterPlugin, ActivityAware, EventChannel.Str
                 updateWifiLock()
                 if (!live && boundSession == null) handoverLock?.let { if (it.isHeld) it.release() }
                 if (!rustOwns) return
-                if (live && payload["finished"] == true) holdForHandover()
+                if (live && (payload["finished"] == true || sendsSound(payload))) holdForHandover()
                 if (!live && rustConnecting == 0) rustOwns = false
                 sink?.success(payload)
             }
         }
     }
+
+    /** An AirPlay speaker plays what this device sends moment by moment. */
+    private fun sendsSound(status: Map<*, *>): Boolean =
+        status["kind"] == "airplay" && (status["state"] as? Number)?.toInt() in SOUNDING_STATES
 
     /** Google's dialog lists Google Cast; a device without a kind is one. */
     private fun withoutGoogleCast(devices: Any?): List<Any?> =
@@ -446,7 +452,7 @@ internal class CastOutputPlugin : FlutterPlugin, ActivityAware, EventChannel.Str
     /**
      * Keeps the CPU awake while the next song loads. The playback wake lock is
      * released when a song ends, and the TV needs seconds to fetch the next one
-     * from this device.
+     * from this device. Each progress report of an AirPlay speaker renews it.
      */
     private fun holdForHandover() {
         try {
@@ -513,8 +519,11 @@ internal class CastOutputPlugin : FlutterPlugin, ActivityAware, EventChannel.Str
         /** Longer than the app's own limit for a load. */
         const val HANDOVER_WAKE_MS = 60_000L
 
+        /** `MediaStatus` playing and buffering. */
+        val SOUNDING_STATES = setOf(2, 4)
+
         /** What Rust looks for on Android when Dart names no kinds. */
-        val RUST_KINDS = listOf("dlna", "fcast", "bluos", "roku")
+        val RUST_KINDS = listOf("airplay", "dlna", "fcast", "bluos", "roku")
 
         /** Calls that go to the Rust session while it owns the output. */
         val RUST_SESSION_METHODS = setOf(

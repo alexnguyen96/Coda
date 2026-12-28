@@ -31,6 +31,8 @@ mornye-network.workspace = true
 [dev-dependencies]
 tempfile.workspace = true
 rcgen.workspace = true
+symphonia-codec-alac.workspace = true
+symphonia-core.workspace = true
 
 [lints]
 workspace = true

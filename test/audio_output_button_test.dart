@@ -49,7 +49,8 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
     messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
   });
-  const searching = 'Looking for Google Cast, DLNA, FCast and BluOS devices…';
+  const searching =
+      'Looking for Google Cast, DLNA, FCast and BluOS devices…';
 
   testWidgets(
     'iOS opens AirPlay from the sheet and keeps controls up until it closes',
@@ -205,7 +206,9 @@ void main() {
     );
     expect(find.text('Other TVs and speakers'), findsOneWidget);
     expect(
-      find.text('DLNA, FCast and BluOS devices on the same Wi-Fi network'),
+      find.text(
+        'AirPlay, DLNA, FCast and BluOS devices on the same Wi-Fi network',
+      ),
       findsOneWidget,
     );
     await tester.tap(find.text('This device and Bluetooth'));
@@ -330,10 +333,10 @@ void main() {
       final discover = calls.lastWhere((call) => call.method == 'discover');
       expect(discover.arguments, {
         'on': true,
-        'kinds': ['dlna', 'fcast', 'bluos', 'roku'],
+        'kinds': ['airplay', 'dlna', 'fcast', 'bluos', 'roku'],
       });
       expect(
-        find.text('Looking for DLNA, FCast and BluOS devices…'),
+        find.text('Looking for AirPlay, DLNA, FCast and BluOS devices…'),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());
@@ -432,7 +435,7 @@ void main() {
         await tester.tap(find.text('Other TVs and speakers'));
         await turnPage(tester);
         final searching = find.text(
-          'Looking for DLNA, FCast and BluOS devices…',
+          'Looking for AirPlay, DLNA, FCast and BluOS devices…',
         );
         expect(searching.hitTestable(), findsOneWidget);
         expect(openSurfaces(), 1);

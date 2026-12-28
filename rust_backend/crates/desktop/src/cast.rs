@@ -1,6 +1,7 @@
 //! Google Cast on desktop: `castCall {"method","args"}` runs a
 //! `mornye_cast::CastService` method, whose events become the inbound calls
-//! `castStatus`, `castDevices` and `castLog`. The service starts on first use.
+//! `castStatus`, `castDevices`, `castLog` and `castFeed`. The service starts on
+//! first use.
 
 use crate::call::{Args, CallError, CallResult, Reply};
 use std::sync::OnceLock;

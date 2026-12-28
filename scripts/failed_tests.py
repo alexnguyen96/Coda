@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Name the failed tests of a `flutter test` JSON report as one annotation.
+"""Name the failed tests of a run as one annotation.
+
+Takes the JSON report of `flutter test`, or a folder with the JUnit reports
+Gradle writes.
 
 GitHub shows a run's annotations to everyone, while its logs need an account.
 """
@@ -7,6 +10,7 @@ GitHub shows a run's annotations to everyone, while its logs need an account.
 import json
 import os
 import sys
+import xml.etree.ElementTree as ElementTree
 
 # GitHub cuts an annotation off at 64 KiB.
 LIMIT = 60_000
@@ -32,12 +36,27 @@ def failed_tests(lines):
         elif kind == "testDone" and event.get("result") in ("failure", "error"):
             test = tests.get(event["testID"], {})
             path = os.path.basename(suites.get(test.get("suiteID"), "?"))
-            reason = next(
-                (part.strip() for part in errors.get(event["testID"], "").splitlines()
-                 if part.strip()),
-                "",
-            )
-            yield f"{path} | {test.get('name', '?')} | {reason[:160]}"
+            yield entry(path, test.get("name", "?"), errors.get(event["testID"], ""))
+
+
+def entry(suite, name, error):
+    reason = next((part.strip() for part in error.splitlines() if part.strip()), "")
+    return f"{suite} | {name} | {reason[:160]}"
+
+
+def failed_junit_tests(folder):
+    """The same for every `TEST-*.xml` under `folder`."""
+    for place, _, files in sorted(os.walk(folder)):
+        for file in sorted(files):
+            if not (file.startswith("TEST-") and file.endswith(".xml")):
+                continue
+            for case in ElementTree.parse(os.path.join(place, file)).iter("testcase"):
+                failure = case.find("failure")
+                if failure is None:
+                    failure = case.find("error")
+                if failure is not None:
+                    suite = case.get("classname", "?").rpartition(".")[2]
+                    yield entry(suite, case.get("name", "?"), failure.get("message") or "")
 
 
 def annotation(names):
@@ -47,8 +66,12 @@ def annotation(names):
 
 
 def main():
-    with open(sys.argv[1], encoding="utf-8") as report:
-        names = list(failed_tests(report))
+    source = sys.argv[1]
+    if os.path.isdir(source):
+        names = list(failed_junit_tests(source))
+    else:
+        with open(source, encoding="utf-8") as report:
+            names = list(failed_tests(report))
     if names:
         print(annotation(names))
 

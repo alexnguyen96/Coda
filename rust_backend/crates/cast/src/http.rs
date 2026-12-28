@@ -42,6 +42,31 @@ pub(crate) async fn request(
     limit: usize,
     timeout: Duration,
 ) -> io::Result<Reply> {
+    let (status, bytes) = answer(method, url, headers, body, limit, timeout).await?;
+    Ok(Reply {
+        status,
+        body: String::from_utf8_lossy(&bytes).into_owned(),
+    })
+}
+
+/// Reads at most `limit` bytes of a file, such as a cover.
+pub(crate) async fn fetch(url: &Url, limit: usize, timeout: Duration) -> io::Result<Bytes> {
+    let (status, bytes) = answer(Method::GET, url, &[], String::new(), limit, timeout).await?;
+    if status.is_success() {
+        Ok(bytes)
+    } else {
+        Err(io::Error::other(status.to_string()))
+    }
+}
+
+async fn answer(
+    method: Method,
+    url: &Url,
+    headers: &[(&str, &str)],
+    body: String,
+    limit: usize,
+    timeout: Duration,
+) -> io::Result<(StatusCode, Bytes)> {
     let target = address(url)?;
     tokio::time::timeout(timeout, exchange(method, url, target, headers, body, limit))
         .await
@@ -55,7 +80,7 @@ async fn exchange(
     headers: &[(&str, &str)],
     body: String,
     limit: usize,
-) -> io::Result<Reply> {
+) -> io::Result<(StatusCode, Bytes)> {
     let stream = TcpStream::connect(target).await?;
     let _ = stream.set_nodelay(true);
     // Title case for devices that compare header names exactly.
@@ -91,10 +116,7 @@ async fn exchange(
         .await
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?
         .to_bytes();
-    Ok(Reply {
-        status,
-        body: String::from_utf8_lossy(&bytes).into_owned(),
-    })
+    Ok((status, bytes))
 }
 
 /// Ends the connection task with the request, whatever happens to it.

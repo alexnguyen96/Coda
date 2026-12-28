@@ -382,6 +382,12 @@ jobs:
       - name: Package Rust application and run native unit tests
         run: gradle -p android :app:assembleDebug :app:testDebugUnitTest
 
+      - name: Name the failed native tests
+        if: failure()
+        run: |
+          reports="$(find build android -type d -path '*test-results/testDebugUnitTest' -print -quit)"
+          if [[ -n "$reports" ]]; then python3 scripts/failed_tests.py "$reports"; fi
+
       - name: Build Rust release application
         run: |
           if [[ "$MORNYE_DISCORD_SDK" == "1" ]]; then

@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/services/cast_bonjour.dart';
+import 'package:mornye/services/cast_feed.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -13,6 +14,7 @@ final _log = AppLogger('CastOutput');
 /// The protocol a receiver speaks, as the platform names it in `kind`.
 enum CastKind {
   cast('cast', 'Google Cast'),
+  airplay('airplay', 'AirPlay'),
   dlna('dlna', 'DLNA'),
   fcast('fcast', 'FCast'),
   bluos('bluos', 'BluOS'),
@@ -29,8 +31,15 @@ enum CastKind {
   final String? label;
 
   /// The kinds the app's text names, in this order. The only list to edit
-  /// when the sender gains or drops a protocol.
-  static const named = [cast, dlna, fcast, bluos];
+  /// when the sender gains or drops a protocol. On iOS the system's own
+  /// picker has AirPlay.
+  static List<CastKind> get named => [
+    cast,
+    if (defaultTargetPlatform != TargetPlatform.iOS) airplay,
+    dlna,
+    fcast,
+    bluos,
+  ];
 
   /// Every kind but Google Cast, which Android reaches through Google's SDK.
   static final Set<CastKind> others = Set.unmodifiable(
@@ -86,8 +95,9 @@ class CastDevice {
 
 /// How [CastOutput] reaches the platform: Android's Google Cast plugin and
 /// the iOS Rust sender answer on a MethodChannel; desktop calls the Rust
-/// backend over dart:ffi. Events are session snapshots, or `{"devices"}`
-/// when the discovered list changes.
+/// backend over dart:ffi. Events are session snapshots, `{"devices"}` when
+/// the discovered list changes, or `{"castFeed"}` when a receiver needs a song
+/// decoded.
 abstract interface class CastTransport {
   Future<Object?> invoke(String method, [Map<String, Object?>? arguments]);
 
@@ -135,11 +145,13 @@ class CastOutput extends ChangeNotifier {
     CastTransport? transport,
     bool? nativePicker,
     BluosBonjour? bonjour,
+    Future<void> Function(Map<Object?, Object?> wish) feed = feedCast,
   }) : _transport =
            transport ??
            MethodChannelCastTransport(channel: channel, eventStream: events),
        _nativePicker = nativePicker,
-       _bonjour = bonjour;
+       _bonjour = bonjour,
+       _feed = feed;
 
   static final instance = CastOutput(
     transport: isDesktopPlatform ? const DesktopCastTransport() : null,
@@ -154,6 +166,9 @@ class CastOutput extends ChangeNotifier {
   final bool? _nativePicker;
   final CastTransport _transport;
   final BluosBonjour? _bonjour;
+
+  /// Decodes a song for a receiver that takes sound instead of a file.
+  final Future<void> Function(Map<Object?, Object?> wish) _feed;
   int _discoveryGeneration = 0;
   final _updates = StreamController<Map<Object?, Object?>>.broadcast(
     sync: true,
@@ -210,6 +225,14 @@ class CastOutput extends ChangeNotifier {
         default:
           _log.i(message);
       }
+      return;
+    }
+    if (event['castFeed'] case final Map<Object?, Object?> wish) {
+      unawaited(
+        _feed(wish).catchError((Object error) {
+          _log.w('Could not decode the song: $error');
+        }),
+      );
       return;
     }
     if (event['devices'] case final List<Object?> list) {
