@@ -112,3 +112,6 @@ NUL
 *.log
 hs_err_*.log
 flutter_*.log
+
+# Python caches of the scripts
+__pycache__/
