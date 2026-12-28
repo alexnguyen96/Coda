@@ -74,7 +74,7 @@ dart scripts/prepare_flutter_sdk.dart
 bash scripts/build_android.sh --lite --target lib/main.dart
 ```
 
-Pushing a tag such as `v5.6.2` builds every package and publishes a release.
+Pushing a tag such as `v5.6.3` builds every package and publishes a release.
 These repository secrets are optional:
 
 | Secret | For |

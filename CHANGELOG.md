@@ -7,11 +7,11 @@ the full commit list folded under it. Write list items only, since the
 update dialog shows nothing else, and put what matters most first: the
 dialog stops at 8096 characters. GitHub shows it whole.
 
-Coda starts at 5.6.2. The sections before it are Mornye's, whose versions
+Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
-## [5.6.2] - 2026-12-28
+## [5.6.3] - 2026-12-28
 
 Coda's first release, made from Mornye 5.6.1.
 
@@ -26,6 +26,7 @@ Coda's first release, made from Mornye 5.6.1.
 - **AirPlay from Android**: the *AirPlay* button of the player now lists AirPlay speakers beside Google Cast, DLNA, FCast and BluOS, also on Windows and Linux. Your device decodes the song and sends it, so every format plays. It speaks both versions of AirPlay: the first for AirPort Express, Sonos and most amplifiers, the second for HomePods, Apple TVs and TVs. An Apple TV or a TV shows a code the first time, which you type in once, and a speaker with a password asks for it. A HomePod has to allow *Anyone on the Same Network* in Apple's Home app.
 - **A quiet first start**: the setup is a few plain pages with a thin title, as iOS 9 had them: language, permissions, the folder for your music, or a backup to restore. Questions come as iOS 9's alerts, with their two answers next to each other.
 - **Search as it was**: a gray search field, your recent searches with *Clear*, and results in sections. Swipe a recent search to remove it, and tap a section's title to see all of it.
+- **Extension Repo in plain sight**: the five tabs leave no room for Repo, so it stands as *Repo* at the top of Browse, and as *Extension Repo* below *Extensions* in Settings.
 
 ## [5.6.1] - 2026-12-28
 
