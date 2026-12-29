@@ -341,6 +341,7 @@ class CodaRevealBar extends StatelessWidget {
     this.actions = const [],
     this.actionsBelow = false,
     this.clear = false,
+    this.clearUntil,
   });
 
   /// Whether [actions] also stand further down on the page, so the bar has
@@ -349,6 +350,10 @@ class CodaRevealBar extends StatelessWidget {
 
   /// Whether the bar lets the page show through until it scrolls.
   final bool clear;
+
+  /// How far a page scrolls under a [clear] bar that shows its picture. Null
+  /// where there is only color to show, which goes at once.
+  final double Function(double width, double viewport)? clearUntil;
 
   final String title;
 
@@ -368,7 +373,13 @@ class CodaRevealBar extends StatelessWidget {
                 constraints.crossAxisExtent,
                 constraints.viewportMainAxisExtent,
               ),
-      clear && constraints.scrollOffset < 6,
+      clear &&
+          constraints.scrollOffset <
+              (clearUntil?.call(
+                    constraints.crossAxisExtent,
+                    constraints.viewportMainAxisExtent,
+                  ) ??
+                  6),
     ),
     builder: (context, state) {
       final (shown, clear) = state;
@@ -376,6 +387,7 @@ class CodaRevealBar extends StatelessWidget {
         title: title,
         leading: leading,
         clear: clear,
+        overPicture: clearUntil != null,
         actions: actionsBelow && !shown ? const [] : actions,
         titleWidget: AnimatedOpacity(
           opacity: shown ? 1 : 0,
@@ -386,9 +398,11 @@ class CodaRevealBar extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: CodaTheme.navTitle(
-              context,
-            ).copyWith(color: Theme.of(context).colorScheme.onSurface),
+            style: CodaTheme.navTitle(context).copyWith(
+              color: clear && clearUntil != null
+                  ? Colors.white
+                  : Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ),
       );

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/coda_tint.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -17,6 +19,9 @@ import 'package:mornye/widgets/collection_hero/hero_scope.dart'
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/marked_name.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
+import 'package:mornye/widgets/sliver_layout_info_builder.dart';
+
+part 'coda_moving_header.dart';
 
 /// The side of the cover beside an album's name.
 double codaHeaderCoverSize(double width) => (width * 0.31).clamp(104.0, 168.0);
@@ -25,9 +30,8 @@ double codaHeaderCoverSize(double width) => (width * 0.31).clamp(104.0, 168.0);
 /// blurred cover: a small cover with Play on it, the name, the artist and the
 /// page's buttons beside it, and Shuffle in a row under both. A picture that
 /// is wider than tall takes the whole width over the name instead, with the
-/// buttons on it; one that moves plays in the cover's place, whatever its
-/// shape, as it comes square or taller than wide and has words up to its
-/// sides.
+/// buttons on it. One that moves takes the whole top of the page, under the
+/// bar too (see [_MovingTop]).
 List<Widget> codaCollectionHeader(
   BuildContext context,
   AlbumDetailHeader header,
@@ -46,9 +50,12 @@ List<Widget> codaCollectionHeader(
     ).slivers(context);
   }
   final picture = header.bannerSource ?? header.paletteSource;
-  final moving = header.background is MotionHeaderBanner;
+  final video = switch (header.background) {
+    MotionHeaderBanner(:final videoUrl) => videoUrl,
+    _ => null,
+  };
   double? wide(double? ratio) =>
-      !moving && CoverShape.isWide(ratio) ? ratio : null;
+      video == null && CoverShape.isWide(ratio) ? ratio : null;
 
   // While songs are picked or moved, the bar has what that takes.
   final picks = header.appBarTitle != null;
@@ -58,31 +65,52 @@ List<Widget> codaCollectionHeader(
       header.actions != null &&
       barActions.isNotEmpty &&
       MediaQuery.sizeOf(context).width >= _roomForAll;
+  Widget bar(double? ratio, {_MovingPlace? moving}) => CodaRevealBar(
+    title: header.appBarTitle ?? header.title,
+    always: picks || header.showTitleInAppBar,
+    clear: moving != null || CodaTint.of(context) != null,
+    clearUntil: moving == null ? null : (_, _) => moving.name - 10,
+    actionsBelow: roomy && wide(ratio) == null,
+    revealAt: (width, viewport) => moving != null
+        ? moving.name + 26
+        : switch (wide(ratio)) {
+            final ratio? => _spanHeight(width, viewport, ratio) + 36,
+            null => 40,
+          },
+    leading: header.leading,
+    actions: barActions,
+  );
+  Widget top(double? ratio) => _CollectionTop(
+    header: header,
+    ratio: wide(ratio),
+    more: roomy && wide(ratio) == null ? barActions : const [],
+  );
   return [
-    CoverShapeBuilder(
-      url: picture,
-      builder: (context, ratio) => CodaRevealBar(
-        title: header.appBarTitle ?? header.title,
-        always: picks || header.showTitleInAppBar,
-        clear: CodaTint.of(context) != null,
-        actionsBelow: roomy && wide(ratio) == null,
-        revealAt: (width, viewport) => switch (wide(ratio)) {
-          final ratio? => _spanHeight(width, viewport, ratio) + 36,
-          null => 40,
-        },
-        leading: header.leading,
-        actions: barActions,
-      ),
+    _MovingBuilder(
+      video: video,
+      builder: (context, moving, _) => moving != null
+          ? bar(null, moving: moving)
+          : CoverShapeBuilder(
+              url: picture,
+              builder: (context, ratio) => bar(ratio),
+            ),
     ),
-    SliverToBoxAdapter(
-      child: CoverShapeBuilder(
-        url: picture,
-        builder: (context, ratio) => _CollectionTop(
-          header: header,
-          ratio: wide(ratio),
-          more: roomy && wide(ratio) == null ? barActions : const [],
-        ),
-      ),
+    _MovingBuilder(
+      video: video,
+      builder: (context, moving, late) => moving != null
+          ? _MovingTop(
+              place: moving,
+              late: late,
+              video: video!,
+              header: header,
+              more: roomy ? barActions : const [],
+            )
+          : SliverToBoxAdapter(
+              child: CoverShapeBuilder(
+                url: picture,
+                builder: (context, ratio) => top(ratio),
+              ),
+            ),
     ),
   ];
 }
@@ -126,18 +154,12 @@ class CodaPictureName extends StatelessWidget {
   );
 }
 
-class _CollectionTop extends StatelessWidget {
-  const _CollectionTop({
-    required this.header,
-    required this.ratio,
-    this.more = const [],
-  });
+/// What both forms of the header set out: the page's buttons at their places
+/// and the lines about it.
+abstract class _CollectionParts extends StatelessWidget {
+  const _CollectionParts({required this.header, this.more = const []});
 
   final AlbumDetailHeader header;
-
-  /// The shape of a picture that takes the whole width; null leaves the
-  /// cover beside the name.
-  final double? ratio;
 
   /// The bar's buttons, where they stand beside the cover.
   final List<Widget> more;
@@ -160,6 +182,58 @@ class _CollectionTop extends StatelessWidget {
     ),
     color: color,
   );
+
+  /// Shuffle, or the hairline over the songs where nothing shuffles.
+  Widget _line(BuildContext context) => header.actions == null
+      ? Padding(
+          padding: const EdgeInsets.symmetric(horizontal: CodaTheme.pageInset),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: codaHairline(context)),
+            ),
+          ),
+        )
+      : _placed(context, CodaPlace.line);
+
+  Widget _details(BuildContext context, {double size = 20}) => _Details(
+    children: [
+      header.titlePlaceholder ??
+          Semantics(
+            header: true,
+            child: Text.rich(
+              TextSpan(
+                text: header.title,
+                children: [
+                  if (header.explicit) explicitMark(context, size: 15),
+                ],
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: header.title.length > 40 ? size * 0.9 : size,
+                height: 1.14,
+                letterSpacing: -0.2,
+                fontWeight: context.isPaper ? FontWeight.w600 : FontWeight.w300,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
+      ?header.subtitle,
+      ?header.meta,
+    ],
+  );
+}
+
+class _CollectionTop extends _CollectionParts {
+  const _CollectionTop({
+    required super.header,
+    required this.ratio,
+    super.more,
+  });
+
+  /// The shape of a picture that takes the whole width; null leaves the
+  /// cover beside the name.
+  final double? ratio;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -191,18 +265,6 @@ class _CollectionTop extends StatelessWidget {
       );
     },
   );
-
-  /// Shuffle, or the hairline over the songs where nothing shuffles.
-  Widget _line(BuildContext context) => header.actions == null
-      ? Padding(
-          padding: const EdgeInsets.symmetric(horizontal: CodaTheme.pageInset),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(top: codaHairline(context)),
-            ),
-          ),
-        )
-      : _placed(context, CodaPlace.line);
 
   Widget _spanning(BuildContext context, double width, double ratio) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,28 +325,12 @@ class _CollectionTop extends StatelessWidget {
     ],
   );
 
-  /// The cover, with its moving picture over it. The still one keeps what a
-  /// tap and a long press on it do.
-  Widget _cover(BuildContext context, double side) {
-    final still = header.coverBuilder?.call(context, side);
-    return switch (header.background) {
-      MotionHeaderBanner(:final videoUrl, :final fallback) => Stack(
-        fit: StackFit.expand,
-        children: [
-          still ?? fallback,
-          IgnorePointer(
-            child: MotionHeaderBanner(
-              videoUrl: videoUrl,
-              fallback: const SizedBox.expand(),
-              alignment: Alignment.center,
-              keepsUnderlayLive: false,
-            ),
-          ),
-        ],
-      ),
-      final picture => still ?? picture,
-    };
-  }
+  Widget _cover(BuildContext context, double side) =>
+      header.coverBuilder?.call(context, side) ??
+      switch (header.background) {
+        MotionHeaderBanner(:final fallback) => fallback,
+        final picture => picture,
+      };
 
   Widget _beside(BuildContext context, double side) {
     final tinted = CodaTint.of(context) != null;
@@ -355,34 +401,6 @@ class _CollectionTop extends StatelessWidget {
       ),
     );
   }
-
-  Widget _details(BuildContext context) => _Details(
-    children: [
-      header.titlePlaceholder ??
-          Semantics(
-            header: true,
-            child: Text.rich(
-              TextSpan(
-                text: header.title,
-                children: [
-                  if (header.explicit) explicitMark(context, size: 15),
-                ],
-              ),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: header.title.length > 40 ? 18 : 20,
-                height: 1.14,
-                letterSpacing: -0.2,
-                fontWeight: context.isPaper ? FontWeight.w600 : FontWeight.w300,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-          ),
-      ?header.subtitle,
-      ?header.meta,
-    ],
-  );
 }
 
 /// The lines about a page, each from its start.

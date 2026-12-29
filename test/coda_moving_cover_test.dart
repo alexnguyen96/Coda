@@ -4,6 +4,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/playlist_screen.dart';
 import 'package:mornye/widgets/coda/coda_action_row.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
@@ -107,16 +108,19 @@ void main() {
     ]) {
       // The size in its address makes the still one wider than tall.
       for (final still in ['cover.jpg', '1280x720.jpg']) {
-        testWidgets('a $shape moving cover of $kind plays centered in the '
-            'place of $still', (tester) async {
+        testWidgets('a $shape moving cover of $kind fills the top over '
+            '$still', (tester) async {
           final before = VideoPlayerPlatform.instance;
           VideoPlayerPlatform.instance = _Video(size);
           addTearDown(() => VideoPlayerPlatform.instance = before);
           await pumpCoda(
             tester,
-            home: page(cover: 'https://example.com/a/$still', video: _motion),
+            home: page(
+              cover: 'https://example.com/a/$still',
+              video: 'https://example.com/$shape.mp4',
+            ),
           );
-          await settleCoda(tester);
+          await settleCoda(tester, 60);
 
           final video = find.byType(VideoPlayer);
           expect(video, findsOneWidget);
@@ -124,17 +128,75 @@ void main() {
             find.ancestor(of: video, matching: find.byType(FittedBox)).first,
           );
           final picture = tester.getRect(video);
-          final name = tester.getRect(find.text('Blue').last);
-          expect(frame.width, closeTo(frame.height, 0.5));
-          expect(frame.right, lessThan(name.left));
+          // From the very top of the screen, all of it.
+          expect(frame.topLeft, Offset.zero);
+          expect(frame.width, codaPhone.width);
           expect(picture.width, closeTo(frame.width, 0.5));
-          expect(picture.center.dx, closeTo(frame.center.dx, 0.5));
-          expect(picture.center.dy, closeTo(frame.center.dy, 0.5));
+          expect(picture.height, closeTo(frame.height, 0.5));
+          expect(
+            frame.height,
+            closeTo(frame.width * size.height / size.width, 0.5),
+          );
+          final name = tester.getRect(find.text('Blue').last);
+          expect(name.top, greaterThan(codaPhone.width * 0.9));
+          expect(name.bottom, lessThan(frame.bottom));
+          final row = tester.getRect(find.byType(TrackCard).first);
+          expect(row.top, greaterThanOrEqualTo(frame.bottom));
+          expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
           await tester.pump(const Duration(seconds: 6));
         });
       }
     }
+
+    testWidgets('a moving cover of $kind stays small and still on paper', (
+      tester,
+    ) async {
+      final before = VideoPlayerPlatform.instance;
+      VideoPlayerPlatform.instance = _Video(const Size(900, 1200));
+      addTearDown(() => VideoPlayerPlatform.instance = before);
+      await pumpCoda(
+        tester,
+        home: page(cover: 'https://example.com/a/cover.jpg', video: _motion),
+        paper: true,
+        size: codaKompakt,
+      );
+      await settleCoda(tester);
+      expect(find.byType(VideoPlayer), findsNothing);
+      expect(
+        tester.getRect(find.text('Blue').last).top,
+        lessThan(codaKompakt.width * 0.6),
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('the bar over a moving cover of $kind fills in as the name '
+        'reaches it', (tester) async {
+      final before = VideoPlayerPlatform.instance;
+      VideoPlayerPlatform.instance = _Video(const Size(900, 1200));
+      addTearDown(() => VideoPlayerPlatform.instance = before);
+      await pumpCoda(
+        tester,
+        home: page(cover: 'https://example.com/a/cover.jpg', video: _motion),
+        size: const Size(390, 500),
+      );
+      await settleCoda(tester);
+      bool clear() =>
+          tester.widget<CodaSliverNavBar>(find.byType(CodaSliverNavBar)).clear;
+      final pages = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(clear(), isTrue);
+      pages.position.jumpTo(200);
+      await settleCoda(tester);
+      expect(clear(), isTrue);
+      pages.position.jumpTo(330);
+      await settleCoda(tester);
+      expect(clear(), isFalse);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
+    });
 
     testWidgets('$kind without a cover has no accent color', (tester) async {
       await pumpCoda(tester, home: page());

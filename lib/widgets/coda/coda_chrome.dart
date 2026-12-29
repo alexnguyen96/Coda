@@ -292,11 +292,16 @@ class CodaSliverNavBar extends StatelessWidget {
     this.root = false,
     this.titleWidget,
     this.clear = false,
+    this.overPicture = false,
   });
 
   /// Whether the page shows through, as while the colors of a cover start
   /// under the bar.
   final bool clear;
+
+  /// Whether what shows through a [clear] bar is a picture, which takes
+  /// white.
+  final bool overPicture;
 
   final String title;
 
@@ -315,6 +320,8 @@ class CodaSliverNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final white = clear && overPicture ? Colors.white : null;
+    final ink = white ?? scheme.primary;
     final trailing = this.trailing;
     final goesBack = ModalRoute.of(context)?.canPop ?? false;
     final start =
@@ -330,16 +337,20 @@ class CodaSliverNavBar extends StatelessWidget {
       centerTitle: true,
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      foregroundColor: scheme.primary,
-      iconTheme: IconThemeData(color: scheme.primary, size: 23),
-      actionsIconTheme: IconThemeData(color: scheme.primary, size: 23),
+      foregroundColor: ink,
+      iconTheme: IconThemeData(color: ink, size: 23),
+      actionsIconTheme: IconThemeData(color: ink, size: 23),
       elevation: 0,
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
       titleSpacing: 4,
       leadingWidth: 48,
-      systemOverlayStyle: statusIconsOver(scheme.surface),
-      leading: start == null ? null : bare(context, Center(child: start)),
+      systemOverlayStyle: statusIconsOver(
+        white == null ? scheme.surface : Colors.black,
+      ),
+      leading: start == null
+          ? null
+          : bare(context, Center(child: start), color: white),
       title:
           titleWidget ??
           Text(
@@ -348,11 +359,11 @@ class CodaSliverNavBar extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: CodaTheme.navTitle(
               context,
-            ).copyWith(color: scheme.onSurface),
+            ).copyWith(color: white ?? scheme.onSurface),
           ),
       actions: [
         for (final action in actions)
-          bare(context, Center(child: action), trailing: true),
+          bare(context, Center(child: action), trailing: true, color: white),
         if (trailing != null)
           bare(context, Center(child: trailing), trailing: true),
         const SizedBox(width: 4),
