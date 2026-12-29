@@ -19,12 +19,15 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ### Changed
 
+- **A much faster Apple Music sync**: several playlists and albums are read at the same time, which takes about a third of the time it did. Later syncs skip your own playlists that have not changed and albums read within the last week, so they are quicker still.
+- **No *Favourite Songs* from Apple Music**: the playlist Apple makes by itself of the songs you marked as favourites is left out of the *Library*, and the next sync takes it away if it is there. A playlist of your own with that name stays.
 - **The small lyrics grow into the large ones**: the lyrics button now takes the lines from their place on the cover to the lyrics page, where the same words are large, and back again. With the cover showing, they come out from under it and go back there. Leave the large lyrics, and you are where you opened them: at the small lyrics or at the cover.
 - **An *i* for the lyrics options**: translation, timing, choosing and editing are now behind the thin round *i* of iOS 9 at the top right of the lyrics page, in place of the globe over the words and of the arrow. The small cover leads back to the player, which has the arrow.
 
 ### Fixed
 
 - **Apple Music libraries that stood still after the playlists**: Coda read every album with all its songs before it showed the first one, which could take many minutes, and it started over when the app was closed meanwhile. Now the lists of albums and artists come first and fill in as they arrive, and the songs of the albums follow at the end. The line at the top says what is being read and how far it is, a sync that breaks off goes on where it stopped, and an album you open early gets its songs at once.
+- **Playlists marked as removed by mistake**: when the app could not open its own *Library* during a sync, it took every playlist from Spotify or Apple Music for one you had deleted. It now stops there and tries again later.
 
 ## [5.6.12] - 2026-12-29
 

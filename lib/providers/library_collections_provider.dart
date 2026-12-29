@@ -84,6 +84,9 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
   final LibraryCollectionsDatabase _db;
   final PlaylistCoverStore _coverStore = const PlaylistCoverStore();
   Future<void>? _loadFuture;
+
+  bool _loadFailed = false;
+
   final Map<String, Future<void>> _playlistLoadFutures = {};
   Future<void> _mutationTail = Future<void>.value();
 
@@ -132,6 +135,7 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
         );
       }
     } catch (error, stack) {
+      _loadFailed = true;
       _log.e('Failed to load library collections', error, stack);
       if (ref.mounted) state = state.copyWith(isLoaded: true);
     }
@@ -141,6 +145,13 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
     if (!ref.mounted) return;
     if (state.isLoaded) return;
     await (_loadFuture ?? _load());
+  }
+
+  /// Waits for the stored collections. False when they could not be read: they
+  /// then look empty, which says nothing about what the person has.
+  Future<bool> ensureReadable() async {
+    await _ensureLoaded();
+    return !_loadFailed;
   }
 
   Future<void> ensurePlaylistLoaded(String playlistId) async {

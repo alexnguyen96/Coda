@@ -280,17 +280,44 @@ class AppleMusicClient implements ServiceClient {
   @override
   Future<List<ServicePlaylist>> playlists() async => [
     for (final row in await _all(
-      _uri('/me/library/playlists', {'limit': '100'}),
+      _uri('/me/library/playlists', {'limit': '100', 'extend': 'tags'}),
     ))
-      if (row['id'] case final String id)
+      if (row['id'] case final String id
+          when !_isFavouriteSongs(_attributes(row)))
         ServicePlaylist(
           id: id,
           name: _text(_attributes(row)['name']),
           owner: _text(_attributes(row)['curatorName']),
           cover: _picture(_attributes(row)['artwork']),
           added: serviceDate(_attributes(row)['dateAdded']),
+          revision: _revision(_attributes(row)),
         ),
   ];
+
+  /// Whether this is the list Apple keeps by itself of the songs marked as
+  /// favourites, which Coda leaves out. Its name is another one in every
+  /// language, and a playlist of the person's own may have the same.
+  static bool _isFavouriteSongs(Map<String, dynamic> about) =>
+      about['canDelete'] == false &&
+      switch (about['tags']) {
+        final List<dynamic> tags => tags.contains('favorited'),
+        _ => false,
+      };
+
+  /// The day a playlist of the person's own changed last. For those of others
+  /// Apple often leaves it behind, so they have none. As it does not say what
+  /// counts as a change, each is read anew every week.
+  String? _revision(Map<String, dynamic> about) {
+    final changed = _text(about['lastModifiedDate']);
+    if (changed.isEmpty || about['canEdit'] != true) return null;
+    final week = _now().millisecondsSinceEpoch ~/ _week.inMilliseconds;
+    return '$changed/$week';
+  }
+
+  static const _week = Duration(days: 7);
+
+  @override
+  int get sideBySide => 4;
 
   @override
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist) async {
@@ -355,9 +382,7 @@ class AppleMusicClient implements ServiceClient {
         ),
       );
 
-  /// How often Apple has failed at the songs of several albums at once.
-  int _togetherFailed = 0;
-
+  /// Apple gives the songs for one album to a request only.
   @override
   Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums) async {
     final byId = {
@@ -365,53 +390,34 @@ class AppleMusicClient implements ServiceClient {
         if (album.id.startsWith(_albumPrefix))
           album.id.substring(_albumPrefix.length): album,
     };
-    final songs = byId.length > 1 && _togetherFailed < 2
-        ? await _songsTogether(byId.keys)
-        : <String, List<Map<String, dynamic>>>{};
-    for (final id in byId.keys) {
-      if (songs.containsKey(id)) continue;
-      try {
-        songs[id] = await _all(
-          _uri('/me/library/albums/${Uri.encodeComponent(id)}/tracks', {
-            'limit': '100',
-          }),
-        );
-      } on ServiceException catch (error) {
-        if (!error.problem.passing) rethrow;
+    final songs = <String, List<Map<String, dynamic>>>{};
+    final waiting = byId.keys.toList();
+    Future<void> read() async {
+      while (waiting.isNotEmpty) {
+        final id = waiting.removeAt(0);
+        try {
+          songs[id] = await _all(
+            _uri('/me/library/albums/${Uri.encodeComponent(id)}/tracks', {
+              'limit': '100',
+            }),
+          );
+        } on ServiceException catch (error) {
+          if (error.problem.passing) continue;
+          // The others would fail too.
+          waiting.clear();
+          rethrow;
+        }
       }
     }
+
+    await Future.wait([for (var i = 0; i < sideBySide; i++) read()]);
     // One request for them all, as they are many.
     await _readCodes([for (final rows in songs.values) ...rows]);
     return [
-      for (final MapEntry(key: id, value: rows) in songs.entries)
-        byId[id]!.copyWith(tracks: _tracks(rows, album: byId[id])),
+      for (final MapEntry(key: id, value: album) in byId.entries)
+        if (songs[id] case final rows?)
+          album.copyWith(tracks: _tracks(rows, album: album)),
     ];
-  }
-
-  /// The songs of the albums [ids] in one request, as far as Apple has them
-  /// ready.
-  Future<Map<String, List<Map<String, dynamic>>>> _songsTogether(
-    Iterable<String> ids,
-  ) async {
-    final songs = <String, List<Map<String, dynamic>>>{};
-    try {
-      final answer = await _ask(
-        'GET',
-        _uri('/me/library/albums', {'ids': ids.join(','), 'include': 'tracks'}),
-        attempts: 2,
-      );
-      for (final row in serviceRows(answer?['data'])) {
-        if (row['id'] case final String id when ids.contains(id)) {
-          if (_relation(row, 'tracks') == null) continue;
-          songs[id] = await _related(row, 'tracks');
-        }
-      }
-      if (songs.isEmpty) _togetherFailed++;
-    } on ServiceException catch (error) {
-      if (!error.problem.passing) rethrow;
-      _togetherFailed++;
-    }
-    return songs;
   }
 
   static Map<String, dynamic>? _relation(

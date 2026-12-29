@@ -522,6 +522,80 @@ void main() {
       });
     });
 
+    test('only the playlists of the own tell when they changed', () async {
+      Future<List<String?>> revisions(DateTime now) async {
+        final apple = AppleMusicClient(
+          session: AppleMusicSession(user: user, app: app),
+          onSession: (_) async {},
+          now: () => now,
+          web: _web(
+            (_) => {
+              'data': [
+                for (final (id, own) in [('p.1', true), ('p.2', false)])
+                  {
+                    'id': id,
+                    'attributes': {
+                      'name': id,
+                      'canEdit': own,
+                      'lastModifiedDate': '2026-03-04T05:06:07Z',
+                    },
+                  },
+              ],
+            },
+          ),
+        );
+        return [for (final row in await apple.playlists()) row.revision];
+      }
+
+      final first = await revisions(DateTime.utc(2026, 12, 25));
+      expect(first.first, startsWith('2026-03-04T05:06:07Z'));
+      expect(first.last, isNull);
+      expect(await revisions(DateTime.utc(2026, 12, 26)), first);
+      // Once a week they are read anyway.
+      expect(await revisions(DateTime.utc(2027, 1, 2)), isNot(first));
+    });
+
+    test('leaves out the favourite songs, not what is named so', () async {
+      final log = <http.Request>[];
+      Map<String, dynamic> row(
+        String id, {
+        bool? canDelete,
+        List<String>? tags,
+      }) => {
+        'id': id,
+        'attributes': {
+          'name': 'Favourite Songs',
+          'canDelete': ?canDelete,
+          'tags': ?tags,
+        },
+      };
+      final apple = client(
+        (request) => request.url.queryParameters.containsKey('offset')
+            ? {
+                'data': [
+                  row('p.made', canDelete: false, tags: ['favorited']),
+                  row('p.liked', canDelete: true, tags: ['favorited']),
+                  row('p.fixed', canDelete: false),
+                ],
+              }
+            : {
+                'data': [row('p.own', canDelete: true), row('p.bare')],
+                'next': '/v1/me/library/playlists?offset=100',
+              },
+        kept: app,
+        log: log,
+      );
+      expect(
+        [for (final playlist in await apple.playlists()) playlist.id],
+        ['p.own', 'p.bare', 'p.liked', 'p.fixed'],
+      );
+      // Apple gives the tags only to who asks, on every page.
+      expect(log, hasLength(2));
+      for (final request in log) {
+        expect(request.url.queryParameters['extend'], 'tags');
+      }
+    });
+
     test('an empty playlist is empty, not kept back', () async {
       final apple = client((_) => 404, kept: app);
       expect(
@@ -663,51 +737,61 @@ void main() {
         ServiceAlbum(id: 'apple-music:album:l.3', name: 'Three', artist: 'Cy'),
       ];
 
-      test('the songs of many albums come in one request', () async {
+      test('the songs of albums come side by side, their codes once', () async {
         final log = <http.Request>[];
-        final apple = client(
-          (request) => switch (request.url.path) {
-            '/v1/me/library/albums' => {
-              'data': [
-                for (final id in ['l.2', 'l.1'])
-                  {
-                    'id': id,
-                    'relationships': {
-                      'tracks': {
-                        'data': [song('i.$id', catalogId: id.substring(2))],
-                      },
-                    },
-                  },
-                // One that comes without its songs is asked for by itself.
-                {'id': 'l.3'},
-              ],
-            },
-            '/v1/me/library/albums/l.3/tracks' => {
-              'data': [song('i.3'), song('i.4')],
-            },
-            _ => null,
-          },
-          kept: app,
-          log: log,
+        final gates = <String, Completer<void>>{};
+        final apple = AppleMusicClient(
+          session: AppleMusicSession(user: user, app: app),
+          onSession: (_) async {},
+          web: ServiceHttp(
+            pace: RequestPace(Duration.zero),
+            client: MockClient((request) async {
+              log.add(request);
+              final parts = request.url.pathSegments;
+              if (parts.last != 'tracks') {
+                return http.Response('{"data": [{"id": "de"}]}', 200);
+              }
+              final id = parts[parts.length - 2];
+              await (gates[id] = Completer<void>()).future;
+              return http.Response(
+                jsonEncode({
+                  'data': [song('i.$id', catalogId: id.substring(2))],
+                }),
+                200,
+              );
+            }),
+          ),
         );
-        final read = await apple.withSongs(albums);
-        final byName = {for (final album in read) album.name: album.tracks};
-        expect(byName['One']!.single.albumArtist, 'Ann');
-        expect(byName['One']!.single.totalTracks, 7);
-        expect(byName['Two']!.single.albumArtist, 'Bob');
-        expect(byName['Two']!.single.totalTracks, isNull);
-        expect(byName['Three'], hasLength(2));
-        expect(log.first.url.queryParameters, {
-          'ids': 'l.1,l.2,l.3',
-          'include': 'tracks',
-        });
-        // One for all, one for the third, the country and all the codes.
-        expect(log, hasLength(4));
-        expect(log.last.url.queryParameters['ids'], '2,1');
+        final reading = apple.withSongs([
+          ...albums,
+          for (var i = 4; i < 10; i++)
+            ServiceAlbum(id: 'apple-music:album:l.$i', name: '$i', artist: ''),
+        ]);
+        await pumpEventQueue();
+        expect(gates, hasLength(4));
+        // One that takes long does not hold up the rest.
+        for (var i = 2; i < 10; i++) {
+          gates['l.$i']!.complete();
+          await pumpEventQueue();
+        }
+        gates['l.1']!.complete();
+        final read = await reading;
+        expect(read.map((album) => album.name).take(4), [
+          'One',
+          'Two',
+          'Three',
+          '4',
+        ]);
+        expect(read[0].tracks.single.albumArtist, 'Ann');
+        expect(read[0].tracks.single.totalTracks, 7);
+        expect(read[1].tracks.single.albumArtist, 'Bob');
+        expect(read[1].tracks.single.totalTracks, isNull);
+        // One for each album, the country and all the codes.
+        expect(log, hasLength(11));
+        expect(log.last.url.queryParameters['ids']!.split(','), hasLength(9));
       });
 
-      test('at the songs of many albums each is asked for alone', () async {
-        final log = <http.Request>[];
+      test('at the songs of an album the others still come', () async {
         final apple = client(
           (request) => switch (request.url.path) {
             '/v1/me/library/albums/l.1/tracks' => {
@@ -718,21 +802,25 @@ void main() {
             _ => 500,
           },
           kept: app,
-          log: log,
         );
         final read = await apple.withSongs(albums);
         expect(read.map((album) => (album.name, album.tracks.length)), [
           ('One', 1),
           ('Two', 0),
         ]);
-        // It learns that Apple does not give them together.
-        await apple.withSongs(albums);
-        log.clear();
-        await apple.withSongs(albums);
-        expect(
-          log.where((request) => request.url.path == '/v1/me/library/albums'),
-          isEmpty,
+      });
+
+      test('as a whole it is asked for no more albums', () async {
+        final log = <http.Request>[];
+        final apple = client((_) => 403, kept: app, log: log);
+        await expectLater(
+          apple.withSongs([
+            for (var i = 0; i < 25; i++)
+              ServiceAlbum(id: 'apple-music:album:l.$i', name: '', artist: ''),
+          ]),
+          throwsA(isA<ServiceException>()),
         );
+        expect(log, hasLength(4));
       });
 
       test('at the pictures of artists their names still come', () async {

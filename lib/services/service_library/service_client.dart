@@ -59,6 +59,10 @@ abstract interface class ServiceClient {
 
   Future<List<ServicePlaylist>> playlists();
 
+  /// How many playlists the service gives the songs of at once without
+  /// becoming slower or asking for a break.
+  int get sideBySide;
+
   /// The songs of [playlist] in order, or null when the service keeps them
   /// to itself.
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist);

@@ -65,6 +65,12 @@ class ServiceLibrarySync {
   /// How many albums are asked for their songs at once.
   static const _albumsAtOnce = 25;
 
+  /// How long the songs of an album count that has as many as before.
+  static const _albumLasts = Duration(days: 7);
+
+  /// The songs of playlists that were asked for before their turn.
+  final _ahead = <String, Future<List<Track>?>>{};
+
   /// What went wrong when the service failed at one thing only. Throws it
   /// where the rest would fail too, as without a connection, without
   /// a sign-in or at a busy service.
@@ -101,7 +107,9 @@ class ServiceLibrarySync {
         : null;
     final listed = await client.playlists();
     // Until the Library is here, every playlist would look deleted.
-    await collections.ensurePlaylistLoaded('');
+    if (!await collections.ensureReadable()) {
+      throw StateError('The Library could not be read');
+    }
     final known = {for (final row in before.playlists) row.id: row};
     final read = <String, ServicePlaylist>{};
     final failed = <ServicePlaylist>{};
@@ -225,7 +233,13 @@ class ServiceLibrarySync {
     /// Stops at too many failures in a row, and tells of the last one then.
     Future<ServiceException?> takeAll(List<ServicePlaylist> playlists) async {
       var row = 0;
-      for (final playlist in playlists) {
+      for (final (index, playlist) in playlists.indexed) {
+        for (final next in playlists.skip(index).take(client.sideBySide)) {
+          if (!_ahead.containsKey(next.id) &&
+              _needsSongs(next, known[next.id], since)) {
+            _ahead[next.id] = client.playlistTracks(next)..ignore();
+          }
+        }
         final trouble = await take(playlist);
         row = switch (trouble?.problem) {
           null => 0,
@@ -267,7 +281,7 @@ class ServiceLibrarySync {
 
     final wanted = [
       for (final album in library.albums)
-        if (album.readAt?.isBefore(begun) ?? true) album,
+        if (!_hasSongs(album, begun)) album,
     ];
     for (var start = 0; start < wanted.length; start += _albumsAtOnce) {
       onProgress?.call(ServiceStep.albumSongs, start, wanted.length);
@@ -298,6 +312,43 @@ class ServiceLibrarySync {
     return library;
   }
 
+  static bool _hasSongs(ServiceAlbum album, DateTime begun) {
+    final readAt = album.readAt;
+    if (readAt == null) return false;
+    return !readAt.isBefore(begun) ||
+        album.count > 0 &&
+            album.count == album.tracks.length &&
+            begun.difference(readAt) < _albumLasts;
+  }
+
+  /// Whether the person deleted the playlist here that follows [old].
+  bool _isRemoved(ServicePlaylist old) =>
+      old.link == PlaylistLink.removed ||
+      old.link == PlaylistLink.followed &&
+          playlistById(service.localPlaylistId(old.id)) == null;
+
+  /// Whether the sync that is taken up again has read [old] already.
+  static bool _isRead(ServicePlaylist old, DateTime? since) {
+    final readAt = old.readAt;
+    return old.link != PlaylistLink.unread &&
+        since != null &&
+        readAt != null &&
+        !readAt.isBefore(since);
+  }
+
+  static bool _isSame(ServicePlaylist listed, ServicePlaylist old) =>
+      old.link == PlaylistLink.followed &&
+      listed.revision != null &&
+      listed.revision == old.revision;
+
+  bool _needsSongs(
+    ServicePlaylist listed,
+    ServicePlaylist? old,
+    DateTime? since,
+  ) =>
+      old == null ||
+      !_isRemoved(old) && !_isRead(old, since) && !_isSame(listed, old);
+
   Future<ServicePlaylist> _playlist(
     ServicePlaylist listed,
     ServicePlaylist? old,
@@ -305,31 +356,19 @@ class ServiceLibrarySync {
   ) async {
     final id = service.localPlaylistId(listed.id);
     var local = playlistById(id);
-    if (old != null &&
-        (old.link == PlaylistLink.removed ||
-            old.link == PlaylistLink.followed && local == null)) {
+    if (old != null && _isRemoved(old)) {
       return listed.copyWith(link: PlaylistLink.removed);
     }
-    final readAt = old?.readAt;
-    if (old != null &&
-        old.link != PlaylistLink.unread &&
-        since != null &&
-        readAt != null &&
-        !readAt.isBefore(since)) {
-      return old;
-    }
-    final revision = listed.revision;
-    if (old != null &&
-        old.link == PlaylistLink.followed &&
-        revision != null &&
-        revision == old.revision) {
+    if (old != null && _isRead(old, since)) return old;
+    if (old != null && _isSame(listed, old)) {
       return _dress(
         listed.copyWith(keys: old.keys, readAt: now()),
         old,
         local!,
       );
     }
-    final songs = await client.playlistTracks(listed);
+    final songs =
+        await (_ahead.remove(listed.id) ?? client.playlistTracks(listed));
     if (songs == null) {
       return local == null
           ? listed.copyWith(link: PlaylistLink.withheld, readAt: now())

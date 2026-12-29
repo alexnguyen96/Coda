@@ -131,6 +131,9 @@ class SpotifyClient implements ServiceClient {
   }
 
   @override
+  int get sideBySide => 1;
+
+  @override
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist) async {
     if (playlist.id == likedId) {
       final rows = await _all(_uri('/me/tracks', {'limit': '50'}));

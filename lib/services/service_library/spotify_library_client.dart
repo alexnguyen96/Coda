@@ -255,6 +255,9 @@ class SpotifyLibraryClient implements ServiceClient {
   }
 
   @override
+  int get sideBySide => 1;
+
+  @override
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist) async {
     if (playlist.id == SpotifyClient.likedId) {
       return _tracks(await _saved('track'));

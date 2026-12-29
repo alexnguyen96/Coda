@@ -45,6 +45,12 @@ class _Service implements ServiceClient {
   bool albumsFail = false;
 
   @override
+  int sideBySide = 1;
+
+  /// Keeps the songs of a playlist back until it is completed.
+  final gates = <String, Completer<void>>{};
+
+  @override
   Future<String> account() async => 'Ann';
 
   @override
@@ -57,6 +63,7 @@ class _Service implements ServiceClient {
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist) async {
     reads++;
     asked.add(playlist.id);
+    await gates[playlist.id]?.future;
     if (breaks) throw const ServiceException(ServiceProblem.offline);
     if (failing[playlist.id] case final times? when times > 0) {
       failing[playlist.id] = times - 1;
@@ -72,8 +79,11 @@ class _Service implements ServiceClient {
   final askedAlbums = <String>[];
   int songsWork = 1000;
 
-  static ServiceAlbum album(int number) => ServiceAlbum(
+  int songsOnAlbum = 0;
+
+  ServiceAlbum album(int number) => ServiceAlbum(
     id: 'spotify:album:$number',
+    count: songsOnAlbum,
     name: number == 1 ? 'Blue' : 'Album $number',
     artist: 'Ann',
   );
@@ -173,21 +183,22 @@ void main() {
   late List<(String, String?)> drawn;
   var draws = false;
 
-  ProviderContainer open([ServiceHttp Function()? web]) => ProviderContainer(
-    overrides: [
-      libraryCollectionsProvider.overrideWith(() => _Library(db)),
-      serviceAccountStoreProvider.overrideWithValue(
-        ServiceAccountStore(directory: () async => folder),
-      ),
-      if (web != null) serviceHttpProvider.overrideWithValue(web),
-      servicePlaylistCoverProvider.overrideWithValue((name, art) async {
-        if (!draws) return null;
-        drawn.add((name, art));
-        final file = File('${folder.path}/drawn${drawn.length}.png');
-        return file.writeAsBytes(const [1]);
-      }),
-    ],
-  );
+  ProviderContainer openLibrary([ServiceHttp Function()? web]) =>
+      ProviderContainer(
+        overrides: [
+          libraryCollectionsProvider.overrideWith(() => _Library(db)),
+          serviceAccountStoreProvider.overrideWithValue(
+            ServiceAccountStore(directory: () async => folder),
+          ),
+          if (web != null) serviceHttpProvider.overrideWithValue(web),
+          servicePlaylistCoverProvider.overrideWithValue((name, art) async {
+            if (!draws) return null;
+            drawn.add((name, art));
+            final file = File('${folder.path}/drawn${drawn.length}.png');
+            return file.writeAsBytes(const [1]);
+          }),
+        ],
+      );
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -205,7 +216,7 @@ void main() {
     );
     drawn = [];
     draws = false;
-    container = open();
+    container = openLibrary();
   });
   tearDown(() async {
     container.dispose();
@@ -491,6 +502,70 @@ void main() {
       expect(kept.albums.every((album) => album.tracks.length == 1), isTrue);
     });
 
+    test('an album with as many songs as before keeps them a week', () async {
+      service.songsOnAlbum = 1;
+      await sync();
+      service.askedAlbums.clear();
+      time = time.add(const Duration(days: 1));
+      await sync();
+      expect(service.askedAlbums, isEmpty);
+      expect(kept.albums.single.tracks, hasLength(1));
+
+      time = time.add(const Duration(days: 6));
+      await sync();
+      expect(service.askedAlbums, hasLength(1));
+
+      service
+        ..askedAlbums.clear()
+        ..songsOnAlbum = 2;
+      time = time.add(const Duration(days: 1));
+      await sync();
+      expect(service.askedAlbums, hasLength(1));
+    });
+
+    test('asks for playlists ahead, and makes them in their order', () async {
+      service
+        ..sideBySide = 3
+        ..lists.addAll({
+          for (final id in ['a', 'b', 'c', 'd', 'e', 'f']) id: ['song $id'],
+        })
+        ..gates['f'] = Completer()
+        ..failing['e'] = 1;
+      // It opens from a file, which takes a while of its own.
+      await container
+          .read(libraryCollectionsProvider.notifier)
+          .ensureReadable();
+      final syncing = sync();
+      await pumpEventQueue();
+      // The last one is made first, so the others wait for it.
+      expect(service.asked, ['f', 'e', 'd']);
+      service.gates['f']!.complete();
+      await syncing;
+      // The one that failed is asked for once more at the end.
+      expect(service.asked, ['f', 'e', 'd', 'c', 'b', 'a', 'e']);
+      expect(
+        [
+          for (final row
+              in container.read(libraryCollectionsProvider).playlists)
+            row.name,
+        ],
+        // It is made last, so it is the newest.
+        ['e', 'a', 'b', 'c', 'd', 'f'],
+      );
+      expect(songs('e'), ['song e']);
+      expect(kept.unread, 0);
+
+      // Of those that did not change none is asked for ahead either.
+      service
+        ..revisions.addAll({for (final id in service.lists.keys) id: '1'})
+        ..failing.clear();
+      await sync();
+      service.asked.clear();
+      service.revisions['b'] = '2';
+      await sync();
+      expect(service.asked, ['b']);
+    });
+
     test('goes on with the songs of albums where it broke off', () async {
       service
         ..albumCount = 60
@@ -530,11 +605,34 @@ void main() {
       expect(songs('one'), ['a']);
     });
 
+    test('a Library that cannot be read has no playlists deleted', () async {
+      service.lists['one'] = ['a'];
+      await sync();
+      final whole = db;
+      final before = jsonEncode(kept);
+      container.dispose();
+      db = await LibraryCollectionsDatabase.openWithFactory(
+        databaseFactoryFfiNoIsolate,
+        '${folder.path}/broken.db',
+      );
+      await db.close();
+      container = openLibrary();
+      await expectLater(sync(), throwsStateError);
+      expect(jsonEncode(kept), before);
+
+      container.dispose();
+      db = whole;
+      container = openLibrary();
+      await sync();
+      expect(songs('one'), ['a']);
+      expect(kept.playlists.single.link, PlaylistLink.followed);
+    });
+
     test('holds on after the Library was opened anew', () async {
       service.lists['one'] = ['a', 'b'];
       await sync();
       container.dispose();
-      container = open();
+      container = openLibrary();
       service.lists['one'] = ['b'];
       await sync();
       expect(songs('one'), ['b']);
@@ -549,6 +647,9 @@ void main() {
 
     /// The one Apple has for the playlist.
     String? picture;
+
+    /// What Apple says of a second playlist, if there is one.
+    Map<String, Object>? favourites;
     late Completer<void> gate;
 
     final app = [
@@ -583,6 +684,11 @@ void main() {
           }),
           '/v1/me/library/playlists' => json({
             'data': [
+              if (favourites case final marks?)
+                {
+                  'id': 'p.2',
+                  'attributes': {'name': 'Favourite Songs', ...marks},
+                },
               {
                 'id': 'p.1',
                 'attributes': {
@@ -631,9 +737,10 @@ void main() {
       status = 200;
       songsGiven = true;
       picture = null;
+      favourites = null;
       gate = Completer()..complete();
       container.dispose();
-      container = open(web);
+      container = openLibrary(web);
     });
 
     test('signs in, reads the library and is still there later', () async {
@@ -648,10 +755,26 @@ void main() {
       expect(names(), ['Road']);
 
       container.dispose();
-      container = open(web);
+      container = openLibrary(web);
       await account().refresh();
       expect(state().connected, isTrue);
       expect(state().library.playlists.single.name, 'Road');
+    });
+
+    test('the favourite songs of an earlier sync leave the Library', () async {
+      favourites = {};
+      await account().useMediaUserToken(token);
+      await account().sync();
+      expect(names(), unorderedEquals(['Road', 'Favourite Songs']));
+
+      favourites = {
+        'canDelete': false,
+        'tags': ['favorited'],
+      };
+      await account().sync();
+      expect(names(), ['Road']);
+      expect(state().library.playlists.single.name, 'Road');
+      expect(state().problem, isNull);
     });
 
     test('a refused token signs nobody in', () async {
