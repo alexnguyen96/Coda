@@ -28,6 +28,7 @@ String serviceProblemText(
   LibraryService service,
   ServiceProblem problem, {
   bool connected = true,
+  int? status,
 }) => switch (problem) {
   ServiceProblem.offline => l10n.serviceOffline(service.label),
   ServiceProblem.signedOut
@@ -37,6 +38,9 @@ String serviceProblemText(
   ServiceProblem.refused => l10n.serviceRefused(service.label),
   ServiceProblem.nameless => l10n.serviceNameless(service.label),
   ServiceProblem.busy => l10n.serviceBusy(service.label),
+  // The number says whose fault it is, for whoever is asked for help.
+  ServiceProblem.unexpected when status != null && status >= 400 =>
+    l10n.serviceUnexpectedCode(service.label, status),
   ServiceProblem.unexpected => l10n.serviceUnexpected(service.label),
 };
 
@@ -193,6 +197,7 @@ class ServiceLibrarySettings extends ConsumerWidget {
                   service,
                   problem,
                   connected: state.connected,
+                  status: state.status,
                 ),
           subtitle: signIn ? l10n.serviceSignedOut(name) : null,
           onTap: signIn && !state.waiting
@@ -220,9 +225,12 @@ class ServiceLibrarySettings extends ConsumerWidget {
                     : l10n.serviceReadingCount(state.done, state.total)
               : last == null
               ? null
-              : l10n.serviceLastSync(
-                  DateFormat.yMMMd(locale).add_jm().format(last),
-                ),
+              : [
+                  l10n.serviceLastSync(
+                    DateFormat.yMMMd(locale).add_jm().format(last),
+                  ),
+                  if (library.unread > 0) l10n.serviceUnread(library.unread),
+                ].join('\n'),
           busy: state.syncing,
           showChevron: false,
           onTap: state.syncing ? null : () => unawaited(account.sync()),

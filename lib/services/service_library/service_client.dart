@@ -82,11 +82,19 @@ class ServiceHttp {
   static const _timeout = Duration(seconds: 30);
 
   /// The longest a service may ask to wait before it counts as busy.
-  static const _patience = Duration(seconds: 45);
+  static const _patience = Duration(seconds: 90);
 
-  /// Sends the request made by [build] anew for each try. Answers of a
-  /// server in trouble or a busy one are tried again; the rest come back.
-  Future<http.Response> send(http.Request Function() build) async {
+  /// How long to leave a busy service alone that does not say.
+  static const _rests = [5, 15, 30];
+
+  /// Sends the request made by [build] anew for each try. Answers of a busy
+  /// server are tried again, those of one in trouble up to [attempts] times
+  /// in all; the rest come back.
+  Future<http.Response> send(
+    http.Request Function() build, {
+    int attempts = 4,
+  }) async {
+    var busy = 0;
     for (var tries = 1; ; tries++) {
       final http.Response response;
       try {
@@ -110,12 +118,19 @@ class ServiceHttp {
       final status = response.statusCode;
       if (status != 429 && status < 500) return response;
       final asked = int.tryParse(response.headers['retry-after'] ?? '');
+      if (status == 429) {
+        if (busy >= _rests.length || (asked ?? 0) > _patience.inSeconds) {
+          throw ServiceException(ServiceProblem.busy, status);
+        }
+        await _wait(Duration(seconds: asked ?? _rests[busy]));
+        busy++;
+        // It has not failed, only asked for time.
+        tries--;
+        continue;
+      }
       final rest = Duration(seconds: asked ?? tries * 2);
-      if (tries >= 4 || rest > _patience) {
-        throw ServiceException(
-          status == 429 ? ServiceProblem.busy : ServiceProblem.unexpected,
-          status,
-        );
+      if (tries >= attempts || rest > _patience) {
+        throw ServiceException(ServiceProblem.unexpected, status);
       }
       await _wait(rest);
     }

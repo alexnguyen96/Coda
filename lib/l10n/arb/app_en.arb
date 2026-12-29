@@ -22392,5 +22392,30 @@
   "serviceViewAndSort": "View and sort",
   "@serviceViewAndSort": {
     "description": "Tooltip of the button that opens the choice between list and grid, and the sort orders, on the page of all playlists, albums or artists from a music service"
+  },
+  "serviceUnexpectedCode": "Something went wrong at {service} (error {code}). Try again later.",
+  "@serviceUnexpectedCode": {
+    "description": "A music service answered with an error; code is its number, such as 500",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceUnreadPlaylist": "Could not be read. Tap to try again.",
+  "@serviceUnreadPlaylist": {
+    "description": "Under the name of a playlist whose songs the music service failed to send"
+  },
+  "serviceUnread": "{count, plural, one{{count} playlist could not be read} other{{count} playlists could not be read}}",
+  "@serviceUnread": {
+    "description": "How many playlists a music service failed to send in the last sync",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

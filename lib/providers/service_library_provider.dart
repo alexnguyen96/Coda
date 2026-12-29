@@ -71,6 +71,7 @@ class ServiceLibraryState {
     this.done = 0,
     this.total = 0,
     this.problem,
+    this.status,
   });
 
   /// Whether the stored sign-in has been read.
@@ -97,6 +98,9 @@ class ServiceLibraryState {
   /// Why the last sign-in or sync failed.
   final ServiceProblem? problem;
 
+  /// The number the service gave [problem], if any.
+  final int? status;
+
   bool get connected => user != null;
 
   ServiceLibraryState copyWith({
@@ -111,6 +115,7 @@ class ServiceLibraryState {
     int? done,
     int? total,
     ServiceProblem? Function()? problem,
+    int? status,
   }) => ServiceLibraryState(
     loaded: loaded ?? this.loaded,
     user: user == null ? this.user : user(),
@@ -123,6 +128,7 @@ class ServiceLibraryState {
     done: done ?? this.done,
     total: total ?? this.total,
     problem: problem == null ? this.problem : problem(),
+    status: problem == null ? this.status : status,
   );
 }
 
@@ -134,6 +140,9 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
   /// How old what was read may be when the Library opens.
   static const _fresh = Duration(hours: 12);
   static const _largestPicture = 12 * 1024 * 1024;
+
+  /// How often a sync puts away what it has, in case the system ends the app.
+  static const _saves = Duration(seconds: 20);
 
   late Future<void> _loading;
   Map<String, dynamic>? _session;
@@ -147,6 +156,12 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
   ServiceClient? _client;
   Future<void>? _sync;
   int _syncTurn = 0;
+
+  /// Runs while a sync under way puts away what it has.
+  Future<void> _saving = Future.value();
+
+  /// Whether the next sync reads only what the last one did not.
+  bool _again = false;
 
   ServiceAccountStore get _store => ref.read(serviceAccountStoreProvider);
 
@@ -460,6 +475,12 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     await sync();
   }
 
+  /// Asks once more for the playlists the service failed at.
+  Future<void> retry() {
+    _again = true;
+    return sync();
+  }
+
   Future<void> sync() {
     // One begun before a sign-out only winds down.
     if (_sync case final running? when _syncTurn == _turn) return running;
@@ -484,7 +505,11 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       problem: () => null,
     );
     ServiceProblem? problem;
+    int? status;
     ServiceClient? client;
+    final again = _again;
+    _again = false;
+    final sinceSave = Stopwatch()..start();
     try {
       _client = client = _open(session);
       await ServiceLibrarySync(
@@ -502,9 +527,14 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       ).run(state.library, (library) {
         if (!current()) throw const _Dropped();
         state = state.copyWith(library: library);
-      });
+        if (sinceSave.elapsed < _saves) return;
+        sinceSave.reset();
+        _saving = _saving.then((_) => current() ? _save() : null);
+      }, again: again);
     } on ServiceException catch (error) {
       problem = error.problem;
+      status = error.status;
+      _log.w('Could not read ${service.name}: $error');
     } on _Dropped {
       return;
     } on Object catch (error) {
@@ -514,8 +544,13 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       client?.close();
       if (current()) {
         _client = null;
-        state = state.copyWith(syncing: false, problem: () => problem);
-        await _save();
+        state = state.copyWith(
+          syncing: false,
+          problem: () => problem,
+          status: status,
+        );
+        await _saving;
+        if (current()) await _save();
       }
     }
   }
@@ -565,7 +600,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
         ],
       ),
     );
-    await sync();
+    await retry();
   }
 
   /// Copies [tracks] to a new private playlist at the service. Tells which
@@ -604,6 +639,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     _pass = null;
     state = const ServiceLibraryState(loaded: true);
     await _store.writeAccount(service, null);
+    await _saving;
     await _store.deleteLibrary(service);
     if (!removePlaylists || !ref.mounted) return;
     final collections = ref.read(libraryCollectionsProvider.notifier);

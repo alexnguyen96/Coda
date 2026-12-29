@@ -139,8 +139,11 @@ class ServicePlaylistEntry extends ConsumerWidget {
       ),
     );
     final withheld = playlist.link == PlaylistLink.withheld;
+    final unread = playlist.link == PlaylistLink.unread;
     final standing = withheld
         ? l10n.serviceWithheld(service.label)
+        : unread
+        ? l10n.serviceUnreadPlaylist
         : !here
         ? l10n.serviceNotFollowed
         : null;
@@ -157,6 +160,10 @@ class ServicePlaylistEntry extends ConsumerWidget {
       last: last,
       onTap: withheld
           ? null
+          : unread
+          ? () => unawaited(
+              ref.read(serviceLibraryProvider(service).notifier).retry(),
+            )
           : !here
           ? () => unawaited(_bringBack(context, ref))
           : () => unawaited(

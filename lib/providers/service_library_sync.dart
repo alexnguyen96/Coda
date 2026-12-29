@@ -5,12 +5,19 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/services/service_library/playlist_mirror.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/utils/logger.dart';
 import 'package:path/path.dart' as p;
+
+final _log = AppLogger('ServiceLibrarySync');
 
 /// Reads a person's library at a service and keeps a playlist of the
 /// Library's for each of theirs. What the person changed here stays: songs
 /// they added, took out or moved, a name or a picture they gave, and a
 /// playlist they deleted.
+///
+/// A playlist the service fails at does not stop the others: it is asked for
+/// once more at the end and then stands as [PlaylistLink.unread]. A sync that
+/// broke off is taken up again where it stopped.
 class ServiceLibrarySync {
   ServiceLibrarySync({
     required this.service,
@@ -38,25 +45,76 @@ class ServiceLibrarySync {
   /// person chose.
   static String coverName(String playlistId) => '${playlistId}_service';
 
+  /// How long what a sync has read counts for one that takes it up again.
+  static const _lasts = Duration(hours: 12);
+
+  /// So many playlists that fail one after the other mean the service is in
+  /// trouble itself.
+  static const _patience = 10;
+
+  /// What went wrong when the service failed at one thing only. Throws it
+  /// where the rest would fail too, as without a connection, without
+  /// a sign-in or at a busy service.
+  static ServiceException _single(Object error) {
+    final problem = error is ServiceException
+        ? error
+        : const ServiceException(ServiceProblem.unexpected);
+    if (problem.problem != ServiceProblem.unexpected) throw problem;
+    _log.w(
+      'Passed over a part: '
+      '${error is ServiceException ? error : error.runtimeType}',
+    );
+    return problem;
+  }
+
   /// Hands every step that is worth keeping to [keep], so that one that
-  /// fails later loses nothing.
+  /// fails later loses nothing. With [again] it reads only what the last one
+  /// did not.
   Future<ServiceLibrary> run(
     ServiceLibrary before,
-    void Function(ServiceLibrary library) keep,
-  ) async {
+    void Function(ServiceLibrary library) keep, {
+    bool again = false,
+  }) async {
     var library = before;
     void set(ServiceLibrary next) => keep(library = next);
 
+    final last = before.startedAt;
+    final brokeOff = last != null && (before.syncedAt?.isBefore(last) ?? true);
+    final since =
+        last != null &&
+            (again || brokeOff) &&
+            now().difference(last).abs() < _lasts
+        ? last
+        : null;
     final listed = await client.playlists();
     // Until the Library is here, every playlist would look deleted.
     await collections.ensurePlaylistLoaded('');
     final known = {for (final row in before.playlists) row.id: row};
     final read = <String, ServicePlaylist>{};
+    final failed = <ServicePlaylist>{};
     onProgress?.call(0, listed.length);
-    // The Library puts a new playlist first, so the last one is made first.
-    for (final playlist in listed.reversed) {
-      read[playlist.id] = await _playlist(playlist, known[playlist.id]);
-      onProgress?.call(read.length, listed.length);
+    set(library.copyWith(startedAt: since ?? now()));
+
+    /// Tells what the service said when it failed at [playlist] alone.
+    Future<ServiceException?> take(ServicePlaylist playlist) async {
+      final old = known[playlist.id];
+      ServiceException? trouble;
+      try {
+        read[playlist.id] = await _playlist(playlist, old, since);
+        failed.remove(playlist);
+      } on Object catch (error) {
+        trouble = _single(error);
+        failed.add(playlist);
+        // One that was read before stays as it was.
+        read[playlist.id] = old != null && old.link != PlaylistLink.unread
+            ? old
+            : playlist.copyWith(
+                link: PlaylistLink.unread,
+                keys: old?.keys,
+                shownCover: () => old?.shownCover,
+              );
+      }
+      onProgress?.call(read.length - failed.length, listed.length);
       set(
         library.copyWith(
           playlists: [
@@ -66,7 +124,34 @@ class ServiceLibrarySync {
           ],
         ),
       );
+      return trouble;
     }
+
+    /// Stops at too many failures in a row, and tells of the last one then.
+    Future<ServiceException?> takeAll(List<ServicePlaylist> playlists) async {
+      var row = 0;
+      for (final playlist in playlists) {
+        final trouble = await take(playlist);
+        row = trouble == null ? 0 : row + 1;
+        if (row == _patience) return trouble;
+      }
+      return null;
+    }
+
+    bool failedBefore(ServicePlaylist playlist) =>
+        known[playlist.id]?.link == PlaylistLink.unread;
+    // The Library puts a new playlist first, so the last one is made first.
+    final order = listed.reversed.toList();
+    final trouble = await takeAll([
+      for (final playlist in order)
+        if (!failedBefore(playlist)) playlist,
+    ]);
+    if (trouble != null) throw trouble;
+    // The others are safe now, so these may fail.
+    await takeAll([
+      for (final playlist in order)
+        if (failedBefore(playlist) || failed.contains(playlist)) playlist,
+    ]);
     // An empty answer after a full one is more likely a fault than a choice.
     if (listed.isNotEmpty) {
       final gone = [
@@ -75,11 +160,26 @@ class ServiceLibrarySync {
       ];
       await _deleteGone(gone);
       set(
-        library.copyWith(playlists: [for (final row in listed) ?read[row.id]]),
+        library.copyWith(
+          playlists: [for (final row in listed) ?read[row.id] ?? known[row.id]],
+        ),
       );
     }
-    set(library.copyWith(albums: await client.albums()));
-    set(library.copyWith(artists: await client.artists()));
+    ServiceException? fault;
+    Future<T?> part<T>(Future<T> Function() read) async {
+      try {
+        return await read();
+      } on Object catch (error) {
+        fault ??= _single(error);
+        return null;
+      }
+    }
+
+    final albums = await part(client.albums);
+    if (albums != null) set(library.copyWith(albums: albums));
+    final artists = await part(client.artists);
+    if (artists != null) set(library.copyWith(artists: artists));
+    if (fault case final fault?) throw fault;
     set(library.copyWith(syncedAt: now()));
     return library;
   }
@@ -87,6 +187,7 @@ class ServiceLibrarySync {
   Future<ServicePlaylist> _playlist(
     ServicePlaylist listed,
     ServicePlaylist? old,
+    DateTime? since,
   ) async {
     final id = service.localPlaylistId(listed.id);
     var local = playlistById(id);
@@ -95,18 +196,34 @@ class ServiceLibrarySync {
             old.link == PlaylistLink.followed && local == null)) {
       return listed.copyWith(link: PlaylistLink.removed);
     }
+    final readAt = old?.readAt;
+    if (old != null &&
+        old.link != PlaylistLink.unread &&
+        since != null &&
+        readAt != null &&
+        !readAt.isBefore(since)) {
+      return old;
+    }
     final revision = listed.revision;
     if (old != null &&
         old.link == PlaylistLink.followed &&
         revision != null &&
         revision == old.revision) {
-      return _dress(listed.copyWith(keys: old.keys), old, local!);
+      return _dress(
+        listed.copyWith(keys: old.keys, readAt: now()),
+        old,
+        local!,
+      );
     }
     final songs = await client.playlistTracks(listed);
     if (songs == null) {
       return local == null
-          ? listed.copyWith(link: PlaylistLink.withheld)
-          : listed.copyWith(keys: old?.keys, shownCover: () => old?.shownCover);
+          ? listed.copyWith(link: PlaylistLink.withheld, readAt: now())
+          : listed.copyWith(
+              keys: old?.keys,
+              shownCover: () => old?.shownCover,
+              readAt: now(),
+            );
     }
     if (local == null) {
       final name = listed.name.trim();
@@ -118,7 +235,7 @@ class ServiceLibrarySync {
     final keys = playlistImportKeys(songs).toList();
     await _mirror(id, old?.keys ?? const [], keys, songs);
     local = playlistById(id);
-    final next = listed.copyWith(keys: keys);
+    final next = listed.copyWith(keys: keys, readAt: now());
     return local == null ? next : _dress(next, old, local);
   }
 

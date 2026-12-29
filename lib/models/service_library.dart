@@ -38,6 +38,9 @@ enum PlaylistLink {
 
   /// The service names the playlist and keeps its songs to itself.
   withheld,
+
+  /// The service failed to hand over the songs. Asked for again next time.
+  unread,
 }
 
 @immutable
@@ -53,6 +56,7 @@ class ServicePlaylist {
     this.keys = const [],
     this.shownCover,
     this.added,
+    this.readAt,
   });
 
   static ServicePlaylist? fromJson(Object? json) {
@@ -72,6 +76,7 @@ class ServicePlaylist {
       keys: [...?(json['keys'] as List?)?.whereType<String>()],
       shownCover: json['shownCover'] as String?,
       added: _date(json['added']),
+      readAt: _date(json['readAt']),
     );
   }
 
@@ -95,6 +100,9 @@ class ServicePlaylist {
   /// When it came to the library there; null when the service does not tell.
   final DateTime? added;
 
+  /// When its songs were last read.
+  final DateTime? readAt;
+
   /// How many songs it has, by the last look at them.
   int get songs => keys.isEmpty ? count : keys.length;
 
@@ -103,6 +111,7 @@ class ServicePlaylist {
     List<String>? keys,
     String? Function()? shownCover,
     String? Function()? revision,
+    DateTime? readAt,
   }) => ServicePlaylist(
     id: id,
     name: name,
@@ -114,6 +123,7 @@ class ServicePlaylist {
     keys: keys ?? this.keys,
     shownCover: shownCover == null ? this.shownCover : shownCover(),
     added: added,
+    readAt: readAt ?? this.readAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -127,6 +137,7 @@ class ServicePlaylist {
     'keys': keys,
     'shownCover': ?shownCover,
     'added': ?added?.toIso8601String(),
+    'readAt': ?readAt?.toIso8601String(),
   };
 }
 
@@ -228,6 +239,7 @@ class ServiceArtist {
 @immutable
 class ServiceLibrary {
   const ServiceLibrary({
+    this.startedAt,
     this.syncedAt,
     this.playlists = const [],
     this.albums = const [],
@@ -239,6 +251,7 @@ class ServiceLibrary {
       for (final row in json[key] as List? ?? const []) ?of(row),
     ];
     return ServiceLibrary(
+      startedAt: _date(json['startedAt']),
       syncedAt: DateTime.tryParse('${json['syncedAt']}'),
       playlists: read('playlists', ServicePlaylist.fromJson),
       albums: read('albums', ServiceAlbum.fromJson),
@@ -248,19 +261,27 @@ class ServiceLibrary {
 
   static const empty = ServiceLibrary();
 
+  /// When the last sync began. One that broke off left [syncedAt] before it.
+  final DateTime? startedAt;
   final DateTime? syncedAt;
   final List<ServicePlaylist> playlists;
   final List<ServiceAlbum> albums;
   final List<ServiceArtist> artists;
 
+  /// How many playlists the service failed to hand over.
+  int get unread =>
+      playlists.where((row) => row.link == PlaylistLink.unread).length;
+
   bool get isEmpty => playlists.isEmpty && albums.isEmpty && artists.isEmpty;
 
   ServiceLibrary copyWith({
+    DateTime? startedAt,
     DateTime? syncedAt,
     List<ServicePlaylist>? playlists,
     List<ServiceAlbum>? albums,
     List<ServiceArtist>? artists,
   }) => ServiceLibrary(
+    startedAt: startedAt ?? this.startedAt,
     syncedAt: syncedAt ?? this.syncedAt,
     playlists: playlists ?? this.playlists,
     albums: albums ?? this.albums,
@@ -268,6 +289,7 @@ class ServiceLibrary {
   );
 
   Map<String, Object?> toJson() => {
+    'startedAt': ?startedAt?.toIso8601String(),
     'syncedAt': ?syncedAt?.toIso8601String(),
     'playlists': [for (final row in playlists) row.toJson()],
     'albums': [for (final row in albums) row.toJson()],

@@ -25,6 +25,10 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **Menus in clear groups**: a heavier bar sets the parts of a menu apart, as in Apple Music on iOS 8.4 and 9, in the menus of songs, albums and the player too.
 - **A search bar that is easier to tap**: in *Search* the whole bar and the space around it open the keyboard. Before, only the line of text in the middle did, and a tap on the magnifier or near the edge was lost. The bar looks the same. The other search bars take a tap on their whole box too.
 
+### Fixed
+
+- **Apple Music libraries that stopped halfway**: one playlist that Apple could not deliver ended the whole sync with *Something went wrong*, and the next try began at the first playlist again. Now Coda asks for it in smaller parts, then in another way, then once more at the end. If it still fails, the playlist says so, a tap tries it again, and everything else comes in. A sync that breaks off goes on where it stopped, and a message about an error at the service has its number.
+
 ## [5.6.10] - 2026-12-29
 
 ### Added

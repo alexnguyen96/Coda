@@ -22,6 +22,7 @@ class ServiceLibraryScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final state = ref.watch(serviceLibraryProvider(service));
     final problem = state.problem;
+    final unread = state.library.unread;
     final theme = Theme.of(context);
     return Scaffold(
       body: AppRefreshIndicator(
@@ -31,7 +32,10 @@ class ServiceLibraryScreen extends ConsumerWidget {
           slivers: [
             AppSliverHeader.page(title: service.label),
             AppRefreshIndicator.sliver(),
-            if (problem != null || state.syncing || state.library.isEmpty)
+            if (problem != null ||
+                state.syncing ||
+                state.library.isEmpty ||
+                unread > 0)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -46,7 +50,14 @@ class ServiceLibraryScreen extends ConsumerWidget {
                                     state.total,
                                   )
                           : problem != null
-                          ? serviceProblemText(l10n, service, problem)
+                          ? serviceProblemText(
+                              l10n,
+                              service,
+                              problem,
+                              status: state.status,
+                            )
+                          : unread > 0
+                          ? l10n.serviceUnread(unread)
                           : l10n.serviceLibraryEmpty,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,

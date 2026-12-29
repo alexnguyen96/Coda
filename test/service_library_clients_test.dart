@@ -558,6 +558,108 @@ void main() {
         hasLength(1),
       );
     });
+
+    group('where Apple fails', () {
+      const list = ServicePlaylist(id: 'p.1', name: 'Road');
+      const tracks = '/v1/me/library/playlists/p.1/tracks';
+
+      test('at a long page it is asked for shorter ones', () async {
+        final log = <http.Request>[];
+        final apple = client(
+          (request) {
+            if (request.url.path != tracks) return null;
+            final query = request.url.queryParameters;
+            final size = int.parse(query['limit']!);
+            if (size > 25) return 500;
+            final from = int.parse(query['offset'] ?? '0');
+            return {
+              'data': [
+                for (var i = from; i < from + size && i < 60; i++) song('i.$i'),
+              ],
+              if (from + size < 60) 'next': '$tracks?offset=${from + size}',
+            };
+          },
+          kept: app,
+          log: log,
+        );
+        final songs = await apple.playlistTracks(list);
+        expect(songs!.map((song) => song.id), [
+          for (var i = 0; i < 60; i++) 'apple-music:i.$i',
+        ]);
+        // The long page twice, then three short ones and no long one again.
+        expect(
+          [
+            for (final request in log)
+              if (request.url.path == tracks)
+                request.url.queryParameters['limit'],
+          ],
+          ['100', '100', '25', '25', '25'],
+        );
+      });
+
+      test('at a list of songs they come along with the playlist', () async {
+        var total = 2;
+        final apple = client(
+          (request) => switch (request.url.path) {
+            tracks => 500,
+            '/v1/me/library/playlists/p.1' => {
+              'data': [
+                {
+                  'id': 'p.1',
+                  'relationships': {
+                    'tracks': {
+                      'data': [song('i.1'), song('i.2')],
+                      'meta': {'total': total},
+                    },
+                  },
+                },
+              ],
+            },
+            _ => null,
+          },
+          kept: app,
+        );
+        expect(await apple.playlistTracks(list), hasLength(2));
+        // A part of them would look like songs taken out.
+        total = 3;
+        await expectLater(
+          apple.playlistTracks(list),
+          throwsA(
+            isA<ServiceException>().having(
+              (error) => error.status,
+              'status',
+              500,
+            ),
+          ),
+        );
+      });
+
+      test('at albums with their songs it is asked for both apart', () async {
+        final apple = client(
+          (request) => switch (request.url.path) {
+            '/v1/me/library/albums'
+                when request.url.queryParameters.containsKey('include') =>
+              500,
+            '/v1/me/library/albums' => {
+              'data': [
+                for (final id in ['l.1', 'l.2'])
+                  {
+                    'id': id,
+                    'attributes': {'name': id, 'artistName': 'Ann'},
+                  },
+              ],
+            },
+            '/v1/me/library/albums/l.1/tracks' => {
+              'data': [song('i.1')],
+            },
+            _ => 500,
+          },
+          kept: app,
+        );
+        final albums = await apple.albums();
+        expect(albums.map((album) => album.tracks.length), [1, 0]);
+      });
+    });
   });
 
   test('waits as asked, then says that the service is busy', () async {

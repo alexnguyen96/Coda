@@ -38,6 +38,11 @@ class _Service implements ServiceClient {
   int reads = 0;
   bool breaks = false;
 
+  /// The playlists it fails at, and for how many more times.
+  final failing = <String, int>{};
+  final asked = <String>[];
+  bool albumsFail = false;
+
   @override
   Future<String> account() async => 'Ann';
 
@@ -50,14 +55,21 @@ class _Service implements ServiceClient {
   @override
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist) async {
     reads++;
+    asked.add(playlist.id);
     if (breaks) throw const ServiceException(ServiceProblem.offline);
+    if (failing[playlist.id] case final times? when times > 0) {
+      failing[playlist.id] = times - 1;
+      throw const ServiceException(ServiceProblem.unexpected, 500);
+    }
     return lists[playlist.id]?.map(_song).toList();
   }
 
   @override
-  Future<List<ServiceAlbum>> albums() async => const [
-    ServiceAlbum(id: 'spotify:album:1', name: 'Blue', artist: 'Ann'),
-  ];
+  Future<List<ServiceAlbum>> albums() async => albumsFail
+      ? throw const ServiceException(ServiceProblem.unexpected, 504)
+      : const [
+          ServiceAlbum(id: 'spotify:album:1', name: 'Blue', artist: 'Ann'),
+        ];
 
   @override
   Future<List<ServiceArtist>> artists() async => [
@@ -133,13 +145,15 @@ void main() {
   group('a sync', () {
     late _Service service;
     var kept = ServiceLibrary.empty;
+    var time = DateTime(2026);
 
     setUp(() {
       service = _Service();
       kept = ServiceLibrary.empty;
+      time = DateTime(2026);
     });
 
-    Future<void> sync() async {
+    Future<void> sync({bool again = false}) async {
       await ServiceLibrarySync(
         service: LibraryService.spotify,
         client: service,
@@ -147,9 +161,10 @@ void main() {
         playlistById: (id) =>
             container.read(libraryCollectionsProvider).playlistById(id),
         fetchPicture: (_) async => null,
-        now: () => DateTime(2026),
+        now: () => time,
       ).run(
         kept,
+        again: again,
         // What is stored between two syncs has been through JSON.
         (library) => kept = ServiceLibrary.fromJson(
           jsonDecode(jsonEncode(library)) as Map<String, dynamic>,
@@ -287,6 +302,94 @@ void main() {
       expect(songs('one'), ['a']);
     });
 
+    test('a playlist the service fails at does not stop the rest', () async {
+      service.lists.addAll({
+        'one': ['a'],
+        'two': ['b'],
+        'three': ['c'],
+      });
+      service.failing.addAll({'two': 2, 'three': 1});
+      await sync();
+      // One worked when it was asked for once more at the end.
+      expect(songs('three'), ['c']);
+      expect(songs('one'), ['a']);
+      expect(playlist('two'), isNull);
+      expect(kept.playlists.map((row) => row.link), [
+        PlaylistLink.followed,
+        PlaylistLink.unread,
+        PlaylistLink.followed,
+      ]);
+      expect(kept.unread, 1);
+      expect(kept.albums, hasLength(1));
+      expect(kept.syncedAt, time);
+
+      // Another try asks for that one only.
+      service.asked.clear();
+      time = time.add(const Duration(minutes: 5));
+      await sync(again: true);
+      expect(service.asked, ['two']);
+      expect(songs('two'), ['b']);
+      expect(kept.unread, 0);
+
+      // One read before keeps its songs when the service fails at it.
+      service.failing['one'] = 2;
+      service.lists['one'] = [];
+      await sync();
+      expect(songs('one'), ['a']);
+      expect(kept.unread, 0);
+    });
+
+    test('goes on where it broke off, and reads all of it later', () async {
+      service.lists.addAll({
+        for (var i = 0; i < 30; i++) 'p$i': ['s$i'],
+      });
+      // The last one is read first.
+      service.failing.addAll({for (var i = 0; i < 12; i++) 'p$i': 99});
+      await expectLater(sync(), throwsA(isA<ServiceException>()));
+      expect(kept.syncedAt, isNull);
+      expect(songs('p29'), ['s29']);
+
+      service.asked.clear();
+      time = time.add(const Duration(hours: 1));
+      await sync();
+      expect(service.asked, isNot(contains('p29')));
+      expect(service.asked.toSet(), hasLength(12));
+      // Those the service never gives are named, and nothing waits for them.
+      expect(kept.playlists, hasLength(30));
+      expect(kept.unread, 12);
+      expect(kept.artists, hasLength(1));
+      expect(kept.syncedAt, time);
+
+      service.asked.clear();
+      service.failing.clear();
+      time = time.add(const Duration(minutes: 1));
+      await sync();
+      expect(service.asked, hasLength(30));
+      expect(kept.unread, 0);
+      expect(songs('p0'), ['s0']);
+    });
+
+    test('albums that fail leave the artists, and are said', () async {
+      service.lists['one'] = ['a'];
+      service.albumsFail = true;
+      await expectLater(
+        sync(),
+        throwsA(
+          isA<ServiceException>().having(
+            (error) => error.status,
+            'status',
+            504,
+          ),
+        ),
+      );
+      expect(kept.artists, hasLength(1));
+      service.albumsFail = false;
+      service.asked.clear();
+      await sync();
+      expect(service.asked, isEmpty);
+      expect(kept.albums, hasLength(1));
+    });
+
     test('a playlist whose songs are kept back is named, not made', () async {
       service.lists['one'] = null;
       await sync();
@@ -422,6 +525,7 @@ void main() {
       status = 500;
       await account().sync();
       expect(state().problem, ServiceProblem.unexpected);
+      expect(state().status, 500);
       expect(state().library.playlists, hasLength(1));
       expect(names(), ['Road']);
     });
