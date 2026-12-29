@@ -13,6 +13,10 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ## [Unreleased]
 
+### Added
+
+- **The year's big card again**: hold *Play it again* in the *Library*, and the card is as new, as large as before you first opened your year. Open it, and it is small again.
+
 ### Changed
 
 - **Lyrics open as in Apple Music**: the cover moves to its corner and the large lyrics fade in where they belong, rising a little. On the way back they are gone before the cover has its place again. No words fly from the small lyrics to the large ones any more: small lyrics shrink away with the cover. The queue opens the same way.

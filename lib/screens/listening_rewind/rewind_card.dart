@@ -281,6 +281,7 @@ class RewindCard extends ConsumerStatefulWidget {
     required this.corners,
     this.strip,
     this.late = 0,
+    this.onHold,
   });
 
   final ListeningRewindPeriod period;
@@ -292,6 +293,9 @@ class RewindCard extends ConsumerStatefulWidget {
 
   /// Seconds its covers turn after those of the first card.
   final double late;
+
+  /// Called when the card is held rather than tapped.
+  final VoidCallback? onHold;
 
   @override
   ConsumerState<RewindCard> createState() => _RewindCardState();
@@ -769,6 +773,7 @@ class _RewindCardState extends ConsumerState<RewindCard>
           button: true,
           label: _spoken(context.l10n),
           onTap: _open,
+          onLongPress: widget.onHold,
           excludeSemantics: true,
           child: MouseRegion(
             onHover: (event) => _point(event.localPosition, width),
@@ -779,6 +784,7 @@ class _RewindCardState extends ConsumerState<RewindCard>
               onPointerCancel: (event) => _leave(),
               child: ExpressivePressable(
                 onTap: _open,
+                onLongPress: widget.onHold,
                 color: mornye ? RewindLook.dark : _look.color,
                 shape: RoundedRectangleBorder(borderRadius: widget.corners),
                 child: OnScreenListener(
@@ -810,6 +816,7 @@ class ListeningRewindBanner extends ConsumerWidget {
     final spotlight = ref.watch(listeningRewindSpotlightProvider).value;
     final watched = ref.watch(listeningRewindWatchedProvider);
     final yearly = spotlight == ListeningRewindSpotlight.yearly;
+    final again = yearly && watched.value == DateTime.now().year;
     // Which card the year gets is known before one shows.
     final shown = spotlight != null && (!yearly || !watched.isLoading);
     final corners = Corners.circular(
@@ -827,10 +834,18 @@ class ListeningRewindBanner extends ConsumerWidget {
               period: spotlight.period,
               form: !yearly
                   ? RewindCardForm.low
-                  : watched.value == DateTime.now().year
+                  : again
                   ? RewindCardForm.slim
                   : RewindCardForm.big,
               corners: corners,
+              // Held, the slim card is the new one again.
+              onHold: again
+                  ? () => unawaited(
+                      ref
+                          .read(listeningRewindWatchedProvider.notifier)
+                          .forget(),
+                    )
+                  : null,
             ),
           )
         : const SizedBox(width: double.infinity);

@@ -63,6 +63,12 @@ class ListeningRewindWatched extends AsyncNotifier<int?> {
     state = AsyncData(year);
     await (await SharedPreferences.getInstance()).setInt(_key, year);
   }
+
+  /// As if none was ever opened.
+  Future<void> forget() async {
+    state = const AsyncData(null);
+    await (await SharedPreferences.getInstance()).remove(_key);
+  }
 }
 
 /// Whether a Rewind plays the listener's songs behind its pages. The sound

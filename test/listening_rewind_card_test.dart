@@ -355,6 +355,53 @@ void main() {
     expect(kept.getInt('listening_rewind_watched_year'), DateTime.now().year);
   });
 
+  for (final still in [true, false]) {
+    testWidgets('a slim card that is held is the big one again'
+        '${still ? ', also without motion' : ''}', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'listening_rewind_watched_year': DateTime.now().year,
+      });
+      Future<void> settle() async {
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      await _pump(
+        tester,
+        const ListeningRewindBanner(),
+        spotlight: ListeningRewindSpotlight.yearly,
+        mornye: true,
+        still: still,
+      );
+      await settle();
+      final card = find.byType(RewindCard);
+      expect(_cards(tester).single.form, RewindCardForm.slim);
+      final slim = tester.getSize(card).height;
+
+      await tester.longPress(card);
+      await settle();
+      expect(find.byType(ListeningRewindScreen), findsNothing);
+      expect(_cards(tester).single.form, RewindCardForm.big);
+      expect(tester.getSize(card).height, greaterThan(slim * 1.6));
+      final kept = await SharedPreferences.getInstance();
+      expect(kept.containsKey('listening_rewind_watched_year'), isFalse);
+      // There is nothing to give back in the big one.
+      expect(_cards(tester).single.onHold, isNull);
+
+      // Its story makes it slim as the first time.
+      await tester.tap(card);
+      await settle();
+      expect(find.byType(ListeningRewindScreen), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await settle();
+      expect(_cards(tester).single.form, RewindCardForm.slim);
+      expect(tester.getSize(card).height, slim);
+      expect(kept.getInt('listening_rewind_watched_year'), DateTime.now().year);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('a story opens out of its card and closes back into it', (
     tester,
   ) async {
