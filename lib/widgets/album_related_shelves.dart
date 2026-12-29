@@ -151,7 +151,7 @@ class CatalogAlbumRelatedShelves extends ConsumerWidget {
     final year = date.length >= 4 && int.tryParse(date.substring(0, 4)) != null
         ? date.substring(0, 4)
         : null;
-    final type = switch (album.albumType.toLowerCase()) {
+    final type = switch (album.kind) {
       'single' => context.l10n.releaseTypeSingle,
       'ep' => context.l10n.releaseTypeEp,
       _ => null,

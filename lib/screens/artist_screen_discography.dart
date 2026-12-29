@@ -30,9 +30,9 @@ extension _ArtistScreenDiscography on _ArtistScreenState {
     ColorScheme colorScheme,
     List<ArtistAlbum> albums,
   ) {
-    final albumsOnly = albums.where((a) => a.albumType == 'album').toList();
+    final albumsOnly = albums.where((a) => a.kind == 'album').toList();
     final singles = albums
-        .where((a) => a.albumType == 'single' || a.albumType == 'ep')
+        .where((a) => a.kind == 'single' || a.kind == 'ep')
         .toList();
 
     final totalTracks = albums.fold<int>(0, (sum, a) => sum + a.totalTracks);

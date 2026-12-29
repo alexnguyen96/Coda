@@ -6,6 +6,7 @@ import 'package:mornye/models/artist_concert.dart';
 import 'package:mornye/services/extension_link_resolver.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/logger.dart';
+import 'package:mornye/utils/release_kind.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/utils/editorial_notes.dart';
 import 'package:mornye/controllers/extension_auth_launcher.dart';
@@ -148,6 +149,15 @@ class ArtistAlbum {
 
   /// Told by the provider; false where it says nothing.
   final bool explicit;
+
+  /// What this is among an artist's releases; see [releaseKind]. Downloads
+  /// go by [albumType], as their source has it.
+  String get kind => releaseKind(
+    type: albumType,
+    name: name,
+    songs: totalTracks,
+    date: releaseDate,
+  );
 
   const ArtistAlbum({
     required this.id,

@@ -297,7 +297,7 @@ class _ArtistAlbumTypeBadge extends StatelessWidget {
         borderRadius: Corners.circular(4),
       ),
       child: Text(
-        album.albumType == 'ep'
+        album.kind == 'ep'
             ? context.l10n.releaseTypeEp
             : context.l10n.releaseTypeSingle,
         style: const TextStyle(
@@ -321,7 +321,7 @@ String _albumDetails(
   return [
     if (year.isNotEmpty) year,
     if (showType)
-      album.albumType == 'ep'
+      album.kind == 'ep'
           ? context.l10n.releaseTypeEp
           : context.l10n.releaseTypeSingle
     else if (album.totalTracks > 0)

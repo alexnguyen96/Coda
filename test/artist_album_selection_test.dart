@@ -24,7 +24,7 @@ final _albums = [
       id: 'album-$i',
       name: 'Album $i',
       releaseDate: '2020',
-      totalTracks: 1,
+      totalTracks: 9,
       // A different shelf must not enter the range between albums 0 and 3.
       albumType: i == 1 ? 'single' : 'album',
       artists: 'Example Artist',
@@ -214,7 +214,7 @@ void main() {
             id: 'album-$i',
             name: 'Album $i',
             releaseDate: '2020',
-            totalTracks: 1,
+            totalTracks: 9,
             albumType: 'album',
             artists: 'Example Artist',
           ),

@@ -92,7 +92,7 @@ class _ArtistFeaturedAlbumCardState extends State<ArtistFeaturedAlbumCard> {
       color: Colors.white.withValues(alpha: 0.7),
     );
     final summary = [
-      switch (album.albumType) {
+      switch (album.kind) {
         'ep' => l10n.releaseTypeEp,
         'single' => l10n.releaseTypeSingle,
         _ => l10n.recentTypeAlbum,

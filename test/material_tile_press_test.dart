@@ -18,7 +18,7 @@ final _albums = [
       id: 'album-$i',
       name: 'Album $i',
       releaseDate: '2020',
-      totalTracks: 1,
+      totalTracks: 9,
       albumType: 'album',
       artists: 'Example Artist',
     ),

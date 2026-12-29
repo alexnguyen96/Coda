@@ -815,13 +815,13 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen>
     if (identical(albums, _albumBucketSource)) return;
     _albumBucketSource = albums;
     _albumsOnlyBucket = albums
-        .where((a) => a.albumType == 'album')
+        .where((a) => a.kind == 'album')
         .toList(growable: false);
     _singlesBucket = albums
-        .where((a) => a.albumType == 'single' || a.albumType == 'ep')
+        .where((a) => a.kind == 'single' || a.kind == 'ep')
         .toList(growable: false);
     _compilationsBucket = albums
-        .where((a) => a.albumType == 'compilation')
+        .where((a) => a.kind == 'compilation')
         .toList(growable: false);
   }
 

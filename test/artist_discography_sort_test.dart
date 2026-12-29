@@ -49,7 +49,7 @@ ArtistAlbum _album(String id, String date, {String type = 'album'}) =>
       id: id,
       name: id,
       releaseDate: date,
-      totalTracks: 1,
+      totalTracks: 9,
       albumType: type,
       artists: 'Example Artist',
       providerId: 'example-provider',

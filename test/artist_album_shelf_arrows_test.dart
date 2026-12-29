@@ -146,7 +146,8 @@ void main() {
     ) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      const name = 'An Example Album With a Rather Long Name (Edit) - Single';
+      const name =
+          'An Example Album With a Rather Long Name (Edit) in Two Lines';
       // The albums themselves have no shelf in the Material style.
       final shelf = ValueKey(mornye ? 'artist-albums' : 'artist-singles');
       await open(

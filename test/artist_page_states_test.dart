@@ -37,7 +37,7 @@ const _album = ArtistAlbum(
   id: 'example-album',
   name: 'Example Album',
   releaseDate: '2024',
-  totalTracks: 2,
+  totalTracks: 9,
   albumType: 'album',
   artists: 'Example Artist',
   providerId: 'example-provider',
@@ -501,7 +501,7 @@ void main() {
       ],
       topTracks: _topTracks,
     );
-    expect(find.text('2024 · 2 songs'), findsOneWidget);
+    expect(find.text('2024 · 9 songs'), findsOneWidget);
     // No leading space when the album has no date.
     expect(find.text('3 songs'), findsOneWidget);
     await _disposeArtist(tester);
