@@ -11,12 +11,13 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/lock_player_look.dart';
 import 'package:mornye/models/lock_player_state.dart';
+import 'package:mornye/services/app_feedback.dart';
 import 'package:mornye/widgets/lock_player/lock_player_stage.dart';
 import 'package:mornye/widgets/lock_player/lock_player_view.dart';
 
 /// Called by `lockScreenMain` in `main.dart`.
 void runLockScreen() {
-  WidgetsFlutterBinding.ensureInitialized();
+  AppFeedbackBinding.ensureInitialized();
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   // The page is told everything by the app's engine and reads no provider.
   // ignore: riverpod_lint/missing_provider_scope
@@ -92,6 +93,7 @@ class _LockScreenAppState extends State<LockScreenApp>
     switch ((key, value)) {
       case ('look', final Map<Object?, Object?> look):
         _look = look;
+        AppFeedback.haptics = look['haptics'] != false;
       case ('state', final Map<Object?, Object?> state):
         _state = LockPlayerState.fromMap(state);
       case ('lyrics', final Map<Object?, Object?> lyrics):

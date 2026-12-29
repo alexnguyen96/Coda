@@ -22352,20 +22352,20 @@
   "@weeklyReleasesNoLibraryMessage": {
     "description": "Message of the New Releases page in the Coda look with an empty Library"
   },
-  "appearanceButtonNameSound": "Sound for button names",
-  "@appearanceButtonNameSound": {
-    "description": "Toggle on iPhone and iPad for the click that plays when you press and hold a button and its name (tooltip) appears"
+  "appearanceFeedbackSounds": "Feedback sounds",
+  "@appearanceFeedbackSounds": {
+    "description": "Toggle on phones and tablets for the click sounds that answer a tap or a long press anywhere in the app"
   },
-  "appearanceButtonNameSoundSubtitle": "A click when you hold a button to see its name",
-  "@appearanceButtonNameSoundSubtitle": {
-    "description": "Subtitle for the toggle of the click that plays as a held button shows its name"
+  "appearanceFeedbackSoundsSubtitle": "The clicks as you touch the app",
+  "@appearanceFeedbackSoundsSubtitle": {
+    "description": "Subtitle for the feedback sounds toggle"
   },
-  "appearanceButtonNameVibration": "Vibration for button names",
-  "@appearanceButtonNameVibration": {
-    "description": "Toggle on phones and tablets for the vibration when you press and hold a button and its name (tooltip) appears"
+  "appearanceFeedbackHaptics": "Feedback haptics",
+  "@appearanceFeedbackHaptics": {
+    "description": "Toggle on phones and tablets for the small vibrations that answer a touch anywhere in the app; Music haptics is a separate setting"
   },
-  "appearanceButtonNameVibrationSubtitle": "A short buzz when you hold a button to see its name",
-  "@appearanceButtonNameVibrationSubtitle": {
-    "description": "Subtitle for the toggle of the vibration as a held button shows its name"
+  "appearanceFeedbackHapticsSubtitle": "The small vibrations when you tap, hold or swipe",
+  "@appearanceFeedbackHapticsSubtitle": {
+    "description": "Subtitle for the feedback haptics toggle"
   }
 }

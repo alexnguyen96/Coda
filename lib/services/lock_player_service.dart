@@ -87,6 +87,7 @@ class LockPlayerService {
       'locale': settings.locale,
       'theme': _theme ?? prefs.getString(kThemeModeKey) ?? '',
       'calm': calm,
+      'haptics': settings.feedbackHaptics,
     };
     // Off from the start needs no word to the native side.
     if (_look == null && !settings.lockPlayer.enabled) return;

@@ -49,9 +49,9 @@ import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/app_orientation.dart';
 import 'package:mornye/services/activity_attachment.dart';
 import 'package:mornye/services/app_crash_service.dart';
+import 'package:mornye/services/app_feedback.dart';
 import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/services/background_favorites.dart';
-import 'package:mornye/services/button_name_feedback.dart';
 import 'package:mornye/services/desktop_deep_links.dart';
 import 'package:mornye/services/desktop_diagnostics.dart';
 import 'package:mornye/services/desktop_library_watcher.dart';
@@ -136,7 +136,7 @@ void main() {
     () async {
       final binding = isDesktopPlatform && kDesktopWheelSmoothing
           ? _DesktopBinding.ensureInitialized()
-          : ButtonNameBinding.ensureInitialized();
+          : AppFeedbackBinding.ensureInitialized();
       // The preferences plugin answers without an Activity, so on Android
       // the load overlaps the Activity's creation.
       final preferences = loadStartupPreferences();
@@ -580,6 +580,7 @@ Future<void> _startBackgroundPlayback() async {
     final settings = loadBootstrapSettings(prefs);
     final look = loadBootstrapThemeSettings(prefs);
     LoveControls.shown = LoveControls.inLook(look.style, paper: look.paperMode);
+    AppFeedback.follow(settings);
     final runtime = musicPlayerRuntime
       ..configure(settings)
       ..prepareCovers();

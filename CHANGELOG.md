@@ -15,7 +15,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ### Added
 
-- **Quiet button names**: *Settings > Appearance* has two new switches, *Sound for button names* and *Vibration for button names*, for the click and the buzz when you hold a button to see its name. Both start on, and each can be turned off alone. Android has no click there, so it shows the vibration switch only.
+- **Feedback sounds and haptics off**: *Settings > Appearance* has two new switches for the whole app. *Feedback sounds* is for the clicks as you touch it, *Feedback haptics* for the small vibrations when you tap, hold or swipe. Both start on, and each can be turned off alone. *Music haptics* keeps its own switch.
 
 ## [5.6.10] - 2026-12-29
 

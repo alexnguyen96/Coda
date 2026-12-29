@@ -110,7 +110,8 @@ const _themeRows = [
 const _layoutRows = [
   'Interface size',
   'Hide status bar',
-  'Vibration for button names',
+  'Feedback sounds',
+  'Feedback haptics',
   'Library view',
   'Buttons when selecting',
   'Continue listening',
@@ -274,25 +275,24 @@ void main() {
     await _tap(tester, find.text('Hide status bar'));
     expect(container.read(settingsProvider).hideStatusBar, isTrue);
 
-    // Android has no click to turn off.
-    expect(_row('Sound for button names'), findsNothing);
-    await _tap(tester, find.text('Vibration for button names'));
-    expect(container.read(settingsProvider).buttonNameVibration, isFalse);
+    await _tap(tester, find.text('Feedback sounds'));
+    expect(container.read(settingsProvider).feedbackSounds, isFalse);
+    expect(container.read(settingsProvider).feedbackHaptics, isTrue);
+    await _tap(tester, find.text('Feedback haptics'));
+    expect(container.read(settingsProvider).feedbackHaptics, isFalse);
 
     expect(container.read(settingsProvider).historyViewMode, 'grid');
     await _tap(tester, _segment('List'));
     expect(container.read(settingsProvider).historyViewMode, 'list');
   });
 
-  testWidgets('an iPhone can turn off the click of button names too', (
-    tester,
-  ) async {
+  testWidgets('an iPhone has both switches for the feedback', (tester) async {
     final container = await _open(tester, prefs: {kThemeStyleKey: 'mornye'});
-    await _tap(tester, find.text('Sound for button names'));
-    expect(container.read(settingsProvider).buttonNameSound, isFalse);
-    expect(container.read(settingsProvider).buttonNameVibration, isTrue);
-    await _tap(tester, find.text('Vibration for button names'));
-    expect(container.read(settingsProvider).buttonNameVibration, isFalse);
+    await _tap(tester, find.text('Feedback haptics'));
+    expect(container.read(settingsProvider).feedbackHaptics, isFalse);
+    expect(container.read(settingsProvider).feedbackSounds, isTrue);
+    await _tap(tester, find.text('Feedback sounds'));
+    expect(container.read(settingsProvider).feedbackSounds, isFalse);
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
   testWidgets('the Library group opens the selection bar buttons', (

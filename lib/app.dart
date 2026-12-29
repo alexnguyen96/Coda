@@ -11,11 +11,11 @@ import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/equalizer_provider.dart';
 import 'package:mornye/providers/app_icon_provider.dart';
+import 'package:mornye/services/app_feedback.dart';
 import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/app_orientation.dart';
 import 'package:mornye/services/app_status_bar.dart';
-import 'package:mornye/services/button_name_feedback.dart';
 import 'package:mornye/services/desktop_holiday_icon.dart';
 import 'package:mornye/services/frame_boost.dart';
 import 'package:mornye/services/link/client/link_client_controller.dart';
@@ -441,8 +441,8 @@ class MornyeApp extends ConsumerWidget {
       settingsProvider.select((s) => s.hideStatusBar),
       (_, hidden) => AppStatusBar.setAlwaysHidden(hidden),
     );
-    ButtonNameFeedback.follow(ref.read(settingsProvider));
-    ref.listen(settingsProvider, (_, s) => ButtonNameFeedback.follow(s));
+    AppFeedback.follow(ref.read(settingsProvider));
+    ref.listen(settingsProvider, (_, s) => AppFeedback.follow(s));
     setFrameBoostWanted(ref.read(settingsProvider).performanceMode);
     ref.listen(
       settingsProvider.select((s) => s.performanceMode),

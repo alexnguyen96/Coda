@@ -253,6 +253,7 @@ void main() {
     );
     await pumpEventQueue();
     expect((told['look']! as Map)['style'], 'clock');
+    expect((told['look']! as Map)['haptics'], isTrue);
     expect(((told['state']! as Map)['song'] as Map)['title'], 'Song a');
 
     // The page's button comes back through the same channel.

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/lock_screen_main.dart';
 import 'package:mornye/models/lock_player_look.dart';
 import 'package:mornye/models/lock_player_state.dart';
+import 'package:mornye/services/app_feedback.dart';
 import 'package:mornye/widgets/lock_player/lock_player_view.dart';
 
 const _channel = MethodChannel('com.zarz.mornye/lock_page');
@@ -59,6 +60,7 @@ void main() {
         'locale': 'de',
         'theme': 'light',
         'calm': true,
+        'haptics': false,
       },
       'state': _song('Paper Moons').toMap(),
       'awake': true,
@@ -68,6 +70,8 @@ void main() {
     expect(page.light, isTrue);
     expect(page.awake, isTrue);
     expect(page.calm, isTrue);
+    expect(AppFeedback.haptics, isFalse);
+    addTearDown(() => AppFeedback.haptics = true);
     // The app's language, not the phone's.
     expect(find.bySemanticsLabel('Nächster Titel'), findsOneWidget);
     expect(find.bySemanticsLabel('Paper Moons, Artist'), findsOneWidget);
