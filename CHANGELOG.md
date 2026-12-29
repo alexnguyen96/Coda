@@ -11,6 +11,12 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [5.6.5] - 2026-12-29
+
+### Added
+
+- **Suggested repositories**: where you add an extension repository, Mornye's own one is offered below the field. One tap adds it.
+
 ## [5.6.4] - 2026-12-28
 
 ### Fixed
