@@ -205,11 +205,12 @@ class AppleMusicClient implements ServiceClient {
   /// How many rows to ask for when the server fails at more of them.
   static const _smallerPages = [25, 5];
 
-  /// Every row of a list that comes in pages, or null when there is no such
+  /// The pages of a list, one after the other; none when there is no such
   /// list. The link to the next page leaves out what was asked of the first.
-  Future<List<Map<String, dynamic>>?> _all(Uri first) async {
-    final rows = <Map<String, dynamic>>[];
+  Stream<ServicePart<Map<String, dynamic>>> _pages(Uri first) async* {
     final asked = {...first.queryParameters};
+    // A list that leads back to itself would never end.
+    final seen = <String>{};
     Uri? page = first;
     while (page != null) {
       final size = int.tryParse(asked['limit'] ?? '') ?? 0;
@@ -218,22 +219,34 @@ class AppleMusicClient implements ServiceClient {
       try {
         json = await _ask('GET', page, attempts: smaller == null ? 3 : 2);
       } on ServiceException catch (error) {
-        if (smaller == null || (error.status ?? 0) < 500) rethrow;
+        final large =
+            error.problem == ServiceProblem.slow || (error.status ?? 0) >= 500;
+        if (smaller == null || !large) rethrow;
         asked['limit'] = '$smaller';
         page = page.replace(
           queryParameters: {...page.queryParameters, 'limit': '$smaller'},
         );
         continue;
       }
-      if (json == null) return rows.isEmpty ? null : rows;
-      rows.addAll(serviceRows(json['data']));
+      if (json == null) return;
+      yield (
+        rows: serviceRows(json['data']).toList(),
+        total: switch (json['meta']) {
+          {'total': final int total} => total,
+          _ => null,
+        },
+      );
       final next = json['next'];
-      if (next is! String || next.isEmpty) break;
+      if (next is! String || next.isEmpty || !seen.add(next)) return;
       final link = first.resolve(next);
       page = link.replace(queryParameters: {...asked, ...link.queryParameters});
     }
-    return rows;
   }
+
+  /// Every row of a list that comes in pages.
+  Future<List<Map<String, dynamic>>> _all(Uri first) async => [
+    await for (final page in _pages(first)) ...page.rows,
+  ];
 
   Future<String> _storefront() => _country ??= () async {
     try {
@@ -266,9 +279,9 @@ class AppleMusicClient implements ServiceClient {
 
   @override
   Future<List<ServicePlaylist>> playlists() async => [
-    for (final row
-        in await _all(_uri('/me/library/playlists', {'limit': '100'})) ??
-            const <Map<String, dynamic>>[])
+    for (final row in await _all(
+      _uri('/me/library/playlists', {'limit': '100'}),
+    ))
       if (row['id'] case final String id)
         ServicePlaylist(
           id: id,
@@ -286,11 +299,12 @@ class AppleMusicClient implements ServiceClient {
     try {
       rows = await _all(_uri('$path/tracks', {'limit': '100'}));
     } on ServiceException catch (error) {
-      if (error.problem != ServiceProblem.unexpected) rethrow;
+      if (!error.problem.passing) rethrow;
       rows = await _songsAlong(path);
       if (rows == null) rethrow;
     }
-    return _tracks(rows ?? const []);
+    await _readCodes(rows);
+    return _tracks(rows);
   }
 
   /// The songs of the playlist at [path] as they come along with itself, for
@@ -313,63 +327,91 @@ class AppleMusicClient implements ServiceClient {
       };
       return songs.length < total ? null : songs;
     } on ServiceException catch (error) {
-      if (error.problem != ServiceProblem.unexpected) rethrow;
+      if (!error.problem.passing) rethrow;
       return null;
     }
   }
 
+  static final _albumPrefix = '${LibraryService.appleMusic.scheme}:album:';
+
   @override
-  Future<List<ServiceAlbum>> albums() async {
-    List<Map<String, dynamic>>? rows;
-    try {
-      rows = await _all(
-        _uri('/me/library/albums', {'limit': '50', 'include': 'tracks'}),
-      );
-    } on ServiceException catch (error) {
-      if (error.problem != ServiceProblem.unexpected) rethrow;
-      // The songs are asked for album by album then.
-      rows = await _all(_uri('/me/library/albums', {'limit': '100'}));
-    }
-    final albums = <ServiceAlbum>[];
-    for (final row in rows ?? const <Map<String, dynamic>>[]) {
-      final id = row['id'];
-      if (id is! String) continue;
-      final about = _attributes(row);
-      final songs = await _albumSongs(id, row);
-      albums.add(
-        ServiceAlbum(
-          id: '${LibraryService.appleMusic.scheme}:album:$id',
-          name: _text(about['name']),
-          artist: _text(about['artistName']),
-          cover: _picture(about['artwork']),
-          year: _year(about['releaseDate']),
-          added: serviceDate(about['dateAdded']),
-          tracks: await _tracks(songs, album: about),
+  Stream<ServicePart<ServiceAlbum>> albums() =>
+      _pages(_uri('/me/library/albums', {'limit': '100'})).map(
+        (page) => (
+          rows: [
+            for (final row in page.rows)
+              if (row['id'] case final String id)
+                ServiceAlbum(
+                  id: '$_albumPrefix$id',
+                  name: _text(_attributes(row)['name']),
+                  artist: _text(_attributes(row)['artistName']),
+                  cover: _picture(_attributes(row)['artwork']),
+                  year: _year(_attributes(row)['releaseDate']),
+                  count: _whole(_attributes(row)['trackCount']) ?? 0,
+                  added: serviceDate(_attributes(row)['dateAdded']),
+                ),
+          ],
+          total: page.total,
         ),
       );
+
+  /// How often Apple has failed at the songs of several albums at once.
+  int _togetherFailed = 0;
+
+  @override
+  Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums) async {
+    final byId = {
+      for (final album in albums)
+        if (album.id.startsWith(_albumPrefix))
+          album.id.substring(_albumPrefix.length): album,
+    };
+    final songs = byId.length > 1 && _togetherFailed < 2
+        ? await _songsTogether(byId.keys)
+        : <String, List<Map<String, dynamic>>>{};
+    for (final id in byId.keys) {
+      if (songs.containsKey(id)) continue;
+      try {
+        songs[id] = await _all(
+          _uri('/me/library/albums/${Uri.encodeComponent(id)}/tracks', {
+            'limit': '100',
+          }),
+        );
+      } on ServiceException catch (error) {
+        if (!error.problem.passing) rethrow;
+      }
     }
-    return albums;
+    // One request for them all, as they are many.
+    await _readCodes([for (final rows in songs.values) ...rows]);
+    return [
+      for (final MapEntry(key: id, value: rows) in songs.entries)
+        byId[id]!.copyWith(tracks: _tracks(rows, album: byId[id])),
+    ];
   }
 
-  /// The songs of the album [row]. One whose songs Apple fails at is listed
-  /// with those that came.
-  Future<List<Map<String, dynamic>>> _albumSongs(
-    String id,
-    Map<String, dynamic> row,
+  /// The songs of the albums [ids] in one request, as far as Apple has them
+  /// ready.
+  Future<Map<String, List<Map<String, dynamic>>>> _songsTogether(
+    Iterable<String> ids,
   ) async {
-    final list = _relation(row, 'tracks');
+    final songs = <String, List<Map<String, dynamic>>>{};
     try {
-      if (list != null) return await _related(row, 'tracks');
-      return await _all(
-            _uri('/me/library/albums/${Uri.encodeComponent(id)}/tracks', {
-              'limit': '100',
-            }),
-          ) ??
-          const [];
+      final answer = await _ask(
+        'GET',
+        _uri('/me/library/albums', {'ids': ids.join(','), 'include': 'tracks'}),
+        attempts: 2,
+      );
+      for (final row in serviceRows(answer?['data'])) {
+        if (row['id'] case final String id when ids.contains(id)) {
+          if (_relation(row, 'tracks') == null) continue;
+          songs[id] = await _related(row, 'tracks');
+        }
+      }
+      if (songs.isEmpty) _togetherFailed++;
     } on ServiceException catch (error) {
-      if (error.problem != ServiceProblem.unexpected) rethrow;
-      return serviceRows(list?['data']).toList();
+      if (!error.problem.passing) rethrow;
+      _togetherFailed++;
     }
+    return songs;
   }
 
   static Map<String, dynamic>? _relation(
@@ -394,55 +436,58 @@ class AppleMusicClient implements ServiceClient {
     return [
       ...serviceRows(list['data']),
       if (next is String && next.isNotEmpty)
-        ...?await _all(_uri('/').resolve(next)),
+        ...await _all(_uri('/').resolve(next)),
     ];
   }
 
   @override
-  Future<List<ServiceArtist>> artists() async {
-    List<Map<String, dynamic>>? rows;
+  Stream<ServicePart<ServiceArtist>> artists() async* {
+    const path = '/me/library/artists';
     try {
-      rows = await _all(
-        _uri('/me/library/artists', {'limit': '100', 'include': 'catalog'}),
-      );
+      await for (final page in _artists(
+        _uri(path, {'limit': '100', 'include': 'catalog'}),
+      )) {
+        yield page;
+      }
     } on ServiceException catch (error) {
-      if (error.problem != ServiceProblem.unexpected) rethrow;
+      if (!error.problem.passing) rethrow;
       // The names alone, without the pictures of the catalog.
-      rows = await _all(_uri('/me/library/artists', {'limit': '100'}));
+      yield* _artists(_uri(path, {'limit': '100'}));
     }
-    return [
-      for (final row in rows ?? const <Map<String, dynamic>>[])
-        if (row['id'] case final String id)
-          ServiceArtist(
-            id: '${LibraryService.appleMusic.scheme}:artist:$id',
-            name: _text(_attributes(row)['name']),
-            picture: _picture(
-              _attributes(
-                (await _related(row, 'catalog')).firstOrNull,
-              )['artwork'],
-            ),
-          ),
-    ];
   }
 
-  Future<List<Track>> _tracks(
-    List<Map<String, dynamic>> rows, {
-    Map<String, dynamic>? album,
-  }) async {
-    final wanted = {
+  Stream<ServicePart<ServiceArtist>> _artists(Uri first) async* {
+    await for (final page in _pages(first)) {
+      yield (
+        rows: [
+          for (final row in page.rows)
+            if (row['id'] case final String id)
+              ServiceArtist(
+                id: '${LibraryService.appleMusic.scheme}:artist:$id',
+                name: _text(_attributes(row)['name']),
+                picture: _picture(
+                  _attributes(
+                    serviceRows(_relation(row, 'catalog')?['data']).firstOrNull,
+                  )['artwork'],
+                ),
+              ),
+        ],
+        total: page.total,
+      );
+    }
+  }
+
+  List<Track> _tracks(List<Map<String, dynamic>> rows, {ServiceAlbum? album}) =>
+      [for (final row in rows) ?_track(row, _codes[_catalogId(row)], album)];
+
+  /// A library's songs come without the code that names a recording, which
+  /// finds the same song elsewhere. The catalog has it for the songs [rows].
+  Future<void> _readCodes(List<Map<String, dynamic>> rows) async {
+    final ids = {
       for (final row in rows)
         if (_catalogId(row) case final String id when !_codes.containsKey(id))
           id,
     }.toList();
-    if (wanted.isNotEmpty) await _readCodes(wanted);
-    return [
-      for (final row in rows) ?_track(row, _codes[_catalogId(row)], album),
-    ];
-  }
-
-  /// A library's songs come without the code that names a recording, which
-  /// finds the same song elsewhere. The catalog has it.
-  Future<void> _readCodes(List<String> ids) async {
     for (var start = 0; start < ids.length; start += 200) {
       final part = ids.sublist(start, math.min(start + 200, ids.length));
       try {
@@ -463,7 +508,7 @@ class AppleMusicClient implements ServiceClient {
         }
       } on ServiceException catch (error) {
         // Songs without a code are still worth having.
-        if (error.problem != ServiceProblem.unexpected) rethrow;
+        if (!error.problem.passing) rethrow;
       }
     }
   }
@@ -600,25 +645,22 @@ String? _catalogId(Map<String, dynamic> row) =>
       _ => null,
     };
 
-Track? _track(
-  Map<String, dynamic> row,
-  String? isrc,
-  Map<String, dynamic>? album,
-) {
+Track? _track(Map<String, dynamic> row, String? isrc, ServiceAlbum? album) {
   final about = _attributes(row);
   final name = _text(about['name']);
   if (name.isEmpty) return null;
   final millis = about['durationInMillis'];
   final catalogId = _catalogId(row);
   final date = _text(about['releaseDate']);
-  final albumArtist = _text(album?['artistName']);
+  final albumArtist = album?.artist ?? '';
+  final count = album?.count ?? 0;
   return Track(
     id: '${LibraryService.appleMusic.scheme}:${catalogId ?? row['id'] ?? ''}',
     name: name,
     artistName: _text(about['artistName']),
     albumName: _text(about['albumName']),
     albumArtist: albumArtist.isEmpty ? null : albumArtist,
-    coverUrl: _picture(about['artwork']) ?? _picture(album?['artwork']),
+    coverUrl: _picture(about['artwork']) ?? album?.cover,
     isrc: isrc,
     externalUrl: catalogId == null
         ? null
@@ -627,7 +669,7 @@ Track? _track(
     trackNumber: _whole(about['trackNumber']),
     discNumber: _whole(about['discNumber']),
     releaseDate: date.isEmpty ? null : date,
-    totalTracks: _whole(album?['trackCount']),
+    totalTracks: count > 0 ? count : null,
     explicit: about['contentRating'] == 'explicit' ? true : null,
   );
 }

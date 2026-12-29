@@ -25,6 +25,9 @@ enum LibraryService {
   String localPlaylistId(String id) => 'pl_${name}_$id';
 }
 
+/// What a sync is reading.
+enum ServiceStep { playlists, albums, artists, albumSongs }
+
 DateTime? _date(Object? json) =>
     json is String ? DateTime.tryParse(json) : null;
 
@@ -149,8 +152,10 @@ class ServiceAlbum {
     required this.artist,
     this.cover,
     this.year = '',
+    this.count = 0,
     this.tracks = const [],
     this.added,
+    this.readAt,
   });
 
   static ServiceAlbum? fromJson(Object? json) {
@@ -163,7 +168,9 @@ class ServiceAlbum {
       artist: json['artist'] as String? ?? '',
       cover: json['cover'] as String?,
       year: json['year'] as String? ?? '',
+      count: json['count'] as int? ?? 0,
       added: _date(json['added']),
+      readAt: _date(json['readAt']),
       tracks: [
         for (final track in json['tracks'] as List? ?? const [])
           if (track is Map) Track.fromJson(Map<String, dynamic>.from(track)),
@@ -177,10 +184,31 @@ class ServiceAlbum {
   final String artist;
   final String? cover;
   final String year;
+
+  /// How many songs the service says it has; 0 when it does not tell.
+  final int count;
+
+  /// Empty until they have been read, which takes longer than the list.
   final List<Track> tracks;
 
   /// When it came to the library there; null when the service does not tell.
   final DateTime? added;
+
+  /// When its songs were last read.
+  final DateTime? readAt;
+
+  ServiceAlbum copyWith({List<Track>? tracks, DateTime? readAt}) =>
+      ServiceAlbum(
+        id: id,
+        name: name,
+        artist: artist,
+        cover: cover,
+        year: year,
+        count: count,
+        tracks: tracks ?? this.tracks,
+        added: added,
+        readAt: readAt ?? this.readAt,
+      );
 
   /// An album is as explicit as any song on it.
   bool get explicit => tracks.any((track) => track.isExplicit);
@@ -191,7 +219,9 @@ class ServiceAlbum {
     'artist': artist,
     'cover': ?cover,
     if (year.isNotEmpty) 'year': year,
+    if (count > 0) 'count': count,
     'added': ?added?.toIso8601String(),
+    'readAt': ?readAt?.toIso8601String(),
     'tracks': [
       for (final track in tracks)
         track.toJson()..removeWhere((_, value) => value == null),

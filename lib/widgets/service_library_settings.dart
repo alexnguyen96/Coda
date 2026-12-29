@@ -31,6 +31,7 @@ String serviceProblemText(
   int? status,
 }) => switch (problem) {
   ServiceProblem.offline => l10n.serviceOffline(service.label),
+  ServiceProblem.slow => l10n.serviceSlow(service.label),
   ServiceProblem.signedOut
       when service == LibraryService.appleMusic && !connected =>
     l10n.serviceTokenRefused,
@@ -43,6 +44,18 @@ String serviceProblemText(
     l10n.serviceUnexpectedCode(service.label, status),
   ServiceProblem.unexpected => l10n.serviceUnexpected(service.label),
 };
+
+/// How far a sync is.
+String serviceProgressText(AppLocalizations l10n, ServiceLibraryState state) {
+  final done = state.done, total = state.total;
+  if (total == 0) return l10n.serviceReading;
+  return switch (state.step) {
+    ServiceStep.playlists => l10n.serviceReadingCount(done, total),
+    ServiceStep.albums => l10n.serviceReadingAlbums(done, total),
+    ServiceStep.artists => l10n.serviceReadingArtists(done, total),
+    ServiceStep.albumSongs => l10n.serviceReadingAlbumSongs(done, total),
+  };
+}
 
 /// The account at a music service whose library shows up in the Library.
 class ServiceLibrarySettings extends ConsumerWidget {
@@ -220,9 +233,7 @@ class ServiceLibrarySettings extends ConsumerWidget {
           icon: Icons.sync,
           title: l10n.serviceSyncNow,
           subtitle: state.syncing
-              ? state.total == 0
-                    ? l10n.serviceReading
-                    : l10n.serviceReadingCount(state.done, state.total)
+              ? serviceProgressText(l10n, state)
               : last == null
               ? null
               : [

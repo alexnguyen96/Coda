@@ -132,11 +132,13 @@ class ServicePlaylistEntry extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final localId = service.localPlaylistId(playlist.id);
-    // It may have been deleted since the last sync.
-    final here = ref.watch(
-      libraryCollectionsProvider.select(
-        (library) => !library.isLoaded || library.playlistById(localId) != null,
-      ),
+    // It may have been deleted since the last sync, and has a cover of ours
+    // where the service has none.
+    final (here, ownCover) = ref.watch(
+      libraryCollectionsProvider.select((library) {
+        final local = library.playlistById(localId);
+        return (!library.isLoaded || local != null, local?.coverImagePath);
+      }),
     );
     final withheld = playlist.link == PlaylistLink.withheld;
     final unread = playlist.link == PlaylistLink.unread;
@@ -154,7 +156,7 @@ class ServicePlaylistEntry extends ConsumerWidget {
       lineSubtitle:
           standing ??
           [songs, if (playlist.owner.isNotEmpty) playlist.owner].join(' · '),
-      cover: playlist.cover,
+      cover: playlist.cover ?? ownCover,
       icon: Icons.queue_music,
       side: side,
       last: last,

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/service_library_covers.dart';
 import 'package:mornye/services/service_library/playlist_mirror.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/utils/logger.dart';
@@ -14,6 +16,10 @@ final _log = AppLogger('ServiceLibrarySync');
 /// Library's for each of theirs. What the person changed here stays: songs
 /// they added, took out or moved, a name or a picture they gave, and a
 /// playlist they deleted.
+///
+/// The lists of albums and artists come first, as they take a few requests
+/// only. The songs follow, first of every playlist, then of the albums, which
+/// can take minutes.
 ///
 /// A playlist the service fails at does not stop the others: it is asked for
 /// once more at the end and then stands as [PlaylistLink.unread]. A sync that
@@ -38,8 +44,8 @@ class ServiceLibrarySync {
   final Future<File?> Function(String url) fetchPicture;
   final DateTime Function() now;
 
-  /// How many of the playlists have been read.
-  final void Function(int done, int total)? onProgress;
+  /// How far [step] is. The total is 0 where the service does not tell it.
+  final void Function(ServiceStep step, int done, int total)? onProgress;
 
   /// Marks a picture that came from the service, to tell it from one the
   /// person chose.
@@ -52,6 +58,13 @@ class ServiceLibrarySync {
   /// trouble itself.
   static const _patience = 10;
 
+  /// How much more than another failure one without an answer counts, as each
+  /// takes minutes.
+  static const _slowness = 4;
+
+  /// How many albums are asked for their songs at once.
+  static const _albumsAtOnce = 25;
+
   /// What went wrong when the service failed at one thing only. Throws it
   /// where the rest would fail too, as without a connection, without
   /// a sign-in or at a busy service.
@@ -59,7 +72,7 @@ class ServiceLibrarySync {
     final problem = error is ServiceException
         ? error
         : const ServiceException(ServiceProblem.unexpected);
-    if (problem.problem != ServiceProblem.unexpected) throw problem;
+    if (!problem.problem.passing) throw problem;
     _log.w(
       'Passed over a part: '
       '${error is ServiceException ? error : error.runtimeType}',
@@ -92,8 +105,86 @@ class ServiceLibrarySync {
     final known = {for (final row in before.playlists) row.id: row};
     final read = <String, ServicePlaylist>{};
     final failed = <ServicePlaylist>{};
-    onProgress?.call(0, listed.length);
-    set(library.copyWith(startedAt: since ?? now()));
+    final begun = since ?? now();
+    onProgress?.call(ServiceStep.playlists, 0, listed.length);
+    set(library.copyWith(startedAt: begun));
+
+    ServiceException? fault;
+
+    /// Hands the rows that have come so far to [put] with every part, and at
+    /// the end says that they are all. What comes twice counts once.
+    Future<void> gather<T>(
+      ServiceStep step,
+      Stream<ServicePart<T>> parts,
+      String Function(T row) idOf,
+      void Function(Map<String, T> rows, {required bool all}) put,
+    ) async {
+      final rows = <String, T>{};
+      final reader = StreamIterator(parts);
+      try {
+        while (true) {
+          final bool more;
+          try {
+            more = await reader.moveNext();
+          } on Object catch (error) {
+            fault ??= _single(error);
+            return;
+          }
+          if (!more) return put(rows, all: true);
+          final part = reader.current;
+          rows.addAll({for (final row in part.rows) idOf(row): row});
+          onProgress?.call(step, rows.length, part.total ?? 0);
+          put(rows, all: false);
+        }
+      } finally {
+        unawaited(reader.cancel());
+      }
+    }
+
+    final albums = {for (final album in before.albums) album.id: album};
+    await gather(ServiceStep.albums, client.albums(), (album) => album.id, (
+      rows, {
+      required all,
+    }) {
+      set(
+        library.copyWith(
+          albums: [
+            for (final album in rows.values)
+              if (album.tracks.isNotEmpty)
+                album.copyWith(readAt: begun)
+              else
+                album.copyWith(
+                  tracks: albums[album.id]?.tracks,
+                  readAt: albums[album.id]?.readAt,
+                ),
+            if (!all)
+              for (final album in before.albums)
+                if (!rows.containsKey(album.id)) album,
+          ],
+        ),
+      );
+    });
+    final artists = {for (final artist in before.artists) artist.id: artist};
+    await gather(ServiceStep.artists, client.artists(), (artist) => artist.id, (
+      rows, {
+      required all,
+    }) {
+      set(
+        library.copyWith(
+          artists: [
+            for (final artist in rows.values)
+              // The picture is the first thing a service in trouble leaves out.
+              artist.picture == null && artists[artist.id]?.picture != null
+                  ? artists[artist.id]!
+                  : artist,
+            if (!all)
+              for (final artist in before.artists)
+                if (!rows.containsKey(artist.id)) artist,
+          ],
+        ),
+      );
+    });
+    onProgress?.call(ServiceStep.playlists, 0, listed.length);
 
     /// Tells what the service said when it failed at [playlist] alone.
     Future<ServiceException?> take(ServicePlaylist playlist) async {
@@ -114,7 +205,11 @@ class ServiceLibrarySync {
                 shownCover: () => old?.shownCover,
               );
       }
-      onProgress?.call(read.length - failed.length, listed.length);
+      onProgress?.call(
+        ServiceStep.playlists,
+        read.length - failed.length,
+        listed.length,
+      );
       set(
         library.copyWith(
           playlists: [
@@ -132,8 +227,12 @@ class ServiceLibrarySync {
       var row = 0;
       for (final playlist in playlists) {
         final trouble = await take(playlist);
-        row = trouble == null ? 0 : row + 1;
-        if (row == _patience) return trouble;
+        row = switch (trouble?.problem) {
+          null => 0,
+          ServiceProblem.slow => row + _slowness,
+          _ => row + 1,
+        };
+        if (row >= _patience) return trouble;
       }
       return null;
     }
@@ -165,20 +264,35 @@ class ServiceLibrarySync {
         ),
       );
     }
-    ServiceException? fault;
-    Future<T?> part<T>(Future<T> Function() read) async {
-      try {
-        return await read();
-      } on Object catch (error) {
-        fault ??= _single(error);
-        return null;
-      }
-    }
 
-    final albums = await part(client.albums);
-    if (albums != null) set(library.copyWith(albums: albums));
-    final artists = await part(client.artists);
-    if (artists != null) set(library.copyWith(artists: artists));
+    final wanted = [
+      for (final album in library.albums)
+        if (album.readAt?.isBefore(begun) ?? true) album,
+    ];
+    for (var start = 0; start < wanted.length; start += _albumsAtOnce) {
+      onProgress?.call(ServiceStep.albumSongs, start, wanted.length);
+      final some = wanted.skip(start).take(_albumsAtOnce).toList();
+      final List<ServiceAlbum> found;
+      try {
+        found = await client.withSongs(some);
+      } on Object catch (error) {
+        // Each has its songs read when it is opened.
+        fault ??= _single(error);
+        break;
+      }
+      final songs = {for (final album in found) album.id: album.tracks};
+      final at = now();
+      set(
+        library.copyWith(
+          albums: [
+            for (final album in library.albums)
+              songs.containsKey(album.id)
+                  ? album.copyWith(tracks: songs[album.id], readAt: at)
+                  : album,
+          ],
+        ),
+      );
+    }
     if (fault case final fault?) throw fault;
     set(library.copyWith(syncedAt: now()));
     return library;
@@ -283,7 +397,8 @@ class ServiceLibrarySync {
     final chosen = path == null
         // Taken off by the person.
         ? shown != null
-        : p.basenameWithoutExtension(path) != coverName(local.id);
+        : p.basenameWithoutExtension(path) != coverName(local.id) &&
+              !ServicePlaylistCovers.isDrawn(path);
     if (url == null || chosen || (shown != null && _same(url, shown))) {
       return playlist.copyWith(shownCover: () => shown);
     }

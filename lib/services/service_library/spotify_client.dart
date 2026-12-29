@@ -62,20 +62,29 @@ class SpotifyClient implements ServiceClient {
   Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.https(_host, '/v1$path', query);
 
-  /// Every row of a list that comes in pages.
-  Future<List<Map<String, dynamic>>> _all(Uri first, {String? within}) async {
-    final rows = <Map<String, dynamic>>[];
+  /// The pages of a list, one after the other.
+  Stream<ServicePart<Map<String, dynamic>>> _pages(
+    Uri first, {
+    String? within,
+  }) async* {
     Uri? page = first;
     while (page != null) {
       final json = await _ask('GET', page);
       final list = within == null ? json : json[within];
       if (list is! Map<String, dynamic>) break;
-      rows.addAll(serviceRows(list['items']));
+      yield (
+        rows: serviceRows(list['items']).toList(),
+        total: list['total'] is int ? list['total'] as int : null,
+      );
       final next = list['next'];
       page = next is String && next.isNotEmpty ? Uri.tryParse(next) : null;
     }
-    return rows;
   }
+
+  /// Every row of a list that comes in pages.
+  Future<List<Map<String, dynamic>>> _all(Uri first) async => [
+    await for (final page in _pages(first)) ...page.rows,
+  ];
 
   @override
   Future<String> account() async {
@@ -150,49 +159,63 @@ class SpotifyClient implements ServiceClient {
   }
 
   @override
-  Future<List<ServiceAlbum>> albums() async {
-    final albums = <ServiceAlbum>[];
-    for (final row in await _all(_uri('/me/albums', {'limit': '50'}))) {
-      final album = row['album'];
-      if (album is! Map<String, dynamic>) continue;
-      final id = album['id'];
-      if (id is! String) continue;
-      final list = album['tracks'] ?? album['items'];
-      final songs = <Map<String, dynamic>>[];
-      if (list is Map<String, dynamic>) {
-        songs.addAll(serviceRows(list['items']));
-        final next = list['next'];
-        final more = next is String ? Uri.tryParse(next) : null;
-        if (more != null) songs.addAll(await _all(more));
-      }
-      albums.add(
-        ServiceAlbum(
-          id: 'spotify:album:$id',
-          name: _text(album['name']),
-          artist: _names(album['artists']),
-          cover: _picture(album['images']),
-          year: _year(album['release_date']),
-          added: serviceDate(row['added_at']),
-          tracks: [for (final song in songs) ?_track(song, album)],
-        ),
+  Stream<ServicePart<ServiceAlbum>> albums() async* {
+    await for (final page in _pages(_uri('/me/albums', {'limit': '50'}))) {
+      yield (
+        rows: [
+          for (final row in page.rows)
+            if (row['album'] case {'id': final String id} && final album)
+              ServiceAlbum(
+                id: 'spotify:album:$id',
+                name: _text(album['name']),
+                artist: _names(album['artists']),
+                cover: _picture(album['images']),
+                year: _year(album['release_date']),
+                added: serviceDate(row['added_at']),
+                tracks: await _albumSongs(Map<String, dynamic>.from(album)),
+              ),
+        ],
+        total: page.total,
       );
     }
-    return albums;
+  }
+
+  /// The songs that came along with [album], and those that did not.
+  Future<List<Track>> _albumSongs(Map<String, dynamic> album) async {
+    final list = album['tracks'] ?? album['items'];
+    if (list is! Map<String, dynamic>) return const [];
+    final next = list['next'];
+    final more = next is String ? Uri.tryParse(next) : null;
+    return [
+      for (final song in serviceRows(list['items'])) ?_track(song, album),
+      if (more != null)
+        for (final song in await _all(more)) ?_track(song, album),
+    ];
   }
 
   @override
-  Future<List<ServiceArtist>> artists() async => [
-    for (final row in await _all(
-      _uri('/me/following', {'type': 'artist', 'limit': '50'}),
-      within: 'artists',
-    ))
-      if (row['id'] case final String id)
-        ServiceArtist(
-          id: 'spotify:artist:$id',
-          name: _text(row['name']),
-          picture: _picture(row['images']),
+  Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums) async =>
+      albums;
+
+  @override
+  Stream<ServicePart<ServiceArtist>> artists() =>
+      _pages(
+        _uri('/me/following', {'type': 'artist', 'limit': '50'}),
+        within: 'artists',
+      ).map(
+        (page) => (
+          rows: [
+            for (final row in page.rows)
+              if (row['id'] case final String id)
+                ServiceArtist(
+                  id: 'spotify:artist:$id',
+                  name: _text(row['name']),
+                  picture: _picture(row['images']),
+                ),
+          ],
+          total: page.total,
         ),
-  ];
+      );
 
   @override
   Future<List<String?>> find(List<Track> tracks) async => [

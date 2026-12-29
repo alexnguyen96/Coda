@@ -21964,6 +21964,9 @@
     "placeholders": {
       "done": {
         "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
     }
   },
@@ -22425,5 +22428,50 @@
   "queueHistoryClear": "Clear history",
   "@queueHistoryClear": {
     "description": "Spoken label of the button that empties the list of songs that already played"
+  },
+  "serviceReadingAlbums": "Reading your library: {done} of {total} albums",
+  "@serviceReadingAlbums": {
+    "description": "Progress while the list of albums is read from a music service",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceReadingArtists": "Reading your library: {done} of {total} artists",
+  "@serviceReadingArtists": {
+    "description": "Progress while the list of artists is read from a music service",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceReadingAlbumSongs": "Reading the songs of your albums: {done} of {total}",
+  "@serviceReadingAlbumSongs": {
+    "description": "Progress while the songs of the albums are read from a music service, after everything else",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceSlow": "{service} did not answer in time. Try again later.",
+  "@serviceSlow": {
+    "description": "Shown when a music service was reached and sent no answer",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
   }
 }

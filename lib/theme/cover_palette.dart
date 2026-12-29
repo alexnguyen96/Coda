@@ -585,7 +585,6 @@ Color? lowerHalfColor(Uint8List pixels) {
 /// least [minimumCoverage] of the pixels share a visible hue, that hue's
 /// average wins, weighted by colourfulness. Otherwise the average is used,
 /// and near-monochrome art stays neutral instead of acquiring a seed hue.
-@visibleForTesting
 Color? coverSourceColor(ByteData data, {double minimumCoverage = 0.12}) {
   const bins = 24;
   final binWeight = List<double>.filled(bins, 0);

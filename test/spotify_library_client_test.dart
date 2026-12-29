@@ -291,16 +291,27 @@ class _Spotify {
   }
 }
 
-Map<String, Object?> _playlist(String name, {String owner = 'ann b'}) => {
+/// All rows of a list that comes in parts.
+Future<List<T>> _all<T>(Stream<ServicePart<T>> parts) async => [
+  await for (final part in parts) ...part.rows,
+];
+
+Map<String, Object?> _playlist(
+  String name, {
+  String owner = 'ann b',
+  Map<String, Object?>? looks,
+}) => {
   'revision': 'r-$name',
   'length': 3,
   'ownerUsername': owner,
   'attributes': {
     'name': name,
-    'pictureSize': [
-      {'targetName': 'default', 'url': 'https://i.scdn.co/image/$name-300'},
-      {'targetName': 'large', 'url': 'https://i.scdn.co/image/$name-640'},
-    ],
+    ...?looks,
+    if (looks == null)
+      'pictureSize': [
+        {'targetName': 'default', 'url': 'https://i.scdn.co/image/$name-300'},
+        {'targetName': 'large', 'url': 'https://i.scdn.co/image/$name-640'},
+      ],
   },
 };
 
@@ -390,14 +401,22 @@ void main() {
         ..playlists = {
           'spotify:playlist:one': _playlist('One'),
           'spotify:start-group:1:Folder': const {},
-          'spotify:playlist:two': _playlist('Two', owner: 'bob'),
+          'spotify:playlist:two': _playlist(
+            'Two',
+            owner: 'bob',
+            looks: {'picture': base64Encode(List.filled(20, 12))},
+          ),
           'spotify:end-group:1': const {},
           'spotify:playlist:gone': const {},
           'spotify:user:spotify:playlist:three': _playlist(
             'Three',
             owner: 'spotify',
           ),
-          'spotify:playlist:four': _playlist('Four', owner: 'hidden'),
+          'spotify:playlist:four': _playlist(
+            'Four',
+            owner: 'hidden',
+            looks: const {},
+          ),
         }
         ..saved = {_uri('track', 1): 5, _uri('album', 3): 6};
       final listed = await client().playlists();
@@ -409,6 +428,9 @@ void main() {
         ('four', 'Four', '', 3),
       ]);
       expect(listed[1].cover, 'https://i.scdn.co/image/One-640');
+      expect(listed[2].cover, 'https://i.scdn.co/image/${'0c' * 20}');
+      // Most playlists people make have none.
+      expect(listed[4].cover, isNull);
       expect(listed[1].revision, 'r-One');
     });
 
@@ -520,7 +542,7 @@ void main() {
 
     test('albums come with their songs from every disc', () async {
       spotify.saved = {_uri('album', 5): 1, _uri('album', 6): 2};
-      final albums = await client().albums();
+      final albums = await _all(client().albums());
       expect(albums.map((album) => album.id), [
         _uri('album', 6),
         _uri('album', 5),
@@ -540,9 +562,16 @@ void main() {
       expect(album.tracks.first.totalTracks, 2);
     });
 
+    test('many albums come a part at a time', () async {
+      spotify.saved = {for (var i = 1; i <= 70; i++) _uri('album', i): i};
+      final parts = await client().albums().toList();
+      expect(parts.map((part) => part.rows.length), [50, 20]);
+      expect(parts.map((part) => part.total), [70, 70]);
+    });
+
     test('artists come with their picture', () async {
       spotify.followed = {_uri('artist', 8): 1};
-      final artist = (await client().artists()).single;
+      final artist = (await _all(client().artists())).single;
       expect(artist.id, _uri('artist', 8));
       expect(artist.name, 'Artist 8');
       expect(artist.added!.millisecondsSinceEpoch, 1000);
@@ -582,8 +611,8 @@ void main() {
       final shared = pass(expires: DateTime.now());
       await Future.wait([
         client(shared).account(),
-        client(shared).albums(),
-        client(shared).artists(),
+        _all(client(shared).albums()),
+        _all(client(shared).artists()),
       ]);
       expect(spotify.renewals, 1);
       final session = SpotifySession.fromJson(kept.single.toJson())!;

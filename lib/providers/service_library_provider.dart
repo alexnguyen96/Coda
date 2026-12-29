@@ -7,7 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/service_library_covers.dart';
 import 'package:mornye/providers/service_library_sync.dart';
+import 'package:mornye/services/playlist_cover_art.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
 import 'package:mornye/services/service_library/service_client.dart';
@@ -30,6 +32,11 @@ final serviceAccountStoreProvider = Provider<ServiceAccountStore>(
 /// Makes the connection for one sign-in or one sync.
 final serviceHttpProvider = Provider<ServiceHttp Function()>(
   (_) => ServiceHttp.new,
+);
+
+/// Draws the covers of playlists that have none at their service.
+final servicePlaylistCoverProvider = Provider<DrawPlaylistCover>(
+  (_) => drawPlaylistCover,
 );
 
 /// Opens Spotify's sign-in page.
@@ -68,6 +75,7 @@ class ServiceLibraryState {
     this.code,
     this.connecting = false,
     this.syncing = false,
+    this.step = ServiceStep.playlists,
     this.done = 0,
     this.total = 0,
     this.problem,
@@ -91,7 +99,9 @@ class ServiceLibraryState {
   final bool connecting;
   final bool syncing;
 
-  /// How far a sync is, in playlists.
+  /// What a sync is reading, and how far it is. The total is 0 while that is
+  /// not known.
+  final ServiceStep step;
   final int done;
   final int total;
 
@@ -112,6 +122,7 @@ class ServiceLibraryState {
     SpotifyCode? code,
     bool? connecting,
     bool? syncing,
+    ServiceStep? step,
     int? done,
     int? total,
     ServiceProblem? Function()? problem,
@@ -125,6 +136,7 @@ class ServiceLibraryState {
     code: waiting == false ? null : code ?? this.code,
     connecting: connecting ?? this.connecting,
     syncing: syncing ?? this.syncing,
+    step: step ?? this.step,
     done: done ?? this.done,
     total: total ?? this.total,
     problem: problem == null ? this.problem : problem(),
@@ -163,6 +175,10 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
   /// Whether the next sync reads only what the last one did not.
   bool _again = false;
 
+  /// Whether covers are being drawn, and whether to look once more then.
+  bool _drawing = false;
+  bool _drawAgain = false;
+
   ServiceAccountStore get _store => ref.read(serviceAccountStoreProvider);
 
   @override
@@ -173,6 +189,12 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       unawaited(_door?.close());
     });
     _loading = _load();
+    // A playlist's name is on its cover, and its first song colors it.
+    ref.listen(
+      libraryCollectionsProvider.select((library) => library.playlists),
+      (_, _) => unawaited(_drawCovers()),
+    );
+    unawaited(_loading.then((_) => _drawCovers()));
     return const ServiceLibraryState();
   }
 
@@ -292,11 +314,43 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     return _connect((_) async => AppleMusicSession(user: token).toJson());
   }
 
-  /// The album called [id] as the service listed it.
+  /// The album called [id] as the service listed it. Asks for its songs when
+  /// a sync has not come to them.
   Future<ServiceAlbum?> album(String id) async {
     await _loading;
     if (!ref.mounted) return null;
-    return state.library.albums.where((album) => album.id == id).firstOrNull;
+    final album = state.library.albums
+        .where((album) => album.id == id)
+        .firstOrNull;
+    final session = _session;
+    if (album == null || album.tracks.isNotEmpty || session == null) {
+      return album;
+    }
+    final turn = _turn;
+    ServiceClient? client;
+    try {
+      client = _open(session);
+      final read = (await client.withSongs([album])).firstOrNull;
+      if (read == null || read.tracks.isEmpty) return album;
+      // A sync under way comes to it by itself, and has a list of its own.
+      if (turn == _turn && ref.mounted && !state.syncing) {
+        state = state.copyWith(
+          library: state.library.copyWith(
+            albums: [
+              for (final other in state.library.albums)
+                if (other.id == id) read else other,
+            ],
+          ),
+        );
+        unawaited(_saving = _saving.then((_) => _save()));
+      }
+      return read;
+    } on ServiceException catch (error) {
+      _log.w('Could not read an album of ${service.name}: $error');
+      return album;
+    } finally {
+      client?.close();
+    }
   }
 
   Future<String?> spotifyApp() => _store.readSpotifyApp();
@@ -500,6 +554,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     bool current() => turn == _turn && ref.mounted;
     state = state.copyWith(
       syncing: true,
+      step: ServiceStep.playlists,
       done: 0,
       total: 0,
       problem: () => null,
@@ -520,9 +575,9 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
             ref.read(libraryCollectionsProvider).playlistById(id),
         fetchPicture: _fetchPicture,
         now: DateTime.now,
-        onProgress: (done, total) {
+        onProgress: (step, done, total) {
           if (!current()) throw const _Dropped();
-          state = state.copyWith(done: done, total: total);
+          state = state.copyWith(step: step, done: done, total: total);
         },
       ).run(state.library, (library) {
         if (!current()) throw const _Dropped();
@@ -551,8 +606,94 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
         );
         await _saving;
         if (current()) await _save();
+        unawaited(_drawCovers());
       }
     }
+  }
+
+  /// Gives the playlists without a picture at the service a cover. Not while
+  /// a sync runs, which has a list of its own and ends with this.
+  Future<void> _drawCovers() async {
+    _drawAgain = true;
+    if (_drawing || !ref.mounted) return;
+    _drawing = true;
+    final turn = _turn;
+    bool on() => ref.mounted && turn == _turn && !state.syncing;
+    try {
+      while (_drawAgain && on()) {
+        _drawAgain = false;
+        // The last one given a cover counts as the newest in the Library.
+        final rows = [
+          for (final row in state.library.playlists.reversed)
+            if (row.cover == null) row.id,
+        ];
+        if (rows.isEmpty) return;
+        final collections = ref.read(libraryCollectionsProvider.notifier);
+        await collections.ensurePlaylistLoaded('');
+        final before = state.library;
+        var failed = 0;
+        for (final id in rows) {
+          if (!on() || failed == 3) break;
+          if (!await _drawCover(id, collections)) failed++;
+        }
+        if (on() && !identical(before, state.library)) {
+          await (_saving = _saving.then((_) => _save()));
+        }
+        if (failed == 3) return;
+      }
+    } on Object catch (error) {
+      if (ref.mounted) {
+        _log.w('Could not give a playlist its cover: ${error.runtimeType}');
+      }
+    } finally {
+      _drawing = false;
+    }
+  }
+
+  /// False when the cover playlist [id] needs could not be drawn.
+  Future<bool> _drawCover(
+    String id,
+    LibraryCollectionsNotifier collections,
+  ) async {
+    final row = state.library.playlists
+        .where((row) => row.id == id)
+        .firstOrNull;
+    final playlist = ref
+        .read(libraryCollectionsProvider)
+        .playlistById(service.localPlaylistId(id));
+    final need = row == null ? null : ServicePlaylistCovers.need(row, playlist);
+    if (need == null || playlist == null) return true;
+    if (need.fileName case final fileName?) {
+      final draw = ref.read(servicePlaylistCoverProvider);
+      final file = await draw(playlist.name, playlist.firstSongCover);
+      if (file == null) return false;
+      try {
+        await collections.setPlaylistCover(
+          playlist.id,
+          file.path,
+          fileName: fileName,
+        );
+      } finally {
+        try {
+          await file.delete();
+        } on FileSystemException {
+          // The system clears its folder for such files.
+        }
+      }
+    }
+    if (!ref.mounted || state.syncing) return true;
+    state = state.copyWith(
+      library: state.library.copyWith(
+        playlists: [
+          for (final row in state.library.playlists)
+            if (row.id == id)
+              row.copyWith(shownCover: () => ServicePlaylistCovers.mark)
+            else
+              row,
+        ],
+      ),
+    );
+    return true;
   }
 
   Future<void> _save() async {

@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/service_library_covers.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/service_library_sync.dart';
 import 'package:mornye/services/library_collections_database.dart';
@@ -64,21 +65,58 @@ class _Service implements ServiceClient {
     return lists[playlist.id]?.map(_song).toList();
   }
 
-  @override
-  Future<List<ServiceAlbum>> albums() async => albumsFail
-      ? throw const ServiceException(ServiceProblem.unexpected, 504)
-      : const [
-          ServiceAlbum(id: 'spotify:album:1', name: 'Blue', artist: 'Ann'),
-        ];
+  /// How many albums there are, in parts of a hundred.
+  int albumCount = 1;
+
+  /// Albums asked for their songs, and how many times that works.
+  final askedAlbums = <String>[];
+  int songsWork = 1000;
+
+  static ServiceAlbum album(int number) => ServiceAlbum(
+    id: 'spotify:album:$number',
+    name: number == 1 ? 'Blue' : 'Album $number',
+    artist: 'Ann',
+  );
 
   @override
-  Future<List<ServiceArtist>> artists() async => [
-    ServiceArtist(
-      id: 'spotify:artist:1',
-      name: 'Ann',
-      added: DateTime.utc(2025, 6),
-    ),
-  ];
+  Stream<ServicePart<ServiceAlbum>> albums() async* {
+    for (var from = 0; from < albumCount; from += 100) {
+      yield (
+        rows: [
+          for (var i = from; i < albumCount && i < from + 100; i++)
+            album(i + 1),
+        ],
+        total: albumCount,
+      );
+      if (albumsFail) {
+        throw const ServiceException(ServiceProblem.unexpected, 504);
+      }
+    }
+  }
+
+  @override
+  Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums) async {
+    askedAlbums.addAll(albums.map((album) => album.id));
+    if (songsWork-- <= 0) {
+      throw const ServiceException(ServiceProblem.busy, 429);
+    }
+    return [
+      for (final album in albums)
+        album.copyWith(tracks: [_song('from ${album.name}')]),
+    ];
+  }
+
+  @override
+  Stream<ServicePart<ServiceArtist>> artists() => Stream.value((
+    rows: [
+      ServiceArtist(
+        id: 'spotify:artist:1',
+        name: 'Ann',
+        added: DateTime.utc(2025, 6),
+      ),
+    ],
+    total: null,
+  ));
 
   @override
   Future<List<String?>> find(List<Track> tracks) => throw UnimplementedError();
@@ -89,6 +127,31 @@ class _Service implements ServiceClient {
 
   @override
   void close() {}
+}
+
+/// The Library without the native code that makes pictures smaller.
+class _Library extends LibraryCollectionsNotifier {
+  _Library(Database db)
+    : super(database: LibraryCollectionsDatabase.withDatabase(db));
+
+  @override
+  Future<void> setPlaylistCover(
+    String playlistId,
+    String sourceFilePath, {
+    String? fileName,
+  }) async {
+    expect(File(sourceFilePath).existsSync(), isTrue);
+    state = state.copyWith(
+      playlists: [
+        for (final row in state.playlists)
+          row.id == playlistId
+              ? row.copyWith(
+                  coverImagePath: () => '/covers/${fileName ?? playlistId}.jpg',
+                )
+              : row,
+      ],
+    );
+  }
 }
 
 void main() {
@@ -106,17 +169,23 @@ void main() {
     for (final entry in playlist(id)!.tracks) entry.track.name,
   ];
 
+  /// The covers asked for, as a name and the picture that colors it.
+  late List<(String, String?)> drawn;
+  var draws = false;
+
   ProviderContainer open([ServiceHttp Function()? web]) => ProviderContainer(
     overrides: [
-      libraryCollectionsProvider.overrideWith(
-        () => LibraryCollectionsNotifier(
-          database: LibraryCollectionsDatabase.withDatabase(db),
-        ),
-      ),
+      libraryCollectionsProvider.overrideWith(() => _Library(db)),
       serviceAccountStoreProvider.overrideWithValue(
         ServiceAccountStore(directory: () async => folder),
       ),
       if (web != null) serviceHttpProvider.overrideWithValue(web),
+      servicePlaylistCoverProvider.overrideWithValue((name, art) async {
+        if (!draws) return null;
+        drawn.add((name, art));
+        final file = File('${folder.path}/drawn${drawn.length}.png');
+        return file.writeAsBytes(const [1]);
+      }),
     ],
   );
 
@@ -134,6 +203,8 @@ void main() {
       databaseFactoryFfi,
       inMemoryDatabasePath,
     );
+    drawn = [];
+    draws = false;
     container = open();
   });
   tearDown(() async {
@@ -153,7 +224,11 @@ void main() {
       time = DateTime(2026);
     });
 
+    /// How far each step came, and what there was of albums then.
+    final steps = <(ServiceStep, int, int, int)>[];
+
     Future<void> sync({bool again = false}) async {
+      steps.clear();
       await ServiceLibrarySync(
         service: LibraryService.spotify,
         client: service,
@@ -162,6 +237,8 @@ void main() {
             container.read(libraryCollectionsProvider).playlistById(id),
         fetchPicture: (_) async => null,
         now: () => time,
+        onProgress: (step, done, total) =>
+            steps.add((step, done, total, kept.albums.length)),
       ).run(
         kept,
         again: again,
@@ -383,11 +460,64 @@ void main() {
         ),
       );
       expect(kept.artists, hasLength(1));
+      // The playlists too, and the albums that came before.
+      expect(songs('one'), ['a']);
+      expect(kept.albums, hasLength(1));
+      expect(kept.syncedAt, isNull);
       service.albumsFail = false;
       service.asked.clear();
       await sync();
       expect(service.asked, isEmpty);
       expect(kept.albums, hasLength(1));
+      expect(kept.syncedAt, time);
+    });
+
+    test('albums and artists are there before any songs', () async {
+      service
+        ..lists['one'] = ['a']
+        ..albumCount = 230;
+      await sync();
+      expect(steps.toSet().toList(), [
+        (ServiceStep.playlists, 0, 1, 0),
+        (ServiceStep.albums, 100, 230, 0),
+        (ServiceStep.albums, 200, 230, 100),
+        (ServiceStep.albums, 230, 230, 200),
+        (ServiceStep.artists, 1, 0, 230),
+        (ServiceStep.playlists, 0, 1, 230),
+        (ServiceStep.playlists, 1, 1, 230),
+        for (var done = 0; done < 230; done += 25)
+          (ServiceStep.albumSongs, done, 230, 230),
+      ]);
+      expect(kept.albums.every((album) => album.tracks.length == 1), isTrue);
+    });
+
+    test('goes on with the songs of albums where it broke off', () async {
+      service
+        ..albumCount = 60
+        ..songsWork = 1;
+      await expectLater(sync(), throwsA(isA<ServiceException>()));
+      expect(kept.albums, hasLength(60));
+      expect(kept.artists, hasLength(1));
+      expect(kept.syncedAt, isNull);
+
+      service
+        ..askedAlbums.clear()
+        ..songsWork = 1000;
+      time = time.add(const Duration(minutes: 5));
+      await sync();
+      expect(service.askedAlbums, hasLength(35));
+      expect(kept.syncedAt, time);
+
+      // The next one reads them all again, and shows the old ones meanwhile.
+      service
+        ..askedAlbums.clear()
+        ..albumCount = 59
+        ..songsWork = 0;
+      time = time.add(const Duration(days: 1));
+      await expectLater(sync(), throwsA(isA<ServiceException>()));
+      expect(service.askedAlbums, hasLength(25));
+      expect(kept.albums, hasLength(59));
+      expect(kept.albums.every((album) => album.tracks.length == 1), isTrue);
     });
 
     test('a playlist whose songs are kept back is named, not made', () async {
@@ -415,6 +545,10 @@ void main() {
     const service = LibraryService.appleMusic;
     const token = 'AuserToken+with/letters=and0123456789and0123456789';
     late int status;
+    late bool songsGiven;
+
+    /// The one Apple has for the playlist.
+    String? picture;
     late Completer<void> gate;
 
     final app = [
@@ -432,6 +566,8 @@ void main() {
       client: MockClient((request) async {
         http.Response json(Object body) => http.Response(jsonEncode(body), 200);
         switch (request.url.path) {
+          case '/road.jpg':
+            return http.Response('x', 200);
           case '/us/search':
             return http.Response('/assets/index~a.js', 200);
           case '/assets/index~a.js':
@@ -449,15 +585,31 @@ void main() {
             'data': [
               {
                 'id': 'p.1',
-                'attributes': {'name': 'Road'},
+                'attributes': {
+                  'name': 'Road',
+                  if (picture != null) 'artwork': {'url': picture},
+                },
               },
             ],
           }),
-          '/v1/me/library/playlists/p.1/tracks' => json({
+          '/v1/me/library/playlists/p.1/tracks' ||
+          '/v1/me/library/albums/l.1/tracks' when songsGiven => json({
             'data': [
               {
                 'id': 'i.1',
-                'attributes': {'name': 'Song', 'artistName': 'Ann'},
+                'attributes': {
+                  'name': 'Song',
+                  'artistName': 'Ann',
+                  'artwork': {'url': 'https://a.mzstatic.com/{w}x{h}.jpg'},
+                },
+              },
+            ],
+          }),
+          '/v1/me/library/albums' => json({
+            'data': [
+              {
+                'id': 'l.1',
+                'attributes': {'name': 'Blue', 'artistName': 'Ann'},
               },
             ],
           }),
@@ -477,6 +629,8 @@ void main() {
 
     setUp(() {
       status = 200;
+      songsGiven = true;
+      picture = null;
       gate = Completer()..complete();
       container.dispose();
       container = open(web);
@@ -559,6 +713,102 @@ void main() {
       expect(state().connected, isFalse);
       expect(state().syncing, isFalse);
       expect(state().library.isEmpty, isTrue);
+    });
+
+    test('an album without its songs has them read when opened', () async {
+      songsGiven = false;
+      await account().useMediaUserToken(token);
+      await account().sync();
+      const id = 'apple-music:album:l.1';
+      expect(state().library.albums.single.tracks, isEmpty);
+      expect((await account().album(id))!.tracks, isEmpty);
+      songsGiven = true;
+      expect((await account().album(id))!.tracks.single.name, 'Song');
+      expect(state().library.albums.single.tracks, hasLength(1));
+      expect(await account().album('apple-music:album:l.2'), isNull);
+    });
+
+    group('a playlist without a picture there', () {
+      const art = 'https://a.mzstatic.com/1000x1000.jpg';
+
+      String? cover() => container
+          .read(libraryCollectionsProvider)
+          .playlistById(service.localPlaylistId('p.1'))
+          ?.coverImagePath;
+
+      Future<void> settle() async {
+        for (var i = 0; i < 20; i++) {
+          await pumpEventQueue();
+          await Future<void>.delayed(const Duration(milliseconds: 2));
+        }
+      }
+
+      Future<void> start() async {
+        draws = true;
+        await account().useMediaUserToken(token);
+        await account().sync();
+        await settle();
+      }
+
+      test('gets one with its name, and another for a new name', () async {
+        await start();
+        expect(drawn, [('Road', art)]);
+        final first = cover()!;
+        expect(ServicePlaylistCovers.isDrawn(first), isTrue);
+        expect(
+          state().library.playlists.single.shownCover,
+          ServicePlaylistCovers.mark,
+        );
+        // What it was drawn from is gone.
+        expect(File('${folder.path}/drawn1.png').existsSync(), isFalse);
+
+        await account().sync();
+        await settle();
+        expect(drawn, hasLength(1));
+
+        await library().renamePlaylist(service.localPlaylistId('p.1'), 'Way');
+        await settle();
+        expect(drawn.last, ('Way', art));
+        expect(cover(), isNot(first));
+      });
+
+      test('gets it later when there was no way to draw', () async {
+        await account().useMediaUserToken(token);
+        await account().sync();
+        await settle();
+        expect(cover(), isNull);
+        expect(state().library.playlists.single.shownCover, isNull);
+        await start();
+        expect(cover(), isNotNull);
+      });
+
+      test('keeps what the person chose instead, or nothing', () async {
+        await start();
+        final id = service.localPlaylistId('p.1');
+        await library().removePlaylistCover(id);
+        await settle();
+        await account().sync();
+        await settle();
+        expect(cover(), isNull);
+
+        final own = await File('${folder.path}/own.jpg').writeAsBytes([1]);
+        await library().setPlaylistCover(id, own.path);
+        await library().renamePlaylist(id, 'Way');
+        await settle();
+        expect(cover(), '/covers/$id.jpg');
+        expect(drawn, hasLength(1));
+      });
+
+      test('takes the one the service has later', () async {
+        await start();
+        picture = 'https://a.mzstatic.com/road.jpg';
+        await account().sync();
+        await settle();
+        final id = service.localPlaylistId('p.1');
+        expect(cover(), '/covers/${ServiceLibrarySync.coverName(id)}.jpg');
+        expect(state().library.playlists.single.shownCover, picture);
+        expect(drawn, hasLength(1));
+      });
     });
 
     test('a deleted playlist can be brought back', () async {

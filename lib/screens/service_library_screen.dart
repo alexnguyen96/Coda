@@ -43,12 +43,7 @@ class ServiceLibraryScreen extends ConsumerWidget {
                     liveRegion: true,
                     child: Text(
                       state.syncing
-                          ? state.total == 0
-                                ? l10n.serviceReading
-                                : l10n.serviceReadingCount(
-                                    state.done,
-                                    state.total,
-                                  )
+                          ? serviceProgressText(l10n, state)
                           : problem != null
                           ? serviceProblemText(
                               l10n,

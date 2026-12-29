@@ -33,6 +33,9 @@ class SpotifyLibraryClient implements ServiceClient {
   static const _playlistPage = 1000;
   static const _listPage = 120;
 
+  /// So many albums or artists come at a time, to show them as they come.
+  static const _part = 50;
+
   /// The most people whose names are looked up for one list of playlists.
   static const _mostOwners = 40;
 
@@ -128,8 +131,7 @@ class SpotifyLibraryClient implements ServiceClient {
       return name is String && name.trim().isNotEmpty ? name.trim() : null;
     } on ServiceException catch (error) {
       // Not everyone shows a profile.
-      if (error.problem == ServiceProblem.unexpected ||
-          error.problem == ServiceProblem.refused) {
+      if (error.problem.passing || error.problem == ServiceProblem.refused) {
         return null;
       }
       rethrow;
@@ -195,7 +197,7 @@ class SpotifyLibraryClient implements ServiceClient {
           id: id,
           name: _text((about['attributes'] as Map)['name']),
           owner: names[about['ownerUsername']] ?? '',
-          cover: _cover((about['attributes'] as Map)['pictureSize']),
+          cover: _cover(about['attributes'] as Map),
           count: about['length'] is int ? about['length'] as int : 0,
           revision: about['revision'] as String?,
         ),
@@ -206,10 +208,11 @@ class SpotifyLibraryClient implements ServiceClient {
   static bool _isPlaylist(String uri) =>
       uri.startsWith('spotify:') && uri.contains(':playlist:');
 
-  /// The sizes have names here in place of numbers.
-  static String? _cover(Object? sizes) {
+  /// The picture a playlist was given; most have none. The sizes have names
+  /// here in place of numbers.
+  static String? _cover(Map<dynamic, dynamic> attributes) {
     final byName = {
-      for (final size in serviceRows(sizes))
+      for (final size in serviceRows(attributes['pictureSize']))
         if (size case {
           'targetName': final String name,
           'url': final String url,
@@ -219,8 +222,26 @@ class SpotifyLibraryClient implements ServiceClient {
     return byName['large'] ??
         byName['xlarge'] ??
         byName['default'] ??
-        byName.values.firstOrNull;
+        byName.values.firstOrNull ??
+        _pictureNamed(attributes['picture']);
   }
+
+  /// The address of the picture with the 20 bytes [name], as some lists have
+  /// it in place of the sizes.
+  static String? _pictureNamed(Object? name) {
+    if (name is! String || name.isEmpty) return null;
+    try {
+      final bytes = base64.decode(base64.normalize(name));
+      return bytes.length == 20 ? _image(bytes) : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static String _image(List<int> name) => [
+    'https://i.scdn.co/image/',
+    for (final byte in name) byte.toRadixString(16).padLeft(2, '0'),
+  ].join();
 
   Future<ServicePlaylist?> _liked() async {
     final songs = await _saved('track');
@@ -324,9 +345,28 @@ class SpotifyLibraryClient implements ServiceClient {
     return items;
   }
 
+  /// What is saved of [kind], read by [read] a part after the other.
+  Stream<ServicePart<T>> _parts<T>(
+    String kind,
+    Future<List<T>> Function(List<String> uris) read,
+  ) async* {
+    final uris = await _saved(kind);
+    for (var start = 0; start < uris.length; start += _part) {
+      yield (
+        rows: await read(uris.sublist(start, min(start + _part, uris.length))),
+        total: uris.length,
+      );
+    }
+  }
+
   @override
-  Future<List<ServiceAlbum>> albums() async {
-    final uris = await _saved('album');
+  Stream<ServicePart<ServiceAlbum>> albums() => _parts('album', _albums);
+
+  @override
+  Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums) async =>
+      albums;
+
+  Future<List<ServiceAlbum>> _albums(List<String> uris) async {
     final found = await _about(_Kind.album, uris);
     final songs = {
       for (final MapEntry(key: uri, value: album) in found.entries)
@@ -361,8 +401,9 @@ class SpotifyLibraryClient implements ServiceClient {
   }
 
   @override
-  Future<List<ServiceArtist>> artists() async {
-    final uris = await _saved('artist');
+  Stream<ServicePart<ServiceArtist>> artists() => _parts('artist', _artists);
+
+  Future<List<ServiceArtist>> _artists(List<String> uris) async {
     final found = await _about(_Kind.artist, uris);
     return [
       for (final uri in uris)
@@ -549,11 +590,7 @@ class SpotifyLibraryClient implements ServiceClient {
       if (image.bytes(1).isEmpty) continue;
       if (best == null || image.signed(3) > best.signed(3)) best = image;
     }
-    if (best == null) return null;
-    final name = [
-      for (final byte in best.bytes(1)) byte.toRadixString(16).padLeft(2, '0'),
-    ].join();
-    return 'https://i.scdn.co/image/$name';
+    return best == null ? null : _image(best.bytes(1));
   }
 
   // Copying a playlist to Spotify

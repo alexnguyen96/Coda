@@ -14,6 +14,7 @@ import 'package:mornye/screens/settings/accounts_page.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/mornye_library_sections.dart';
@@ -134,6 +135,8 @@ void main() {
     Widget home, {
     bool connected = true,
     ServiceProblem? problem,
+    (ServiceStep, int, int)? syncing,
+    String? cover,
     Size size = codaPhone,
     bool paper = false,
   }) async {
@@ -145,6 +148,10 @@ void main() {
               user: 'ann@home',
               library: _library,
               problem: problem,
+              syncing: syncing != null,
+              step: syncing?.$1 ?? ServiceStep.playlists,
+              done: syncing?.$2 ?? 0,
+              total: syncing?.$3 ?? 0,
             )
           : ServiceLibraryState(loaded: true, problem: problem),
     );
@@ -161,6 +168,7 @@ void main() {
           UserPlaylistCollection(
             id: _spotify.localPlaylistId('here'),
             name: 'Here',
+            coverImagePath: cover,
             createdAt: DateTime(2026),
             updatedAt: DateTime(2026),
             tracks: const [],
@@ -355,6 +363,46 @@ void main() {
     await tester.tap(find.text('Add'));
     await settleCoda(tester);
     expect(spotify.calls, ['back gone']);
+  });
+
+  testWidgets('a playlist without a picture there shows its cover here', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const ServiceSectionScreen(
+        service: _spotify,
+        section: ServiceSection.playlists,
+      ),
+      cover: '/covers/drawn.jpg',
+    );
+    final covers = tester.widgetList<LocalOrNetworkCoverImage>(
+      find.byType(LocalOrNetworkCoverImage),
+    );
+    expect(covers.map((cover) => cover.url), ['/covers/drawn.jpg']);
+  });
+
+  testWidgets('a sync says what it is reading and shows what came', (
+    tester,
+  ) async {
+    const page = ServiceLibraryScreen(service: _apple);
+    for (final (step, total, text) in const [
+      (ServiceStep.playlists, 150, 'Reading your library: 5 of 150 playlists'),
+      (ServiceStep.albums, 812, 'Reading your library: 5 of 812 albums'),
+      (ServiceStep.artists, 340, 'Reading your library: 5 of 340 artists'),
+      (
+        ServiceStep.albumSongs,
+        812,
+        'Reading the songs of your albums: 5 of 812',
+      ),
+      // Not every service says how many there are.
+      (ServiceStep.artists, 0, 'Reading your library...'),
+    ]) {
+      await pump(tester, page, syncing: (step, 5, total));
+      expect(find.text(text), findsOneWidget);
+      expect(find.text('Blue'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('the button in the bar chooses list or grid and the order', (

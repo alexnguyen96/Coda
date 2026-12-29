@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -46,6 +48,11 @@ const _song = Track(
   albumName: '',
   duration: 1,
 );
+
+/// All rows of a list that comes in parts.
+Future<List<T>> _all<T>(Stream<ServicePart<T>> parts) async => [
+  await for (final part in parts) ...part.rows,
+];
 
 void main() {
   group('Spotify', () {
@@ -175,7 +182,7 @@ void main() {
           _ => null,
         },
       );
-      final album = (await spotify.albums()).single;
+      final album = (await _all(spotify.albums())).single;
       expect(album.id, 'spotify:album:a');
       expect(album.year, '2014');
       expect(album.added, DateTime.utc(2026, 3, 4, 5, 6, 7));
@@ -418,11 +425,12 @@ void main() {
       },
     };
 
-    test('reads albums with their songs and the codes of those', () async {
+    test('lists albums at once, and reads their songs later', () async {
       final log = <http.Request>[];
       final apple = client(
         (request) => switch (request.url.path) {
           '/v1/me/library/albums' => {
+            'meta': {'total': 1},
             'data': [
               {
                 'id': 'l.1',
@@ -433,17 +441,19 @@ void main() {
                   'dateAdded': '2026-03-04T05:06:07Z',
                   'trackCount': 3,
                 },
-                'relationships': {
-                  'tracks': {
-                    'data': [song('i.1', catalogId: '11'), song('i.2')],
-                    'next': '/v1/me/library/albums/l.1/tracks?offset=2',
-                  },
-                },
               },
             ],
           },
           '/v1/me/library/albums/l.1/tracks' => {
-            'data': [song('i.3', catalogId: '13')],
+            'data': [
+              if (request.url.queryParameters['offset'] == null) ...[
+                song('i.1', catalogId: '11'),
+                song('i.2'),
+              ] else
+                song('i.3', catalogId: '13'),
+            ],
+            if (request.url.queryParameters['offset'] == null)
+              'next': '/v1/me/library/albums/l.1/tracks?offset=2',
           },
           '/v1/catalog/de/songs' => {
             'data': [
@@ -458,10 +468,18 @@ void main() {
         kept: app,
         log: log,
       );
-      final album = (await apple.albums()).single;
-      expect(album.id, 'apple-music:album:l.1');
-      expect(album.year, '2014');
-      expect(album.added, DateTime.utc(2026, 3, 4, 5, 6, 7));
+      final part = await apple.albums().single;
+      expect(part.total, 1);
+      final listed = part.rows.single;
+      expect(listed.id, 'apple-music:album:l.1');
+      expect(listed.year, '2014');
+      expect(listed.added, DateTime.utc(2026, 3, 4, 5, 6, 7));
+      expect(listed.tracks, isEmpty);
+      expect(log, hasLength(1));
+      expect(log.single.url.queryParameters, {'limit': '100'});
+
+      final album = (await apple.withSongs([listed])).single;
+      expect(album.id, listed.id);
       expect(album.tracks.map((song) => song.id), [
         'apple-music:11',
         'apple-music:i.2',
@@ -496,7 +514,7 @@ void main() {
         kept: app,
         log: log,
       );
-      expect(await apple.artists(), hasLength(2));
+      expect(await _all(apple.artists()), hasLength(2));
       expect(log.last.url.queryParameters, {
         'limit': '100',
         'include': 'catalog',
@@ -634,31 +652,148 @@ void main() {
         );
       });
 
-      test('at albums with their songs it is asked for both apart', () async {
+      const albums = [
+        ServiceAlbum(
+          id: 'apple-music:album:l.1',
+          name: 'One',
+          artist: 'Ann',
+          count: 7,
+        ),
+        ServiceAlbum(id: 'apple-music:album:l.2', name: 'Two', artist: 'Bob'),
+        ServiceAlbum(id: 'apple-music:album:l.3', name: 'Three', artist: 'Cy'),
+      ];
+
+      test('the songs of many albums come in one request', () async {
+        final log = <http.Request>[];
         final apple = client(
           (request) => switch (request.url.path) {
-            '/v1/me/library/albums'
-                when request.url.queryParameters.containsKey('include') =>
-              500,
             '/v1/me/library/albums' => {
               'data': [
-                for (final id in ['l.1', 'l.2'])
+                for (final id in ['l.2', 'l.1'])
                   {
                     'id': id,
-                    'attributes': {'name': id, 'artistName': 'Ann'},
+                    'relationships': {
+                      'tracks': {
+                        'data': [song('i.$id', catalogId: id.substring(2))],
+                      },
+                    },
                   },
+                // One that comes without its songs is asked for by itself.
+                {'id': 'l.3'},
               ],
             },
+            '/v1/me/library/albums/l.3/tracks' => {
+              'data': [song('i.3'), song('i.4')],
+            },
+            _ => null,
+          },
+          kept: app,
+          log: log,
+        );
+        final read = await apple.withSongs(albums);
+        final byName = {for (final album in read) album.name: album.tracks};
+        expect(byName['One']!.single.albumArtist, 'Ann');
+        expect(byName['One']!.single.totalTracks, 7);
+        expect(byName['Two']!.single.albumArtist, 'Bob');
+        expect(byName['Two']!.single.totalTracks, isNull);
+        expect(byName['Three'], hasLength(2));
+        expect(log.first.url.queryParameters, {
+          'ids': 'l.1,l.2,l.3',
+          'include': 'tracks',
+        });
+        // One for all, one for the third, the country and all the codes.
+        expect(log, hasLength(4));
+        expect(log.last.url.queryParameters['ids'], '2,1');
+      });
+
+      test('at the songs of many albums each is asked for alone', () async {
+        final log = <http.Request>[];
+        final apple = client(
+          (request) => switch (request.url.path) {
             '/v1/me/library/albums/l.1/tracks' => {
               'data': [song('i.1')],
             },
+            // An album without songs is no failure.
+            '/v1/me/library/albums/l.2/tracks' => 404,
             _ => 500,
           },
           kept: app,
+          log: log,
         );
-        final albums = await apple.albums();
-        expect(albums.map((album) => album.tracks.length), [1, 0]);
+        final read = await apple.withSongs(albums);
+        expect(read.map((album) => (album.name, album.tracks.length)), [
+          ('One', 1),
+          ('Two', 0),
+        ]);
+        // It learns that Apple does not give them together.
+        await apple.withSongs(albums);
+        log.clear();
+        await apple.withSongs(albums);
+        expect(
+          log.where((request) => request.url.path == '/v1/me/library/albums'),
+          isEmpty,
+        );
       });
+
+      test('at the pictures of artists their names still come', () async {
+        final apple = client(
+          (request) => request.url.queryParameters.containsKey('include')
+              ? 500
+              : {
+                  'data': [
+                    {
+                      'id': 'r.1',
+                      'attributes': {'name': 'Ann'},
+                    },
+                  ],
+                },
+          kept: app,
+        );
+        expect((await _all(apple.artists())).single.name, 'Ann');
+      });
+
+      test('to end a list it is not read forever', () async {
+        var asked = 0;
+        final apple = client((request) {
+          asked++;
+          return {
+            'data': [
+              {
+                'id': 'l.1',
+                'attributes': {'name': 'One'},
+              },
+            ],
+            'next': '/v1/me/library/albums?offset=100',
+          };
+        }, kept: app);
+        await _all(apple.albums());
+        expect(asked, 2);
+      });
+    });
+  });
+
+  test('no answer in time is not the same as no connection', () {
+    fakeAsync((async) {
+      var asked = 0;
+      final web = ServiceHttp(
+        pace: RequestPace(Duration.zero),
+        client: MockClient((_) {
+          asked++;
+          return Completer<http.Response>().future;
+        }),
+      );
+      Object? said;
+      web
+          .send(
+            () => http.Request('GET', Uri.https('example.com')),
+            attempts: 2,
+          )
+          .then<void>((_) {}, onError: (Object error) => said = error);
+      async.elapse(const Duration(seconds: 59));
+      expect(said, isNull);
+      async.elapse(const Duration(seconds: 5));
+      expect(asked, 2);
+      expect((said! as ServiceException).problem, ServiceProblem.slow);
     });
   });
 

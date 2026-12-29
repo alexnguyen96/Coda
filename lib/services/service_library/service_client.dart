@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
@@ -9,8 +10,11 @@ import 'package:mornye/utils/request_pace.dart';
 
 /// Why a service did not answer as hoped.
 enum ServiceProblem {
-  /// No connection, or no answer in time.
+  /// No connection.
   offline,
+
+  /// Reached, but no answer in time.
+  slow,
 
   /// The sign-in no longer counts.
   signedOut,
@@ -25,7 +29,11 @@ enum ServiceProblem {
   busy,
 
   /// An answer that makes no sense.
-  unexpected,
+  unexpected;
+
+  /// Whether it says something about one request only, so that the next may
+  /// well work.
+  bool get passing => this == slow || this == unexpected;
 }
 
 /// Never carries what was sent or answered, as either can hold a token.
@@ -40,6 +48,10 @@ class ServiceException implements Exception {
       'Service request failed (${problem.name}${status == null ? '' : ', $status'})';
 }
 
+/// Some rows of a list as they come in, and how long all of it is where the
+/// service tells.
+typedef ServicePart<T> = ({List<T> rows, int? total});
+
 /// Reads one person's library at a service and writes a playlist to it.
 abstract interface class ServiceClient {
   /// The name to show for the account.
@@ -51,9 +63,14 @@ abstract interface class ServiceClient {
   /// to itself.
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist);
 
-  Future<List<ServiceAlbum>> albums();
+  /// The saved albums, a part after the other. A service that would take long
+  /// over their songs leaves those to [withSongs].
+  Stream<ServicePart<ServiceAlbum>> albums();
 
-  Future<List<ServiceArtist>> artists();
+  /// [albums] with their songs, without those the service fails at.
+  Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums);
+
+  Stream<ServicePart<ServiceArtist>> artists();
 
   /// What the service calls [track], or null when it does not have it.
   Future<List<String?>> find(List<Track> tracks);
@@ -88,8 +105,8 @@ class ServiceHttp {
   static const _rests = [5, 15, 30];
 
   /// Sends the request made by [build] anew for each try. Answers of a busy
-  /// server are tried again, those of one in trouble up to [attempts] times
-  /// in all; the rest come back.
+  /// server are tried again, those of one in trouble or without an answer up
+  /// to [attempts] times in all; the rest come back.
   Future<http.Response> send(
     http.Request Function() build, {
     int attempts = 4,
@@ -109,11 +126,16 @@ class ServiceHttp {
             error is! http.ClientException) {
           rethrow;
         }
-        if (tries < 3) {
+        final slow = error is TimeoutException;
+        // Each wait for an answer is long, and a list can be asked for in
+        // smaller parts.
+        if (tries < (slow ? math.min(attempts, 3) : 3)) {
           await _wait(Duration(seconds: tries));
           continue;
         }
-        throw const ServiceException(ServiceProblem.offline);
+        throw ServiceException(
+          slow ? ServiceProblem.slow : ServiceProblem.offline,
+        );
       }
       final status = response.statusCode;
       if (status != 429 && status < 500) return response;
