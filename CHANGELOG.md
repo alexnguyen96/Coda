@@ -16,6 +16,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 ### Added
 
 - **Feedback sounds and haptics off**: *Settings > Appearance* has two new switches for the whole app. *Feedback sounds* is for the clicks as you touch it, *Feedback haptics* for the small vibrations when you tap, hold or swipe. Both start on, and each can be turned off alone. *Music haptics* keeps its own switch.
+- **A file for TrollStore**: a release can now come with a `.tipa` for iPhones and iPads with TrollStore, on iOS 15.0 to 17.0. It never has to be signed again, and the widget works on iOS 17.0.
 
 ### Changed
 

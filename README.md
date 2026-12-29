@@ -39,6 +39,12 @@ https://raw.githubusercontent.com/alexnguyen96/Coda/main/apps.json
 
 The IPA is unsigned, so it needs one of these apps or a certificate of your own.
 
+With [TrollStore](https://github.com/opa334/TrollStore), which exists for iOS
+14.0 to 16.6.1, 16.7 RC and 17.0, take the `.tipa` from the newest of the
+[releases](https://github.com/alexnguyen96/Coda/releases) that has one and open
+it there. Coda needs iOS 15 or later, and its widget iOS 17.
+If TrollStore asks for `ldid`, install that in its settings first.
+
 ### Android
 
 Get the APK from the newest of the
@@ -89,8 +95,12 @@ bash scripts/build_android.sh --lite --target lib/main.dart
 
 Pushing a tag such as `v5.6.3` builds the IPA and publishes a release with it.
 For the others, choose Actions > Release > Run workflow on GitHub, enter the
-version and tick Android, Unix (macOS and Linux) or Windows. There is no web
-version: the parts of Coda that play and read music do not run in a browser.
+version and tick TrollStore, Android, Unix (macOS and Linux) or Windows. There
+is no web version: the parts of Coda that play and read music do not run in a
+browser.
+
+The TrollStore file is made from the IPA. With iOS unticked it takes the one the
+release already has, which needs no Mac and only a few minutes.
 
 These repository secrets are optional:
 
