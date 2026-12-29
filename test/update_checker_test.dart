@@ -329,6 +329,47 @@ void main() {
     );
   });
 
+  test(
+    'releases for iPhone alone neither prompt nor force an update',
+    () async {
+      Map<String, Object?> phoneOnly(String version) => {
+        ...release(version),
+        'assets': [
+          for (final name in [
+            'Coda-v$version-ios-unsigned.ipa',
+            'SHA256SUMS.txt',
+          ])
+            {
+              'name': name,
+              'browser_download_url': 'https://example.test/$name',
+            },
+        ],
+      };
+      Future<UpdateInfo?> check(List<Map<String, Object?>> releases) =>
+          UpdateChecker(
+            installedVersion: '5.6.6',
+            isAndroid: true,
+            supportedAbis: ['arm64-v8a'],
+            client: MockClient(
+              (_) async => http.Response(jsonEncode(releases), 200),
+            ),
+          ).checkForUpdate();
+      final phones = [
+        for (final version in ['5.7.1', '5.7.0', '5.6.9', '5.6.8'])
+          phoneOnly(version),
+      ];
+      expect(await check([...phones, release('5.6.6')]), isNull);
+      final update = await check([
+        ...phones,
+        release('5.6.7'),
+        release('5.6.6'),
+      ]);
+      expect(update?.version, '5.6.7');
+      expect(update?.releasesBehind, 1);
+      expect(update?.apkDownloadUrl, endsWith('v5.6.7-arm64.apk'));
+    },
+  );
+
   test('a preview build is offered only a later preview', () async {
     for (final (installed, latest, offered) in [
       ('3.0.0-alpha.4', '3.0.0-beta.1', true),

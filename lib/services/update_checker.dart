@@ -359,7 +359,12 @@ class UpdateChecker {
         return null;
       }
 
-      final releases = _parseReleases(snapshot.body);
+      // Most releases are for iPhone alone. One without a package for this
+      // system is no update here, and does not count as one missed.
+      final releases = [
+        for (final release in _parseReleases(snapshot.body))
+          if (_hasPackage(release, _host.os)) release,
+      ];
       if (releases.isEmpty) {
         _log.i('No releases found');
         return null;
@@ -476,6 +481,24 @@ class UpdateChecker {
       _log.e('Error checking for updates: $e');
       return null;
     }
+  }
+
+  static const _packageEndings = {
+    'android': ['.apk'],
+    'macos': ['.dmg'],
+    'windows': ['.exe', '.zip'],
+    'linux': ['.appimage', '.deb', '.flatpak'],
+  };
+
+  /// Whether [release] was built for [os], for whatever processor.
+  static bool _hasPackage(Map<String, dynamic> release, String os) {
+    final endings = _packageEndings[os] ?? const [];
+    final assets = release['assets'];
+    return assets is List &&
+        assets.whereType<Map<Object?, Object?>>().any((asset) {
+          final name = '${asset['name'] ?? ''}'.toLowerCase();
+          return endings.any(name.endsWith);
+        });
   }
 
   static bool _isNewerVersion(String latest, String current) {
