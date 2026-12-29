@@ -65,10 +65,6 @@ Future<void> showMiniPlayerHoldMenu(
   switch (action) {
     case 'open':
       onOpenPlayer();
-    case 'previous':
-      await ref.read(musicPlayerControllerProvider).previous();
-    case 'next':
-      await ref.read(musicPlayerControllerProvider).next();
     case 'skipBack':
       await ref.read(musicPlayerControllerProvider).skipBack();
     case 'favorite':
@@ -125,31 +121,18 @@ class _MiniPlayerHoldMenu extends ConsumerWidget {
       selected: selected,
       onPressed: () => Navigator.of(context).pop(value),
     );
-    // Coda's bar has room for play alone; a swipe or this menu changes songs.
-    final transport = [
-      if (context.isCoda && !isDesktopPlatform) ...[
-        if (kind.isSpoken)
-          action(
-            'skipBack',
-            l10n.playerSkipBack(watchSkipSeconds(ref).back),
-            CupertinoIcons.gobackward,
-          ),
-        action(
-          'next',
-          playerNextTooltip(l10n, kind),
-          CupertinoIcons.forward_fill,
-        ),
-        action(
-          'previous',
-          playerPreviousTooltip(l10n, kind),
-          CupertinoIcons.backward_fill,
-        ),
-      ],
-    ];
     if (!kind.isSong) {
       return MornyeContextMenu(
         groups: [
-          if (transport.isNotEmpty) transport,
+          // Coda's bar has room for play alone; a swipe changes the item.
+          if (context.isCoda && !isDesktopPlatform && kind.isSpoken)
+            [
+              action(
+                'skipBack',
+                l10n.playerSkipBack(watchSkipSeconds(ref).back),
+                CupertinoIcons.gobackward,
+              ),
+            ],
           mornyePlayerKindActions(context, ref, mediaItem, kind),
         ],
       );
@@ -169,7 +152,6 @@ class _MiniPlayerHoldMenu extends ConsumerWidget {
         action('share', l10n.trackMetadataShare, CupertinoIcons.share_solid),
       ],
       groups: [
-        if (transport.isNotEmpty) transport,
         [
           action(
             'playlist',

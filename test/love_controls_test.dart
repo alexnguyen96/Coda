@@ -8,8 +8,10 @@ import 'package:mornye/models/home_shortcut.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
 import 'package:mornye/screens/album_screen.dart';
+import 'package:mornye/screens/artist_screen.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/screens/weekly_releases_screen.dart';
 import 'package:mornye/services/app_actions.dart';
@@ -143,6 +145,76 @@ void main() {
       }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 1));
+    });
+
+    testWidgets('the menu of the mini player, paper: $paper', (tester) async {
+      await pumpCoda(tester, paper: paper, size: size, item: codaSong());
+      await tester.longPress(find.text('Style'));
+      await settleCoda(tester);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Add to playlist'), findsOneWidget);
+      expect(find.text('Go to Album'), findsOneWidget);
+      expect(find.text('Go to Artist'), findsOneWidget);
+      _expectNoLove();
+      // A swipe over the bar changes songs.
+      expect(find.text('Next track'), findsNothing);
+      expect(find.text('Previous track'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1));
+    });
+
+    testWidgets('the queue, paper: $paper', (tester) async {
+      final item = codaSong();
+      await pumpCoda(
+        tester,
+        home: const NowPlayingScreen(),
+        playerOpen: true,
+        paper: paper,
+        size: size,
+        item: item,
+        queue: [
+          item,
+          codaSong(id: 'after', title: 'After it'),
+        ],
+      );
+      await tester.tap(find.byKey(const ValueKey('coda-player-queue')));
+      await settleCoda(tester);
+      expect(find.text('After it'), findsOneWidget);
+      _expectNoLove();
+    });
+
+    testWidgets('an artist and what its page offers, paper: $paper', (
+      tester,
+    ) async {
+      await pumpCoda(
+        tester,
+        home: ArtistScreen(
+          artistId: 'ann',
+          artistName: 'Ann',
+          extensionId: 'example',
+          monthlyListeners: 1200,
+          albums: const [
+            ArtistAlbum(
+              id: 'blue',
+              name: 'Blue',
+              releaseDate: '2020-01-01',
+              totalTracks: 10,
+              albumType: 'album',
+              artists: 'Ann',
+            ),
+          ],
+          topTracks: [for (var i = 0; i < 3; i++) _song(i)],
+        ),
+        paper: paper,
+        size: size,
+      );
+      await settleCoda(tester);
+      expect(find.text('Ann'), findsWidgets);
+      _expectNoLove();
+      await tester.longPress(find.text('Song 0'));
+      await settleCoda(tester);
+      expect(find.text('Cancel'), findsOneWidget);
+      _expectNoLove();
     });
 
     testWidgets('New Releases tells whom it follows, paper: $paper', (
