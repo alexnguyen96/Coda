@@ -473,31 +473,6 @@ final currentQueueIndexProvider = Provider<int>((ref) {
       : queue.indexWhere((item) => item.id == id);
 });
 
-final _heardSongsProvider = StreamProvider.autoDispose<List<MediaItem>>(
-  (ref) => ref.watch(musicPlayerRuntimeProvider).heardSongsEvents(),
-);
-
-/// The songs before the current one, the latest last: the history of what
-/// was heard here. Another device tells only its queue, whose songs before
-/// the current one stand for it.
-final songsBeforeProvider = Provider.autoDispose<List<MediaItem>>((ref) {
-  final remote = ref.watch(activeRemotePlaybackProvider) != null;
-  if (remote) {
-    final queue = ref.watch(playQueueProvider).value ?? const <MediaItem>[];
-    final index = ref.watch(currentQueueIndexProvider);
-    return index > 0 && index < queue.length
-        ? queue.sublist(0, index)
-        : const [];
-  }
-  final heard = ref.watch(_heardSongsProvider).value ?? const <MediaItem>[];
-  final current = ref.watch(
-    currentMediaItemProvider.select((s) => s.value?.id),
-  );
-  return heard.isNotEmpty && heard.last.id == current
-      ? heard.sublist(0, heard.length - 1)
-      : heard;
-});
-
 /// The song after the current one in the queue.
 final nextQueueItemProvider = Provider<MediaItem?>((ref) {
   final queue = ref.watch(playQueueProvider).value ?? const <MediaItem>[];
@@ -879,7 +854,7 @@ class MusicPlayerController {
   Future<void> jumpTo(int index) async =>
       remote?.jumpTo(index) ?? _handler?.skipToQueueItem(index);
 
-  /// Plays [item] again, number [index] of [songsBeforeProvider].
+  /// Plays [item] again, number [index] of `queueHistoryProvider`.
   Future<void> playSongBefore(MediaItem item, int index) async =>
       remote?.jumpTo(index) ?? _handler?.playHeardSong(item);
 

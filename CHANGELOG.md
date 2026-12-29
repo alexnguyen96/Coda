@@ -17,7 +17,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 - **Feedback sounds and haptics off**: *Settings > Appearance* has two new switches for the whole app. *Feedback sounds* is for the clicks as you touch it, *Feedback haptics* for the small vibrations when you tap, hold or swipe. Both start on, and each can be turned off alone. *Music haptics* keeps its own switch.
 - **A file for TrollStore**: a release can now come with a `.tipa` for iPhones and iPads with TrollStore, on iOS 15.0 to 17.0. It never has to be signed again, and the widget works on iOS 17.0.
-- **History over *Up Next***: pull the queue down and the songs you heard before stand over the next one, as in Apple Music. An album or a playlist has its earlier songs there, and with shuffle they are in the order they really played. It goes on from one album to the next. Tap a song to hear it again, or *Clear* to empty the list.
+- **History over *Up Next***: pull the queue down for the songs before the current one. An album has all its earlier songs there in their order, also when you start it in the middle. A playlist starts empty and fills with what you listen to, in that order, and so does an album on shuffle. Tap a song to go back to it, or *Clear* to empty what was recorded. Songs you put in the queue yourself are left out, and closing the app clears the record.
 
 ### Changed
 

@@ -364,6 +364,10 @@ class MusicPlayerHandler extends BaseAudioHandler
   final List<int> _playHistory = [];
   final _heard = HeardSongs();
 
+  /// The songs and the history of a queue that is being replaced, while it
+  /// is not known yet whether the same list starts again.
+  ({List<PlayableMedia> media, List<HeardSong> heard})? _leftHistory;
+
   bool _pausedByInterruption = false;
   bool _interruptionActive = false;
   bool _androidFocusSuspended = false;
@@ -2497,6 +2501,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     if (_index >= 0 || (_media.isNotEmpty && !replaceStoppedQueue)) return;
     _restoringSession = true;
     _queueGeneration++;
+    _leaveHistory();
     try {
       _media
         ..clear()
@@ -2511,14 +2516,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       // queue entry as the way back from the first skip or manual jump.
       _playHistory.clear();
       if (_shuffle && _currentKind.isSong) _playHistory.add(_index);
-      // What an earlier run played is not kept, but its queue is.
-      if (_heard.songs.value.isEmpty) {
-        _heard.begin([
-          for (var i = 0; i <= _index; i++)
-            if (!_media[i].kind.isLive)
-              (item: _queueItems[i], media: _media[i]),
-        ]);
-      }
+      _settleHistory();
       _repeatMode = repeatMode;
       _pendingRestorePosition = position > Duration.zero ? position : null;
       _sourceReady = false;
@@ -2770,6 +2768,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     if (items.isEmpty) return;
     _replaceQueue(items, initialIndex, shuffle, linked: linked);
     _previousQueue.settle();
+    _settleHistory();
     await _playIndex(
       _index,
       startPosition: initialPosition ?? Duration.zero,
@@ -2815,6 +2814,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       _markSessionQueueChanged();
     }
     _previousQueue.swap(current);
+    _settleHistory();
     await _playIndex(_index, startPosition: position, resumeStored: false);
   }
 
@@ -2825,6 +2825,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     bool linked = false,
   }) {
     _previousQueue.leave(linked: linked);
+    _leaveHistory();
     _cancelPendingQueue();
     _autoplay.reset();
     _playRequestGeneration++;
@@ -2849,7 +2850,74 @@ class MusicPlayerHandler extends BaseAudioHandler
     queue.add(List<MediaItem>.unmodifiable(_queueItems));
   }
 
-  /// The history over the queue, now and at each change; see [HeardSongs].
+  /// A new queue starts without a history. The one it replaces keeps its own
+  /// until [_settleHistory]; while the rest of a list still loads, the queue
+  /// noted before that pick stays.
+  void _leaveHistory() {
+    _leftHistory ??= (media: List.of(_media), heard: _heard.all);
+    _heard.begin(const []);
+  }
+
+  /// Once the new queue is complete: another song picked from the same list
+  /// goes on with its history.
+  void _settleHistory() {
+    final left = _leftHistory;
+    _leftHistory = null;
+    if (left == null || left.heard.isEmpty) return;
+    // A download may have taken the place of the song it came from.
+    String key(PlayableMedia song) => song.originSource ?? song.source;
+    final now = {
+      for (var i = 0; i < _media.length; i++)
+        if (ofPlayedList(_media[i])) key(_media[i]): i,
+    };
+    final before = {
+      for (final song in left.media)
+        if (ofPlayedList(song)) key(song),
+    };
+    if (now.length < 2 ||
+        now.length != before.length ||
+        !before.every(now.containsKey)) {
+      return;
+    }
+    _heard.resume([
+      for (final song in left.heard)
+        if (now[key(song.media)] case final at?)
+          (item: _queueItems[at], media: _media[at])
+        else
+          song,
+    ]);
+  }
+
+  /// The songs over the next one on the queue page, the latest last. An
+  /// album has all its songs before the current one, as they stand on it,
+  /// heard or not. A playlist, any other list and a shuffled album have
+  /// what was really heard. Songs the listener put in the queue belong to
+  /// neither and are left out. [playlist] marks a playlist, which may hold
+  /// nothing but one album.
+  QueueHistory queueHistory({bool playlist = false}) {
+    final heard = [
+      for (final song in _heard.all)
+        if (!song.media.queued) song.item,
+    ];
+    final shuffled = _shuffle && _currentKind.isSong;
+    if (_index >= 0 && !playlist && !shuffled && playsAlbum(_media)) {
+      final played = Set<MediaItem>.identity()..addAll(heard);
+      return (
+        songs: [
+          for (var i = 0; i < _index; i++)
+            if (ofPlayedList(_media[i]) || played.contains(_queueItems[i]))
+              _queueItems[i],
+        ],
+        ordered: true,
+      );
+    }
+    if (heard.isNotEmpty && heard.last.id == mediaItem.value?.id) {
+      heard.removeLast();
+    }
+    return (songs: heard, ordered: false);
+  }
+
+  /// What was heard of the queue, now and at each change; see [HeardSongs].
   Stream<List<MediaItem>> get heardSongs =>
       Stream<List<MediaItem>>.multi((listener) {
         final songs = _heard.songs;
@@ -2992,6 +3060,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       if (!pending.isCompleted) {
         _pendingQueue = null;
         _previousQueue.settle();
+        _settleHistory();
         pending.complete(true);
         unawaited(_autoplay.fill());
       }
@@ -3016,6 +3085,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       await setQueueAndPlay([item]);
       return;
     }
+    item = item.queuedByListener;
     _withoutQueuedDuplicates([item]);
     final insertAt = playNext
         ? (_index + 1).clamp(0, _media.length)
@@ -3053,7 +3123,9 @@ class MusicPlayerHandler extends BaseAudioHandler
       );
       return;
     }
-    final added = _withoutQueuedDuplicates(items);
+    final added = _withoutQueuedDuplicates([
+      for (final item in items) item.queuedByListener,
+    ]);
     if (added.isNotEmpty) {
       final at = playNext
           ? (_index + 1).clamp(0, _media.length)
@@ -4548,6 +4620,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<void> stop({bool keepResume = true}) async {
     _cancelPendingQueue();
     _previousQueue.settle();
+    _settleHistory();
     _runtime.personalization.finish();
     unawaited(_runtime.personalization.flush());
     unawaited(_runtime.taste.flush());

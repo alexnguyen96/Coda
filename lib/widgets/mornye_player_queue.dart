@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RenderSliverMultiBoxAdaptor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/providers/queue_history_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart' show mornyeIconFor;
@@ -244,7 +245,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
     final panelLook = widget.panel;
     // iOS 9 has thin glyphs on nothing.
     final coda = context.isCoda && !panelLook && !isDesktopPlatform;
-    final history = coda ? ref.watch(songsBeforeProvider) : const <MediaItem>[];
+    final history = coda ? ref.watch(queueHistoryProvider) : null;
     final previous = ref.watch(previousQueueAvailableProvider).value ?? false;
     final actions = <(IconData, String, VoidCallback)>[
       // Playlists are for songs.
@@ -450,7 +451,8 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
       // The history grows upwards from the next song.
       center: coda ? _nextId : null,
       slivers: [
-        if (coda && history.isNotEmpty) ..._history(history),
+        if (history != null && history.songs.isNotEmpty)
+          ..._history(history.songs),
         if (!coda)
           SliverPadding(
             // The panel insets its rows itself, so its hairline runs edge to
@@ -734,9 +736,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
         Expanded(
           child: CodaQueueHistory(
             foreground: fg,
-            onClear: ref.watch(activeRemotePlaybackProvider) == null
-                ? controller.clearHistory
-                : null,
+            onClear: history?.ordered ?? true ? null : controller.clearHistory,
             child: page,
           ),
         ),

@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/providers/queue_history_provider.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/services/remote_playback.dart';
 
@@ -45,10 +45,7 @@ class _Player extends CodaTestController {
   void clearHistory() => calls.add('clear');
 }
 
-class _Remote extends Fake implements RemotePlayback {
-  @override
-  String get name => 'Speaker';
-}
+class _Remote extends Fake implements RemotePlayback {}
 
 void main() {
   setUpCoda();
@@ -59,8 +56,8 @@ void main() {
     required List<MediaItem> before,
     int next = 12,
     bool paper = false,
+    bool ordered = false,
     CodaTestController? controller,
-    List<Override> overrides = const [],
   }) async {
     final songs = StreamController<List<MediaItem>>();
     addTearDown(songs.close);
@@ -77,10 +74,10 @@ void main() {
       queue: [current, ..._songs('Next', next)],
       controller: controller,
       overrides: [
-        songsBeforeProvider.overrideWith(
-          (ref) => ref.watch(stream).value ?? const [],
+        queueHistoryProvider.overrideWith(
+          (ref) =>
+              (songs: ref.watch(stream).value ?? const [], ordered: ordered),
         ),
-        ...overrides,
       ],
     );
     await tester.tap(_queueButton);
@@ -167,12 +164,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('another device keeps its history to itself', (tester) async {
-    await open(
-      tester,
-      before: _songs('Heard', 9),
-      overrides: [activeRemotePlaybackProvider.overrideWithValue(_Remote())],
-    );
+  testWidgets('an album in its order has nothing to clear', (tester) async {
+    await open(tester, before: _songs('Heard', 9), ordered: true);
     await tester.drag(_list, const Offset(0, 130));
     await settleCoda(tester);
     expect(find.text('History'), findsOneWidget);
@@ -195,10 +188,11 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    final songs = container.listen(songsBeforeProvider, (_, _) {});
+    final songs = container.listen(queueHistoryProvider, (_, _) {});
     await container.read(playQueueProvider.future);
     await container.read(currentMediaItemProvider.future);
     await container.read(playbackStateProvider.future);
-    expect(songs.read(), queue.take(2));
+    expect(songs.read().songs, queue.take(2));
+    expect(songs.read().ordered, isTrue);
   });
 }

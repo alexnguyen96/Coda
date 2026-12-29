@@ -18,7 +18,7 @@ class CodaQueueHistory extends StatefulWidget {
 
   final Color foreground;
 
-  /// Null where the history cannot be emptied, as another device's.
+  /// Null where nothing was recorded, as with an album in its order.
   final VoidCallback? onClear;
   final Widget child;
 

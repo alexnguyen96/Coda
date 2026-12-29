@@ -2,21 +2,26 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mornye/services/playable_media.dart';
 
-/// A song that played: its entry in the queue it was in, and what plays it
-/// again once that queue is gone.
+/// A song that played: its entry in the queue, and what plays it again once
+/// it was taken out of there.
 typedef HeardSong = ({MediaItem item, PlayableMedia media});
 
-/// What was heard, in that order, the current song last: the history over
-/// the queue, as Apple Music keeps it.
+/// The songs the queue page shows over the next one, the latest last.
+/// [ordered] ones are an album's or another device's, in the queue's own
+/// order: there is no record to empty.
+typedef QueueHistory = ({List<MediaItem> songs, bool ordered});
+
+/// What was heard of the queue, in that order, the current song last.
 ///
-/// It goes on from one album or playlist to the next and does not care for
-/// shuffle. The player's own visit history serves Previous instead, and
-/// starts again whenever the queue is put in another order.
+/// Shuffle does not touch it. The player's own visit history serves Previous
+/// instead, and starts again whenever the queue is put in another order.
 class HeardSongs {
   static const _limit = 200;
 
   final _songs = <HeardSong>[];
   final _shown = ValueNotifier<List<MediaItem>>(const []);
+
+  List<HeardSong> get all => List.unmodifiable(_songs);
 
   /// Queue entries, which can be told apart by identity.
   ValueListenable<List<MediaItem>> get songs => _shown;
@@ -27,6 +32,15 @@ class HeardSongs {
       ..clear()
       ..addAll(songs);
     _changed();
+  }
+
+  /// Puts [earlier] before what was heard since.
+  void resume(Iterable<HeardSong> earlier) {
+    final since = List.of(_songs);
+    begin(earlier);
+    for (final song in since) {
+      add(song.item, song.media);
+    }
   }
 
   /// [item] started. One that starts again right after itself counts once.

@@ -7,7 +7,8 @@ import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/playback_metadata.dart';
-import 'package:mornye/services/sqlite_helpers.dart' show libraryAlbumKey;
+import 'package:mornye/services/sqlite_helpers.dart'
+    show libraryAlbumKey, normalizeLookupText;
 import 'package:mornye/utils/file_access.dart' show isContentUri;
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/ios_container_paths.dart';
@@ -37,6 +38,10 @@ class PlayableMedia {
   final bool explicit;
   final String? genre;
   final bool autoplay;
+
+  /// Put by the listener in a queue already playing (Play next, Add to
+  /// queue), and so no part of the album or playlist that plays.
+  final bool queued;
   final Map<String, dynamic> displayMetadata;
 
   /// A song unless it is a station, an episode or an audiobook file.
@@ -65,6 +70,7 @@ class PlayableMedia {
     this.explicit = false,
     this.genre,
     this.autoplay = false,
+    this.queued = false,
     this.displayMetadata = const {},
     this.kind = MediaKind.song,
     this.collectionId,
@@ -72,7 +78,10 @@ class PlayableMedia {
 
   /// This song as one the listener queued: an Autoplay addition loses its
   /// [autoplay] mark, so Autoplay never replaces or reorders the copy.
-  PlayableMedia get chosenByListener => !autoplay
+  PlayableMedia get chosenByListener => autoplay ? queuedByListener : this;
+
+  /// This song as one the listener put in the queue; see [queued].
+  PlayableMedia get queuedByListener => queued && !autoplay
       ? this
       : PlayableMedia(
           id: id,
@@ -93,6 +102,7 @@ class PlayableMedia {
           format: format,
           explicit: explicit,
           genre: genre,
+          queued: true,
           displayMetadata: displayMetadata,
           kind: kind,
           collectionId: collectionId,
@@ -131,6 +141,7 @@ class PlayableMedia {
     if (explicit) 'explicit': true,
     if (genre != null) 'genre': genre,
     if (autoplay) 'autoplay': true,
+    if (queued) 'queued': true,
     if (displayMetadata.isNotEmpty) 'displayMetadata': displayMetadata,
     if (!kind.isSong) 'kind': kind.name,
     if (collectionId != null) 'collectionId': collectionId,
@@ -181,6 +192,7 @@ class PlayableMedia {
       explicit: parseExplicitFlag(json['explicit']) == true,
       genre: json['genre'] as String?,
       autoplay: json['autoplay'] == true,
+      queued: json['queued'] == true,
       displayMetadata: playbackDisplayMetadata(json['displayMetadata']),
       kind: MediaKind.parse(json['kind']),
       collectionId: json['collectionId'] as String?,
@@ -380,6 +392,27 @@ PlayableMedia playableFromLocal(LocalLibraryItem item) {
     explicit: item.explicit,
     genre: item.genre,
   );
+}
+
+/// Whether [song] is of the list its queue was started with, not one the
+/// listener or Autoplay added.
+bool ofPlayedList(PlayableMedia song) => !song.autoplay && !song.queued;
+
+/// Whether the list [queue] was started with is an album: two songs or more
+/// with one album name. Songs of an album can credit different artists, so
+/// only two different album artists part albums of the same name.
+bool playsAlbum(Iterable<PlayableMedia> queue) {
+  String? album, owner;
+  var songs = 0;
+  for (final song in queue) {
+    if (!ofPlayedList(song)) continue;
+    final name = normalizeLookupText(song.album);
+    if (name.isEmpty || name != (album ??= name)) return false;
+    final artist = normalizeLookupText(song.albumArtist);
+    if (artist.isNotEmpty && artist != (owner ??= artist)) return false;
+    songs++;
+  }
+  return songs > 1;
 }
 
 /// Whether [next] is the song after [current] on one album: the Library's
