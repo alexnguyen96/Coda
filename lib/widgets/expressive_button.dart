@@ -33,6 +33,7 @@ class ExpressiveButton extends StatelessWidget {
     this.outlined = false,
     this.tonal = false,
     this.text = false,
+    this.pill = false,
   });
 
   final VoidCallback? onPressed;
@@ -44,6 +45,9 @@ class ExpressiveButton extends StatelessWidget {
 
   /// Low-emphasis action without a container, like [TextButton].
   final bool text;
+
+  /// Round ends in Coda and Mornye, whatever corners their buttons have.
+  final bool pill;
 
   /// [style] with its text style in the theme's font: a button's own text
   /// style replaces the theme's label style whole, family included.
@@ -192,7 +196,9 @@ class ExpressiveButton extends StatelessWidget {
               ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
               : scheme.onPrimary);
     }
-    final radius = context.tokens.radiusControl;
+    final corners = pill
+        ? BorderRadius.circular(999)
+        : Corners.circular(context.tokens.radiusControl);
     final minSize = style?.minimumSize?.resolve(states);
     final padding =
         style?.padding?.resolve(states) ??
@@ -215,7 +221,7 @@ class ExpressiveButton extends StatelessWidget {
           ? Colors.transparent
           : MornyeTheme.cardFill(context, enabled: false),
       padding: padding,
-      borderRadius: Corners.circular(radius),
+      borderRadius: corners,
       minimumSize: minSize == null || minSize == Size.zero
           ? const Size(44, 44)
           : minSize,
@@ -235,14 +241,14 @@ class ExpressiveButton extends StatelessWidget {
           BorderSide(color: scheme.outlineVariant);
       button = DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: Corners.circular(radius),
+          borderRadius: corners,
           border: Border.fromBorderSide(side),
         ),
         child: button,
       );
     } else if (!text && (tonal || onPressed == null)) {
       button = CodaPaperEdge(
-        radius: Corners.circular(radius),
+        radius: corners,
         ink: onPressed != null,
         child: button,
       );

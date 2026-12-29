@@ -247,18 +247,7 @@ class _CodaOnboardingState extends ConsumerState<CodaOnboarding> {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (setup != null && _page == OnboardingPage.welcome)
-                            _restore(setup),
-                          ExpressiveButton(
-                            onPressed: waits ? null : _next,
-                            child: Text(action, textAlign: TextAlign.center),
-                          ),
-                        ],
-                      ),
+                      child: _buttons(action, waits ? null : _next),
                     ),
                   ],
                 ),
@@ -283,28 +272,109 @@ class _CodaOnboardingState extends ConsumerState<CodaOnboarding> {
     }
   }
 
-  Widget _restore(OnboardingSetup setup) => setup.backupRestored
-      ? Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              context.l10n.setupBackupRestored,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+  /// What leads on, and on the first page the way in for a backup: two pills
+  /// as on Apple Music's own first page, the filled one over the outlined
+  /// one. On paper the button is as wide as the page, below the other.
+  Widget _buttons(String action, VoidCallback? onPressed) {
+    final setup = widget.setup;
+    final restore = setup != null && _page == OnboardingPage.welcome
+        ? _restore(setup)
+        : null;
+    final label = Text(action, textAlign: TextAlign.center);
+    if (context.isPaper) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?restore,
+          ExpressiveButton(onPressed: onPressed, child: label),
+        ],
+      );
+    }
+    final below = SizedBox(width: double.infinity, child: restore);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExpressiveButton(
+          pill: true,
+          style: const ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size(230, 44)),
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 28, vertical: 12),
             ),
           ),
-        )
-      : Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: ExpressiveButton(
-            text: true,
-            onPressed: setup.restoringBackup || _busy
-                ? null
-                : () => unawaited(setup.restoreBackup()),
-            child: Text(context.l10n.setupRestoreBackup),
+          onPressed: onPressed,
+          child: label,
+        ),
+        // The filled one glides down as the page with the other leaves.
+        if (MediaQuery.disableAnimationsOf(context))
+          below
+        else
+          AnimatedSize(
+            duration: _turn,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: below,
           ),
-        );
+      ],
+    );
+  }
+
+  Widget _restore(OnboardingSetup setup) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final paper = context.isPaper;
+    if (setup.backupRestored) {
+      return Padding(
+        padding: paper
+            ? const EdgeInsets.only(bottom: 14)
+            : const EdgeInsets.only(top: 14),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            l10n.setupBackupRestored,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+      );
+    }
+    final onPressed = setup.restoringBackup || _busy
+        ? null
+        : () => unawaited(setup.restoreBackup());
+    final label = Text(l10n.setupRestoreBackup, textAlign: TextAlign.center);
+    if (paper) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: ExpressiveButton(text: true, onPressed: onPressed, child: label),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Center(
+        heightFactor: 1,
+        child: ExpressiveButton(
+          pill: true,
+          outlined: true,
+          style: ButtonStyle(
+            side: WidgetStatePropertyAll(
+              BorderSide(
+                color: onPressed == null
+                    ? theme.colorScheme.outlineVariant
+                    : theme.colorScheme.primary,
+              ),
+            ),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+            ),
+            textStyle: WidgetStatePropertyAll(theme.textTheme.labelMedium),
+          ),
+          onPressed: onPressed,
+          child: label,
+        ),
+      ),
+    );
+  }
 
   Widget _pageOf(OnboardingPage page) {
     final setup = widget.setup;

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/screens/onboarding/coda_onboarding.dart';
@@ -79,6 +80,50 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  /// How much of its corner the button named [text] rounds: 1 is a pill.
+  double roundness(WidgetTester tester, String text) {
+    final button = find.widgetWithText(CupertinoButton, text);
+    final corner = tester
+        .widget<CupertinoButton>(button)
+        .borderRadius!
+        .topLeft
+        .x;
+    return (corner / (tester.getSize(button).height / 2)).clamp(0, 1);
+  }
+
+  testWidgets('the buttons are pills one over the other', (tester) async {
+    await open(tester);
+    final start = tester.getRect(
+      find.widgetWithText(CupertinoButton, 'Get Started'),
+    );
+    final restore = tester.getRect(
+      find.widgetWithText(CupertinoButton, 'Restore a backup'),
+    );
+    expect(roundness(tester, 'Get Started'), 1);
+    expect(roundness(tester, 'Restore a backup'), 1);
+    for (final button in [start, restore]) {
+      expect(button.center.dx, closeTo(codaPhone.width / 2, 1));
+      expect(button.height, greaterThanOrEqualTo(44));
+      expect(button.width, lessThan(codaPhone.width * .75));
+    }
+    expect(restore.top, greaterThan(start.bottom));
+    await tap(tester, 'Get Started');
+    expect(roundness(tester, 'Next'), 1);
+  });
+
+  testWidgets('on paper the button stays wide and square', (tester) async {
+    await open(tester, paper: true, size: codaKompakt);
+    final start = tester.getRect(
+      find.widgetWithText(CupertinoButton, 'Get Started'),
+    );
+    expect(roundness(tester, 'Get Started'), lessThan(.4));
+    expect(start.width, codaKompakt.width - 40);
+    expect(
+      tester.getRect(find.text('Restore a backup')).bottom,
+      lessThan(start.top),
+    );
+  });
 
   testWidgets('a restored backup ends on the folder and stores it', (
     tester,
