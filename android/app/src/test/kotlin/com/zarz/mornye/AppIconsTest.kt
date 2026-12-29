@@ -53,7 +53,10 @@ class AppIconsTest {
 
     @Test
     fun brandKeepsTheOldLauncherName() {
-        assertEquals(11, AppIcons.aliases.size)
+        assertEquals(14, AppIcons.aliases.size)
+        assertEquals(12, AppIcons.aliases.values.toSet().size)
+        assertEquals(brand, AppIcons.aliasOf("light"))
+        assertEquals(AppIcons.aliasOf("holiday"), AppIcons.aliasOf("season"))
         assertEquals(brand, AppIcons.aliasOf(AppIcons.BRAND))
         assertEquals(brand, AppIcons.aliasOf(null))
         assertEquals(brand, AppIcons.aliasOf("unknown"))
@@ -90,7 +93,7 @@ class AppIconsTest {
 
     @Test
     fun everyPlanKeepsAnEntryAndEndsWithOne() {
-        val all = AppIcons.aliases.values.toList()
+        val all = AppIcons.aliases.values.distinct()
         for (mask in 0 until (1 shl all.size)) {
             val enabled = all.filterIndexed { index, _ -> mask and (1 shl index) != 0 }.toSet()
             for (id in AppIcons.aliases.keys) {
@@ -119,7 +122,7 @@ class AppIconsTest {
         assertEquals(AppIcons.aliases.values.toSet(), aliases.keys)
         for ((id, alias) in AppIcons.aliases) {
             val element = aliases.getValue(alias)
-            val isBrand = id == AppIcons.BRAND
+            val isBrand = alias == brand
             assertEquals(".MornyeActivity", element.getAttribute("android:targetActivity"))
             assertTrue(element.categories().contains(LAUNCHER))
             assertEquals(isBrand, element.categories().contains(LEANBACK))
@@ -130,7 +133,8 @@ class AppIconsTest {
                     it.getAttribute("android:name") == "io.flutter.embedding.android.NormalTheme"
                 },
             )
-            if (!isBrand) {
+            // The icon of a season is one of the others.
+            if (!isBrand && id != "season") {
                 assertEquals("@mipmap/app_icon_$id", element.getAttribute("android:icon"))
                 val icon = file("src/main/res/mipmap-anydpi-v26/app_icon_$id.xml").readText()
                 assertTrue("$id keeps the themed layer", icon.contains("<monochrome>"))
@@ -140,6 +144,11 @@ class AppIconsTest {
                         assertTrue(icon.contains("@drawable/app_icon_holiday_$layer"))
                         parse(file("src/main/res/drawable/app_icon_holiday_$layer.xml"))
                     }
+                } else if (id == "dark") {
+                    // Its notes have many colors.
+                    assertTrue(icon.contains("@color/app_icon_dark_background"))
+                    assertTrue(icon.contains("@drawable/app_icon_dark_foreground"))
+                    assertTrue(file("src/main/res/drawable-nodpi/app_icon_dark_foreground.png").exists())
                 } else {
                     assertTrue(icon.contains("@color/app_icon_${id}_mark"))
                 }

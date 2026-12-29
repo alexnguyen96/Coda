@@ -986,7 +986,7 @@ void main() {
     expect(themes['LaunchTheme']!['openingField'], hex(brand.background));
     expect(themes['LaunchTheme']!['openingMark'], hex(brand.mark));
     for (final icon in AppIconVariant.values) {
-      if (icon == brand || icon == AppIconVariant.holiday) continue;
+      if (!icon.isHue && icon != AppIconVariant.ink) continue;
       final name = icon.id[0].toUpperCase() + icon.id.substring(1);
       final theme = themes['LaunchTheme.$name'];
       final colors = '@color/app_icon_${icon.id}';

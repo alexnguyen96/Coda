@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/app_icon_variant.dart';
-import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/utils/seasonal_decoration.dart';
@@ -29,12 +28,19 @@ class AppIconSettings {
   /// The icon to show now.
   final AppIconVariant icon;
 
-  /// The stored choice, null until one is made. A picked holiday icon rests
-  /// outside its season and returns the next December.
+  /// The stored choice, null until one is made. Both that and the brand icon
+  /// are Adaptive; any other stays as it is.
   final AppIconVariant? picked;
 
   /// The icon follows the app's color instead of a picked one.
   final bool matchAppColor;
+
+  /// The choice to mark: Adaptive also while it shows its winter icon.
+  AppIconVariant get choice => icon == AppIconVariant.season
+      ? AppIconVariant.brand
+      : matchAppColor
+      ? icon
+      : picked ?? AppIconVariant.brand;
 
   @override
   bool operator ==(Object other) =>
@@ -71,13 +77,11 @@ final appIconProvider = NotifierProvider<AppIconNotifier, AppIconSettings>(
   AppIconNotifier.new,
 );
 
-/// Whether the icon joins the holiday snow by itself: on Android, until an
-/// icon is chosen. iOS announces every change, so there it is only a choice.
+/// Whether the icon joins the holiday snow by itself, as Adaptive does.
 final appIconJoinsSnowProvider = Provider<bool>(
   (ref) =>
-      defaultTargetPlatform == TargetPlatform.android &&
       ref.watch(
-        appIconProvider.select((s) => s.picked == null && !s.matchAppColor),
+        appIconProvider.select((s) => s.choice == AppIconVariant.brand),
       ) &&
       ref.watch(appIconSupportedProvider).asData?.value == true,
 );
@@ -137,22 +141,21 @@ class AppIconNotifier extends Notifier<AppIconSettings> {
     }
   }
 
-  /// The icon a choice leads to today: the holiday one only in its season,
-  /// and by itself only where the holiday snow falls.
+  /// The icon a choice leads to today. Adaptive has its winter one while the
+  /// holiday snow falls; a style without snow has no switch for it either, so
+  /// there the season decides.
   AppIconVariant _today(AppIconVariant? picked) {
-    if (picked != null && picked != AppIconVariant.holiday) return picked;
-    final holiday = picked == null
-        ? defaultTargetPlatform == TargetPlatform.android &&
-              ref.read(themeProvider).style == AppThemeStyle.material &&
-              ref.read(holidayDecorationProvider)
-        : ref.read(holidaySeasonProvider);
-    return holiday ? AppIconVariant.holiday : AppIconVariant.brand;
+    if (picked != null && picked != AppIconVariant.brand) return picked;
+    final snows = ref.read(themeProvider).style.isCupertino
+        ? ref.read(holidaySeasonProvider)
+        : ref.read(holidayDecorationProvider);
+    return snows ? AppIconVariant.season : AppIconVariant.brand;
   }
 
   Future<void> _follow() async {
     if (!ref.mounted || !_hasStored) return;
     final matches = state.matchAppColor;
-    final icon = matches
+    final picked = matches
         ? matchingAppIcon(
             ref.read(themeProvider),
             dynamicPrimary: ref
@@ -161,25 +164,22 @@ class AppIconNotifier extends Notifier<AppIconSettings> {
                 ?.light
                 .primary,
           )
-        : _today(state.picked);
+        : state.picked;
+    final icon = _today(picked);
     if (icon == state.icon) return;
-    state = AppIconSettings(
-      icon: icon,
-      picked: matches ? icon : state.picked,
-      matchAppColor: matches,
-    );
+    state = AppIconSettings(icon: icon, picked: picked, matchAppColor: matches);
     if (matches) await _save();
     await _apply(icon);
   }
 
-  /// Picks [icon] and stops following the app's color.
+  /// Picks [icon] and stops following the app's color. The platform is asked
+  /// for the one already picked too: a home screen can still show another.
   Future<void> choose(AppIconVariant icon) async {
     await _loaded;
     if (!ref.mounted) return;
-    final changed = icon != state.icon;
-    state = AppIconSettings(icon: icon, picked: icon);
+    state = AppIconSettings(icon: _today(icon), picked: icon);
     await _save();
-    if (changed) await _apply(icon);
+    await _apply(state.icon);
   }
 
   Future<void> setMatchAppColor(bool value) async {

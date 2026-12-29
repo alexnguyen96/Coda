@@ -36,7 +36,7 @@ class _AppIconMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final side = size.shortestSide;
-    final brand = icon == AppIconVariant.brand;
+    final brand = icon.manyColors;
     final tile = RRect.fromRectAndRadius(
       Offset.zero & Size.square(side),
       Radius.circular(AppIconMark.cornerRadius(side)),

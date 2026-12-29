@@ -91,7 +91,9 @@ Finder _tile(AppIconVariant icon) =>
     find.byKey(ValueKey('app-icon-${icon.id}'));
 
 String _name(AppIconVariant icon) => switch (icon) {
-  AppIconVariant.brand => _l10n.appIconCoda,
+  AppIconVariant.brand || AppIconVariant.season => _l10n.appIconAdaptive,
+  AppIconVariant.light => _l10n.appIconLight,
+  AppIconVariant.dark => _l10n.appIconDark,
   AppIconVariant.teal => _l10n.appIconTeal,
   AppIconVariant.green => _l10n.appIconGreen,
   AppIconVariant.purple => _l10n.appIconPurple,
@@ -104,7 +106,7 @@ String _name(AppIconVariant icon) => switch (icon) {
   AppIconVariant.holiday => _l10n.appIconHoliday,
 };
 
-final _usual = AppIconVariant.offered(season: false);
+final _usual = AppIconVariant.offered;
 
 void _expectChosen(WidgetTester tester, AppIconVariant chosen) {
   for (final icon in _usual) {
@@ -307,7 +309,7 @@ void main() {
           (light.reduce(math.max) + 0.05) / (light.reduce(math.min) + 0.05);
       expect(contrast, greaterThan(4.5), reason: icon.id);
       // Coda's own icon is a picture; its white is the opening's field.
-      if (icon == AppIconVariant.brand) continue;
+      if (icon.manyColors) continue;
       expect(under, isNot(icon.background), reason: icon.id);
     }
   });
@@ -326,30 +328,45 @@ void main() {
   });
 
   for (final style in AppThemeStyle.values) {
-    testWidgets('${style.name}: the holiday icon leads in its season', (
+    testWidgets('${style.name}: Adaptive leads and stays marked at Christmas', (
       tester,
     ) async {
-      _platform();
-      await _open(tester, prefs: {kThemeStyleKey: style.name});
-      expect(_tile(AppIconVariant.holiday), findsNothing);
+      final handle = tester.ensureSemantics();
+      final chosen = _platform();
+      expect(_usual.take(3), [
+        AppIconVariant.brand,
+        AppIconVariant.light,
+        AppIconVariant.dark,
+      ]);
+      expect(_usual, isNot(contains(AppIconVariant.season)));
       final container = await _open(
         tester,
-        prefs: {kThemeStyleKey: style.name, kAppIconKey: 'blue'},
+        prefs: {kThemeStyleKey: style.name},
         today: DateTime(2026, 12, 23),
       );
-      expect(find.text(_l10n.appIconHolidayNote), findsNothing);
-      final holiday = tester.getRect(_tile(AppIconVariant.holiday));
-      final teal = tester.getRect(_tile(AppIconVariant.brand));
-      expect(holiday.top, teal.top);
-      expect(holiday.right, lessThan(teal.left));
-      expect(holiday.width, closeTo(teal.width, 0.01));
-      expect(holiday.height, closeTo(teal.height, 0.01));
-      await tester.tap(_tile(AppIconVariant.holiday));
-      await tester.pumpAndSettle();
-      expect(container.read(appIconProvider).icon, AppIconVariant.holiday);
-      expect(find.text(_l10n.appIconHolidayNote), findsOneWidget);
+      expect(container.read(appIconProvider).icon, AppIconVariant.season);
+      _expectChosen(tester, AppIconVariant.brand);
+      // Away from it and back again.
+      for (final icon in [AppIconVariant.light, AppIconVariant.brand]) {
+        await tester.tap(_tile(icon));
+        await tester.pumpAndSettle();
+        _expectChosen(tester, icon);
+      }
+      expect(chosen, ['season', 'light', 'season']);
+      handle.dispose();
     });
   }
+
+  testWidgets('says what Adaptive does on each system', (tester) async {
+    _platform();
+    await _open(tester);
+    expect(find.text(_l10n.appIconAdaptiveSeasonNote), findsOneWidget);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await _open(tester);
+    expect(find.text(_l10n.appIconAdaptiveNote), findsOneWidget);
+    expect(find.text(_l10n.appIconAdaptiveSeasonNote), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('hidden on computers, TVs and devices without the choice', (
     tester,

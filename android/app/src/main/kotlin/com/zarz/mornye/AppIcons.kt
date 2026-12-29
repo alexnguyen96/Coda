@@ -2,14 +2,19 @@ package com.zarz.mornye
 
 /**
  * The launcher icon choice. Each icon is an activity alias of MornyeActivity
- * with a launcher entry; exactly one is enabled. Ids match lib/models/app_icon.dart.
+ * with a launcher entry; exactly one is enabled. Ids match lib/models/app_icon_variant.dart.
  */
 internal object AppIcons {
     const val BRAND = "brand"
 
-    /** Icon id to alias class name. The brand alias keeps the old activity name. */
+    /**
+     * Icon id to alias class name. The brand alias keeps the old activity name; the light icon is
+     * the same one, and what the brand icon is at Christmas is the holiday one.
+     */
     val aliases: Map<String, String> = linkedMapOf(
         BRAND to "com.zarz.mornye.MainActivity",
+        "light" to "com.zarz.mornye.MainActivity",
+        "dark" to "com.zarz.mornye.AppIconDark",
         "teal" to "com.zarz.mornye.AppIconTeal",
         "green" to "com.zarz.mornye.AppIconGreen",
         "purple" to "com.zarz.mornye.AppIconPurple",
@@ -20,6 +25,7 @@ internal object AppIcons {
         "ink" to "com.zarz.mornye.AppIconInk",
         "white" to "com.zarz.mornye.AppIconWhite",
         "holiday" to "com.zarz.mornye.AppIconHoliday",
+        "season" to "com.zarz.mornye.AppIconHoliday",
     )
 
     /** Only the brand alias is enabled in the manifest. */

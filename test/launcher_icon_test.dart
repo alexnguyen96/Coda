@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -132,8 +133,12 @@ void main() {
         // The holiday icon wears the teal one's colors and is never matched.
         // Neither are those on white: greys take the Ink icon.
         expect(appIconForColor(icon.background), switch (icon) {
-          AppIconVariant.holiday => AppIconVariant.teal,
-          AppIconVariant.brand || AppIconVariant.white => AppIconVariant.ink,
+          AppIconVariant.holiday ||
+          AppIconVariant.season => AppIconVariant.teal,
+          AppIconVariant.brand ||
+          AppIconVariant.light ||
+          AppIconVariant.dark ||
+          AppIconVariant.white => AppIconVariant.ink,
           _ => icon,
         }, reason: icon.id);
       }
@@ -188,7 +193,9 @@ void main() {
         '<color name="$name">#([0-9A-F]{6})</color>',
       ).firstMatch(xml)!.group(1)!;
       for (final icon in AppIconVariant.values) {
-        if (icon == AppIconVariant.brand || icon == AppIconVariant.holiday) {
+        if (icon.manyColors ||
+            icon == AppIconVariant.holiday ||
+            icon == AppIconVariant.season) {
           continue;
         }
         expect(
@@ -215,10 +222,7 @@ void main() {
       final project = File(
         'ios/Runner.xcodeproj/project.pbxproj',
       ).readAsStringSync();
-      final names = AppIconVariant.values
-          .where((icon) => icon != AppIconVariant.brand)
-          .map((icon) => 'AppIcon${_capitalized(icon.id)}')
-          .join(' ');
+      final names = AppIconVariant.values.map(_iconSet).join(' ');
       expect(
         'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "$names";'.allMatches(
           project,
@@ -226,8 +230,13 @@ void main() {
         hasLength(3),
       );
       for (final icon in AppIconVariant.values) {
-        if (icon == AppIconVariant.brand) continue;
-        final name = 'AppIcon${_capitalized(icon.id)}';
+        // Pictures in many colors.
+        if (icon.manyColors ||
+            icon == AppIconVariant.dark ||
+            icon == AppIconVariant.season) {
+          continue;
+        }
+        final name = _iconSet(icon);
         final bytes = File(
           'ios/Runner/Assets.xcassets/$name.appiconset/$name.png',
         ).readAsBytesSync();
@@ -261,6 +270,71 @@ void main() {
     });
   });
 
+  group('an iPhone icon', () {
+    const catalog = 'ios/Runner/Assets.xcassets';
+
+    /// The files of an icon set by look: light, dark and tinted.
+    Map<String, File> looks(String name) {
+      final folder = '$catalog/$name.appiconset';
+      final json =
+          jsonDecode(File('$folder/Contents.json').readAsStringSync())
+              as Map<String, dynamic>;
+      return {
+        for (final image
+            in (json['images'] as List).cast<Map<String, dynamic>>())
+          ((image['appearances'] as List?)
+                      ?.cast<Map<String, dynamic>>()
+                      .single['value']
+                  as String?) ??
+              'light': File(
+            '$folder/${image['filename']}',
+          ),
+      };
+    }
+
+    test('has a set of its own that the app asks for by name', () {
+      final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+      for (final icon in AppIconVariant.values) {
+        expect(swift, contains('"${icon.id}": "${_iconSet(icon)}",'));
+      }
+      // Never the primary one, which iOS does not always go back to.
+      expect(swift, isNot(contains('setAlternateIconName(nil')));
+    });
+
+    test('changes with dark mode only where it is Adaptive', () {
+      for (final icon in AppIconVariant.values) {
+        final files = looks(_iconSet(icon));
+        final adaptive =
+            icon == AppIconVariant.brand || icon == AppIconVariant.season;
+        expect(
+          files['dark']!.path == files['light']!.path,
+          !adaptive,
+          reason: icon.id,
+        );
+        for (final file in files.values) {
+          expect(file.existsSync(), isTrue, reason: file.path);
+        }
+      }
+    });
+
+    test('is the same as a new install has where it is Adaptive', () {
+      final first = looks('AppIcon');
+      final adaptive = looks(_iconSet(AppIconVariant.brand));
+      expect(adaptive.keys, first.keys);
+      for (final look in first.keys) {
+        expect(
+          adaptive[look]!.readAsBytesSync(),
+          first[look]!.readAsBytesSync(),
+          reason: look,
+        );
+      }
+      final light = looks(_iconSet(AppIconVariant.light))['light']!;
+      expect(light.readAsBytesSync(), first['light']!.readAsBytesSync());
+      final dark = looks(_iconSet(AppIconVariant.dark))['light']!;
+      expect(dark.readAsBytesSync(), first['dark']!.readAsBytesSync());
+    });
+  });
+
   group('the setting', () {
     test('stays the brand icon without stored values', () async {
       final platform = _Platform()..install();
@@ -272,7 +346,7 @@ void main() {
       expect(prefs.containsKey(kAppIconKey), isFalse);
     });
 
-    test('picking an icon stores it and asks the platform once', () async {
+    test('picking an icon stores it and asks the platform each time', () async {
       final platform = _Platform()..install();
       final container = await _container();
       await _settle(container);
@@ -282,7 +356,7 @@ void main() {
       await container
           .read(appIconProvider.notifier)
           .choose(AppIconVariant.purple);
-      expect(platform.chosen, ['purple']);
+      expect(platform.chosen, ['purple', 'purple']);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(kAppIconKey), 'purple');
       expect(prefs.getBool(kAppIconMatchColorKey), isFalse);
@@ -350,7 +424,7 @@ void main() {
   });
 
   group('the holiday icon', () {
-    const christmas = AppIconVariant.holiday;
+    const christmas = AppIconVariant.season;
     final season = DateTime(2026, 12, 23);
     final after = DateTime(2027);
 
@@ -365,13 +439,13 @@ void main() {
       today = after;
       container.invalidate(seasonalTodayProvider);
       expect((await _settle(container)).icon, AppIconVariant.brand);
-      expect(platform.chosen, ['holiday', 'brand']);
+      expect(platform.chosen, ['season', 'brand']);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey(kAppIconKey), isFalse);
     });
 
     test('a first start after the season brings the usual one back', () async {
-      final platform = _Platform(icon: 'holiday')..install();
+      final platform = _Platform(icon: 'season')..install();
       final container = await _container(today: () => after);
       expect((await _settle(container)).icon, AppIconVariant.brand);
       expect(platform.chosen, ['brand']);
@@ -383,7 +457,7 @@ void main() {
       expect((await _settle(container)).icon, christmas);
       container.read(settingsProvider.notifier).setSeasonalDecoration(false);
       expect((await _settle(container)).icon, AppIconVariant.brand);
-      expect(platform.chosen, ['holiday', 'brand']);
+      expect(platform.chosen, ['season', 'brand']);
     });
 
     test('leaves a chosen or matched icon alone', () async {
@@ -406,44 +480,64 @@ void main() {
       expect(platform.chosen, ['red']);
     });
 
-    test('the usual icon can be chosen in the season', () async {
-      final platform = _Platform()..install();
-      final container = await _container(today: () => season);
-      await _settle(container);
-      await container
-          .read(appIconProvider.notifier)
-          .choose(AppIconVariant.brand);
-      container.invalidate(seasonalTodayProvider);
-      expect((await _settle(container)).icon, AppIconVariant.brand);
-      expect(platform.chosen, ['holiday', 'brand']);
-    });
-
-    test('a pick rests after the season and returns the next one', () async {
+    test('a pick stays as it is, the Christmas one too', () async {
       final platform = _Platform()..install();
       var today = season;
+      final container = await _container(today: () => today);
+      expect((await _settle(container)).icon, AppIconVariant.season);
+      final notifier = container.read(appIconProvider.notifier);
+      for (final icon in [
+        AppIconVariant.light,
+        AppIconVariant.dark,
+        AppIconVariant.holiday,
+      ]) {
+        await notifier.choose(icon);
+        for (final day in [after, season]) {
+          today = day;
+          container.invalidate(seasonalTodayProvider);
+          final settings = await _settle(container);
+          expect(settings.icon, icon);
+          expect(settings.choice, icon);
+        }
+      }
+      expect(platform.chosen, ['season', 'light', 'dark', 'holiday']);
+    });
+
+    test('Adaptive can be picked again, in the season and out of it', () async {
+      final platform = _Platform(icon: 'teal')..install();
+      var today = season;
       final container = await _container(
-        prefs: {kThemeStyleKey: 'mornye'},
+        prefs: {kAppIconKey: 'teal'},
         today: () => today,
       );
-      // It does not snow in the Mornye style, so nothing changes by itself.
-      expect((await _settle(container)).icon, AppIconVariant.brand);
-      await container.read(appIconProvider.notifier).choose(christmas);
+      await _settle(container);
+      final notifier = container.read(appIconProvider.notifier);
+      await notifier.choose(AppIconVariant.brand);
+      expect(container.read(appIconProvider).choice, AppIconVariant.brand);
       today = after;
       container.invalidate(seasonalTodayProvider);
       expect((await _settle(container)).icon, AppIconVariant.brand);
-      today = DateTime(2027, 12, 20);
-      container.invalidate(seasonalTodayProvider);
-      expect((await _settle(container)).icon, christmas);
-      expect(platform.chosen, ['holiday', 'brand', 'holiday']);
+      // Once more, for a home screen that did not follow.
+      await notifier.choose(AppIconVariant.brand);
+      expect(platform.chosen, ['season', 'brand', 'brand']);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(kAppIconKey), 'brand');
     });
 
-    test('iOS never changes by itself', () async {
+    test('Adaptive joins it on an iPhone and in every style', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final platform = _Platform()..install();
-      final container = await _container(today: () => season);
-      expect((await _settle(container)).icon, AppIconVariant.brand);
-      expect(platform.chosen, isEmpty);
+      for (final style in AppThemeStyle.values) {
+        final platform = _Platform()..install();
+        final container = await _container(
+          prefs: {kThemeStyleKey: style.name},
+          today: () => season,
+        );
+        final settings = await _settle(container);
+        expect(settings.icon, AppIconVariant.season, reason: style.name);
+        expect(settings.choice, AppIconVariant.brand);
+        expect(platform.chosen, ['season']);
+      }
     });
   });
 
@@ -518,6 +612,11 @@ void main() {
     );
   });
 }
+
+/// The icon set of the iPhone app.
+String _iconSet(AppIconVariant icon) => icon == AppIconVariant.brand
+    ? 'AppIconAdaptive'
+    : 'AppIcon${_capitalized(icon.id)}';
 
 String _capitalized(String id) => id[0].toUpperCase() + id.substring(1);
 

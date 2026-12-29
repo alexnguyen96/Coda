@@ -113,9 +113,15 @@ import UniformTypeIdentifiers
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
     }
 
-    // Icon ids of lib/models/app_icon.dart to the asset catalog's alternate
-    // icon sets; the brand icon is the primary AppIcon.
+    // Icon ids of lib/models/app_icon_variant.dart to the asset catalog's
+    // alternate icon sets. The brand icon, the primary AppIcon of a new
+    // install, has a set of its own too: iOS does not always leave an
+    // alternate icon for the primary one (iOS 26 among others).
     private static let alternateIcons: [String: String] = [
+        "brand": "AppIconAdaptive",
+        "light": "AppIconLight",
+        "dark": "AppIconDark",
+        "season": "AppIconSeason",
         "teal": "AppIconTeal",
         "green": "AppIconGreen",
         "purple": "AppIconPurple",
@@ -132,6 +138,21 @@ import UniformTypeIdentifiers
         let name = UIApplication.shared.alternateIconName
         let id = AppDelegate.alternateIcons.first { $0.value == name }?.key ?? "brand"
         return ["supported": UIApplication.shared.supportsAlternateIcons, "icon": id, "applied": true]
+    }
+
+    /// iOS shows its own notice that the icon changed. It can be busy for a
+    /// moment, so a change that failed is tried once more.
+    private func setAppIcon(_ name: String, retry: Bool = true, done: @escaping () -> Void) {
+        UIApplication.shared.setAlternateIconName(name) { [weak self] error in
+            DispatchQueue.main.async {
+                guard let error else { done(); return }
+                NSLog("Could not change the app icon: %@", error.localizedDescription)
+                guard retry, let self else { done(); return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    self.setAppIcon(name, retry: false, done: done)
+                }
+            }
+        }
     }
 
     // iOS refuses an icon change until the app is active, as during launch.
@@ -161,22 +182,16 @@ import UniformTypeIdentifiers
             case "state":
                 result(self.appIconState())
             case "choose":
-                let name = AppDelegate.alternateIcons[call.arguments as? String ?? ""]
-                let app = UIApplication.shared
-                guard app.supportsAlternateIcons, app.alternateIconName != name else {
+                guard UIApplication.shared.supportsAlternateIcons,
+                      let name = AppDelegate.alternateIcons[call.arguments as? String ?? "brand"]
+                else {
                     result(self.appIconState())
                     return
                 }
-                // iOS shows its own notice that the icon changed.
+                // Also for the icon iOS says it has: the home screen can show
+                // another, and picking it again puts that right.
                 self.whenActive {
-                    app.setAlternateIconName(name) { error in
-                        DispatchQueue.main.async {
-                            if let error {
-                                NSLog("Could not change the app icon: %@", error.localizedDescription)
-                            }
-                            result(self.appIconState())
-                        }
-                    }
+                    self.setAppIcon(name) { result(self.appIconState()) }
                 }
             default:
                 result(FlutterMethodNotImplemented)

@@ -8,9 +8,15 @@ enum AppIconVariant {
   // Artwork values, kept equal to android/.../values/app_icon_colors.xml and
   // the iOS AppIcon sets (test/launcher_icon_test.dart checks both).
 
-  /// White notes on many colors, a picture of its own. The colors here are
-  /// those the app opens in and of the mark inside it.
+  /// Adaptive, the default: Coda's own icon in the look of the home screen,
+  /// light or dark, and [season] at Christmas. White notes on many colors, a
+  /// picture of its own; the colors here are those the app opens in and of
+  /// the mark inside it.
   brand('brand', 0xFFFFFFFF, 0xFFFF2D55),
+
+  /// Coda's own icon in one look, whatever the home screen's is.
+  light('light', 0xFFFFFFFF, 0xFFFF2D55),
+  dark('dark', 0xFF141416, 0xFFFF2D55),
   teal('teal', 0xFF1E4E4F, 0xFFBBEBEC),
   green('green', 0xFF304E33, 0xFFC8EBC8),
   purple('purple', 0xFF4B4263, 0xFFE9DDFF),
@@ -23,9 +29,12 @@ enum AppIconVariant {
   /// A deep teal mark on white. Only ever a pick.
   white('white', 0xFFFFFFFF, 0xFF1E4E4F),
 
-  /// The teal icon in a Santa hat, standing in snow. A drawing of its own,
-  /// offered only while the holiday snow is in season.
-  holiday('holiday', 0xFF1E4E4F, 0xFFBBEBEC);
+  /// The teal icon in a Santa hat, standing in snow. A drawing of its own.
+  holiday('holiday', 0xFF1E4E4F, 0xFFBBEBEC),
+
+  /// What [brand] is while the holiday snow is in season; never a pick.
+  /// Android has the [holiday] drawing for it.
+  season('season', 0xFF1E4E4F, 0xFFBBEBEC);
 
   const AppIconVariant(this.id, this.backgroundValue, this.markValue);
 
@@ -36,11 +45,19 @@ enum AppIconVariant {
   Color get background => Color(backgroundValue);
   Color get mark => Color(markValue);
 
-  /// The icons to pick from; the holiday one leads while it is in [season].
-  static List<AppIconVariant> offered({required bool season}) => [
-    if (season) holiday,
+  /// White notes on Coda's many colors, which have no one background.
+  bool get manyColors => this == brand || this == light;
+
+  /// One of the plain hues, which the app's color can lead to.
+  bool get isHue => switch (this) {
+    teal || green || purple || blue || red || orange || pink => true,
+    brand || light || dark || ink || white || holiday || season => false,
+  };
+
+  /// The icons to pick from, Adaptive first.
+  static List<AppIconVariant> get offered => [
     for (final icon in values)
-      if (icon != holiday) icon,
+      if (icon != season) icon,
   ];
 
   /// The brand icon for an unknown or missing id.
@@ -66,12 +83,7 @@ AppIconVariant appIconForColor(Color color) {
   AppIconVariant? best;
   var bestDistance = double.infinity;
   for (final icon in AppIconVariant.values) {
-    if (icon == AppIconVariant.brand ||
-        icon == AppIconVariant.ink ||
-        icon == AppIconVariant.white ||
-        icon == AppIconVariant.holiday) {
-      continue;
-    }
+    if (!icon.isHue) continue;
     final distance = _hueDistance(
       hct.hue,
       Hct.fromInt(icon.backgroundValue).hue,

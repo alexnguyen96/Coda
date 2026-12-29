@@ -195,7 +195,7 @@ class _MornyeOpeningPainter extends CustomPainter {
         ),
     );
     // The app's own icon takes its colors as it leaves the white field.
-    if (opening.icon == AppIconVariant.brand) {
+    if (opening.icon.manyColors) {
       BrandGround.paint(canvas, window, opacity: shown * lifted);
     }
   }
@@ -204,7 +204,7 @@ class _MornyeOpeningPainter extends CustomPainter {
     final p = opening.grown;
     final shown = 1 - smooth(segment(p, .02, .34));
     if (shown <= 0) return;
-    final mark = opening.icon == AppIconVariant.brand
+    final mark = opening.icon.manyColors
         ? Color.lerp(opening.icon.mark, BrandGround.mark, opening.lifted)!
         : opening.icon.mark;
     paintPlayingMark(

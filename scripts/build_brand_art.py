@@ -9,6 +9,7 @@ ios/PlayerWidget/CoverPlayerView.swift. This script writes the Android vectors.
 Usage: python3 scripts/build_brand_art.py   (needs Pillow and NumPy)
 """
 
+import json
 import math
 import re
 from pathlib import Path
@@ -185,9 +186,17 @@ HOLIDAY_NOTES = 0.79
 FOLD = [(24, -60), (50, -58, 66, -42, 71, -18), (52, -8), (50, -32, 42, -48, 24, -60)]
 
 
-def holiday(size):
+def holiday(size, back="1E4E4F", front="BBEBEC", far=("BBEBEC", .38), near="FFFFFF"):
+    """The notes in a Santa hat, standing in snow. None as [back] or [front]
+    takes the colors of the ground; [far] and [near] are the two banks."""
     k = 4
-    canvas = Image.new("RGB", (512 * k, 512 * k), rgb("1E4E4F"))
+
+    def fill(color):
+        return (ground(512 * k) if color is None
+                else Image.new("RGB", (512 * k, 512 * k), rgb(color)))
+
+    under = fill(back)
+    canvas = under.copy()
 
     def layer(shape, color, alpha=1.0):
         mask = Image.new("L", canvas.size, 0)
@@ -205,9 +214,8 @@ def holiday(size):
 
     for x, y, r, alpha in FLAKES:
         layer(disc(x, y, r), WHITE, alpha)
-    layer(bank(BACK), rgb("BBEBEC"), .38)
-    canvas.paste(Image.new("RGB", canvas.size, rgb("BBEBEC")), (0, 0),
-                 notes(512 * k, HOLIDAY_NOTES, (256 * k, 296 * k)))
+    layer(bank(BACK), rgb(far[0]), far[1])
+    canvas.paste(fill(front), (0, 0), notes(512 * k, HOLIDAY_NOTES, (256 * k, 296 * k)))
 
     turn = math.radians(HAT_TURN)
 
@@ -229,14 +237,62 @@ def holiday(size):
     gap = round(16 * .86 * k)
     for outline in (flat(HAT), brim, puff):
         points = shape(outline)
-        layer(lambda d, a, p=points: (
-            d.line([*p, p[0], p[1]], fill=a, width=gap, joint="curve"),
-            d.polygon(p, fill=a)), rgb("1E4E4F"))
+        around = Image.new("L", canvas.size, 0)
+        draw = ImageDraw.Draw(around)
+        draw.line([*points, points[0], points[1]], fill=255, width=gap, joint="curve")
+        draw.polygon(points, fill=255)
+        canvas.paste(under, (0, 0), around)
     for points, color in ((flat(HAT), "E2493F"), (flat(FOLD), "B8322B"),
                           (brim, "FFFFFF"), (puff, "FFFFFF")):
         layer(lambda d, a, p=shape(points): d.polygon(p, fill=a), rgb(color))
-    layer(bank(FRONT), WHITE)
+    layer(bank(FRONT), rgb(near))
     return canvas.resize((size, size), Image.LANCZOS)
+
+
+# The colors of an iPhone's dark icon and of the one it tints itself.
+DARK = "141416"
+TINTED = ("000000", "E6E6E6")
+
+
+def season(size, look="light"):
+    """What Adaptive shows at Christmas: Coda's own icon in the snow."""
+    if look == "dark":
+        return holiday(size, DARK, None, ("FFFFFF", .16), "C9CDD6")
+    if look == "tinted":
+        return holiday(size, *TINTED, ("FFFFFF", .2), "8A8A8A")
+    return holiday(size, None, "FFFFFF", ("FFFFFF", .4), "E3EEFF")
+
+
+def halves(light, dark):
+    """[light] over [dark], parted from the top right to the bottom left."""
+    k = 4
+    mask = Image.new("L", (light.width * k, light.height * k), 0)
+    ImageDraw.Draw(mask).polygon([(0, 0), (mask.width, 0), (0, mask.height)], fill=255)
+    return Image.composite(light, dark, mask.resize(light.size, Image.LANCZOS))
+
+
+def icon_set(name, default, dark=None, tinted=None):
+    """An iPhone icon to pick. One without a [dark] look keeps its own in dark
+    mode too, where iOS would else darken it."""
+    folder = XCASSETS / f"AppIcon{name}.appiconset"
+    file = f"AppIcon{name}.png"
+    save(default, folder / file)
+    images = [(None, file), ("dark", file)]
+    for look, image in (("dark", dark), ("tinted", tinted)):
+        if image is None:
+            continue
+        file = f"AppIcon{name}-{look}.png"
+        save(image, folder / file)
+        images = [entry for entry in images if entry[0] != look] + [(look, file)]
+    entries = []
+    for look, file in images:
+        entry = {"filename": file, "idiom": "universal", "platform": "ios", "size": "1024x1024"}
+        if look:
+            entry = {"appearances": [{"appearance": "luminosity", "value": look}], **entry}
+        entries.append(entry)
+    text = json.dumps({"images": entries, "info": {"author": "xcode", "version": 1}},
+                      indent=2, separators=(",", " : "))
+    (folder / "Contents.json").write_text(text + "\n", encoding="utf-8")
 
 
 def save(image, path):
@@ -342,6 +398,10 @@ def android():
     # The launcher shows the middle two thirds of the 108 dp.
     vector("drawable/ic_launcher_monochrome.xml", 108, 1000,
            group(2 / 3, 500 / 3, 500 / 3, "#FFFFFF"))
+    # The dark icon's notes, in the colors of the ground.
+    front = ground(432, 2 / 3).convert("RGBA")
+    front.putalpha(notes(432, 2 / 3))
+    save(front, RES / "drawable-nodpi/app_icon_dark_foreground.png")
     # Pictures, for the other icons tint them.
     for density, size in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216),
                           ("xxhdpi", 324), ("xxxhdpi", 432)):
@@ -385,20 +445,28 @@ def main():
     save(icon(256), "assets/images/app_icon_coda.png")
     save(clear((608, 800), 775, WHITE), "assets/images/logo-transparent.png")
     save(holiday(256), "assets/images/app_icon_holiday.png")
+    save(icon(256, rgb(DARK), None), "assets/images/app_icon_dark.png")
+    save(halves(icon(256), icon(256, rgb(DARK), None)), "assets/images/app_icon_adaptive.png")
     for name, color in (("white", WHITE), ("black", (0, 0, 0))):
         save(wordmark((703, 200), color), f"assets/brand/coda/coda-lockup-{name}.png")
     save(cut(icon(512), 512, 512 * .22), "assets/brand/coda/coda-badge.png")
     android()
 
     primary = XCASSETS / "AppIcon.appiconset"
-    save(icon(1024), primary / "light.png")
-    # For an iPhone whose icons are dark, or tinted.
-    save(icon(1024, rgb("141416"), None), primary / "dark.png")
-    save(icon(1024, (0, 0, 0), rgb("E6E6E6")), primary / "tinted.png")
+    # For an iPhone whose icons are light, dark or tinted.
+    light, dark = icon(1024), icon(1024, rgb(DARK), None)
+    tinted = icon(1024, *map(rgb, TINTED))
+    save(light, primary / "light.png")
+    save(dark, primary / "dark.png")
+    save(tinted, primary / "tinted.png")
+    # The same once more: iOS does not always go back to the primary icon.
+    icon_set("Adaptive", light, dark, tinted)
+    icon_set("Light", light, tinted=tinted)
+    icon_set("Dark", dark, tinted=tinted)
+    icon_set("Season", season(1024), season(1024, "dark"), season(1024, "tinted"))
     for name, (back, front) in TILES.items():
-        save(icon(1024, rgb(back), rgb(front)),
-             XCASSETS / f"AppIcon{name}.appiconset/AppIcon{name}.png")
-    save(holiday(1024), XCASSETS / "AppIconHoliday.appiconset/AppIconHoliday.png")
+        icon_set(name, icon(1024, rgb(back), rgb(front)))
+    icon_set("Holiday", holiday(1024))
     for name, size in (("", 120), ("@2x", 240), ("@3x", 360)):
         save(clear((size, size), size * .8, PINK),
              XCASSETS / f"LaunchImage.imageset/LaunchImage{name}.png")

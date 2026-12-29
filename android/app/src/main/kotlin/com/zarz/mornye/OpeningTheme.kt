@@ -13,6 +13,7 @@ import androidx.annotation.RequiresApi
  */
 internal object OpeningTheme {
     val themes: Map<String, Int> = mapOf(
+        "dark" to R.style.LaunchTheme_Dark,
         "teal" to R.style.LaunchTheme_Teal,
         "green" to R.style.LaunchTheme_Green,
         "purple" to R.style.LaunchTheme_Purple,
@@ -23,6 +24,7 @@ internal object OpeningTheme {
         "ink" to R.style.LaunchTheme_Ink,
         "white" to R.style.LaunchTheme_White,
         "holiday" to R.style.LaunchTheme_Holiday,
+        "season" to R.style.LaunchTheme_Holiday,
     )
 
     fun themeOf(icon: String): Int = themes[icon] ?: R.style.LaunchTheme

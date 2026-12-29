@@ -10,7 +10,6 @@ import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/seasonal_decoration.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/expressive_pressable.dart' show PhonePressGive;
 import 'package:mornye/widgets/settings_form.dart';
@@ -49,15 +48,15 @@ class AppIconSetting extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppIconChoices(
-            icons: AppIconVariant.offered(
-              season: ref.watch(holidaySeasonProvider),
-            ),
-            selected: settings.icon,
+            icons: AppIconVariant.offered,
+            selected: settings.choice,
             onSelected: (icon) => unawaited(notifier.choose(icon)),
           ),
           for (final note in [
-            if (settings.icon == AppIconVariant.holiday)
-              l10n.appIconHolidayNote,
+            // Android has light and dark icons only as picks.
+            defaultTargetPlatform == TargetPlatform.iOS
+                ? l10n.appIconAdaptiveNote
+                : l10n.appIconAdaptiveSeasonNote,
             // Android swaps the launcher entry once the person leaves.
             if (defaultTargetPlatform == TargetPlatform.android)
               l10n.appIconLeaveNote,
@@ -108,7 +107,9 @@ class AppIconChoices extends StatelessWidget {
   static String label(BuildContext context, AppIconVariant icon) {
     final l10n = context.l10n;
     return switch (icon) {
-      AppIconVariant.brand => l10n.appIconCoda,
+      AppIconVariant.brand || AppIconVariant.season => l10n.appIconAdaptive,
+      AppIconVariant.light => l10n.appIconLight,
+      AppIconVariant.dark => l10n.appIconDark,
       AppIconVariant.teal => l10n.appIconTeal,
       AppIconVariant.green => l10n.appIconGreen,
       AppIconVariant.purple => l10n.appIconPurple,
@@ -197,7 +198,9 @@ class AppIconTile extends StatelessWidget {
 
   /// The icons that are pictures.
   static const _pictures = {
-    AppIconVariant.brand: 'assets/images/app_icon_coda.png',
+    AppIconVariant.brand: 'assets/images/app_icon_adaptive.png',
+    AppIconVariant.light: 'assets/images/app_icon_coda.png',
+    AppIconVariant.dark: 'assets/images/app_icon_dark.png',
     AppIconVariant.holiday: 'assets/images/app_icon_holiday.png',
   };
   static const _still = AppMotionSpec(Duration.zero, Curves.linear);
@@ -277,7 +280,7 @@ class AppIconTile extends StatelessWidget {
           : AppIcon(
               Icons.check,
               size: 14,
-              color: icon == AppIconVariant.brand
+              color: icon.manyColors
                   ? const Color(0xFFC8102E)
                   : icon.background,
             ),

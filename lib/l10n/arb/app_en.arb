@@ -19359,11 +19359,15 @@
   },
   "appIconHoliday": "Christmas",
   "@appIconHoliday": {
-    "description": "Name of the app icon in a Santa hat, offered 15 to 31 December; tooltip and screen reader label"
+    "description": "Name of the app icon in a Santa hat; tooltip and screen reader label"
   },
-  "appIconHolidayNote": "The Christmas icon stays until 31 December.",
-  "@appIconHolidayNote": {
-    "description": "Note under the app icon choices while the Christmas icon is on; the usual icon returns by itself afterwards"
+  "appIconAdaptiveNote": "Adaptive follows light and dark mode and dresses up for Christmas. Any other icon stays as you pick it.",
+  "@appIconAdaptiveNote": {
+    "description": "Note under the iPhone app icon choices: the Adaptive icon has a light and a dark look and a Christmas one from 15 to 31 December, every other icon never changes by itself"
+  },
+  "appIconAdaptiveSeasonNote": "Adaptive dresses up for Christmas. Any other icon stays as you pick it.",
+  "@appIconAdaptiveSeasonNote": {
+    "description": "Note under the Android app icon choices: the Adaptive icon has a Christmas look from 15 to 31 December, every other icon never changes by itself"
   },
   "appActionLoved": "Play Loved",
   "@appActionLoved": {
@@ -21898,9 +21902,17 @@
   "@appearancePaperPagesSubtitle": {
     "description": "Subtitle of the Turn Pages switch in the appearance settings"
   },
-  "appIconCoda": "Coda (default)",
-  "@appIconCoda": {
-    "description": "Name of the default app icon, the app's own; tooltip and screen reader label"
+  "appIconAdaptive": "Adaptive (default)",
+  "@appIconAdaptive": {
+    "description": "Name of the default app icon, which changes with light and dark mode and with the season; tooltip and screen reader label"
+  },
+  "appIconLight": "Light",
+  "@appIconLight": {
+    "description": "Name of the app icon that always has its light look; tooltip and screen reader label"
+  },
+  "appIconDark": "Dark",
+  "@appIconDark": {
+    "description": "Name of the app icon that always has its dark look; tooltip and screen reader label"
   },
   "aboutMadeFrom": "Made from {app}",
   "@aboutMadeFrom": {

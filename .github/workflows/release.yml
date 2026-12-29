@@ -275,7 +275,7 @@ jobs:
             icons=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree --file AndroidManifest.xml \
               "$apk_dir/Coda-${VERSION}-${abi}.apk" \
               | awk '/ E: /{alias=/activity-alias/} alias && /:icon\(/{sub(/.*=/, ""); print}' | sort | uniq -u | wc -l)
-            [ "$icons" -eq 10 ] || { echo "Expected 10 different app icons, found $icons" >&2; exit 1; }
+            [ "$icons" -eq 11 ] || { echo "Expected 11 different app icons, found $icons" >&2; exit 1; }
           done
           (cd "$apk_dir" && sha256sum Coda-*.apk > SHA256SUMS.txt)
 
@@ -421,7 +421,7 @@ jobs:
           # Every app icon choice must be in the app.
           icons=$(plutil -extract CFBundleIcons.CFBundleAlternateIcons raw -o - \
             ios/build/Runner.xcarchive/Products/Applications/Runner.app/Info.plist | grep -c '^AppIcon' || true)
-          [ "$icons" -eq 10 ] || { echo "Expected 10 app icon choices, found $icons" >&2; exit 1; }
+          [ "$icons" -eq 14 ] || { echo "Expected 14 app icon choices, found $icons" >&2; exit 1; }
 
       - name: Create IPA
         env:
