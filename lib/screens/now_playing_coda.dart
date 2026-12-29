@@ -126,10 +126,8 @@ extension _CodaPlayer on _NowPlayingScreenState {
                     onCoverTap: coverMayFill ? _coverControls.toggle : null,
                     onPageChanged: _setMornyePage,
                     onMinimize: _minimize,
-                    onTrackNavigation: (context, item) {
-                      _coverControls.show();
-                      return _showTrackNavigationMenu(context, item);
-                    },
+                    onOpenAlbum: _openPlayingCollection,
+                    onOpenArtist: _openPlayingArtistAt,
                   ),
                 ),
               ),
@@ -250,6 +248,30 @@ extension _CodaPlayer on _NowPlayingScreenState {
     return route.handoffContentOpacity;
   }
 
+  /// The name of a song leads straight to its album, an episode's to its
+  /// show and a book file's to its book.
+  Future<void> _openPlayingCollection(MediaItem mediaItem) async {
+    _coverControls.show();
+    switch (mediaKindOf(mediaItem)) {
+      case MediaKind.episode:
+        await openPlayerShow(context, ref, mediaItem);
+      case MediaKind.book:
+        openPlayerBook(context, ref, mediaItem);
+      case MediaKind.radio:
+        return;
+      case MediaKind.song:
+        await _goToCurrentAlbum(
+          mediaItem: mediaItem,
+          source: mediaItem.extras?['source']?.toString() ?? '',
+        );
+    }
+  }
+
+  Future<void> _openPlayingArtistAt(MediaItem mediaItem, int place) {
+    _coverControls.show();
+    return openPlayingArtist(context, ref, mediaItem, place: place);
+  }
+
   /// The song's bar over an animated cover that fills the player, white on a
   /// shade of its own.
   Widget _codaCoverBar(BuildContext context, MediaItem mediaItem) {
@@ -275,10 +297,8 @@ extension _CodaPlayer on _NowPlayingScreenState {
               colorScheme: dark.colorScheme,
               onShowControls: _coverControls.toggle,
               onOpenLyrics: () => _setMornyePage(1),
-              onTrackNavigation: (context, item) {
-                _coverControls.show();
-                return _showTrackNavigationMenu(context, item);
-              },
+              onTrackNavigation: (_, item) => _openPlayingCollection(item),
+              onOpenArtist: _openPlayingArtistAt,
             ),
           ),
         ),

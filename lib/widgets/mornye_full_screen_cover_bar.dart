@@ -15,6 +15,7 @@ import 'package:mornye/widgets/player_lyric_preview.dart';
 import 'package:mornye/widgets/player_playback_controls.dart'
     show playerTimelineClocks;
 import 'package:mornye/widgets/player_track_swipe.dart';
+import 'package:mornye/widgets/tap_place_text.dart';
 
 /// What stays of the Mornye player while an animated cover fills the screen:
 /// the song, its lyric line and the timeline along the lower edge. A tap
@@ -29,6 +30,7 @@ class MornyeFullScreenCoverBar extends ConsumerWidget {
     required this.onShowControls,
     required this.onOpenLyrics,
     required this.onTrackNavigation,
+    this.onOpenArtist,
   });
 
   final MediaItem mediaItem;
@@ -38,6 +40,10 @@ class MornyeFullScreenCoverBar extends ConsumerWidget {
   final VoidCallback onShowControls;
   final VoidCallback onOpenLyrics;
   final Future<void> Function(BuildContext, MediaItem) onTrackNavigation;
+
+  /// Opens the artist named at a place in the artist line. Without it that
+  /// line does what the title does.
+  final void Function(MediaItem item, int place)? onOpenArtist;
 
   static const _coverSize = 48.0;
 
@@ -132,9 +138,15 @@ class MornyeFullScreenCoverBar extends ConsumerWidget {
                                 OverflowMarquee(
                                   resetKey: mediaItem.id,
                                   playing: isPlaying,
-                                  child: Text(
+                                  child: TapPlaceText(
                                     artist,
-                                    maxLines: 1,
+                                    onTap: switch (onOpenArtist) {
+                                      final open? => (place) => open(
+                                        mediaItem,
+                                        place,
+                                      ),
+                                      null => null,
+                                    },
                                     style: TextStyle(
                                       fontSize: 14,
                                       color: colorScheme.onSurface.withValues(

@@ -13,8 +13,9 @@ final _log = AppLogger('PlayerTrackNavigation');
 Future<void> openPlayingArtist(
   BuildContext context,
   WidgetRef ref,
-  MediaItem mediaItem,
-) async {
+  MediaItem mediaItem, {
+  int? place,
+}) async {
   final track = ref.read(playerCollectionTrackProvider(mediaItem)).value;
   // A downloaded track's source is the service its audio came from, not a
   // metadata catalog; the lookup follows the Metadata Priority list instead.
@@ -22,6 +23,7 @@ Future<void> openPlayingArtist(
     context,
     artistNames: mediaItem.artist ?? '',
     artistIds: track?.artistId,
+    place: place,
   );
 }
 

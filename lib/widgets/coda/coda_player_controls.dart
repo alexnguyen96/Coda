@@ -215,8 +215,7 @@ class CodaPlayerTransport extends ConsumerWidget {
   static const _centers = [22 / 320, 92 / 320, 160 / 320, 229 / 320, 297 / 320];
 }
 
-/// Shuffle or repeat as iOS 9 draws them: a bare glyph that takes the tint
-/// while it is on, or a black plate on paper, where a tint says nothing.
+/// Shuffle or repeat as iOS 9 draws them.
 class CodaModeButton extends ConsumerWidget {
   const CodaModeButton({
     super.key,
@@ -234,33 +233,16 @@ class CodaModeButton extends ConsumerWidget {
       ref,
       mode,
     );
-    final plate = selected && context.isPaper;
-    return Semantics(
-      toggled: selected,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-        icon: Container(
-          width: 32,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: plate ? colorScheme.primary : null,
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: Icon(
-            mornyeIconFor(icon),
-            size: 21,
-            color: plate
-                ? colorScheme.onPrimary
-                : selected
-                ? colorScheme.primary
-                : colorScheme.onSurface.withValues(alpha: 0.9),
-          ),
-        ),
-      ),
+    return CodaGlyphButton(
+      glyph: mode == PlayerPlaybackMode.shuffle
+          ? CodaGlyph.shuffle
+          : icon == Icons.repeat_one
+          ? CodaGlyph.repeatOne
+          : CodaGlyph.repeat,
+      selected: selected,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      colorScheme: colorScheme,
     );
   }
 }

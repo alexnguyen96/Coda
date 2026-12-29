@@ -9,7 +9,9 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart' show mornyeIconFor;
+import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/widgets/coda/coda_glyph.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_queue_panel_row.dart';
@@ -163,6 +165,8 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
     final type = Theme.of(context).textTheme;
     final fg = widget.foreground;
     final panelLook = widget.panel;
+    // iOS 9 has thin glyphs on nothing.
+    final coda = context.isCoda && !panelLook && !isDesktopPlatform;
     final previous = ref.watch(previousQueueAvailableProvider).value ?? false;
     final actions = <(IconData, String, VoidCallback)>[
       // Playlists are for songs.
@@ -193,11 +197,25 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
 
     Widget modeButton({
       required IconData icon,
+      required CodaGlyph glyph,
       required String stateLabel,
       String? desktopLabel,
       required bool selected,
       required VoidCallback onPressed,
     }) {
+      if (coda) {
+        return Expanded(
+          child: Center(
+            child: CodaGlyphButton(
+              glyph: glyph,
+              selected: selected,
+              tooltip: stateLabel,
+              onPressed: onPressed,
+              colorScheme: colorScheme,
+            ),
+          ),
+        );
+      }
       if (!isDesktopPlatform || desktopLabel == null) {
         return Expanded(
           child: Semantics(
@@ -277,6 +295,11 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
         final action = watchPlaybackMode(context, ref, mode);
         return modeButton(
           icon: mornyeIconFor(action.icon),
+          glyph: mode == PlayerPlaybackMode.shuffle
+              ? CodaGlyph.shuffle
+              : action.icon == Icons.repeat_one
+              ? CodaGlyph.repeatOne
+              : CodaGlyph.repeat,
           stateLabel: action.tooltip,
           selected: action.selected,
           onPressed: action.onPressed,
@@ -294,6 +317,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
           ],
           modeButton(
             icon: CupertinoIcons.infinite,
+            glyph: CodaGlyph.autoplay,
             desktopLabel: l10n.queueAutoplay,
             stateLabel: autoplay.tooltip,
             selected: autoplay.selected,
@@ -302,6 +326,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
           SizedBox(width: panelLook && isDesktopPlatform ? 8 : 12),
           modeButton(
             icon: CupertinoIcons.arrow_merge,
+            glyph: CodaGlyph.mix,
             desktopLabel: l10n.queueAutoMix,
             stateLabel: autoMix ? l10n.autoMixOn : l10n.autoMixOff,
             selected: autoMix,
@@ -431,15 +456,20 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                             padding: panelLook ? EdgeInsets.zero : null,
                             foregroundColor: fg,
                             backgroundColor: fg.withValues(
-                              alpha: locked ? 0.3 : 0,
+                              alpha: locked && !coda ? 0.3 : 0,
                             ),
                           ),
-                          icon: Icon(
-                            locked
-                                ? CupertinoIcons.lock_fill
-                                : CupertinoIcons.lock_open,
-                            size: panelLook ? 17 : 20,
-                          ),
+                          icon: coda
+                              ? CodaGlyphIcon(
+                                  locked ? CodaGlyph.lock : CodaGlyph.unlock,
+                                  color: locked ? colorScheme.primary : fg,
+                                )
+                              : Icon(
+                                  locked
+                                      ? CupertinoIcons.lock_fill
+                                      : CupertinoIcons.lock_open,
+                                  size: panelLook ? 17 : 20,
+                                ),
                           onPressed: () => ref
                               .read(settingsProvider.notifier)
                               .setQueueLocked(!locked),
@@ -606,10 +636,19 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                               color: Colors.transparent,
                               child: SizedBox.square(
                                 dimension: 44,
-                                child: Icon(
-                                  CupertinoIcons.line_horizontal_3,
-                                  color: fg.withValues(alpha: 0.38),
-                                ),
+                                child: coda
+                                    ? Center(
+                                        child: CodaGlyphIcon(
+                                          CodaGlyph.grip,
+                                          color: fg.withValues(
+                                            alpha: context.isPaper ? 1 : 0.45,
+                                          ),
+                                        ),
+                                      )
+                                    : Icon(
+                                        CupertinoIcons.line_horizontal_3,
+                                        color: fg.withValues(alpha: 0.38),
+                                      ),
                               ),
                             ),
                           ),

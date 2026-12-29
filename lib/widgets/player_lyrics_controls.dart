@@ -72,18 +72,20 @@ class PlayerLyricsControlsCollapse extends StatelessWidget {
   final bool hidden;
   final Widget child;
 
+  static AppMotionSpec motionOf(BuildContext context) => AppMotion.spatialSlow(
+    context,
+    AppMotionSpec(
+      MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 350),
+      Curves.easeInOutCubic,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     // Clamp height and opacity together as the spring passes its target.
-    final motion = AppMotion.spatialSlow(
-      context,
-      AppMotionSpec(
-        MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 350),
-        Curves.easeInOutCubic,
-      ),
-    );
+    final motion = motionOf(context);
     return IgnorePointer(
       ignoring: hidden,
       child: ExcludeSemantics(

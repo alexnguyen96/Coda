@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -16,8 +16,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/coda/coda_scrubber.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
-import 'package:mornye/widgets/mornye_player_background.dart'
-    show mornyePlayerPanelMotion;
 import 'package:mornye/widgets/mornye_player_queue.dart';
 import 'package:mornye/widgets/overflow_marquee.dart';
 import 'package:mornye/widgets/playback_seek_slider.dart';
@@ -31,6 +29,10 @@ import 'package:mornye/widgets/player_metadata_title.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
 import 'package:mornye/widgets/player_track_swipe.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
+import 'package:mornye/widgets/scroll_edge_fade.dart';
+import 'package:mornye/widgets/tap_place_text.dart';
+
+part 'coda_player_stage.dart';
 
 /// The iOS 9 player: the artwork from side to side at the top, the scrubber
 /// on its lower edge, the names under it, the transport between shuffle and
@@ -58,7 +60,8 @@ class CodaPlayerLayout extends ConsumerWidget {
     required this.onCoverTap,
     required this.onPageChanged,
     required this.onMinimize,
-    required this.onTrackNavigation,
+    required this.onOpenAlbum,
+    required this.onOpenArtist,
   });
 
   final MediaItem mediaItem;
@@ -92,9 +95,12 @@ class CodaPlayerLayout extends ConsumerWidget {
   final VoidCallback? onCoverTap;
   final ValueChanged<int> onPageChanged;
   final VoidCallback onMinimize;
-  final Future<void> Function(BuildContext, MediaItem) onTrackNavigation;
 
-  static const _compactHeader = 64.0;
+  /// Opens the song's album, an episode's show or a file's book.
+  final ValueChanged<MediaItem> onOpenAlbum;
+
+  /// Opens the artist named at a place in the item's artist line.
+  final void Function(MediaItem item, int place) onOpenArtist;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,26 +163,13 @@ class CodaPlayerLayout extends ConsumerWidget {
     children: [
       Expanded(
         child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Too low for the artwork over the controls: the page scrolls.
-            final height = math.max(
-              constraints.maxHeight,
-              page == 0 ? needed + 140 : 0.0,
-            );
-            final stage = SizedBox(
-              height: height,
-              child: _stage(
-                context,
-                Size(constraints.maxWidth, height),
-                needed: needed,
-                coverSize: coverSize,
-                volume: volume,
-              ),
-            );
-            return height > constraints.maxHeight
-                ? SingleChildScrollView(child: stage)
-                : stage;
-          },
+          builder: (context, constraints) => _CodaStage(
+            player: this,
+            room: constraints.biggest,
+            needed: needed,
+            coverSize: coverSize,
+            volume: volume,
+          ),
         ),
       ),
       PlayerLyricsControlsCollapse(
@@ -185,107 +178,6 @@ class CodaPlayerLayout extends ConsumerWidget {
       ),
     ],
   );
-
-  Widget _stage(
-    BuildContext context,
-    Size size, {
-    required double needed,
-    required double coverSize,
-    required bool volume,
-  }) {
-    final motion = mornyePlayerPanelMotion(context);
-    final band = math.min(size.width, size.height - needed);
-    // Nearly square, the artwork fills the band and loses a sliver. A lower
-    // band shows all of it in the middle.
-    final fills = band >= size.width * 0.8 && coverSize >= 1;
-    final side = math.max(0.0, band * math.min(1.0, coverSize));
-    final expandedRect = coverFills
-        ? Offset.zero & size
-        : fills
-        ? Rect.fromLTWH(0, 0, size.width, band)
-        : Rect.fromLTWH((size.width - side) / 2, (band - side) / 2, side, side);
-    const compactRect = Rect.fromLTWH(CodaTheme.pageInset, 8, 48, 48);
-    final open = page == 0;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (!open)
-          Positioned.fill(
-            top: _compactHeader,
-            child: _panel(context, volume: volume, stageHeight: size.height),
-          ),
-        if (!open)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: _compactHeader,
-            child: _CompactHeader(
-              mediaItem: mediaItem,
-              metadata: metadata,
-              colorScheme: colorScheme,
-              onMinimize: onMinimize,
-              onTrackNavigation: onTrackNavigation,
-            ),
-          ),
-        if (open && !coverFills)
-          Positioned(
-            top: band + CodaScrubber.barHeight,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _controls(context, volume: volume),
-          ),
-        AnimatedPositioned.fromRect(
-          duration: motion.duration,
-          curve: motion.curve,
-          rect: open ? expandedRect : compactRect,
-          child: open
-              ? _expandedArtwork(context)
-              : Semantics(
-                  button: true,
-                  label: context.l10n.nowPlayingTabPlayer,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onPageChanged(0),
-                    child: PlayerArtworkDragRegion(
-                      child: PlayerTransitionArtwork(
-                        artworkKey: compactArtworkKey,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: PlayerArtwork(
-                            artUri: mediaItem.artUri?.toString(),
-                            colorScheme: colorScheme,
-                            cacheWidth: PlayerArtwork.transitionCacheWidth(
-                              context,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-        ),
-        if (open && coverFills) Positioned.fill(child: coverBar),
-        if (open && !coverFills) ...[
-          // The line sits on the artwork's lower edge.
-          if (!mediaKindOf(mediaItem).isLive)
-            Positioned(
-              top: band - CodaScrubber.height / 2,
-              left: 0,
-              right: 0,
-              height: CodaScrubber.height,
-              child: _scrubber(),
-            ),
-          PositionedDirectional(
-            top: 0,
-            start: 0,
-            child: _MinimizeButton(onPressed: onMinimize, overArtwork: fills),
-          ),
-        ],
-      ],
-    );
-  }
 
   Widget _scrubber() => Directionality(
     textDirection: TextDirection.ltr,
@@ -299,14 +191,43 @@ class CodaPlayerLayout extends ConsumerWidget {
     ),
   );
 
+  /// The small cover over the lyrics or the queue leads back to the player.
+  Widget _compactArtwork(BuildContext context) => Semantics(
+    button: true,
+    label: context.l10n.nowPlayingTabPlayer,
+    child: GestureDetector(
+      key: const ValueKey('coda-player-small-artwork'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onPageChanged(0),
+      child: PlayerArtworkDragRegion(
+        child: PlayerTransitionArtwork(
+          artworkKey: compactArtworkKey,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: PlayerArtwork(
+              artUri: mediaItem.artUri?.toString(),
+              colorScheme: colorScheme,
+              cacheWidth: PlayerArtwork.transitionCacheWidth(context),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// The large cover opens the lyrics, and closes a panel that stands beside
+  /// it.
   Widget _expandedArtwork(BuildContext context) {
-    final tap = onCoverTap;
     final live = mediaKindOf(mediaItem).isLive;
+    final open = page != 0;
+    final tap = open ? null : onCoverTap;
     return PlayerArtworkDragRegion(
       child: Semantics(
-        button: tap != null || !live,
+        button: tap != null || open || !live,
         label: tap != null
             ? context.l10n.nowPlayingHideControls
+            : open
+            ? context.l10n.nowPlayingTabPlayer
             : live
             ? null
             : mediaKindOf(mediaItem).isSpoken
@@ -315,7 +236,13 @@ class CodaPlayerLayout extends ConsumerWidget {
         child: GestureDetector(
           key: const ValueKey('coda-player-artwork'),
           behavior: HitTestBehavior.opaque,
-          onTap: tap ?? (live ? null : () => onPageChanged(1)),
+          onTap:
+              tap ??
+              (open
+                  ? () => onPageChanged(0)
+                  : live
+                  ? null
+                  : () => onPageChanged(1)),
           child: PlayerTransitionArtwork(
             artworkKey: expandedArtworkKey,
             child: SizedBox.expand(child: ClipRect(child: artwork)),
@@ -355,15 +282,10 @@ class CodaPlayerLayout extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: _Names(
-                      mediaItem: mediaItem,
-                      metadata: metadata,
-                      seekPreview: seekPreview,
-                      colorScheme: colorScheme,
+                      player: this,
                       grow: math
                           .min(box.maxWidth / 320, box.maxHeight / 200)
                           .clamp(1.0, 1.25),
-                      onLyrics: () => onPageChanged(1),
-                      onTrackNavigation: onTrackNavigation,
                     ),
                   ),
                   _transport(),
@@ -376,40 +298,18 @@ class CodaPlayerLayout extends ConsumerWidget {
         ),
       );
 
-  /// The lyrics or the queue over the transport.
-  Widget _panel(
-    BuildContext context, {
-    required bool volume,
-    required double stageHeight,
-  }) => Column(
-    children: [
-      const _Hairline(),
-      Expanded(child: _panelContent(context)),
-      PlayerLyricsControlsCollapse(
-        hidden: page == 1 && controlsHidden,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _Hairline(),
-            if (!mediaKindOf(mediaItem).isLive)
-              SizedBox(height: 28, child: _LowScrubber(child: _scrubber())),
-            _clocks(),
-            _transport(),
-            if (volume && stageHeight >= 560)
-              PlayerVolumeControl(foreground: colorScheme.onSurface),
-          ],
-        ),
-      ),
-    ],
-  );
-
   Widget _panelContent(BuildContext context) => page == 2
       ? Padding(
           key: const ValueKey('coda-queue'),
           padding: const EdgeInsets.only(top: 12),
-          child: MornyePlayerQueue(
-            colorScheme: colorScheme,
-            foreground: colorScheme.onSurface,
+          // Its last row fades out over the arrow, as the lyrics do.
+          child: ScrollEdgeFade(
+            fadeContent: true,
+            size: 32,
+            child: MornyePlayerQueue(
+              colorScheme: colorScheme,
+              foreground: colorScheme.onSurface,
+            ),
           ),
         )
       : Stack(
@@ -500,8 +400,19 @@ class CodaPlayerLayout extends ConsumerWidget {
                                 );
                         },
                       )
-                    : _panelContent(context),
+                    : _FadeIn(
+                        key: const ValueKey('panel'),
+                        child: _panelContent(context),
+                      ),
               ),
+              if (!open)
+                SizedBox(
+                  height: 30,
+                  child: _PanelArrow(
+                    color: colorScheme.onSurface,
+                    onTap: () => onPageChanged(0),
+                  ),
+                ),
               footer,
             ],
           ),
@@ -525,6 +436,26 @@ class _LowScrubber extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+/// Fades in once, where it takes the place of something else.
+class _FadeIn extends StatelessWidget {
+  const _FadeIn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = PlayerLyricsControlsVisibility.motion(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: motion.duration,
+      curve: motion.curve,
+      builder: (context, shown, child) =>
+          Opacity(opacity: shown.clamp(0, 1), child: child),
+      child: child,
+    );
+  }
 }
 
 class _Hairline extends StatelessWidget {
@@ -580,92 +511,89 @@ class _MinimizeButton extends StatelessWidget {
 
 /// The song's name over its artist and album, both centered.
 class _Names extends StatelessWidget {
-  const _Names({
-    required this.mediaItem,
-    required this.metadata,
-    required this.seekPreview,
-    required this.colorScheme,
-    required this.grow,
-    required this.onLyrics,
-    required this.onTrackNavigation,
-  });
+  const _Names({required this.player, required this.grow});
 
-  final MediaItem mediaItem;
-  final PlayerMetadataController metadata;
-  final PlaybackSeekPreview seekPreview;
-  final ColorScheme colorScheme;
+  final CodaPlayerLayout player;
 
   /// How much larger than on iOS 9's 320 points the type is.
   final double grow;
-  final VoidCallback onLyrics;
-  final Future<void> Function(BuildContext, MediaItem) onTrackNavigation;
 
   @override
   Widget build(BuildContext context) {
-    final kind = mediaKindOf(mediaItem);
+    final kind = mediaKindOf(player.mediaItem);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         PlayerTrackSwipeTitles(
-          current: mediaItem,
-          builder: (item) => Builder(
-            builder: (titleContext) => InkWell(
-              onTap: _codaLeadsNowhere(item)
-                  ? null
-                  : () => onTrackNavigation(titleContext, item),
-              child: _TitleLines(
-                item: item,
-                metadata: metadata,
-                colorScheme: colorScheme,
-                grow: grow,
-              ),
-            ),
-          ),
+          current: player.mediaItem,
+          builder: (item) =>
+              _TitleLines(item: item, player: player, grow: grow),
         ),
         if (kind.isSong)
           PlayerLyricPreview(
-            metadata: metadata,
-            seekPreview: seekPreview,
-            colorScheme: colorScheme,
-            onTap: onLyrics,
+            metadata: player.metadata,
+            seekPreview: player.seekPreview,
+            colorScheme: player.colorScheme,
+            onTap: () => player.onPageChanged(1),
           )
         else
-          PlayerSpokenDetails(kind: kind, color: colorScheme.onSurfaceVariant),
+          PlayerSpokenDetails(
+            kind: kind,
+            color: player.colorScheme.onSurfaceVariant,
+          ),
       ],
     );
   }
 }
 
-/// A station's second line is what is on air, with nowhere to go.
-bool _codaLeadsNowhere(MediaItem item) =>
-    mediaKindOf(item).isLive ||
-    (item.artist ?? '').trim().isEmpty && (item.album ?? '').trim().isEmpty;
-
+/// The name of what plays and who it is by. The song's or the album's name
+/// opens the album, an artist's name that artist.
 class _TitleLines extends ConsumerWidget {
   const _TitleLines({
     required this.item,
-    required this.metadata,
-    required this.colorScheme,
+    required this.player,
     this.grow = 1,
     this.compact = false,
   });
 
   final MediaItem item;
-  final PlayerMetadataController metadata;
-  final ColorScheme colorScheme;
+  final CodaPlayerLayout player;
   final double grow;
   final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playing = ref.watch(playbackPlayingProvider);
+    final colorScheme = player.colorScheme;
     final text = Theme.of(context).textTheme;
+    final kind = mediaKindOf(item);
     final album = (item.album ?? '').trim();
     final artist = playerSubtitle(context, ref, item);
+    final named = artist.trim().isNotEmpty;
     final second = [
       artist,
-      if (!compact && mediaKindOf(item).isSong) album,
+      if (!compact && kind.isSong) album,
     ].where((part) => part.trim().isNotEmpty).join(' \u2013 ');
+    // A station's second line is what is on air, with nowhere to go.
+    final toAlbum = kind.isLive || (album.isEmpty && (kind.isSong || !named))
+        ? null
+        : () => player.onOpenAlbum(item);
+    final ValueChanged<int>? toPlace = kind.isSong && named
+        ? (place) => place > artist.length
+              ? toAlbum?.call()
+              : player.onOpenArtist(item, place)
+        : toAlbum == null
+        ? null
+        : (_) => toAlbum();
+    // Room for a finger over and under the two lines.
+    final scaler = MediaQuery.textScalerOf(context);
+    final edge = compact
+        ? ((_StageLayout.header -
+                      scaler.scale(16) * 1.25 -
+                      scaler.scale(13) * 1.3) /
+                  2)
+              .clamp(0.0, 8.0)
+        : 6.0;
     Widget line(Object key, Widget child) => OverflowMarquee(
       resetKey: key,
       playing: playing && !context.isPaper,
@@ -679,26 +607,37 @@ class _TitleLines extends ConsumerWidget {
       children: [
         line(
           (item.id, item.title),
-          PlayerMetadataTitle(
-            mediaItem: item,
-            metadata: metadata,
-            maxLines: 1,
-            style: text.bodyLarge!.copyWith(
-              fontSize: compact ? 16 : 17.5 * grow,
-              height: 1.25,
-              letterSpacing: -0.2,
-              fontWeight: context.isPaper || compact
-                  ? FontWeight.w600
-                  : FontWeight.w500,
-              color: colorScheme.onSurface,
+          Semantics(
+            button: toAlbum != null,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: toAlbum,
+              child: Padding(
+                padding: EdgeInsets.only(top: edge),
+                child: PlayerMetadataTitle(
+                  mediaItem: item,
+                  metadata: player.metadata,
+                  maxLines: 1,
+                  style: text.bodyLarge!.copyWith(
+                    fontSize: compact ? 16 : 17.5 * grow,
+                    height: 1.25,
+                    letterSpacing: -0.2,
+                    fontWeight: context.isPaper || compact
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
         line(
           (item.id, second),
-          Text(
+          TapPlaceText(
             second,
-            maxLines: 1,
+            onTap: toPlace,
+            padding: EdgeInsets.only(bottom: edge),
             style: text.bodyLarge!.copyWith(
               fontSize: compact ? 13 : 12.5 * grow,
               height: 1.3,
@@ -714,47 +653,30 @@ class _TitleLines extends ConsumerWidget {
 
 /// The names beside the small cover of the lyrics and queue pages.
 class _CompactHeader extends StatelessWidget {
-  const _CompactHeader({
-    required this.mediaItem,
-    required this.metadata,
-    required this.colorScheme,
-    required this.onMinimize,
-    required this.onTrackNavigation,
-  });
+  const _CompactHeader({required this.player});
 
-  final MediaItem mediaItem;
-  final PlayerMetadataController metadata;
-  final ColorScheme colorScheme;
-  final VoidCallback onMinimize;
-  final Future<void> Function(BuildContext, MediaItem) onTrackNavigation;
+  final CodaPlayerLayout player;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(
-      start: CodaTheme.pageInset + 48 + 12,
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: PlayerTrackSwipeTitles(
-            current: mediaItem,
-            builder: (item) => Builder(
-              builder: (titleContext) => InkWell(
-                onTap: _codaLeadsNowhere(item)
-                    ? null
-                    : () => onTrackNavigation(titleContext, item),
-                child: _TitleLines(
-                  item: item,
-                  metadata: metadata,
-                  colorScheme: colorScheme,
-                  compact: true,
-                ),
-              ),
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    // The bar is as high as the cover; two lines fit it up to here.
+    maxScaleFactor: 1.6,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: CodaTheme.pageInset + 48 + 12,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: PlayerTrackSwipeTitles(
+              current: player.mediaItem,
+              builder: (item) =>
+                  _TitleLines(item: item, player: player, compact: true),
             ),
           ),
-        ),
-        _MinimizeButton(onPressed: onMinimize, overArtwork: false),
-      ],
+          _MinimizeButton(onPressed: player.onMinimize, overArtwork: false),
+        ],
+      ),
     ),
   );
 }

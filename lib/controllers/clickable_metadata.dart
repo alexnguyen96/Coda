@@ -144,11 +144,15 @@ bool _canSearchMetadataProvider(
   );
 }
 
+/// Opens the page of the artist in [artistNames], asking which one of
+/// several. [place], where in [artistNames] a finger was, answers that, and
+/// opens the artist's page itself without asking about the Library's.
 Future<void> navigateToArtistCredits(
   BuildContext context, {
   required String artistNames,
   String? artistIds,
   String? extensionId,
+  int? place,
 }) async {
   final artists = _buildArtistTapTargets(artistNames, artistIds);
   if (artists.isEmpty) {
@@ -157,6 +161,8 @@ Future<void> navigateToArtistCredits(
   }
   final selected = artists.length == 1
       ? artists.single
+      : place != null
+      ? _artistNamedAt(place, artistNames, artists)
       : await showAppBottomSheet<_ArtistTapTarget>(
           context: context,
           useRootNavigator: true,
@@ -185,7 +191,31 @@ Future<void> navigateToArtistCredits(
     artistName: selected.name,
     artistId: selected.artistId,
     extensionId: extensionId,
+    askFirst: place == null,
   );
+}
+
+/// The artist of the credit [names] a finger at [place] means.
+@visibleForTesting
+String artistNamedAt(int place, String names) =>
+    _artistNamedAt(place, names, _buildArtistTapTargets(names, null)).name;
+
+/// The last of [artists] that starts in [names] before [place].
+_ArtistTapTarget _artistNamedAt(
+  int place,
+  String names,
+  List<_ArtistTapTarget> artists,
+) {
+  var found = artists.first;
+  var from = 0;
+  for (final artist in artists) {
+    final start = names.indexOf(artist.name, from);
+    if (start < 0) continue;
+    if (start > place) break;
+    found = artist;
+    from = start + artist.name.length;
+  }
+  return found;
 }
 
 /// Opens the artist's page. Of an artist with songs in the Library it first

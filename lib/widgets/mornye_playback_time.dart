@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/decorative_phase.dart';
 import 'package:mornye/widgets/desktop/desktop_window.dart'
@@ -74,7 +75,9 @@ class _MornyePlaybackTimeState extends State<MornyePlaybackTime> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // On iOS 9 a new second simply takes the place of the last.
     _reduceMotion =
+        context.isCoda ||
         MediaQuery.disableAnimationsOf(context) ||
         desktopSoftwareRenderingFor(context);
     _motionEnabled = !_reduceMotion && TickerMode.valuesOf(context).enabled;
