@@ -13,6 +13,8 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ## [Unreleased]
 
+## [5.6.13] - 2026-12-29
+
 ### Added
 
 - **Covers for playlists without one**: a Spotify or Apple Music playlist that has no picture there now gets a cover like Apple's own mixes: its name in bold white on the color of its first song's album. Long names take smaller letters and end in "…" when they still do not fit. The cover follows a new name or another first song. A picture you choose yourself stays, and so does none if you take the cover off.
