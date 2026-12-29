@@ -11058,6 +11058,10 @@
   "@nowPlayingTabPlayer": {
     "description": "Tab label for the player view"
   },
+  "nowPlayingBackToPlayer": "Back to player",
+  "@nowPlayingBackToPlayer": {
+    "description": "Spoken name of the arrow over the seek bar that closes the lyrics or the queue and brings the player back"
+  },
   "nowPlayingTranscript": "Transcript",
   "transcriptImport": "Import Subtitles",
   "transcriptEmpty": "Open an SRT, VTT or LRC file, or create a transcript on this device.",
@@ -21838,23 +21842,15 @@
   "@homeLastfmReleaseOut": {
     "description": "Under a release that is not out yet; {date} is a short date such as Jan 8"
   },
-  "homeLastfmConnectTitle": "Bring in your Last.fm",
-  "@homeLastfmConnectTitle": {
-    "description": "Title of the Home row that leads to connecting Last.fm"
-  },
-  "homeLastfmConnectMessage": "Recommendations, new releases, recent albums and a blast from the past, on this page.",
-  "@homeLastfmConnectMessage": {
-    "description": "Text of the Home row that leads to connecting Last.fm"
-  },
   "lastfmKeysTitle": "Last.fm API Account",
   "@lastfmKeysTitle": {
     "description": "Title of the row and the sheet where the person enters their own Last.fm API key and secret"
   },
-  "lastfmKeysHelp": "Coda reaches Last.fm through an API account of your own. It is free: create one at Last.fm, then paste its key and shared secret here. They stay on this device.",
+  "lastfmKeysHelp": "Coda reaches Last.fm through an API account of your own. Last.fm gives new ones to Last.fm Pro subscribers: create one there, then paste its key and shared secret here. They stay on this device.",
   "@lastfmKeysHelp": {
     "description": "Explains why and where to get a Last.fm API key and shared secret"
   },
-  "lastfmKeysNeeded": "Needed to connect. It is free and takes a minute.",
+  "lastfmKeysNeeded": "Needed to connect. Last.fm asks for Last.fm Pro to make a new one.",
   "@lastfmKeysNeeded": {
     "description": "Under the API account row while no key is set"
   },

@@ -209,6 +209,9 @@ class _HomeQuickPlay extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final songs = ref.watch(homeQuickSongsProvider.select((s) => s.value));
+    if (_codaLook(context)) {
+      return _HomeCodaQuickRow(songs: songs, expected: expected);
+    }
     final colorScheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -220,42 +220,6 @@ class _HomeLastfmTile extends ConsumerWidget {
   }
 }
 
-/// Leads to connecting Last.fm while nothing is connected, from the end of
-/// Home, where its shelves would be.
-class _HomeLastfmInvite extends ConsumerWidget {
-  const _HomeLastfmInvite();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final wanted = ref.watch(
-      settingsProvider.select(
-        (s) => HomeSection.values.any(
-          (section) => section.lastfm != null && s.homeShows(section),
-        ),
-      ),
-    );
-    if (!wanted || ref.watch(lastfmListenerProvider) != null) {
-      return const SizedBox.shrink();
-    }
-    final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: SettingsGroup(
-        children: [
-          SettingsItem(
-            key: const ValueKey('home-lastfm-invite'),
-            leading: const AccountLogoTile(AccountLogo.lastfm),
-            title: l10n.homeLastfmConnectTitle,
-            subtitle: l10n.homeLastfmConnectMessage,
-            onTap: () => pushPage<void>(context, (_) => const AccountsPage()),
-            showDivider: false,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Continue listening as a line of an iOS 9 list: the cover, the names over
 /// how far it was heard, and a bare play mark.
 class _HomeCodaResume extends StatelessWidget {

@@ -6,6 +6,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/coda_tint.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/marked_name.dart';
 import 'package:mornye/widgets/app_icon.dart';
 
 /// The space between two covers, which stand almost edge to edge.
@@ -205,8 +206,6 @@ class CodaRoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paper = context.isPaper;
-    final ink = paper ? Colors.black : const Color(0xff4a4a4c);
     return Tooltip(
       message: label,
       child: Semantics(
@@ -220,23 +219,51 @@ class CodaRoundButton extends StatelessWidget {
           child: SizedBox.square(
             dimension: 44,
             child: Center(
-              child: SizedBox.square(
-                dimension: size,
-                child: CustomPaint(
-                  painter: _RoundPainter(
-                    fill: paper ? Colors.white : const Color(0xd9f2f2f4),
-                    ink: ink,
-                    ring: progress,
-                    outlined: paper,
-                  ),
-                  child: Center(
-                    child:
-                        glyph ?? AppIcon(icon, size: size * 0.48, color: ink),
-                  ),
-                ),
+              child: CodaRoundBadge(
+                icon: icon,
+                size: size,
+                progress: progress,
+                glyph: glyph,
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pale disc of a [CodaRoundButton] by itself, for a card that is
+/// pressed as a whole.
+class CodaRoundBadge extends StatelessWidget {
+  const CodaRoundBadge({
+    super.key,
+    required this.icon,
+    this.size = 26,
+    this.progress,
+    this.glyph,
+  });
+
+  final IconData icon;
+  final double size;
+  final double? progress;
+  final Widget? glyph;
+
+  @override
+  Widget build(BuildContext context) {
+    final paper = context.isPaper;
+    final ink = paper ? Colors.black : const Color(0xff4a4a4c);
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: _RoundPainter(
+          fill: paper ? Colors.white : const Color(0xd9f2f2f4),
+          ink: ink,
+          ring: progress,
+          outlined: paper,
+        ),
+        child: Center(
+          child: glyph ?? AppIcon(icon, size: size * 0.48, color: ink),
         ),
       ),
     );
@@ -333,16 +360,10 @@ class CodaCoverCaption extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: title),
-                if (explicit) codaExplicitMark(scheme.onSurfaceVariant),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
+          MarkedName(
+            title,
+            explicit: explicit,
+            centered: true,
             style: caption.copyWith(
               fontSize: 12.5,
               height: 1.3,
@@ -407,13 +428,15 @@ class CodaCoverTile extends StatelessWidget {
     final tile = CodaPress(
       onTap: onTap,
       onMenu: onMenu,
-      label:
-          semanticLabel ??
-          [
-            title,
-            if (subtitle.isNotEmpty) subtitle,
-            if (explicit) context.l10n.metadataExplicitValue,
-          ].join(', '),
+      label: [
+        if (semanticLabel case final label?)
+          label
+        else ...[
+          title,
+          if (subtitle.isNotEmpty) subtitle,
+        ],
+        if (explicit) context.l10n.metadataExplicitValue,
+      ].join(', '),
       child: SizedBox(
         width: side,
         child: Column(
@@ -449,15 +472,6 @@ class CodaCoverTile extends StatelessWidget {
     );
   }
 }
-
-/// The small boxed E after a name.
-InlineSpan codaExplicitMark(Color color) => WidgetSpan(
-  alignment: PlaceholderAlignment.middle,
-  child: Padding(
-    padding: const EdgeInsetsDirectional.only(start: 4),
-    child: Icon(Icons.explicit, size: 12, color: color),
-  ),
-);
 
 /// Covers three across that run on to the side, in two lines where there are
 /// enough of them.
@@ -681,16 +695,9 @@ class CodaListRow extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(text: title),
-                                if (explicit)
-                                  codaExplicitMark(scheme.onSurfaceVariant),
-                              ],
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          MarkedName(
+                            title,
+                            explicit: explicit,
                             style: theme.textTheme.bodyLarge?.copyWith(
                               fontSize: 16.5,
                               height: 1.25,

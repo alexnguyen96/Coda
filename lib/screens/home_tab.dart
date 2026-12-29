@@ -13,6 +13,7 @@ import 'package:mornye/widgets/coda/coda_browse.dart';
 import 'package:mornye/widgets/coda/coda_feed.dart';
 import 'package:mornye/widgets/coda/coda_feed_page.dart';
 import 'package:mornye/widgets/coda/coda_shelf.dart';
+import 'package:mornye/widgets/coda/coda_tone_tile.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/backup_restore_flow.dart'
     show pickAndRestoreBackup;
@@ -37,6 +38,7 @@ import 'package:mornye/widgets/app_shape.dart';
 import 'package:mornye/widgets/expressive_actions.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
+import 'package:mornye/widgets/marked_name.dart';
 import 'package:mornye/widgets/mini_player_handoff.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_menu_button.dart';
@@ -75,9 +77,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/status_icons.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/coda/coda_search_field.dart';
-import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/services/music_recognition_library.dart';
-import 'package:mornye/screens/settings/accounts_page.dart';
 import 'package:mornye/providers/music_recognition_provider.dart';
 import 'package:mornye/providers/lastfm_home_provider.dart';
 import 'package:mornye/models/recognized_song.dart';
@@ -296,6 +296,7 @@ import 'package:mornye/widgets/desktop/desktop_link_devices_sheet.dart'
 import 'package:mornye/widgets/link/link_devices_sheet.dart'
     show showLinkDevicesSheet;
 import 'package:mornye/models/home_pin.dart';
+import 'package:mornye/utils/genre_tags.dart';
 import 'package:mornye/providers/home_pins_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/library_genres_provider.dart';
@@ -304,6 +305,7 @@ import 'package:mornye/screens/library_directory_screen.dart';
 
 export 'package:mornye/screens/extension_collection_screens.dart';
 
+part 'home_tab_coda_quick.dart';
 part 'home_tab_coda_search.dart';
 part 'home_tab_context.dart';
 part 'home_tab_covers.dart';

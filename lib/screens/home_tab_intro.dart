@@ -1298,7 +1298,6 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
               ? context.tokens.gapXl
               : 28,
         ),
-        if (coda) const _HomeLastfmInvite(),
         const _HomeEditButton(),
       ],
     ];
@@ -3088,7 +3087,9 @@ class _HomePlayedShelf extends ConsumerWidget {
               size: coverSize,
               title: title,
               subtitle: track.artist,
-              explicit: !byAlbum && _libraryItemExplicit(item),
+              // An explicit song makes its album explicit too.
+              explicit:
+                  (!byAlbum || context.isCoda) && _libraryItemExplicit(item),
               semanticLabel: context.l10n.a11yOpenTrackByArtist(
                 title,
                 track.artist,
@@ -3132,6 +3133,7 @@ class _HomeLibraryAlbumsShelf extends StatelessWidget {
               size: coverSize,
               title: album.name,
               subtitle: album.artist,
+              explicit: album.explicit,
               semanticLabel: context.l10n.a11yOpenAlbum(album.name),
               cover: _homeAlbumArtwork(context, album, coverSize),
               onTap: () => _openHomeLibraryAlbum(context, album),
@@ -3456,17 +3458,18 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
     required Widget child,
     required VoidCallback onTap,
   }) {
+    final corner = Corners.tile(12);
     return MornyeZoomSource(
-      radius: 12,
+      radius: corner,
       child: Semantics(
         button: true,
         label: label,
         excludeSemantics: true,
         child: OpeningCard(
-          corner: 12,
+          corner: corner,
           settled: widget.settled,
           child: ClipRRect(
-            borderRadius: Corners.cover(12),
+            borderRadius: BorderRadius.circular(corner),
             child: Stack(
               children: [
                 child,
@@ -3656,9 +3659,10 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
   }
 
   Widget _shelf(List<_TopPick> order, List<int?> seedOf) {
-    return LayoutBuilder(
+    final coda = _codaLook(context);
+    final shelf = LayoutBuilder(
       builder: (context, constraints) {
-        final inset = widget.inset;
+        final inset = coda ? CodaTheme.pageInset : widget.inset;
         final content = constraints.maxWidth - 2 * inset;
         final mornyeDesktop = isDesktopPlatform && context.isMornye;
         // Measured on the reference app: 260pt cards 20pt apart.
@@ -3737,6 +3741,13 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
         );
       },
     );
+    // Round corners need air between the bands of Coda's sections.
+    return coda
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: shelf,
+          )
+        : shelf;
   }
 }
 

@@ -57,9 +57,10 @@ opens the wrong app, close that one first.
 
 ## Last.fm
 
-The Last.fm shelves need an API key, which is free at
-[last.fm/api](https://www.last.fm/api/account/create). Enter the key and its
-secret in Settings > Accounts. Covers and release dates come from Deezer's open
+The Last.fm shelves need an API key from
+[last.fm/api](https://www.last.fm/api/account/create). Since December 2026
+Last.fm gives new ones to Last.fm Pro subscribers. Enter the key and its secret
+in Settings > Accounts. Covers and release dates come from Deezer's open
 API, which gets only the names of artists, albums and songs.
 
 ## Build

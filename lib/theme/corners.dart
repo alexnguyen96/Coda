@@ -4,8 +4,9 @@ import 'package:flutter/painting.dart';
 ///
 /// Mornye and Material round each site to its own radius. Coda has the small
 /// corners of iOS 9 on whatever is pressed, typed in or set apart, and none
-/// on a cover. The sites ask here, so that none has to know the style.
-/// People stay in circles: a site that draws one does not ask.
+/// on a cover, except for the featured tiles of Home. The sites ask here, so
+/// that none has to know the style. People stay in circles: a site that draws
+/// one does not ask.
 abstract final class Corners {
   /// Set by the theme at the root of the app, and nowhere else.
   static bool small = false;
@@ -38,6 +39,9 @@ abstract final class Corners {
 
   static BorderRadius cover(double radius) =>
       small ? BorderRadius.zero : BorderRadius.circular(radius);
+
+  /// The corners of a featured tile of Home, as large as Apple Music's own.
+  static double tile(double radius) => small ? 9 : radius;
 
   /// A pill, or a control.
   static OutlinedBorder stadium({BorderSide side = BorderSide.none}) => small
