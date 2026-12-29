@@ -13,6 +13,8 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ## [Unreleased]
 
+## [5.6.12] - 2026-12-29
+
 ### Added
 
 - **Feedback sounds and haptics off**: *Settings > Appearance* has two new switches for the whole app. *Feedback sounds* is for the clicks as you touch it, *Feedback haptics* for the small vibrations when you tap, hold or swipe. Both start on, and each can be turned off alone. *Music haptics* keeps its own switch.
@@ -30,6 +32,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ### Fixed
 
+- **An update that stores can install**: 5.6.11 still called itself 5.6.10 inside, so a store could refuse it or see nothing new. This release has everything that was in it, under the right number.
 - **Albums in *Recently Played* open**: a tap on an album there played one of its songs. Now it opens the album, from your *Library* when it has it. A song without an album still plays.
 - **Apple Music libraries that stopped halfway**: one playlist that Apple could not deliver ended the whole sync with *Something went wrong*, and the next try began at the first playlist again. Now Coda asks for it in smaller parts, then in another way, then once more at the end. If it still fails, the playlist says so, a tap tries it again, and everything else comes in. A sync that breaks off goes on where it stopped, and a message about an error at the service has its number.
 
