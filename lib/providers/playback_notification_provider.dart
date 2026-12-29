@@ -21,6 +21,7 @@ final playbackNotificationProvider = Provider.autoDispose
       final mornye = ref.watch(
         themeProvider.select((theme) => theme.style.isCupertino),
       );
+      final love = ref.watch(loveControlsProvider);
       final item = ref.watch(localMediaItemProvider).value;
       final track = item == null
           ? null
@@ -40,6 +41,7 @@ final playbackNotificationProvider = Provider.autoDispose
         runtime.configureNotification(
           presentation: PlaybackNotification(
             mornye: mornye,
+            love: love,
             mediaId: item?.id,
             source: item?.extras?['source']?.toString(),
             loved: loved,

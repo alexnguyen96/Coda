@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/animation_utils.dart'
     show ShimmerLoading, SkeletonBox;
@@ -65,12 +65,26 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
     }
   }
 
-  /// No period can help then, so the empty page says how to add artists.
-  bool _noFavoriteArtists() => ref.watch(
-    libraryCollectionsProvider.select(
-      (s) => s.isLoaded && s.favoriteArtists.isEmpty,
-    ),
-  );
+  /// No period can help then, so the empty page says what it follows.
+  bool _nobodyToFollow() =>
+      ref.watch(releaseArtistsProvider.select((s) => s?.isEmpty ?? false));
+
+  /// The words of the page, by whose releases it shows.
+  ({String about, String nobody, String nobodyHint, String empty}) _words(
+    AppLocalizations l10n,
+  ) => LoveControls.shown
+      ? (
+          about: l10n.weeklyReleasesDescription,
+          nobody: l10n.collectionFavoriteArtistsEmptyTitle,
+          nobodyHint: l10n.weeklyReleasesNoFavoritesMessage,
+          empty: l10n.weeklyReleasesEmpty,
+        )
+      : (
+          about: l10n.weeklyReleasesLibraryDescription,
+          nobody: l10n.weeklyReleasesNoLibraryTitle,
+          nobodyHint: l10n.weeklyReleasesNoLibraryMessage,
+          empty: l10n.weeklyReleasesLibraryEmpty,
+        );
 
   /// The last releases found, which stay while a refresh looks for more.
   AsyncValue<WeeklyReleaseFeed>? _found;
@@ -115,7 +129,7 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                                 end: 8,
                               ),
                               child: Text(
-                                context.l10n.weeklyReleasesDescription,
+                                _words(context.l10n).about,
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
                                       color: Theme.of(
@@ -125,7 +139,7 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                               ),
                             )
                           else
-                            Text(context.l10n.weeklyReleasesDescription),
+                            Text(_words(context.l10n).about),
                           const SizedBox(height: 16),
                           SettingsSegmentedChoice<int>(
                             selected: _days,
@@ -185,23 +199,21 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                                 ),
                               ),
                             ),
-                          if (releases.isEmpty && _noFavoriteArtists())
+                          if (releases.isEmpty && _nobodyToFollow())
                             SliverToBoxAdapter(
                               child: EmptyState(
-                                icon: Icons.favorite_border,
-                                title: context
-                                    .l10n
-                                    .collectionFavoriteArtistsEmptyTitle,
-                                message: context
-                                    .l10n
-                                    .weeklyReleasesNoFavoritesMessage,
+                                icon: LoveControls.shown
+                                    ? Icons.favorite_border
+                                    : Icons.album_outlined,
+                                title: _words(context.l10n).nobody,
+                                message: _words(context.l10n).nobodyHint,
                               ),
                             )
                           else if (releases.isEmpty)
                             SliverToBoxAdapter(
                               child: EmptyState(
-                                icon: Icons.new_releases_outlined,
-                                title: context.l10n.weeklyReleasesEmpty,
+                                icon: Icons.album_outlined,
+                                title: _words(context.l10n).empty,
                               ),
                             ),
                           if (releases.isNotEmpty)
@@ -310,7 +322,7 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                   children: [
                     _desktopPeriodBar(context),
                     const SizedBox(height: 18),
-                    Text(l10n.weeklyReleasesDescription, style: gray),
+                    Text(_words(l10n).about, style: gray),
                     if (data != null && data.unavailableArtists.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -338,13 +350,13 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                 data: (data) {
                   final releases = data.inPeriod(DateTime.now(), _days);
                   if (releases.isEmpty) {
-                    return _noFavoriteArtists()
+                    return _nobodyToFollow()
                         ? _desktopNote(
                             context,
-                            l10n.collectionFavoriteArtistsEmptyTitle,
-                            message: l10n.weeklyReleasesNoFavoritesMessage,
+                            _words(l10n).nobody,
+                            message: _words(l10n).nobodyHint,
                           )
-                        : _desktopNote(context, l10n.weeklyReleasesEmpty);
+                        : _desktopNote(context, _words(l10n).empty);
                   }
                   return SliverMainAxisGroup(
                     slivers: [

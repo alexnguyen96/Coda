@@ -15,6 +15,9 @@ typedef CatalogRelease = ({
 
   /// album, single or ep.
   String kind,
+
+  /// How many people there keep it.
+  int fans,
   bool explicit,
 });
 
@@ -73,10 +76,10 @@ class MusicCatalog {
     final key = catalogName(name);
     if (key.isEmpty) return null;
     if (_artists.get(key) case final known?) return known;
-    return _asking[key] ??= _askArtist(
-      name,
-      key,
-    ).whenComplete(() => _asking.remove(key));
+    return _asking[key] ??= _askArtist(name, key).whenComplete(() {
+      // Not returned: it would wait for itself.
+      _asking.remove(key);
+    });
   }
 
   Future<CatalogArtist?> _askArtist(String name, String key) async {
@@ -105,6 +108,7 @@ class MusicCatalog {
             cover: _picture(entry['cover_big']),
             date: date,
             kind: '${entry['record_type']}',
+            fans: entry['fans'] is int ? entry['fans'] as int : 0,
             explicit: entry['explicit_lyrics'] == true,
           ),
     ];

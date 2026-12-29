@@ -7,6 +7,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
 import 'package:mornye/widgets/player_artwork.dart';
@@ -158,12 +159,13 @@ class _MiniPlayerHoldMenu extends ConsumerWidget {
     final artist = (mediaItem.artist ?? '').trim();
     return MornyeContextMenu(
       quickActions: [
-        action(
-          'favorite',
-          loved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
-          CupertinoIcons.star_fill,
-          selected: loved,
-        ),
+        if (LoveControls.shown)
+          action(
+            'favorite',
+            loved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
+            CupertinoIcons.star_fill,
+            selected: loved,
+          ),
         action('share', l10n.trackMetadataShare, CupertinoIcons.share_solid),
       ],
       groups: [

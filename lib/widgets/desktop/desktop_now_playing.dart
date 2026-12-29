@@ -26,6 +26,7 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/cover_palette.dart' show CoverSourceColorBuilder;
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -1470,12 +1471,13 @@ Future<void> showDesktopPlayerMoreMenu(
                 row(menuContext, 'details', l10n.mornyeGetInfo),
                 if (mediaItem.artUri != null)
                   row(menuContext, 'viewCover', l10n.coverViewerOpen),
-                row(
-                  menuContext,
-                  'favorite',
-                  loved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
-                  selected: loved,
-                ),
+                if (LoveControls.shown)
+                  row(
+                    menuContext,
+                    'favorite',
+                    loved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
+                    selected: loved,
+                  ),
                 row(menuContext, 'equalizer', l10n.equalizerTitle),
                 row(
                   menuContext,

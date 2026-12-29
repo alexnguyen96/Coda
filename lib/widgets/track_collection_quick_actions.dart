@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:flutter/services.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -352,16 +353,17 @@ List<List<ContextMenuAction>> trackOptionMenuGroups(
         ),
     ],
     [
-      ContextMenuAction(
-        icon: isLoved ? Icons.favorite : Icons.favorite_border,
-        label: isLoved
-            ? l10n.trackOptionRemoveFromLoved
-            : l10n.trackOptionAddToLoved,
-        kind: MenuKind.love,
-        checked: phone && isLoved,
-        stays: true,
-        onSelected: () => toggle(wishlist: false),
-      ),
+      if (LoveControls.shown)
+        ContextMenuAction(
+          icon: isLoved ? Icons.favorite : Icons.favorite_border,
+          label: isLoved
+              ? l10n.trackOptionRemoveFromLoved
+              : l10n.trackOptionAddToLoved,
+          kind: MenuKind.love,
+          checked: phone && isLoved,
+          stays: true,
+          onSelected: () => toggle(wishlist: false),
+        ),
       ContextMenuAction(
         icon: isInWishlist
             ? Icons.playlist_add_check_circle
@@ -524,12 +526,13 @@ class _TrackOptionsSheet extends ConsumerWidget {
               downloadSingleTrack(root, ref, track);
             },
           ),
-          MornyeMenuAction(
-            icon: CupertinoIcons.star_fill,
-            label: isLoved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
-            selected: isLoved,
-            onPressed: () => _toggleCollection(context, ref, wishlist: false),
-          ),
+          if (LoveControls.shown)
+            MornyeMenuAction(
+              icon: CupertinoIcons.star_fill,
+              label: isLoved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
+              selected: isLoved,
+              onPressed: () => _toggleCollection(context, ref, wishlist: false),
+            ),
           MornyeMenuAction(
             icon: CupertinoIcons.share_solid,
             label: l10n.trackMetadataShare,

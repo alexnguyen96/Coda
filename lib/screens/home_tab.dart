@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/corners.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/coda/coda_browse.dart';
 import 'package:mornye/widgets/coda/coda_feed.dart';
 import 'package:mornye/widgets/coda/coda_feed_page.dart';
@@ -1367,10 +1368,10 @@ class _HomeTabState extends ConsumerState<HomeTab>
           showEmptySearchResult: showEmptySearchResult,
         ),
     ];
-    final refreshesLastfm =
+    final refreshesListening =
         _showsHome &&
         context.isCoda &&
-        ref.watch(lastfmListenerProvider.select((s) => s != null));
+        ref.watch(homeListenerProvider.select((s) => s != null));
     final page = GestureDetector(
       onTap: () {
         if (_searchFocusNode.hasFocus) {
@@ -1403,11 +1404,11 @@ class _HomeTabState extends ConsumerState<HomeTab>
               )
             : folding(
                 AppRefreshIndicator(
-                  onRefresh: () => refreshesLastfm
+                  onRefresh: () => refreshesListening
                       ? _refreshLastfm()
                       : ref.read(exploreProvider.notifier).refresh(),
                   notificationPredicate: (notification) =>
-                      showExplore || showFeedError || refreshesLastfm,
+                      showExplore || showFeedError || refreshesListening,
                   child: CustomScrollView(
                     controller: _homeScrollController,
                     physics: hasFirstHome && _firstHolds
@@ -1439,7 +1440,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
                         ),
                       AppRefreshIndicator.sliver(
                         enabled:
-                            showExplore || showFeedError || refreshesLastfm,
+                            showExplore || showFeedError || refreshesListening,
                       ),
                       if (_showsHome && !crashNotice)
                         const SliverToBoxAdapter(child: AppCrashBanner()),

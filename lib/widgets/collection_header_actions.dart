@@ -13,6 +13,7 @@ import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/coda/coda_action_row.dart';
 import 'package:mornye/widgets/collection_hero/hero_buttons.dart';
@@ -91,13 +92,14 @@ class CollectionHeaderActions extends StatelessWidget {
           hosted: true,
           onSelected: enabled ? onDownloadAll : null,
         ),
-        ContextMenuAction(
-          icon: allLoved ? Icons.favorite : Icons.favorite_border,
-          label: allLoved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
-          kind: MenuKind.love,
-          checked: allLoved,
-          onSelected: enabled ? onLoveAll : null,
-        ),
+        if (LoveControls.shown)
+          ContextMenuAction(
+            icon: allLoved ? Icons.favorite : Icons.favorite_border,
+            label: allLoved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
+            kind: MenuKind.love,
+            checked: allLoved,
+            onSelected: enabled ? onLoveAll : null,
+          ),
         ContextMenuAction(
           icon: Icons.ios_share,
           label: l10n.trackMetadataShare,
@@ -200,7 +202,7 @@ class CollectionHeaderActions extends StatelessWidget {
         // A narrow Material header shortens the download label rather than
         // pushing the last button out.
         children: [
-          love,
+          if (LoveControls.shown) love,
           mornye ? download : Flexible(child: download),
           addToPlaylist,
         ],
@@ -216,7 +218,7 @@ class CollectionHeaderActions extends StatelessWidget {
             tooltip: context.l10n.dialogDownload,
             onPressed: enabled ? onDownloadAll : null,
           ),
-          love,
+          if (LoveControls.shown) love,
         ],
       );
     }
@@ -224,8 +226,7 @@ class CollectionHeaderActions extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          love,
-          const SizedBox(width: 16),
+          if (LoveControls.shown) ...[love, const SizedBox(width: 16)],
           Flexible(child: SizedBox(width: 172, child: download)),
           const SizedBox(width: 16),
           addToPlaylist,

@@ -45,6 +45,7 @@ import 'package:mornye/screens/settings/places/place_parts.dart'
 import 'package:mornye/screens/settings/places/settings_places_root.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/theme/corners.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
 import 'package:mornye/services/cache_overview.dart';
@@ -306,7 +307,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     );
     final donate = _Destination(
       id: _Page.donate,
-      icon: Icons.favorite_outline,
+      icon: LoveControls.shown ? Icons.favorite_outline : Icons.card_giftcard,
       iconColor: Colors.pink,
       title: l10n.settingsDonate,
       subtitle: l10n.settingsDonateSubtitle,
@@ -599,6 +600,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       title: l10n.accountsTitle,
       subtitle: l10n.accountsSubtitle,
       keywords: const [
+        'listenbrainz',
         'last.fm',
         'lastfm',
         'scrobble',

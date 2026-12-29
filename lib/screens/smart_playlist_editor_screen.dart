@@ -168,6 +168,7 @@ class _SmartPlaylistEditorScreenState
     final fields = editableSmartRuleFields(
       l10n,
       loadedFields.value ?? const [],
+      used: {for (final rule in _rules) rule.field},
     );
     // Marks belong to the rules that were checked, not to a list that has
     // changed since.

@@ -8,6 +8,7 @@ import 'package:mornye/models/lock_player_state.dart';
 import 'package:mornye/screens/onboarding/onboarding_motion.dart';
 import 'package:mornye/screens/settings/places/pictures/picture_canvas.dart';
 import 'package:mornye/screens/settings/places/pictures/picture_words.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/widgets/lock_player/lock_player_cover.dart';
 import 'package:mornye/widgets/lock_player/lock_player_layout.dart';
@@ -180,7 +181,9 @@ class LockPictures {
     final scene = LockPlayerScene(reduced: true, calm: true)
       ..holdsStill = true
       ..setLight(light)
-      ..setState(LockPlayerState(song: song, playing: true, canLove: true))
+      ..setState(
+        LockPlayerState(song: song, playing: true, canLove: LoveControls.shown),
+      )
       ..setLayout(
         LockPlayerLayout.of(page: page, style: style, leftAlone: alone),
         jump: true,

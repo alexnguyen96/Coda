@@ -611,7 +611,7 @@ class PlayerWidgetProvider : AppWidgetProvider() {
             bind(R.id.player_widget_favorite, null, R.id.player_widget_favorite_icon,
                 if (loved) R.drawable.ic_notification_star_filled else R.drawable.ic_notification_star,
                 0, if (loved) colors.primary else colors.onContainerVariant, "favorite")
-            views.setViewVisibility(R.id.player_widget_favorite, if (state.optBoolean("song")) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.player_widget_favorite, if (state.optBoolean("song") && state.optBoolean("love", true)) View.VISIBLE else View.GONE)
             views.setContentDescription(R.id.player_widget_favorite,
                 context.getString(if (loved) R.string.player_widget_unfavorite else R.string.player_widget_favorite))
 

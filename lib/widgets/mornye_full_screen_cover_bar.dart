@@ -6,6 +6,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/corners.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/mornye_player_favorite_button.dart';
 import 'package:mornye/widgets/overflow_marquee.dart';
@@ -161,8 +162,10 @@ class MornyeFullScreenCoverBar extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      MornyePlayerFavoriteButton(mediaItem: mediaItem),
+                      if (LoveControls.shown) ...[
+                        const SizedBox(width: 8),
+                        MornyePlayerFavoriteButton(mediaItem: mediaItem),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 14),

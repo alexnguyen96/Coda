@@ -62,11 +62,10 @@ enum HomeSection {
   recommended,
   newReleases,
 
-  /// What the listener's Last.fm profile counts most, and loves.
+  /// What the listener's Last.fm profile counts most.
   lastfmTopAlbums(LastfmShelf.topAlbums),
   lastfmTopArtists(LastfmShelf.topArtists),
   lastfmTopSongs(LastfmShelf.topSongs),
-  lastfmLoved(LastfmShelf.loved),
 
   /// What everyone on Last.fm plays.
   lastfmCharts(LastfmShelf.charts),

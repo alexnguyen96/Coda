@@ -6,6 +6,7 @@ import 'package:mornye/controllers/player_track_navigation.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/corners.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/desktop_window.dart'
     show desktopWindowActive;
@@ -263,14 +264,15 @@ Future<void> showQueuePanelEntryMenu(
               disclosure: true,
             ),
           ],
-          [
-            row(
-              menuContext,
-              'favorite',
-              loved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
-              selected: loved,
-            ),
-          ],
+          if (LoveControls.shown)
+            [
+              row(
+                menuContext,
+                'favorite',
+                loved ? l10n.mornyeFavorited : l10n.mornyeFavorite,
+                selected: loved,
+              ),
+            ],
           [
             if ((item.album ?? '').trim().isNotEmpty)
               row(menuContext, 'album', l10n.homeGoToAlbum),

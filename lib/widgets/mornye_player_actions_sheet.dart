@@ -6,6 +6,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/coda/coda_action_sheet.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/playback_gain_sheet.dart';
@@ -221,13 +222,16 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
         clearGlass: true,
         dense: true,
         quickActions: [
-          _action(
-            context,
-            'favorite',
-            loved ? context.l10n.mornyeFavorited : context.l10n.mornyeFavorite,
-            CupertinoIcons.star_fill,
-            selected: loved,
-          ),
+          if (LoveControls.shown)
+            _action(
+              context,
+              'favorite',
+              loved
+                  ? context.l10n.mornyeFavorited
+                  : context.l10n.mornyeFavorite,
+              CupertinoIcons.star_fill,
+              selected: loved,
+            ),
           _action(
             context,
             'share',

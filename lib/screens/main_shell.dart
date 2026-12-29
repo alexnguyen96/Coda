@@ -29,6 +29,7 @@ import 'package:mornye/providers/version_watch_provider.dart';
 import 'package:mornye/providers/playback_notification_provider.dart';
 import 'package:mornye/providers/repo_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
+import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/providers/preview_player_provider.dart';
@@ -354,7 +355,12 @@ class _MainShellState extends ConsumerState<MainShell>
     _servicesLanguageTag = languageTag;
     NotificationService().updateStrings(l10n);
     ref.read(versionWatchProvider).refresh();
-    unawaited(AppActionService.instance.setTitles(l10n));
+    unawaited(
+      AppActionService.instance.setTitles(
+        l10n,
+        love: ref.read(loveControlsProvider),
+      ),
+    );
     final playback = ref.read(musicPlayerRuntimeProvider);
     playback.updateStrings(
       unknownTitle: l10n.unknownTitle,
@@ -1441,6 +1447,9 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.watch(lockScreenLyricsTranslationsProvider);
     ref.listen(settingsProvider, (_, settings) {
       ref.read(musicPlayerRuntimeProvider).configure(settings);
+    });
+    ref.listen(loveControlsProvider, (_, love) {
+      unawaited(AppActionService.instance.setTitles(context.l10n, love: love));
     });
     ref.listen(activeRemotePlaybackProvider, (_, remote) {
       unawaited(ref.read(musicPlayerRuntimeProvider).showRemote(remote));

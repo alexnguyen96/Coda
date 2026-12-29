@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart'
     show BoxHitTestResult, RenderProxyBox, TransformLayer;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus, XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -67,7 +68,8 @@ IconData profileTraitIcon(ProfileTrait trait) => switch (trait) {
   ProfileTrait.sunset => Icons.nights_stay_outlined,
   ProfileTrait.weekender => Icons.weekend_outlined,
   ProfileTrait.workday => Icons.work_outline,
-  ProfileTrait.loyal => Icons.favorite_outline,
+  ProfileTrait.loyal =>
+    LoveControls.shown ? Icons.favorite_outline : Icons.person_outline,
   ProfileTrait.devotee => Icons.album_outlined,
   ProfileTrait.explorer => Icons.explore_outlined,
   ProfileTrait.songHunter => Icons.manage_search,

@@ -22,10 +22,13 @@ internal object AppShortcuts {
         "search" to R.drawable.ic_shortcut_search,
     )
 
-    /** Stores the [titles] Dart sent, by action id, and shows them. */
+    /**
+     * Stores the [titles] Dart sent, by action id, and shows them. An action
+     * without a title leaves the menu, as Loved does in the Coda look.
+     */
     fun publish(context: Context, titles: Map<*, *>?) {
         val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-        for (id in AppActionBridge.ids) (titles?.get(id) as? String)?.let { edit.putString(id, it) }
+        for (id in AppActionBridge.ids) edit.putString(id, titles?.get(id) as? String)
         edit.apply()
         refresh(context)
     }

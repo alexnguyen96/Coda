@@ -9,6 +9,7 @@ import 'package:mornye/theme/corners.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 
 class DynamicColorWrapper extends ConsumerStatefulWidget {
   final Widget Function(ThemeData light, ThemeData dark, ThemeMode mode)
@@ -134,8 +135,13 @@ class _DynamicColorWrapperState extends ConsumerState<DynamicColorWrapper> {
         !isDesktopPlatform &&
         (themeSettings.style == AppThemeStyle.coda ||
             themeSettings.paperMode && themeSettings.style.isCupertino);
-    if (Corners.small != small) {
+    final love = LoveControls.inLook(
+      themeSettings.style,
+      paper: themeSettings.paperMode,
+    );
+    if (Corners.small != small || LoveControls.shown != love) {
       Corners.small = small;
+      LoveControls.shown = love;
       if (_drawn) _rebuildAll(context);
     }
     _drawn = true;

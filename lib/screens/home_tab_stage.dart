@@ -396,9 +396,10 @@ class _HomeStageSectionState extends ConsumerState<_HomeStageSection>
       // One of each kind first, then the rest of them.
       final choices = <_HomeStageChoice>[
         ...mixes.take(1),
-        if (ref.watch(
-          libraryCollectionsProvider.select((s) => s.loved.isNotEmpty),
-        ))
+        if (LoveControls.shown &&
+            ref.watch(
+              libraryCollectionsProvider.select((s) => s.loved.isNotEmpty),
+            ))
           (id: _homeLovedPick, pick: _lovedPick),
         ...albums.take(1),
         ...mixes.skip(1),

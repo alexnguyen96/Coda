@@ -22,6 +22,7 @@ import 'package:mornye/services/listening_rewind.dart';
 import 'package:mornye/services/user_profile_store.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/string_utils.dart' show formatClock;
 import 'package:mornye/widgets/animation_utils.dart' show slidePageRoute;
@@ -1172,12 +1173,14 @@ class _Collection extends ConsumerWidget {
         (count(counts?.allTrackCount), l10n.listeningRewindSongsLabel),
         (count(counts?.albumCount), l10n.listeningRewindAlbumsLabel),
         (count(genres?.length), l10n.libraryGenres),
-        (count(collections.lovedCount), l10n.collectionLoved),
+        if (LoveControls.shown)
+          (count(collections.lovedCount), l10n.collectionLoved),
         (count(collections.playlistCount), l10n.searchPlaylists),
-        (
-          count(collections.favoriteArtistCount),
-          l10n.collectionFavoriteArtists,
-        ),
+        if (LoveControls.shown)
+          (
+            count(collections.favoriteArtistCount),
+            l10n.collectionFavoriteArtists,
+          ),
       ],
     );
   }

@@ -12,6 +12,7 @@ import 'package:mornye/services/lyrics_output.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/utils/logger.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/utils/lyrics_timeline.dart';
 import 'package:mornye/utils/playback_artwork.dart';
@@ -238,7 +239,7 @@ class LockPlayerFeed {
       after == null ? null : _songOf(after),
       playback.playing,
       song && (_isLoved?.call(item) ?? false),
-      song,
+      song && LoveControls.shown,
     );
     if (!moved && shown == _told) return;
     _told = shown;

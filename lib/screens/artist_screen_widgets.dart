@@ -190,15 +190,16 @@ extension _ArtistScreenSections on _ArtistScreenState {
                 HeaderMoreButton(
                   groups: () => [
                     [
-                      ContextMenuAction(
-                        icon: isFavoriteArtist
-                            ? CupertinoIcons.star_fill
-                            : CupertinoIcons.star,
-                        label: isFavoriteArtist
-                            ? context.l10n.artistOptionRemoveFromFavorites
-                            : context.l10n.artistOptionAddToFavorites,
-                        onSelected: () => _toggleFavoriteArtist(context),
-                      ),
+                      if (LoveControls.shown)
+                        ContextMenuAction(
+                          icon: isFavoriteArtist
+                              ? CupertinoIcons.star_fill
+                              : CupertinoIcons.star,
+                          label: isFavoriteArtist
+                              ? context.l10n.artistOptionRemoveFromFavorites
+                              : context.l10n.artistOptionAddToFavorites,
+                          onSelected: () => _toggleFavoriteArtist(context),
+                        ),
                       if (hasDiscography)
                         ContextMenuAction(
                           icon: CupertinoIcons.arrow_down,
@@ -235,15 +236,16 @@ extension _ArtistScreenSections on _ArtistScreenState {
                           )
                         : null,
                   ),
-                HeaderCircleButton(
-                  icon: isFavoriteArtist
-                      ? CupertinoIcons.star_fill
-                      : CupertinoIcons.star,
-                  tooltip: isFavoriteArtist
-                      ? context.l10n.artistOptionRemoveFromFavorites
-                      : context.l10n.artistOptionAddToFavorites,
-                  onPressed: () => _toggleFavoriteArtist(context),
-                ),
+                if (LoveControls.shown)
+                  HeaderCircleButton(
+                    icon: isFavoriteArtist
+                        ? CupertinoIcons.star_fill
+                        : CupertinoIcons.star,
+                    tooltip: isFavoriteArtist
+                        ? context.l10n.artistOptionRemoveFromFavorites
+                        : context.l10n.artistOptionAddToFavorites,
+                    onPressed: () => _toggleFavoriteArtist(context),
+                  ),
               ]
             : [
                 // Balances the star, keeping the larger button centered.
@@ -284,22 +286,23 @@ extension _ArtistScreenSections on _ArtistScreenState {
                       ),
                     ),
                   ),
-                HeaderCircleButton(
-                  icon: isFavoriteArtist
-                      ? CupertinoIcons.star_fill
-                      : CupertinoIcons.star,
-                  buttonSize: 50,
-                  iconSize: 24,
-                  iconColor: Colors.white,
-                  glassTintColor: isFavoriteArtist
-                      ? colorScheme.primary
-                      : Colors.white,
-                  glassTintOpacity: isFavoriteArtist ? 0.45 : 0.10,
-                  tooltip: isFavoriteArtist
-                      ? context.l10n.artistOptionRemoveFromFavorites
-                      : context.l10n.artistOptionAddToFavorites,
-                  onPressed: () => _toggleFavoriteArtist(context),
-                ),
+                if (LoveControls.shown)
+                  HeaderCircleButton(
+                    icon: isFavoriteArtist
+                        ? CupertinoIcons.star_fill
+                        : CupertinoIcons.star,
+                    buttonSize: 50,
+                    iconSize: 24,
+                    iconColor: Colors.white,
+                    glassTintColor: isFavoriteArtist
+                        ? colorScheme.primary
+                        : Colors.white,
+                    glassTintOpacity: isFavoriteArtist ? 0.45 : 0.10,
+                    tooltip: isFavoriteArtist
+                        ? context.l10n.artistOptionRemoveFromFavorites
+                        : context.l10n.artistOptionAddToFavorites,
+                    onPressed: () => _toggleFavoriteArtist(context),
+                  ),
               ],
       ).buildSlivers(context);
     }

@@ -79,6 +79,7 @@ import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/image_cache_utils.dart' show growDesktopImageCache;
 import 'package:mornye/utils/local_library_scan_prefs.dart';
 import 'package:mornye/utils/logger.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/page_choices.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/utils/view_display.dart';
@@ -294,6 +295,10 @@ void main() {
         await prefs.setBool(kPaperModeKey, await runsOnPaper());
       }
       final bootstrapTheme = loadBootstrapThemeSettings(prefs);
+      LoveControls.shown = LoveControls.inLook(
+        bootstrapTheme.style,
+        paper: bootstrapTheme.paperMode,
+      );
       final initialSafValidation = safValidation == null
           ? null
           : _detectInitialSafAccessLoss(safValidation);
@@ -572,6 +577,8 @@ Future<void> _startBackgroundPlayback() async {
     // An Activity that attached meanwhile runs the full startup instead.
     if (isActivityAttached(WidgetsBinding.instance)) return;
     final settings = loadBootstrapSettings(prefs);
+    final look = loadBootstrapThemeSettings(prefs);
+    LoveControls.shown = LoveControls.inLook(look.style, paper: look.paperMode);
     final runtime = musicPlayerRuntime
       ..configure(settings)
       ..prepareCovers();
@@ -583,7 +590,8 @@ Future<void> _startBackgroundPlayback() async {
     final dependencies = runtime.dependencies;
     runtime.configureBackgroundNotification(
       presentation: PlaybackNotification(
-        mornye: loadBootstrapThemeSettings(prefs).style.isCupertino,
+        mornye: look.style.isCupertino,
+        love: LoveControls.shown,
         favoriteLabel: l10n.trackOptionAddToLoved,
         unfavoriteLabel: l10n.trackOptionRemoveFromLoved,
         shuffleOnLabel: l10n.nowPlayingShuffleOn,

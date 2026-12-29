@@ -21,6 +21,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_hero/collection_link.dart';
@@ -2408,7 +2409,9 @@ class _AlbumRowViewState extends State<_AlbumRowView> {
           : TrackTableLayout.albumStarGutter,
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: favorite == null
+        child: !LoveControls.shown
+            ? null
+            : favorite == null
             ? (row.onToggleFavorite == null ? null : star(false))
             : Consumer(builder: (context, ref, _) => star(ref.watch(favorite))),
       ),

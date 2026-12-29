@@ -29,6 +29,7 @@ import 'package:mornye/services/music_player_service.dart' show SleepTimerMode;
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
 import 'package:mornye/widgets/paper_gray.dart';
@@ -50,9 +51,11 @@ void setUpCoda() {
     debugDesktopPlatformOverride = false;
     desktopSidebarLink.value = null;
     Corners.small = true;
+    LoveControls.shown = false;
   });
   tearDown(() {
     Corners.small = false;
+    LoveControls.shown = true;
     SchedulerBinding.instance.schedulingStrategy = schedulingStrategy;
     messenger.setMockMethodCallHandler(backend, null);
     debugDesktopPlatformOverride = null;

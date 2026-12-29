@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
@@ -931,15 +932,19 @@ Widget _methodIcon(DonateMethod method, Color color) {
       return AppIcon(Icons.local_cafe_rounded, color: color, size: 22);
     case 'heart':
     default:
-      return AppIcon(Icons.favorite_rounded, color: color, size: 22);
+      return AppIcon(
+        LoveControls.shown ? Icons.favorite_rounded : Icons.card_giftcard,
+        color: color,
+        size: 22,
+      );
   }
 }
 
 IconData _noticeIcon(int index) {
-  const icons = [
+  final icons = [
     Icons.block,
     Icons.build_outlined,
-    Icons.favorite_border,
+    LoveControls.shown ? Icons.favorite_border : Icons.card_giftcard,
     Icons.history,
     Icons.update,
   ];

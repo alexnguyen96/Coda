@@ -201,6 +201,7 @@ class ListenBrainzSettings extends StatefulWidget {
     required this.service,
     this.openBrowser,
     this.run,
+    this.description,
   });
 
   final ListenBrainzService service;
@@ -208,6 +209,9 @@ class ListenBrainzSettings extends StatefulWidget {
 
   /// Its place in a run of accounts drawn as one group; null for its own.
   final AccountRun? run;
+
+  /// What the account is for, where it does more than count listens.
+  final String? description;
 
   @override
   State<ListenBrainzSettings> createState() => _ListenBrainzSettingsState();
@@ -271,7 +275,7 @@ class _ListenBrainzSettingsState extends State<ListenBrainzSettings> {
                 : labels.connect,
             subtitle: server != null && server != listenBrainzDefaultServer
                 ? l10n.listenBrainzServerSubtitle(server)
-                : labels.description,
+                : widget.description ?? labels.description,
             onTap: service.busy || service.connected
                 ? null
                 : () => unawaited(_connect()),

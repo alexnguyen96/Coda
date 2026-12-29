@@ -95,9 +95,10 @@ class OutsideTest {
 
     @Test
     fun `everything in the covers layout stays inside the widget`() {
-        for (width in 40..900 step 10) for (height in 40..900 step 10) for (next in 0..4) {
-            val plan = CoversPlan(width.toFloat(), height.toFloat(), next, artist = true)
-            val name = "$width x $height with $next, ${plan.form}"
+        for (width in 40..900 step 10) for (height in 40..900 step 10) for (next in 0..4) for (love in listOf(true, false)) {
+            val plan = CoversPlan(width.toFloat(), height.toFloat(), next, artist = true, love = love)
+            val name = "$width x $height with $next, ${plan.form}, love $love"
+            assertTrue(name, love || plan.buttons.none { it.first == "favorite" })
             val places = plan.buttons.map { it.second } + plan.play + listOfNotNull(plan.line, plan.times)
             for (place in places) {
                 assertTrue("$name: $place", place.left >= 0 && place.top >= -0.5f)

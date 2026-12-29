@@ -1,27 +1,29 @@
 import 'package:mornye/models/lastfm_pick.dart';
-import 'package:mornye/services/lastfm/lastfm_reader.dart';
 import 'package:mornye/services/music_catalog.dart';
+import 'package:mornye/services/scrobbling/listening_reader.dart';
 import 'package:mornye/utils/logger.dart';
 
-final _log = AppLogger('LastfmShelves');
+final _log = AppLogger('ListeningShelves');
 
 /// How much a shelf holds.
 const lastfmShelfSize = 24;
 
-/// Fills Home's Last.fm shelves for one listener.
+/// Fills Home's listening shelves for one listener of ListenBrainz or
+/// Last.fm.
 ///
-/// Last.fm no longer has a feed of recommendations or new releases, so those
-/// two are made here: from the artists and songs it calls similar to what
-/// was heard most, and from the release dates of the artists heard most.
-class LastfmShelves {
-  LastfmShelves({
+/// Recommendations and new releases are made here: from the artists and
+/// songs the service calls similar to what was heard most, and from the
+/// release dates of the artists heard most. Songs a service picked itself
+/// lead.
+class ListeningShelves {
+  ListeningShelves({
     required this.reader,
     required this.catalog,
     required this.user,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
-  final LastfmReader reader;
+  final ListeningReader reader;
   final MusicCatalog catalog;
   final String user;
   final DateTime Function() _now;
@@ -36,19 +38,18 @@ class LastfmShelves {
     LastfmShelf.topAlbums => _topAlbums(),
     LastfmShelf.topArtists => _topArtists(),
     LastfmShelf.topSongs => _topSongs(),
-    LastfmShelf.loved => _loved(),
     LastfmShelf.charts => _charts(),
   };
 
   /// The first of [periods] with enough in it: a month for who listens
   /// daily, longer for who does not.
   Future<List<T>> _firstFull<T>(
-    Future<List<T>> Function(LastfmPeriod period) read, {
+    Future<List<T>> Function(ListeningPeriod period) read, {
     int enough = 6,
-    List<LastfmPeriod> periods = const [
-      LastfmPeriod.month,
-      LastfmPeriod.halfYear,
-      LastfmPeriod.overall,
+    List<ListeningPeriod> periods = const [
+      ListeningPeriod.month,
+      ListeningPeriod.halfYear,
+      ListeningPeriod.overall,
     ],
   }) async {
     var most = <T>[];
@@ -60,9 +61,9 @@ class LastfmShelves {
     return most;
   }
 
-  Future<List<LastfmArtistRow>> _favorites() => _firstFull(
+  Future<List<ListeningArtist>> _favorites() => _firstFull(
     (period) => reader.topArtists(user, period: period),
-    periods: const [LastfmPeriod.quarter, LastfmPeriod.overall],
+    periods: const [ListeningPeriod.quarter, ListeningPeriod.overall],
   );
 
   /// Artists like the listener's favorites that they do not play yet, those
@@ -75,7 +76,7 @@ class LastfmShelves {
         ...favorites,
         ...await reader.topArtists(
           user,
-          period: LastfmPeriod.overall,
+          period: ListeningPeriod.overall,
           limit: 200,
         ),
       ])
@@ -87,7 +88,7 @@ class LastfmShelves {
       final weight = 1 - rank / (seeds.length * 2);
       for (final row in await _kept(
         () => reader.similarArtists(seed.name),
-        const <LastfmArtistRow>[],
+        const <ListeningArtist>[],
       )) {
         final key = catalogName(row.name);
         if (known.contains(key)) continue;
@@ -125,15 +126,41 @@ class LastfmShelves {
         () async {
           final albums = await _kept(
             () => reader.albumsOf(artist),
-            const <LastfmAlbumRow>[],
+            const <ListeningAlbum>[],
           );
-          return albums.isEmpty ? null : _covered(albums.first, artist);
+          return albums.isEmpty
+              ? _kept(() => _bestKnown(artist), null)
+              : _covered(albums.first, artist);
         }(),
     ]);
     return [for (final pick in picks) ?pick];
   }
 
-  Future<LastfmPick> _covered(LastfmAlbumRow album, String artist) async {
+  /// The album of [artist] most people of the catalog keep.
+  Future<LastfmPick?> _bestKnown(String artist) async {
+    final known = await catalog.artist(artist);
+    if (known == null) return null;
+    final releases = await catalog.releases(known.id);
+    final albums = [
+      for (final release in releases)
+        if (release.kind == 'album') release,
+    ];
+    final best = (albums.isEmpty ? releases : albums).fold<CatalogRelease?>(
+      null,
+      (best, next) => best == null || next.fans > best.fans ? next : best,
+    );
+    return best == null
+        ? null
+        : LastfmPick(
+            kind: LastfmPickKind.album,
+            name: best.title,
+            artist: known.name,
+            image: best.cover,
+            explicit: best.explicit,
+          );
+  }
+
+  Future<LastfmPick> _covered(ListeningAlbum album, String artist) async {
     final by = album.artist.isEmpty ? artist : album.artist;
     return LastfmPick(
       kind: LastfmPickKind.album,
@@ -151,7 +178,24 @@ class LastfmShelves {
       ...await _firstFull((period) => reader.topTracks(user, period: period)),
     ];
     final known = {for (final row in heard) _songKey(row.name, row.artist)};
-    final seeds = <String, LastfmTrackRow>{};
+    final artists = <String, int>{};
+    final suggested = [
+      for (final row in await _kept(
+        () => reader.suggestedTracks(user),
+        const <ListeningTrack>[],
+      ))
+        // No artist fills the shelf alone.
+        if (!known.contains(_songKey(row.name, row.artist)) &&
+            artists.update(
+                  catalogName(row.artist),
+                  (count) => count + 1,
+                  ifAbsent: () => 1,
+                ) <=
+                2)
+          row,
+    ];
+    if (suggested.length >= 6) return _songPicks(suggested);
+    final seeds = <String, ListeningTrack>{};
     for (final row in heard) {
       // One song each of as many artists as there is room for.
       if (seeds.length < 10) {
@@ -162,11 +206,11 @@ class LastfmShelves {
       for (final seed in seeds.values)
         _kept(
           () => reader.similarTracks(seed.name, seed.artist),
-          const <LastfmTrackRow>[],
+          const <ListeningTrack>[],
         ),
     ]);
     // One from each list in turn, so that no one song decides the shelf.
-    final found = <String, LastfmTrackRow>{};
+    final found = <String, ListeningTrack>{};
     for (var place = 0; place < 12; place++) {
       for (final list in lists) {
         if (place >= list.length) continue;
@@ -182,7 +226,7 @@ class LastfmShelves {
     final favorites = await _firstFull(
       (period) => reader.topArtists(user, period: period),
       enough: 20,
-      periods: const [LastfmPeriod.halfYear, LastfmPeriod.overall],
+      periods: const [ListeningPeriod.halfYear, ListeningPeriod.overall],
     );
     final now = _now();
     final first = now.subtract(const Duration(days: 90));
@@ -223,7 +267,7 @@ class LastfmShelves {
 
   /// The albums heard, each once, in the order of [rows].
   List<LastfmPick> _albumsHeard(
-    List<LastfmTrackRow> rows, {
+    List<ListeningTrack> rows, {
     int yearsAgo = 0,
     int limit = lastfmShelfSize,
   }) {
@@ -301,13 +345,10 @@ class LastfmShelves {
     await _firstFull((period) => reader.topTracks(user, period: period)),
   );
 
-  Future<List<LastfmPick>> _loved() async =>
-      _songPicks(await reader.lovedTracks(user));
-
   Future<List<LastfmPick>> _charts() async =>
       _songPicks(await reader.chartTracks());
 
-  Future<List<LastfmPick>> _songPicks(Iterable<LastfmTrackRow> rows) =>
+  Future<List<LastfmPick>> _songPicks(Iterable<ListeningTrack> rows) =>
       Future.wait([
         for (final row in rows.take(lastfmShelfSize))
           () async {

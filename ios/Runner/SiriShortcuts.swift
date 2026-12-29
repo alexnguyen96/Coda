@@ -33,10 +33,13 @@ struct ContinuePlayingIntent: AudioStartingIntent {
 @available(iOS 17.0, *)
 extension ContinuePlayingIntent: AudioPlaybackIntent {}
 
+/// Not offered, as the app's own look has no loved songs. It still runs in
+/// shortcuts that already have it.
 @available(iOS 16.0, *)
 struct PlayLovedIntent: AudioStartingIntent {
     static let title: LocalizedStringResource = "Play Loved"
     static let description: IntentDescription? = IntentDescription("Plays the songs you loved.")
+    static let isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
         guard await AppActionsBridge.shared.run("loved") else { throw AppActionError.nothingPlayed }
@@ -103,13 +106,6 @@ struct MornyeShortcuts: AppShortcutsProvider {
                 "Shuffle \(.applicationName)",
             ],
             shortTitle: "Shuffle the Library", systemImageName: "shuffle"
-        )
-        AppShortcut(
-            intent: PlayLovedIntent(),
-            phrases: [
-                "Play Loved in \(.applicationName)", "Play my loved songs in \(.applicationName)",
-            ],
-            shortTitle: "Play Loved", systemImageName: "heart.fill"
         )
         AppShortcut(
             intent: IdentifySongIntent(),

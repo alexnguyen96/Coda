@@ -7,6 +7,9 @@ class PlaybackNotification {
   static const shuffleAction = 'mornye.shuffle';
 
   final bool mornye;
+
+  /// Whether a song has a star to love it with.
+  final bool love;
   final String? mediaId;
   final String? source;
   final bool loved;
@@ -17,6 +20,7 @@ class PlaybackNotification {
 
   const PlaybackNotification({
     this.mornye = false,
+    this.love = true,
     this.mediaId,
     this.source,
     this.loved = false,
@@ -35,6 +39,7 @@ class PlaybackNotification {
   PlaybackNotification withFavorite(MediaItem item, bool loved) =>
       PlaybackNotification(
         mornye: mornye,
+        love: love,
         mediaId: item.id,
         source: item.extras?['source']?.toString(),
         loved: loved,
@@ -47,9 +52,10 @@ class PlaybackNotification {
   /// The controls the compact notification shows, as indices into
   /// [controls] for the same [item].
   List<int> compactIndices(MediaItem? item) =>
-      mediaKindOf(item).isSong ? const [1, 2, 3] : const [0, 1, 2];
+      love && mediaKindOf(item).isSong ? const [1, 2, 3] : const [0, 1, 2];
 
-  /// A song's controls: favorite, previous, play or pause, next, shuffle.
+  /// A song's controls: favorite with [love], previous, play or pause, next,
+  /// shuffle.
   /// An episode or audiobook file skips by seconds around play or pause,
   /// then next; a station has previous, play or pause and next.
   List<MediaControl> controls({
@@ -69,13 +75,14 @@ class PlaybackNotification {
       ];
     }
     return [
-      MediaControl.custom(
-        name: favoriteAction,
-        androidIcon: starred
-            ? 'drawable/ic_notification_star_filled'
-            : 'drawable/ic_notification_star',
-        label: starred ? unfavoriteLabel : favoriteLabel,
-      ),
+      if (love)
+        MediaControl.custom(
+          name: favoriteAction,
+          androidIcon: starred
+              ? 'drawable/ic_notification_star_filled'
+              : 'drawable/ic_notification_star',
+          label: starred ? unfavoriteLabel : favoriteLabel,
+        ),
       mornye
           ? MediaControl.skipToPrevious.copyWith(
               androidIcon: 'drawable/ic_widget_previous',

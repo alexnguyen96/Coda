@@ -21786,13 +21786,9 @@
   "@homeLastfmTopSongs": {
     "description": "Title of the Home section with the songs played most according to Last.fm"
   },
-  "homeLastfmLoved": "Loved on Last.fm",
-  "@homeLastfmLoved": {
-    "description": "Title of the Home section with the songs loved on Last.fm"
-  },
-  "homeLastfmCharts": "Trending on Last.fm",
+  "homeLastfmCharts": "Trending Now",
   "@homeLastfmCharts": {
-    "description": "Title of the Home section with the songs everyone plays most on Last.fm"
+    "description": "Title of the Home section with the songs everyone plays most on ListenBrainz or Last.fm"
   },
   "homeSectionAboutLastfmAlbums": "Albums by artists like the ones you play most.",
   "@homeSectionAboutLastfmAlbums": {
@@ -21829,10 +21825,6 @@
   "homeSectionAboutLastfmTopSongs": "The songs you played most this month.",
   "@homeSectionAboutLastfmTopSongs": {
     "description": "What the Your Top Songs section of Home shows"
-  },
-  "homeSectionAboutLastfmLoved": "The songs you loved on Last.fm.",
-  "@homeSectionAboutLastfmLoved": {
-    "description": "What the Loved on Last.fm section of Home shows"
   },
   "homeSectionAboutLastfmCharts": "The songs everyone plays most right now.",
   "@homeSectionAboutLastfmCharts": {
@@ -21878,7 +21870,15 @@
   "@accountsTitle": {
     "description": "Title of the Settings page where Last.fm, Spotify and Apple Music are connected"
   },
-  "accountsSubtitle": "Last.fm, Spotify and Apple Music",
+  "homeSourceListening": "ListenBrainz or Last.fm",
+  "@homeSourceListening": {
+    "description": "Tag of the Home sections made from a person's listens while neither service is connected. Both are names."
+  },
+  "accountsListenBrainz": "Free. Keeps track of what you listen to, and fills Home with picks, new releases and what you played before.",
+  "@accountsListenBrainz": {
+    "description": "Under the row that connects ListenBrainz on the Accounts page"
+  },
+  "accountsSubtitle": "ListenBrainz, Last.fm, Spotify and Apple Music",
   "@accountsSubtitle": {
     "description": "Under Accounts in Settings"
   },
@@ -22282,7 +22282,7 @@
   "@codaSetupAccounts": {
     "description": "Title of the row about music accounts on the last page of the first run"
   },
-  "codaSetupAccountsNote": "Sign in to Last.fm, Spotify or Apple Music in Settings › Accounts.",
+  "codaSetupAccountsNote": "Sign in to ListenBrainz, Last.fm, Spotify or Apple Music in Settings › Accounts.",
   "@codaSetupAccountsNote": {
     "description": "Note of the row about music accounts on the last page of the first run"
   },
@@ -22315,5 +22315,29 @@
   "audioOutputAirplayConnect": "Connect",
   "@audioOutputAirplayConnect": {
     "description": "Button of the dialog for the code or password of an AirPlay receiver"
+  },
+  "radioYourStationsStarMessage": "Tap the star on a station to keep it here, or add one by its link.",
+  "@radioYourStationsStarMessage": {
+    "description": "How to keep a station, in the Coda look, whose button is a star"
+  },
+  "homeSectionAboutLibraryReleases": "New music from the artists you have most of in your Library",
+  "@homeSectionAboutLibraryReleases": {
+    "description": "One line under the New Releases section on the page that arranges Home, in the Coda look"
+  },
+  "weeklyReleasesLibraryDescription": "Recent albums and singles by the artists you have most of in your Library, supplied by installed metadata extensions.",
+  "@weeklyReleasesLibraryDescription": {
+    "description": "Explains the New Releases page in the Coda look"
+  },
+  "weeklyReleasesLibraryEmpty": "No releases with a date found in this period. Try a longer period.",
+  "@weeklyReleasesLibraryEmpty": {
+    "description": "New Releases page in the Coda look when nothing was found"
+  },
+  "weeklyReleasesNoLibraryTitle": "No artists in your Library yet",
+  "@weeklyReleasesNoLibraryTitle": {
+    "description": "Title of the New Releases page in the Coda look with an empty Library"
+  },
+  "weeklyReleasesNoLibraryMessage": "Add music, and new albums and singles by its artists show up here.",
+  "@weeklyReleasesNoLibraryMessage": {
+    "description": "Message of the New Releases page in the Coda look with an empty Library"
   }
 }

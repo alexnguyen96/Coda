@@ -13,6 +13,7 @@ import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/services/backup_service.dart';
 import 'package:mornye/services/learning_backup.dart';
 import 'package:mornye/utils/logger.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -295,9 +296,11 @@ Widget _restoreContents(
         icon: Icons.history,
         label: l10n.backupContentsHistory(bundle.historyCount),
       ),
-    if (bundle.hasCollections)
+    if (bundle.hasCollections && (LoveControls.shown || bundle.likedCount > 0))
       _ContentRow(
-        icon: Icons.favorite_outline,
+        icon: LoveControls.shown
+            ? Icons.favorite_outline
+            : Icons.music_note_outlined,
         label: l10n.backupContentsLiked(bundle.likedCount),
       ),
     if (bundle.hasCollections)

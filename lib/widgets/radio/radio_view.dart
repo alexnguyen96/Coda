@@ -41,6 +41,7 @@ import 'package:mornye/widgets/radio/radio_station_tile.dart';
 import 'package:mornye/widgets/radio/radio_tab_toolbar.dart';
 import 'package:mornye/widgets/radio/radio_tuner.dart';
 import 'package:mornye/widgets/radio/radio_wall.dart';
+import 'package:mornye/widgets/radio/station_sign.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 import 'package:mornye/widgets/track_card.dart';
@@ -509,7 +510,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
               horizontal: radioHeadingInset(context),
             ),
             child: Text(
-              l10n.radioYourStationsEmptyMessage,
+              keepStationHint(l10n),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

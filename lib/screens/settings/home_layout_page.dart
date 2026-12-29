@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/home_layout.dart';
+import 'package:mornye/models/home_listener.dart';
+import 'package:mornye/providers/lastfm_home_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -85,6 +87,9 @@ class HomeLayoutPage extends ConsumerWidget {
         ),
       ),
     );
+    final listening = context.isCoda
+        ? ref.watch(homeListenerProvider.select((s) => s?.source))
+        : null;
     final home = HomeArrangement(
       mornye: mornye,
       coda: context.isCoda,
@@ -111,7 +116,17 @@ class HomeLayoutPage extends ConsumerWidget {
         pinsApart: home.available(HomeSection.pins),
         stage: home.stage,
       ),
-      source: context.isCoda ? homeSourceName(l10n, section) : null,
+      source: context.isCoda
+          ? homeSourceName(l10n, section, listening: listening)
+          : null,
+      sourceInk: section.source != HomeSource.lastfm || context.isPaper
+          ? null
+          : switch (listening) {
+              // The orange half of its mark.
+              ListeningSource.listenBrainz => const Color(0xffeb743b),
+              ListeningSource.lastfm => AccountLogo.lastfm.ground,
+              null => null,
+            },
     );
     // The reorderable list asks for its rows again on pointer down and drag
     // updates. Reuse them until the page supplies a new order or layout.
@@ -258,6 +273,7 @@ class _SectionRow extends ConsumerWidget {
     required this.title,
     required this.subtitle,
     this.source,
+    this.sourceInk,
   });
 
   final HomeSection section;
@@ -275,6 +291,9 @@ class _SectionRow extends ConsumerWidget {
 
   /// Who fills the section, on a tag over its name.
   final String? source;
+
+  /// The color of that service; quiet for null.
+  final Color? sourceInk;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -356,7 +375,7 @@ class _SectionRow extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (source case final source?)
-                        _SourceTag(source, source: section.source),
+                        _SourceTag(source, ink: sourceInk),
                       Text(
                         title,
                         maxLines: 1,
@@ -411,18 +430,17 @@ class _SectionRow extends ConsumerWidget {
       : ReorderableDelayedDragStartListener(index: index, child: row);
 }
 
-/// Names who fills a section: Last.fm in its own red, the rest in quiet ink.
+/// Names who fills a section: a service that is connected in its own color,
+/// the rest in quiet ink.
 class _SourceTag extends StatelessWidget {
-  const _SourceTag(this.name, {required this.source});
+  const _SourceTag(this.name, {this.ink});
 
   final String name;
-  final HomeSource source;
+  final Color? ink;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final lastfm = source == HomeSource.lastfm && !context.isPaper;
-    final ink = lastfm ? AccountLogo.lastfm.ground : scheme.onSurfaceVariant;
+    final ink = this.ink ?? Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: DecoratedBox(

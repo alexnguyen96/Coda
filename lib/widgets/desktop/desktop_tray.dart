@@ -16,6 +16,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/app_actions.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/outside/notice_pictures.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/desktop/desktop_downloads_button.dart';
 import 'package:mornye/widgets/desktop/desktop_player_bar.dart';
@@ -263,7 +264,7 @@ class _DesktopTrayState extends ConsumerState<DesktopTray> {
       item,
       ref.read(playbackStateProvider).value,
       cover: cover,
-      loved: track == null
+      loved: track == null || !LoveControls.shown
           ? null
           : ref.read(libraryCollectionsProvider).isLoved(track),
     );

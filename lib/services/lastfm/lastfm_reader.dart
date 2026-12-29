@@ -3,39 +3,13 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:mornye/services/lastfm/lastfm_api.dart';
+import 'package:mornye/services/scrobbling/listening_reader.dart';
 import 'package:mornye/utils/request_pace.dart';
-
-/// The spans Last.fm counts top lists over.
-enum LastfmPeriod {
-  month('1month'),
-  quarter('3month'),
-  halfYear('6month'),
-  overall('overall');
-
-  const LastfmPeriod(this.value);
-
-  final String value;
-}
-
-typedef LastfmArtistRow = ({String name, int plays, double match});
-typedef LastfmAlbumRow = ({
-  String name,
-  String artist,
-  String? image,
-  int plays,
-});
-typedef LastfmTrackRow = ({
-  String name,
-  String artist,
-  String album,
-  String? image,
-  int plays,
-});
 
 /// Reads what Last.fm tells anyone who has an API key: the listens of a
 /// public profile, the charts, and what is alike. Nothing is written, so no
 /// request is signed and no session goes with it.
-class LastfmReader {
+class LastfmReader implements ListeningReader {
   LastfmReader({required this.apiKey, http.Client? client, RequestPace? pace})
     : _client = client ?? http.Client(),
       _pace = pace ?? RequestPace(const Duration(milliseconds: 210));
@@ -67,7 +41,12 @@ class LastfmReader {
     _answers[key] = answer;
     // A failure is not worth keeping: the next shelf tries again.
     unawaited(
-      answer.then<void>((_) {}, onError: (Object _) => _answers.remove(key)),
+      answer.then<void>(
+        (_) {},
+        onError: (Object _) {
+          _answers.remove(key);
+        },
+      ),
     );
     return answer;
   }
@@ -88,48 +67,51 @@ class LastfmReader {
     return decoded;
   }
 
-  Future<List<LastfmArtistRow>> topArtists(
+  @override
+  Future<List<ListeningArtist>> topArtists(
     String user, {
-    required LastfmPeriod period,
+    required ListeningPeriod period,
     int limit = 50,
   }) async {
     final answer = await _get('user.gettopartists', {
       'user': user,
-      'period': period.value,
+      'period': _span(period),
       'limit': '$limit',
     });
     return _artists(answer['topartists']);
   }
 
-  Future<List<LastfmAlbumRow>> topAlbums(
+  @override
+  Future<List<ListeningAlbum>> topAlbums(
     String user, {
-    required LastfmPeriod period,
+    required ListeningPeriod period,
     int limit = 50,
   }) async {
     final answer = await _get('user.gettopalbums', {
       'user': user,
-      'period': period.value,
+      'period': _span(period),
       'limit': '$limit',
     });
     return _albums(answer['topalbums']);
   }
 
-  Future<List<LastfmTrackRow>> topTracks(
+  @override
+  Future<List<ListeningTrack>> topTracks(
     String user, {
-    required LastfmPeriod period,
+    required ListeningPeriod period,
     int limit = 50,
   }) async {
     final answer = await _get('user.gettoptracks', {
       'user': user,
-      'period': period.value,
+      'period': _span(period),
       'limit': '$limit',
     });
     return _tracks(answer['toptracks']);
   }
 
-  /// The latest listens, or those between [from] and [to]. A song playing
-  /// right now has no time yet and is among them.
-  Future<List<LastfmTrackRow>> recentTracks(
+  /// A song playing right now has no time yet and is among them.
+  @override
+  Future<List<ListeningTrack>> recentTracks(
     String user, {
     DateTime? from,
     DateTime? to,
@@ -144,18 +126,8 @@ class LastfmReader {
     return _tracks(answer['recenttracks']);
   }
 
-  Future<List<LastfmTrackRow>> lovedTracks(
-    String user, {
-    int limit = 50,
-  }) async {
-    final answer = await _get('user.getlovedtracks', {
-      'user': user,
-      'limit': '$limit',
-    });
-    return _tracks(answer['lovedtracks']);
-  }
-
-  Future<List<LastfmArtistRow>> similarArtists(
+  @override
+  Future<List<ListeningArtist>> similarArtists(
     String artist, {
     int limit = 20,
   }) async {
@@ -167,7 +139,8 @@ class LastfmReader {
     return _artists(answer['similarartists']);
   }
 
-  Future<List<LastfmAlbumRow>> albumsOf(String artist, {int limit = 3}) async {
+  @override
+  Future<List<ListeningAlbum>> albumsOf(String artist, {int limit = 3}) async {
     final answer = await _get('artist.gettopalbums', {
       'artist': artist,
       'autocorrect': '1',
@@ -176,7 +149,8 @@ class LastfmReader {
     return _albums(answer['topalbums']);
   }
 
-  Future<List<LastfmTrackRow>> similarTracks(
+  @override
+  Future<List<ListeningTrack>> similarTracks(
     String track,
     String artist, {
     int limit = 12,
@@ -190,13 +164,26 @@ class LastfmReader {
     return _tracks(answer['similartracks']);
   }
 
-  Future<List<LastfmTrackRow>> chartTracks({int limit = 30}) async {
+  @override
+  Future<List<ListeningTrack>> chartTracks({int limit = 30}) async {
     final answer = await _get('chart.gettoptracks', {'limit': '$limit'});
     return _tracks(answer['tracks']);
   }
 
+  /// Last.fm no longer says what it would recommend.
+  @override
+  Future<List<ListeningTrack>> suggestedTracks(String user) async => const [];
+
+  @override
   void close() => _client.close();
 }
+
+String _span(ListeningPeriod period) => switch (period) {
+  ListeningPeriod.month => '1month',
+  ListeningPeriod.quarter => '3month',
+  ListeningPeriod.halfYear => '6month',
+  ListeningPeriod.overall => 'overall',
+};
 
 String? _seconds(DateTime? time) =>
     time == null ? null : '${time.toUtc().millisecondsSinceEpoch ~/ 1000}';
@@ -237,7 +224,7 @@ String? _image(Object? value) {
   return null;
 }
 
-List<LastfmArtistRow> _artists(Object? holder) => [
+List<ListeningArtist> _artists(Object? holder) => [
   for (final entry in _entries(holder, 'artist'))
     if (_text(entry) case final name when name.isNotEmpty)
       (
@@ -247,7 +234,7 @@ List<LastfmArtistRow> _artists(Object? holder) => [
       ),
 ];
 
-List<LastfmAlbumRow> _albums(Object? holder) => [
+List<ListeningAlbum> _albums(Object? holder) => [
   for (final entry in _entries(holder, 'album'))
     // Listens without an album gather under this name.
     if (_text(entry) case final name when name.isNotEmpty && name != '(null)')
@@ -259,7 +246,7 @@ List<LastfmAlbumRow> _albums(Object? holder) => [
       ),
 ];
 
-List<LastfmTrackRow> _tracks(Object? holder) => [
+List<ListeningTrack> _tracks(Object? holder) => [
   for (final entry in _entries(holder, 'track'))
     if (_text(entry) case final name when name.isNotEmpty)
       (

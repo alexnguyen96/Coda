@@ -36,6 +36,13 @@ final _songTableSorts = <String, TrackTableSort>{
     },
 };
 
+/// [_stripedSongColumns] as the look has them.
+Iterable<TrackTableColumn> get _shownSongColumns => LoveControls.shown
+    ? _stripedSongColumns
+    : _stripedSongColumns.where(
+        (column) => column != TrackTableColumn.favorite,
+      );
+
 /// "May 5, 14:30" in the app language, for the date on a Library row, or
 /// "May 5" without the [time].
 String libraryRowDate(BuildContext context, DateTime date, {bool time = true}) {
@@ -1278,7 +1285,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
     VoidCallback reset,
   ) {
     final columns = [
-      for (final column in _stripedSongColumns)
+      for (final column in _shownSongColumns)
         if (column != TrackTableColumn.title)
           (column: column, label: trackTableColumnLabel(context, column)),
     ]..sort((a, b) => a.label.compareTo(b.label));
@@ -1373,7 +1380,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
               // page does.
               columns: striped
                   ? [
-                      for (final column in _stripedSongColumns)
+                      for (final column in _shownSongColumns)
                         if (!hidden.contains(column.name)) column,
                     ]
                   : const [

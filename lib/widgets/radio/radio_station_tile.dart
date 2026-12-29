@@ -22,6 +22,7 @@ import 'package:mornye/widgets/desktop/link_text_input_dialog.dart';
 import 'package:mornye/widgets/radio/radio_common.dart';
 import 'package:mornye/widgets/radio/radio_services.dart';
 import 'package:mornye/widgets/radio/radio_station_logo.dart';
+import 'package:mornye/widgets/radio/station_sign.dart';
 import 'package:mornye/widgets/sheet_pages.dart';
 import 'package:mornye/widgets/text_prompt_page.dart';
 import 'package:mornye/widgets/track_card.dart';
@@ -119,9 +120,11 @@ class RadioStationTile extends ConsumerWidget {
               Tooltip(
                 message: label,
                 child: DesktopGlyphButton(
-                  icon: favorite
-                      ? CupertinoIcons.heart_fill
-                      : CupertinoIcons.heart,
+                  icon: stationSign(
+                    kept: favorite,
+                    add: CupertinoIcons.heart,
+                    added: CupertinoIcons.heart_fill,
+                  ),
                   label: label,
                   color: favorite ? colors.primary : null,
                   onPressed: () => toggleRadioFavorite(context, ref, station),
@@ -191,8 +194,20 @@ class RadioStationTile extends ConsumerWidget {
                 ? l10n.radioRemoveFavorite
                 : l10n.radioAddFavorite,
             isSelected: favorite,
-            icon: AppIcon.adaptive(Icons.favorite_border),
-            selectedIcon: AppIcon.adaptive(Icons.favorite),
+            icon: AppIcon.adaptive(
+              stationSign(
+                kept: false,
+                add: Icons.favorite_border,
+                added: Icons.favorite,
+              ),
+            ),
+            selectedIcon: AppIcon.adaptive(
+              stationSign(
+                kept: true,
+                add: Icons.favorite_border,
+                added: Icons.favorite,
+              ),
+            ),
             // The heart pops in past its size and settles back when emptied.
             selectedSwap: GlyphSwapKind.love,
             onPressed: () => toggleRadioFavorite(context, ref, station),
@@ -305,7 +320,11 @@ Future<void> showRadioStationMenu(
   final stays = materialRefreshedLayout(context);
   ContextMenuAction favoriteAction(bool favorite, [WidgetRef? menu]) =>
       ContextMenuAction(
-        icon: favorite ? Icons.favorite : Icons.favorite_border,
+        icon: stationSign(
+          kept: favorite,
+          add: Icons.favorite_border,
+          added: Icons.favorite,
+        ),
         label: favorite ? l10n.radioRemoveFavorite : l10n.radioAddFavorite,
         checked: favorite,
         kind: MenuKind.love,

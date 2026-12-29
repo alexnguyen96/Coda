@@ -3,7 +3,7 @@ import 'package:mornye/models/track.dart';
 
 enum LastfmPickKind { artist, album, song }
 
-/// Something Last.fm put on Home: an artist, an album or a song by name,
+/// Something ListenBrainz or Last.fm put on Home: an artist, an album or a song by name,
 /// with what a catalog added so it can be shown and opened.
 @immutable
 class LastfmPick {
@@ -105,7 +105,7 @@ class LastfmPick {
   );
 }
 
-/// The shelves Last.fm fills on Home.
+/// The shelves ListenBrainz or Last.fm fills on Home.
 enum LastfmShelf {
   albums(Duration(hours: 20)),
   artists(Duration(hours: 20)),
@@ -116,7 +116,6 @@ enum LastfmShelf {
   topAlbums(Duration(hours: 6)),
   topArtists(Duration(hours: 6)),
   topSongs(Duration(hours: 6)),
-  loved(Duration(hours: 1)),
   charts(Duration(hours: 12));
 
   const LastfmShelf(this.lifetime);

@@ -9,6 +9,14 @@ IconData _homePinIcon(HomePinKind kind) => switch (kind) {
   HomePinKind.folder => Icons.folder_outlined,
 };
 
+/// [pins] without Loved where the look has none; it stays pinned.
+List<HomePin> _shownPins(List<HomePin> pins) => LoveControls.shown
+    ? pins
+    : [
+        for (final pin in pins)
+          if (pin.kind != HomePinKind.loved) pin,
+      ];
+
 /// [pin] as Home shows it now: a playlist under its current name and cover,
 /// Loved in the current language.
 HomePin _homePinShown(BuildContext context, WidgetRef ref, HomePin pin) {
@@ -219,7 +227,7 @@ Future<void> _showHomePinMenu(
   final l10n = context.l10n;
   // Read up front: unpinning removes the tile that opened the menu.
   final pins = ref.read(homePinsProvider.notifier);
-  final first = ref.read(homePinsProvider).firstOrNull == pin;
+  final first = _shownPins(ref.read(homePinsProvider)).firstOrNull == pin;
   return showContextMenu(
     context,
     position: position,
@@ -419,11 +427,11 @@ class _HomePinsSection extends ConsumerWidget {
   final double inset;
 
   static bool hasContent(WidgetRef ref) =>
-      ref.watch(homePinsProvider.select((pins) => pins.isNotEmpty));
+      ref.watch(homePinsProvider.select((pins) => _shownPins(pins).isNotEmpty));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pins = ref.watch(homePinsProvider);
+    final pins = _shownPins(ref.watch(homePinsProvider));
     if (!context.isMornye) {
       final gap = context.tokens.gapSm;
       return _HomeSection(

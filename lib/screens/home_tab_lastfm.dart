@@ -1,7 +1,7 @@
 part of 'home_tab.dart';
 
-/// A shelf Last.fm fills: its title opens the whole of it, and the band says
-/// where it is from.
+/// A shelf ListenBrainz or Last.fm fills: its title opens the whole of it, and
+/// the band says where it is from.
 class _HomeLastfmSection extends ConsumerWidget {
   const _HomeLastfmSection({required this.section, required this.inset});
 
@@ -19,7 +19,13 @@ class _HomeLastfmSection extends ConsumerWidget {
       title: title,
       inset: inset,
       shelf: true,
-      trailing: Text(homeSourceName(context.l10n, section)),
+      trailing: Text(
+        homeSourceName(
+          context.l10n,
+          section,
+          listening: ref.watch(homeListenerProvider.select((s) => s?.source)),
+        ),
+      ),
       onShowAll: () =>
           pushPage<void>(context, (_) => _HomeLastfmPage(section: section)),
       child: _HomeLastfmShelf(picks: picks, inset: inset + 8),
@@ -27,7 +33,7 @@ class _HomeLastfmSection extends ConsumerWidget {
   }
 }
 
-/// Everything on one Last.fm shelf, line under line.
+/// Everything on one listening shelf, line under line.
 class _HomeLastfmPage extends ConsumerWidget {
   const _HomeLastfmPage({required this.section});
 

@@ -974,7 +974,7 @@ class _HomeFoldThumbs extends ConsumerWidget {
           if (saved != null) online(saved.toMediaItem().artUri?.toString()),
           for (final mix in mixes.where((mix) => mix.items.isNotEmpty).take(1))
             ...songs(mix.items.take(1)),
-          if (loved != null)
+          if (LoveControls.shown && loved != null)
             (context, side) => CollageTrackCover(
               track: loved,
               size: side,
@@ -988,7 +988,7 @@ class _HomeFoldThumbs extends ConsumerWidget {
         return songs(read(homeRecentlyAddedProvider)?.items);
       case HomeSection.pins:
         return [
-          for (final pin in ref.watch(homePinsProvider).take(3))
+          for (final pin in _shownPins(ref.watch(homePinsProvider)).take(3))
             _homePinCover(context, ref, pin).art,
         ];
       case HomeSection.continueListening:

@@ -22,7 +22,7 @@ internal data class Box(val left: Float, val top: Float, val right: Float, val b
  * Where everything of the player widget's Covers layout goes at [width] by
  * [height] dp, with [next] songs that could follow.
  */
-internal class CoversPlan(val width: Float, val height: Float, next: Int, artist: Boolean) {
+internal class CoversPlan(val width: Float, val height: Float, next: Int, artist: Boolean, love: Boolean = true) {
     enum class Form {
         /** One cell: the cover with Play over it. */
         CELL,
@@ -83,6 +83,8 @@ internal class CoversPlan(val width: Float, val height: Float, next: Int, artist
     val stage: Box
     val text: Box
     val play: Box
+
+    private val commands = if (love) loving else loving - "favorite"
 
     /** Commands beside Play. They touch each other when they are a [group]. */
     val buttons: List<Pair<String, Box>>
@@ -146,7 +148,7 @@ internal class CoversPlan(val width: Float, val height: Float, next: Int, artist
                 play = Box.around(width - 44, bottom, 28f)
                 group = width >= 480
                 buttons = if (group) {
-                    row(commands, left, bottom, min(60f, (play.left - left - 14) / 4))
+                    row(commands, left, bottom, min(60f, (play.left - left - 14) / commands.size))
                 } else {
                     val half = min(22f, (play.left - left - 6) / 4)
                     fun at(x: Float) = Box(x - half, bottom - 22, x + half, bottom + 22)
@@ -164,7 +166,7 @@ internal class CoversPlan(val width: Float, val height: Float, next: Int, artist
                 picture = Box(0f, middle - side / 2, side, middle + side / 2)
                 play = Box.around(width - 52, top + 158, 28f)
                 group = true
-                buttons = row(commands, left, top + 158, min(64f, (width - 98 - left) / 4))
+                buttons = row(commands, left, top + 158, min(64f, (width - 98 - left) / commands.size))
                 text = Box(left + 2, top + 24, width - 24, height)
                 line = lineAt(left, width - 24, top + 92)
                 times = Box(left + 2, top + 104, width - 24, top + 122)
@@ -220,6 +222,6 @@ internal class CoversPlan(val width: Float, val height: Float, next: Int, artist
 
     companion object {
         const val ROW_HEIGHT = 54f
-        private val commands = listOf("shuffle", "previous", "next", "favorite")
+        private val loving = listOf("shuffle", "previous", "next", "favorite")
     }
 }

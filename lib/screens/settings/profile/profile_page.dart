@@ -25,6 +25,7 @@ import 'package:mornye/screens/settings/profile_share_screen.dart';
 import 'package:mornye/services/user_profile_store.dart';
 import 'package:mornye/theme/status_icons.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -313,7 +314,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       line = heard
           ? null
           : ProfileLine(
-              Icons.favorite_outline,
+              LoveControls.shown
+                  ? Icons.favorite_outline
+                  : Icons.music_note_outlined,
               l10n.profileNewTitle,
               l10n.profileNewNote,
             );

@@ -10,11 +10,12 @@ import 'package:mornye/screens/service_library_screen.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/lastfm_settings.dart';
+import 'package:mornye/widgets/scrobble_settings.dart';
 import 'package:mornye/widgets/service_library_settings.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
-/// The music services a person brings along: Last.fm for Home, and the
-/// libraries they keep elsewhere.
+/// The music services a person brings along: ListenBrainz or Last.fm for Home,
+/// and the libraries they keep elsewhere.
 class AccountsPage extends ConsumerWidget {
   const AccountsPage({super.key});
 
@@ -25,6 +26,15 @@ class AccountsPage extends ConsumerWidget {
       body: CustomScrollView(
         slivers: [
           AppSliverHeader.page(title: l10n.accountsTitle),
+          const SliverToBoxAdapter(
+            child: SettingsSectionHeader(title: 'ListenBrainz'),
+          ),
+          SliverToBoxAdapter(
+            child: ListenBrainzSettings(
+              service: ref.watch(listenBrainzServiceProvider),
+              description: l10n.accountsListenBrainz,
+            ),
+          ),
           const SliverToBoxAdapter(
             child: SettingsSectionHeader(title: 'Last.fm'),
           ),

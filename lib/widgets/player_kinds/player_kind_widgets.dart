@@ -9,6 +9,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
@@ -505,8 +506,8 @@ class _PlayerStationFavoriteButtonState
   }
 }
 
-/// The star beside the title in Mornye: Love for a song, the station's
-/// place in the listener's stations for a station, nothing for talk.
+/// The star beside the title in Mornye: Love for a song where the look has
+/// it, the station's place in the listener's stations, nothing for talk.
 class PlayerFavoriteSlot extends StatelessWidget {
   const PlayerFavoriteSlot({
     super.key,
@@ -525,7 +526,7 @@ class PlayerFavoriteSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (mediaKindOf(mediaItem)) {
-    MediaKind.song => MornyePlayerFavoriteButton(
+    MediaKind.song when LoveControls.shown => MornyePlayerFavoriteButton(
       mediaItem: mediaItem,
       compact: compact,
       color: color,

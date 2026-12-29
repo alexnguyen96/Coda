@@ -2482,7 +2482,7 @@ class _HomePinCovers extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => _HomeCoverSection(
     title: context.l10n.homePinned,
     covers: [
-      for (final pin in ref.watch(homePinsProvider))
+      for (final pin in _shownPins(ref.watch(homePinsProvider)))
         _homePinCover(context, ref, pin),
     ],
   );

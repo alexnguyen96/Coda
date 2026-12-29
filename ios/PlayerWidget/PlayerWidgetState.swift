@@ -113,7 +113,7 @@ struct PlayerWidgetState: Codable, Equatable {
 
     static var preview: PlayerWidgetState {
         var value = Self()
-        value.title = "Your favorite music"
+        value.title = "The song you play"
         value.artist = "Coda"
         value.album = "Now Playing"
         value.canPlay = true
@@ -124,7 +124,7 @@ struct PlayerWidgetState: Codable, Equatable {
         value.position = 84
         value.next = [
             Song(title: "The next song", artist: "Coda", tone: CoverTone(hue: 0.04, saturation: 0.6)),
-            Song(title: "Another favorite", artist: "Coda", tone: CoverTone(hue: 0.70, saturation: 0.5)),
+            Song(title: "And another", artist: "Coda", tone: CoverTone(hue: 0.70, saturation: 0.5)),
             Song(title: "One more", artist: "Coda", tone: CoverTone(hue: 0.12, saturation: 0.6)),
         ]
         return value

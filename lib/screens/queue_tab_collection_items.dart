@@ -876,10 +876,10 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
     if (collectionState.wishlistCount > 0) {
       entries.add(_CollectionEntry.wishlist);
     }
-    if (collectionState.lovedCount > 0) {
+    if (LoveControls.shown && collectionState.lovedCount > 0) {
       entries.add(_CollectionEntry.loved);
     }
-    if (collectionState.favoriteArtistCount > 0) {
+    if (LoveControls.shown && collectionState.favoriteArtistCount > 0) {
       entries.add(_CollectionEntry.favoriteArtists);
     }
     return entries;

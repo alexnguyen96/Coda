@@ -15,6 +15,7 @@ import 'package:mornye/screens/track_metadata_screen.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/file_access.dart'
     show isContentUri, stripCueTrackSuffix;
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/saf_display_path.dart' show formatSafUriForDisplay;
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
@@ -304,7 +305,7 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
               showHiResBatchCheckSheet(root, items, onLeave: onDone),
         ),
     ],
-    if (count == 1 && onDone != null)
+    if (LoveControls.shown && count == 1 && onDone != null)
       [_favoriteAction(context, ref, items.single, onDone: onDone)],
     [
       if (items.every((item) => item.historyItem?.originFilePath != null))

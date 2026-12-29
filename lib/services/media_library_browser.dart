@@ -31,6 +31,7 @@ import 'package:mornye/utils/artist_utils.dart' show splitArtistNames;
 import 'package:mornye/utils/file_access.dart' show fileExists;
 import 'package:mornye/utils/library_artist_name.dart' show libraryArtistKey;
 import 'package:path/path.dart' as p;
+import 'package:mornye/utils/love_controls.dart';
 
 part 'media_library_browser_spoken.dart';
 
@@ -538,7 +539,8 @@ class MediaLibraryBrowser {
   }
 
   Future<List<MediaItem>> _playlistItems() async => [
-    MediaItem(id: lovedId, title: strings().collectionLoved, playable: false),
+    if (LoveControls.shown)
+      MediaItem(id: lovedId, title: strings().collectionLoved, playable: false),
     for (final playlist in await collections.loadPlaylistSummaries())
       if (playlist.trackCount > 0) _playlistItem(playlist),
   ];

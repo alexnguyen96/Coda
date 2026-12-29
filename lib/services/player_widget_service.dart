@@ -17,6 +17,7 @@ import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/logger.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/playback_artwork.dart';
 import 'package:mornye/utils/string_utils.dart';
 
@@ -354,6 +355,8 @@ class PlayerWidgetService {
       // The song itself, for another device to go on with.
       'songTitle': song ? item.title : '',
       'songArtist': song ? item.artist ?? '' : '',
+      // Whether the widget has the star at all.
+      'love': LoveControls.shown,
       'loved': item != null && song && (_isLoved?.call(item) ?? false),
       'shuffle': state.shuffleMode != AudioServiceShuffleMode.none,
       'repeat': state.repeatMode.name,

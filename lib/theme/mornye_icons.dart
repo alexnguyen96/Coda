@@ -67,6 +67,7 @@ IconData _cupertinoFor(IconData icon) {
     Icons.insert_drive_file_outlined => CupertinoIcons.doc_text,
     Icons.favorite_outline || Icons.favorite_border => CupertinoIcons.heart,
     Icons.favorite => CupertinoIcons.heart_fill,
+    Icons.card_giftcard => CupertinoIcons.gift,
     Icons.push_pin_outlined => CupertinoIcons.pin,
     // The filled pin marks Unpin, as the slashed pin does in Mornye.
     Icons.push_pin => CupertinoIcons.pin_slash,

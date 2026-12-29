@@ -78,13 +78,10 @@ void main() {
       );
       await settleCoda(tester);
       expect(find.text('Upcoming Concerts'), findsOneWidget);
-      for (final name in [
-        'Shuffle',
-        'Download Discography',
-        'Add to Favorite Artists',
-      ]) {
+      for (final name in ['Shuffle', 'Download Discography']) {
         expect(find.byTooltip(name), findsOneWidget, reason: name);
       }
+      expect(find.byTooltip('Add to Favorite Artists'), findsNothing);
       final bands = <String>{};
       for (var turn = 0; turn < 12; turn++) {
         for (final band in tester.widgetList<CodaSectionBand>(
@@ -115,11 +112,7 @@ void main() {
         .map((name) => tester.getRect(find.byWidget(name.widget)))
         .reduce((a, b) => a.height > b.height ? a : b);
     final band = tester.getRect(find.byType(CodaSectionBand).first);
-    for (final label in [
-      'Shuffle',
-      'Download Discography',
-      'Add to Favorite Artists',
-    ]) {
+    for (final label in ['Shuffle', 'Download Discography']) {
       final button = tester.getRect(find.byTooltip(label));
       expect(button.left, greaterThan(name.right), reason: label);
       expect(button.bottom, lessThanOrEqualTo(band.top), reason: label);
@@ -279,19 +272,14 @@ void main() {
     expect(artist.left, closeTo(name.left, 1));
     expect(artist.top, greaterThanOrEqualTo(name.bottom));
     final song = tester.getRect(find.text('Song 0'));
-    for (final label in [
-      'Add to Playlist',
-      'Download',
-      'Love All',
-      'Share',
-      'Show menu',
-    ]) {
+    for (final label in ['Add to Playlist', 'Download', 'Share', 'Show menu']) {
       // Every song has a menu too.
       final button = tester.getRect(find.byTooltip(label).first);
       expect(button.left, greaterThanOrEqualTo(name.left - 1), reason: label);
       expect(button.top, greaterThanOrEqualTo(artist.bottom), reason: label);
       expect(button.bottom, lessThan(song.top), reason: label);
     }
+    expect(find.byTooltip('Love All'), findsNothing);
     // No song of it is here to be played.
     expect(find.byTooltip('Play'), findsNothing);
     expect(find.byTooltip('Shuffle'), findsNothing);
@@ -316,9 +304,10 @@ void main() {
     await pumpCoda(tester, home: _albumPage(), size: codaKompakt, paper: true);
     await settleCoda(tester);
     expect(tester.getTopLeft(find.byTooltip('Share')).dy, lessThan(_barEnd));
-    for (final label in ['Add to Playlist', 'Download', 'Love All']) {
+    for (final label in ['Add to Playlist', 'Download']) {
       expect(find.byTooltip(label), findsOneWidget, reason: label);
     }
+    expect(find.byTooltip('Love All'), findsNothing);
   });
 
   testWidgets('Play is on the cover and Shuffle over the songs', (

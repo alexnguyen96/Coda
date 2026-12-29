@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
 import 'package:mornye/services/platform_bridge.dart';
 
@@ -71,7 +73,12 @@ Extension _extension(String id, {bool enabled = true}) => Extension(
   _Extensions extensions,
   _Settings settings,
 })
-_scope({bool loaded = true, bool initialized = true}) {
+_scope({
+  bool loaded = true,
+  bool initialized = true,
+  AppThemeStyle style = AppThemeStyle.mornye,
+  List<Map<String, dynamic>> library = const [],
+}) {
   final collections = _Collections(
     LibraryCollectionsState(
       isLoaded: loaded,
@@ -90,6 +97,8 @@ _scope({bool loaded = true, bool initialized = true}) {
       libraryCollectionsProvider.overrideWith(() => collections),
       extensionProvider.overrideWith(() => extensions),
       settingsProvider.overrideWith(() => settings),
+      themeProvider.overrideWithBuild((_, _) => ThemeSettings(style: style)),
+      libraryArtistRowsProvider.overrideWith((ref) async => library),
     ],
   );
   addTearDown(container.dispose);
@@ -329,6 +338,54 @@ void main() {
       },
     );
   }
+
+  group('without favorites', () {
+    Map<String, dynamic> row(String name, int songs) => {
+      'artist_key': name.toLowerCase(),
+      'artist_name': name,
+      'track_count': songs,
+    };
+
+    test('the Library\'s artists are followed, most songs first', () {
+      final followed = followedLibraryArtists([
+        row('Few', 1),
+        row('Unknown Artist', 90),
+        row('Various Artists', 80),
+        row('', 70),
+        row('Many', 9),
+        for (var i = 0; i < libraryReleaseArtists; i++) row('Some $i', 5),
+      ]);
+      expect(followed, hasLength(libraryReleaseArtists));
+      expect(followed.first.name, 'Many');
+      expect(
+        followed.map((artist) => artist.name),
+        isNot(
+          anyElement(anyOf('Few', 'Unknown Artist', 'Various Artists', '')),
+        ),
+      );
+    });
+
+    test('their releases are found by name, not those of favorites', () async {
+      final scope = _scope(
+        style: AppThemeStyle.coda,
+        library: [row('Ann', 3), row('Bea', 1)],
+      );
+      final artists = scope.container.listen(releaseArtistsProvider, (_, _) {});
+      addTearDown(artists.close);
+      expect(artists.read(), isNull);
+      await scope.container.read(libraryArtistRowsProvider.future);
+      await scope.container.pump();
+      expect(artists.read()?.map((artist) => artist.name), ['Ann', 'Bea']);
+      final provider = weeklyReleasesProvider(false);
+      final feed = scope.container.listen(provider, (_, _) {});
+      addTearDown(feed.close);
+      final releases = (await scope.container.read(provider.future)).releases;
+      expect(
+        releases.map((release) => release.id),
+        unorderedEquals(['Ann', 'Bea']),
+      );
+    });
+  });
 
   test('favorites reload and auto-disposal retains the daily cache', () async {
     final scope = _scope();

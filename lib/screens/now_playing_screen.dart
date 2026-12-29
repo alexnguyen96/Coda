@@ -34,6 +34,7 @@ import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
@@ -2119,7 +2120,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     // The Loved row names what a tap does, so it waits for the song's
     // identity, which the page has usually resolved already.
     var loved = false;
-    if (kind.isSong) {
+    if (kind.isSong && LoveControls.shown) {
       try {
         final track = await ref.read(
           playerCollectionTrackProvider(mediaItem).future,

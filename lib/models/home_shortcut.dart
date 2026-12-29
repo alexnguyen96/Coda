@@ -1,3 +1,5 @@
+import 'package:mornye/utils/love_controls.dart';
+
 /// An action the Material Home can offer under Shortcuts. Settings store the
 /// value's name, so renaming one drops it from saved choices.
 enum HomeShortcut {
@@ -24,11 +26,16 @@ enum HomeShortcut {
   /// Shortcuts that only work with the built-in player.
   static const playerOnly = {shuffle, equalizer, listeningStats};
 
+  /// Shortcuts a look without [LoveControls] leaves out.
+  static const loveOnly = {loved, favoriteArtists};
+
   /// The shortcuts Home can offer: all of them, or without [playerOnly]
   /// while another app plays the music.
   static List<HomeShortcut> available({required bool player}) => [
     for (final shortcut in values)
-      if (player || !playerOnly.contains(shortcut)) shortcut,
+      if ((player || !playerOnly.contains(shortcut)) &&
+          (LoveControls.shown || !loveOnly.contains(shortcut)))
+        shortcut,
   ];
 
   /// The shortcuts named in [names], in order: [slotCount] of them, less one

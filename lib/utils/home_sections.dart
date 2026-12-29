@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/home_layout.dart';
+import 'package:mornye/models/home_listener.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/love_controls.dart';
 
 /// Which sections a style's Home has, and how a move among them is saved.
 @immutable
@@ -17,7 +19,7 @@ class HomeArrangement {
 
   final bool mornye;
 
-  /// The Coda style, whose Home has the Last.fm sections.
+  /// The Coda style, whose Home has the listening sections.
   final bool coda;
 
   /// Home leads with the stage of Top Picks: the Material Home anywhere but
@@ -116,7 +118,6 @@ String homeSectionName(
   HomeSection.lastfmTopAlbums => l10n.homeLastfmTopAlbums,
   HomeSection.lastfmTopArtists => l10n.homeLastfmTopArtists,
   HomeSection.lastfmTopSongs => l10n.homeLastfmTopSongs,
-  HomeSection.lastfmLoved => l10n.homeLastfmLoved,
   HomeSection.lastfmCharts => l10n.homeLastfmCharts,
 };
 
@@ -129,7 +130,8 @@ String homeSectionAbout(
   bool pinsApart = false,
   bool stage = false,
 }) => switch (section) {
-  HomeSection.mixes when stage => l10n.homeSectionAboutComputerPicks,
+  HomeSection.mixes when stage && LoveControls.shown =>
+    l10n.homeSectionAboutComputerPicks,
   HomeSection.downloads => l10n.homeSectionAboutDownloads,
   HomeSection.topPicks => l10n.homeSectionAboutTopPicks,
   HomeSection.recentlyPlayed => l10n.homeSectionAboutRecentlyPlayed,
@@ -149,7 +151,10 @@ String homeSectionAbout(
   HomeSection.recentlyAdded => l10n.homeSectionAboutRecentlyAdded,
   HomeSection.unfinished => l10n.homeSectionAboutUnfinished,
   HomeSection.recommended => l10n.appearanceRecommendationsSubtitle,
-  HomeSection.newReleases => l10n.homeSectionAboutNewReleases,
+  HomeSection.newReleases =>
+    LoveControls.shown
+        ? l10n.homeSectionAboutNewReleases
+        : l10n.homeSectionAboutLibraryReleases,
   HomeSection.onRepeat => l10n.homeSectionAboutOnRepeat,
   HomeSection.lastfmAlbums => l10n.homeSectionAboutLastfmAlbums,
   HomeSection.lastfmArtists => l10n.homeSectionAboutLastfmArtists,
@@ -160,17 +165,21 @@ String homeSectionAbout(
   HomeSection.lastfmTopAlbums => l10n.homeSectionAboutLastfmTopAlbums,
   HomeSection.lastfmTopArtists => l10n.homeSectionAboutLastfmTopArtists,
   HomeSection.lastfmTopSongs => l10n.homeSectionAboutLastfmTopSongs,
-  HomeSection.lastfmLoved => l10n.homeSectionAboutLastfmLoved,
   HomeSection.lastfmCharts => l10n.homeSectionAboutLastfmCharts,
 };
 
 /// Who [section] comes from, as the page that arranges Home names it.
-String homeSourceName(AppLocalizations l10n, HomeSection section) =>
-    switch (section.source) {
-      HomeSource.lastfm => 'Last.fm',
-      HomeSource.mornye => 'Mornye',
-      HomeSource.extensions => l10n.homeSourceExtensions,
-    };
+/// [listening] is the service that fills the listening shelves; null while
+/// none is connected.
+String homeSourceName(
+  AppLocalizations l10n,
+  HomeSection section, {
+  ListeningSource? listening,
+}) => switch (section.source) {
+  HomeSource.lastfm => listening?.label ?? l10n.homeSourceListening,
+  HomeSource.mornye => 'Mornye',
+  HomeSource.extensions => l10n.homeSourceExtensions,
+};
 
 IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
     switch (section) {
@@ -202,6 +211,5 @@ IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
       HomeSection.lastfmTopAlbums => Icons.album_outlined,
       HomeSection.lastfmTopArtists => Icons.person_outline,
       HomeSection.lastfmTopSongs => Icons.bar_chart,
-      HomeSection.lastfmLoved => Icons.favorite_outline,
       HomeSection.lastfmCharts => Icons.trending_up,
     };

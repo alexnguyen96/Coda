@@ -10,6 +10,7 @@ import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/screens/radio/radio_browse_screen.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/browse_widgets.dart';
 import 'package:mornye/widgets/error_card.dart';
@@ -22,6 +23,7 @@ import 'package:mornye/widgets/radio/radio_services.dart';
 import 'package:mornye/widgets/radio/radio_station_cards.dart';
 import 'package:mornye/widgets/radio/radio_station_logo.dart';
 import 'package:mornye/widgets/radio/radio_station_tile.dart';
+import 'package:mornye/widgets/radio/station_sign.dart';
 
 /// What the wall shows: the listener's stations, the ones played lately, or
 /// the chosen country's popular ones of a genre (all of them when [genre]
@@ -172,9 +174,9 @@ class _RadioWallState extends ConsumerState<RadioWall> {
         return SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyState(
-            icon: Icons.favorite_border,
+            icon: LoveControls.shown ? Icons.favorite_border : Icons.radio,
             title: l10n.radioYourStationsEmptyTitle,
-            message: l10n.radioYourStationsEmptyMessage,
+            message: keepStationHint(l10n),
           ),
         );
       }
@@ -359,7 +361,11 @@ class _WallTile extends ConsumerWidget {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: AppIcon.adaptive(
-                  favorite ? Icons.favorite : Icons.favorite_border,
+                  stationSign(
+                    kept: favorite,
+                    add: Icons.favorite_border,
+                    added: Icons.favorite,
+                  ),
                   size: 20,
                   color: Colors.white,
                 ),

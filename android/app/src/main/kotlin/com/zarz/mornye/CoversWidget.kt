@@ -153,7 +153,7 @@ internal object CoversWidget {
 
     fun plan(state: JSONObject, style: PlayerWidgetStyle, width: Int, height: Int): CoversPlan {
         val songs = if (style.next && state.optBoolean("canPlay")) next(state).size else 0
-        return CoversPlan(width.toFloat(), height.toFloat(), songs, style.artist)
+        return CoversPlan(width.toFloat(), height.toFloat(), songs, style.artist, state.optBoolean("love", true))
     }
 
     fun shape(context: Context, style: PlayerWidgetStyle): CoverShape =

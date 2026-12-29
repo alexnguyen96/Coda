@@ -4,6 +4,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/profile_overview_provider.dart';
 import 'package:mornye/screens/settings/profile/profile_figures.dart';
 import 'package:mornye/screens/settings/profile_share_screen.dart';
+import 'package:mornye/utils/love_controls.dart';
 
 /// Two lines about the listener: what they are, and what bears it out.
 @immutable
@@ -215,7 +216,7 @@ class ProfileWords {
     final names = genres.take(3).map((genre) => genre.name).join(', ');
     return leads || genres.length < 5
         ? ProfileLine(
-            Icons.favorite_outline,
+            LoveControls.shown ? Icons.favorite_outline : Icons.album_outlined,
             _l10n.profileTraitDevotee(first.name),
             _l10n.profileTasteMix(names),
           )

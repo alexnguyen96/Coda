@@ -1,5 +1,6 @@
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/smart_playlist.dart';
+import 'package:mornye/utils/love_controls.dart';
 
 /// The name of a rule field, or null for one the editor does not know.
 String? smartRuleFieldLabel(AppLocalizations l10n, String id) => switch (id) {
@@ -50,13 +51,19 @@ String? smartRuleOperatorLabel(AppLocalizations l10n, SmartRuleOperator op) {
   };
 }
 
-/// The fields the editor can show, each with the operators it can edit.
+/// The fields the editor can show, each with the operators it can edit. A
+/// look without [LoveControls] offers Loved only to a playlist whose rules
+/// have it, one of the [used] fields.
 List<SmartRuleField> editableSmartRuleFields(
   AppLocalizations l10n,
-  List<SmartRuleField> fields,
-) => [
+  List<SmartRuleField> fields, {
+  Set<String> used = const {},
+}) => [
   for (final field in fields)
-    if (smartRuleFieldLabel(l10n, field.id) != null)
+    if (smartRuleFieldLabel(l10n, field.id) != null &&
+        (LoveControls.shown ||
+            field.id != SmartRuleFields.loved ||
+            used.contains(field.id)))
       if ([
             for (final op in field.operators)
               if (smartRuleOperatorLabel(l10n, op) != null) op,

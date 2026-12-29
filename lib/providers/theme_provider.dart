@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/services/lyrics_output.dart';
+import 'package:mornye/utils/love_controls.dart';
 
 final initialThemeSettingsProvider = Provider<ThemeSettings>(
   (ref) => ThemeSettings(style: defaultAppThemeStyle()),
@@ -123,6 +124,15 @@ ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
 final themeProvider = NotifierProvider<ThemeNotifier, ThemeSettings>(() {
   return ThemeNotifier();
 });
+
+/// [LoveControls.shown] for what is not drawn with the app's pages.
+final loveControlsProvider = Provider<bool>(
+  (ref) => ref.watch(
+    themeProvider.select(
+      (s) => LoveControls.inLook(s.style, paper: s.paperMode),
+    ),
+  ),
+);
 
 class ThemeNotifier extends Notifier<ThemeSettings> {
   ThemeNotifier({Future<SharedPreferences>? preferences})

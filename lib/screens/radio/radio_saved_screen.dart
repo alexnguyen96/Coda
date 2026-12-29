@@ -7,6 +7,7 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/radio/radio_common.dart';
 import 'package:mornye/widgets/radio/radio_station_tile.dart';
+import 'package:mornye/widgets/radio/station_sign.dart';
 
 /// The listener's stations as a list, then the ones played lately: what the
 /// starred list on the dial opens.
@@ -41,7 +42,7 @@ class RadioSavedScreen extends ConsumerWidget {
                 child: EmptyState(
                   icon: Icons.star_border,
                   title: l10n.radioYourStations,
-                  message: l10n.radioYourStationsEmptyMessage,
+                  message: keepStationHint(l10n),
                 ),
               ),
             )

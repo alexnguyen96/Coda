@@ -700,9 +700,10 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
         final hasPicks =
             hasItems(libraryMixesProvider) ||
             pickedAlbums.isNotEmpty ||
-            ref.watch(
-              libraryCollectionsProvider.select((s) => s.lovedCount > 0),
-            );
+            LoveControls.shown &&
+                ref.watch(
+                  libraryCollectionsProvider.select((s) => s.lovedCount > 0),
+                );
         // In the place it had last time, the stage opens with all its picks.
         final waits = holds(picks, [
           libraryMixesProvider,
@@ -1186,7 +1187,9 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
     final hasCards =
         first != null &&
         (sections.containsKey(HomeSection.link) ||
-            ref.watch(homePinsProvider.select((pins) => pins.isNotEmpty)) ||
+            ref.watch(
+              homePinsProvider.select((pins) => _shownPins(pins).isNotEmpty),
+            ) ||
             sections.containsKey(HomeSection.downloads) &&
                 ref.watch(
                   homeQueueSummaryProvider.select(
@@ -3921,7 +3924,7 @@ class _HomeShortcuts extends ConsumerWidget {
             onMenu: (position) =>
                 _showMenu(context, ref, shortcuts, index, position, player),
           ),
-      for (final pin in ref.watch(homePinsProvider))
+      for (final pin in _shownPins(ref.watch(homePinsProvider)))
         _HomePinShortcutTile(
           pin: pin,
           layout: layout,
@@ -4008,7 +4011,7 @@ class _HomeShortcuts extends ConsumerWidget {
                   _showMenu(context, ref, shortcuts, index, position, player),
             ),
           ),
-      for (final pin in ref.watch(homePinsProvider))
+      for (final pin in _shownPins(ref.watch(homePinsProvider)))
         _HomePinShortcutTile(
           pin: pin,
           layout: _HomeShortcutsLayout.pills,
