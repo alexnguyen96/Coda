@@ -17,11 +17,21 @@
       "iconURL": "https://raw.githubusercontent.com/alexnguyen96/Coda/main/assets/images/logo.png",
       "tintColor": "#FF2D55",
       "category": "entertainment",
-      "version": "",
-      "versionDate": "",
-      "downloadURL": "",
-      "size": 0,
-      "versions": []
+      "version": "5.6.6",
+      "versionDate": "2026-12-29",
+      "downloadURL": "https://github.com/alexnguyen96/Coda/releases/download/v5.6.6/Coda-v5.6.6-ios-unsigned.ipa",
+      "size": 42753759,
+      "versions": [
+        {
+          "version": "5.6.6",
+          "date": "2026-12-29",
+          "downloadURL": "https://github.com/alexnguyen96/Coda/releases/download/v5.6.6/Coda-v5.6.6-ios-unsigned.ipa",
+          "size": 42753759,
+          "minOSVersion": "15.0",
+          "localizedDescription": "See the release notes on GitHub."
+        }
+      ],
+      "minOSVersion": "15.0"
     }
   ],
   "news": []
