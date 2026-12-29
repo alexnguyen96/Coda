@@ -11,7 +11,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
-## [5.6.9] - 2026-12-29
+## [5.6.10] - 2026-12-29
 
 ### Added
 
@@ -23,6 +23,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 - **Moving covers in full**: an album or a playlist with a moving cover shows all of it across the top of the page, from under the clock down, and it fades into the page below the name and the buttons. Before, a small square cut off its edges. Paper mode, phones set to less motion and pages without a moving cover keep the small cover.
 - **A shorter menu in the player**: *Lyrics*, *View Cover* and *Hide volume* are gone from it. The volume line always shows, also if you hid it before.
+- **A shorter menu for the mini player**: *Next track* and *Previous track* are gone from the menu that opens when you hold it. Swipe across the mini player to change songs.
 - **No arrow over the position line**: the lyrics and queue buttons and the small cover lead back to the player.
 - **Shuffle and repeat once in the queue**: the pair beside the playback buttons fades away while *Up Next* is open, which has its own.
 
