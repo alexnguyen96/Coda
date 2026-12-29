@@ -34,6 +34,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 ### Fixed
 
 - **Moving covers**: a moving album or playlist cover is shown whole and in the middle.
+- **Crash reports on a computer**: a crash right after the start is no longer missed.
 - **Last.fm keys**: the text for them said that a key is free. Since December 2026 Last.fm gives new ones to Last.fm Pro subscribers.
 
 ## [5.6.5] - 2026-12-29

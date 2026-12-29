@@ -206,6 +206,34 @@ void main() {
     expect(session(2).pendingCrash()!['reason'], 'App error');
   });
 
+  test('only a panic file of that session counts', () async {
+    final startedAt = DateTime(2026, 11, 13, 13, 49);
+    // Systems stamp files a few milliseconds behind the clock.
+    for (final (behind, reason) in [
+      (const Duration(milliseconds: 10), 'Rust panic'),
+      (const Duration(seconds: 1), null),
+    ]) {
+      final first = DesktopDiagnostics(
+        directory: directory,
+        processId: 1,
+        now: () => startedAt,
+        osCrashReportDirectory: osReports(),
+      )..beginSession(device: 'test-os 1');
+      await first.close();
+      File(p.join(directory.path, DesktopDiagnostics.panicLogFileName))
+        ..writeAsStringSync("thread 'worker' panicked at src/a.rs:1: boom")
+        ..setLastModifiedSync(startedAt.subtract(behind));
+
+      final second = session(2);
+      expect(second.pendingCrash()?['reason'], reason, reason: '$behind');
+      second.endSession();
+      await second.close();
+      second.logFile.deleteSync();
+      final report = second.pendingCrash();
+      if (report != null) second.dismiss(report['id'] as String);
+    }
+  });
+
   test('a Rust panic from that session is the report trace', () async {
     final first = session(1);
     await first.close();

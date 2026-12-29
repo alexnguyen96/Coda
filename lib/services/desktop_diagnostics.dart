@@ -240,6 +240,16 @@ class DesktopDiagnostics {
   static int _startedAt(Map<String, dynamic> marker) =>
       (marker['started_at'] as num?)?.toInt() ?? 0;
 
+  /// How far the time of a file may lie behind the clock. Systems stamp files
+  /// from a clock that ticks every few milliseconds, so one written right
+  /// after a session began can look older than it. No earlier session ends
+  /// this close to the next one.
+  static const _fileClockLag = 50;
+
+  /// Whether a file changed at [time] belongs to the session of [startedAt].
+  static bool _writtenSince(DateTime? time, int startedAt) =>
+      time != null && time.millisecondsSinceEpoch >= startedAt - _fileClockLag;
+
   /// The report for a session that ended without quitting, or null when it
   /// left no evidence of a crash (no Rust panic, no fatal Dart error, no OS
   /// crash report), which means a force quit or power loss.
@@ -249,9 +259,7 @@ class DesktopDiagnostics {
     File? Function(int startedAt) osCrashSince,
   ) {
     final startedAt = _startedAt(previous);
-    bool fromSession(DateTime? time) =>
-        time != null && time.millisecondsSinceEpoch >= startedAt;
-    final panic = fromSession(_modified(_panicLog))
+    final panic = _writtenSince(_modified(_panicLog), startedAt)
         ? _tail(_panicLog, _panicTailBytes)
         : '';
     var runtime = _readJson(_runtimeError);
@@ -440,7 +448,7 @@ class DesktopDiagnostics {
         } on FileSystemException {
           continue;
         }
-        if (modified.millisecondsSinceEpoch < startedAt) continue;
+        if (!_writtenSince(modified, startedAt)) continue;
         if (newestTime == null || modified.isAfter(newestTime)) {
           newest = entity;
           newestTime = modified;
@@ -467,9 +475,7 @@ class DesktopDiagnostics {
         final isReport = name.endsWith('.ips') || name.endsWith('.crash');
         if (!isReport || !name.startsWith('$executable-')) continue;
         final modified = _modified(entity);
-        if (modified == null || modified.millisecondsSinceEpoch < startedAt) {
-          continue;
-        }
+        if (modified == null || !_writtenSince(modified, startedAt)) continue;
         if (newestTime == null || modified.isAfter(newestTime)) {
           newest = entity;
           newestTime = modified;
