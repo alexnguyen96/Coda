@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/library_artist_grouping.dart';
 import 'package:mornye/models/library_source.dart';
+import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -187,6 +188,33 @@ final libraryBrowsePageLoaderProvider =
         );
       };
     });
+
+/// The Library's album with a song in it, downloads and scanned files
+/// together as the Library shows them. Null once it is gone.
+final libraryAlbumOfSongProvider =
+    Provider<Future<LibraryBrowseEntry?> Function(UnifiedLibraryItem)>(
+      (ref) => (song) async {
+        final albumArtist =
+            song.historyItem?.albumArtist ?? song.localItem?.albumArtist;
+        final page = await LibraryDatabase.instance.getQueueAlbumPageResult(
+          QueueLibraryDbQuery(
+            combineAlbumSources: true,
+            includeSingleTrackAlbums: true,
+            albumKey: LibraryDatabase.albumKeyFor(
+              song.albumName,
+              albumArtist,
+              song.artistName,
+            ),
+            includeLocal: ref.read(settingsProvider).localLibraryEnabled,
+            limit: 1,
+          ),
+        );
+        final row = page.rows.firstOrNull;
+        return row == null
+            ? null
+            : LibraryBrowseEntry.fromRow(row, isArtist: false);
+      },
+    );
 
 final libraryBrowseProvider = AsyncNotifierProvider.autoDispose
     .family<LibraryBrowseNotifier, LibraryBrowseState, LibraryBrowseRequest>(

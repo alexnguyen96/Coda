@@ -29,6 +29,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ### Fixed
 
+- **Albums in *Recently Played* open**: a tap on an album there played one of its songs. Now it opens the album, from your *Library* when it has it. A song without an album still plays.
 - **Apple Music libraries that stopped halfway**: one playlist that Apple could not deliver ended the whole sync with *Something went wrong*, and the next try began at the first playlist again. Now Coda asks for it in smaller parts, then in another way, then once more at the end. If it still fails, the playlist says so, a tap tries it again, and everything else comes in. A sync that breaks off goes on where it stopped, and a message about an error at the service has its number.
 
 ## [5.6.10] - 2026-12-29

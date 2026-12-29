@@ -362,11 +362,13 @@ Future<List<LocalLibraryItem>> _localTracks(LibraryBrowseEntry album) async => [
     LocalLibraryItem.fromJson(row),
 ];
 
-/// Opens a Library album as the Library's album grid does.
+/// Opens a Library album as the Library's album grid does, out of [card]
+/// when it was looked up after the tap.
 Future<void> openLibraryAlbum(
   BuildContext context,
-  LibraryBrowseEntry album,
-) async {
+  LibraryBrowseEntry album, {
+  TappedCard? card,
+}) async {
   await pushCardPage<void>(
     context,
     (_) => album.source == 'mixed'
@@ -384,6 +386,7 @@ Future<void> openLibraryAlbum(
             coverUrl: album.cover,
             sampleFile: album.samplePath,
           ),
+    card: card,
   );
 }
 

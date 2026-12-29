@@ -4,9 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/home_top_picks_provider.dart';
+import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_mixes_provider.dart';
 import 'package:mornye/screens/home_tab.dart';
+import 'package:mornye/screens/local_album_screen.dart';
 import 'package:mornye/services/library_mixes.dart';
+import 'package:mornye/services/listening_statistics.dart';
+import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/widgets/coda/coda_tone_tile.dart';
 import 'package:mornye/widgets/mornye_mix_banner.dart';
 
@@ -75,6 +79,15 @@ Future<void> _open(
 Future<void> _close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(minutes: 1));
+}
+
+class _Player extends CodaTestController {
+  @override
+  Future<void> playAll(
+    List<PlayableMedia> items, {
+    int initialIndex = 0,
+    Duration? initialPosition,
+  }) async => calls.add('play ${items[initialIndex].title}');
 }
 
 void main() {
@@ -180,4 +193,86 @@ void main() {
       await _close(tester);
     });
   }
+
+  group('Recently Played', () {
+    Future<void> openPlayed(
+      WidgetTester tester,
+      _Player player, {
+      required String album,
+      LibraryBrowseEntry? inLibrary,
+    }) async {
+      await pumpCoda(
+        tester,
+        size: const Size(390, 1600),
+        controller: player,
+        overrides: [
+          ..._home,
+          homeRecentlyPlayedProvider.overrideWith(
+            (ref) async => [
+              (
+                track: ListeningTrack(
+                  key: '/music/2.flac',
+                  title: 'Evening song',
+                  artist: 'Artist 2',
+                  album: album,
+                ),
+                item: inLibrary == null ? null : _songs[2],
+              ),
+            ],
+          ),
+          libraryAlbumOfSongProvider.overrideWithValue(
+            (song) async => song.id == 'local_2' ? inLibrary : null,
+          ),
+        ],
+      );
+      await settleCoda(tester);
+    }
+
+    testWidgets('a tap on an album opens it', (tester) async {
+      final player = _Player();
+      await openPlayed(
+        tester,
+        player,
+        album: 'Evening record',
+        inLibrary: const LibraryBrowseEntry(
+          source: 'local',
+          key: 'evening record|artist 2',
+          name: 'Evening record',
+          artist: 'Artist 2',
+          samplePath: '/music/2.flac',
+          trackCount: 9,
+        ),
+      );
+      await tester.tap(find.text('Evening record'));
+      await settleCoda(tester);
+      final page = tester.widget<LocalAlbumScreen>(
+        find.byType(LocalAlbumScreen),
+      );
+      expect(page.albumName, 'Evening record');
+      expect(page.artistName, 'Artist 2');
+      expect(player.calls, isEmpty);
+      await _close(tester);
+    });
+
+    testWidgets('an album outside the Library does not play either', (
+      tester,
+    ) async {
+      final player = _Player();
+      await openPlayed(tester, player, album: 'Evening record');
+      await tester.tap(find.text('Evening record'));
+      await settleCoda(tester);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(player.calls, isEmpty);
+      await _close(tester);
+    });
+
+    testWidgets('a song without an album plays', (tester) async {
+      final player = _Player();
+      await openPlayed(tester, player, album: '');
+      await tester.tap(find.text('Evening song'));
+      await settleCoda(tester);
+      expect(player.calls, ['play Evening song']);
+      await _close(tester);
+    });
+  });
 }

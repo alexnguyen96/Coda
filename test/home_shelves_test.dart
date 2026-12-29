@@ -10,6 +10,7 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/home_recommendations_provider.dart';
+import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_counts_provider.dart';
 import 'package:mornye/providers/library_mixes_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
@@ -120,6 +121,24 @@ Future<void> _played(
       ),
       milliseconds,
       plays,
+    ),
+  ]);
+}
+
+/// A play of [name]'s file from an album no other play is from.
+Future<void> _playedFrom(String name, int daysAgo) async {
+  final now = DateTime.now();
+  await writeListeningDeltas(await ListeningStatisticsStore.instance.database, [
+    ListeningDelta(
+      listeningDay(DateTime(now.year, now.month, now.day - daysAgo)),
+      ListeningTrack(
+        key: _path('$name.flac'),
+        title: 'Title of $name',
+        artist: 'Artist',
+        album: 'Album of $name',
+      ),
+      600000,
+      1,
     ),
   ]);
 }
@@ -391,6 +410,78 @@ void main() {
       await container.read(homeRecentlyAddedProvider.future);
       await container.read(badges.future);
       expect(_ran(_countRead), 2);
+    });
+  });
+
+  group('The album of a played song', () {
+    Future<List<Object?>> albumOf(
+      ProviderContainer container,
+      String path,
+    ) async {
+      final played = await container.read(homeRecentlyPlayedProvider.future);
+      final song = played.firstWhere((entry) => entry.track.key == path).item!;
+      final album = await container.read(libraryAlbumOfSongProvider)(song);
+      return [album?.source, album?.name, album?.artist, album?.trackCount];
+    }
+
+    test('has the songs of both sources, under its own artist', () async {
+      await HistoryDatabase.instance.upsertBatch([
+        for (final (index, album) in ['Both', 'Both', 'Alone'].indexed)
+          {
+            ..._download('d$index', _path('d$index.flac'), number: index),
+            'albumName': album,
+            // The song's artist is not the album's.
+            'albumArtist': 'Band',
+          },
+      ]);
+      await _addScanned('s0', _path('s0.flac'), album: 'Scanned');
+      final db = await LibraryDatabase.instance.database;
+      await db.insert(
+        'library',
+        LibraryRowMapper.encode(
+          LocalLibraryItem(
+            id: 's1',
+            sourceId: LibraryDatabase.legacySourceId,
+            trackName: 'Scanned s1',
+            artistName: 'Guest',
+            albumArtist: 'Band',
+            albumName: 'Both',
+            filePath: _path('s1.flac'),
+            scannedAt: DateTime.utc(2026, 10, 1),
+          ).toJson(),
+        ),
+      );
+      for (final (days, name) in ['d0', 'd2', 's0'].indexed) {
+        await _playedFrom(name, days + 1);
+      }
+
+      final container = _container(includeLocal: true);
+      expect(await albumOf(container, _path('d0.flac')), [
+        'mixed',
+        'Both',
+        'Band',
+        3,
+      ]);
+      expect(await albumOf(container, _path('d2.flac')), [
+        'downloaded',
+        'Alone',
+        'Band',
+        1,
+      ]);
+      expect(await albumOf(container, _path('s0.flac')), [
+        'local',
+        'Scanned',
+        'Artist',
+        1,
+      ]);
+
+      final downloads = _container(includeLocal: false);
+      expect(await albumOf(downloads, _path('d0.flac')), [
+        'downloaded',
+        'Both',
+        'Band',
+        2,
+      ]);
     });
   });
 

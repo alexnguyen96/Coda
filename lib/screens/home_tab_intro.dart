@@ -3057,8 +3057,8 @@ class _HomeLibraryTile extends StatelessWidget {
   }
 }
 
-/// On repeat names songs and Recently Played names albums. Both play
-/// from the chosen song.
+/// On repeat names songs and plays from the chosen one. Recently Played
+/// names albums and opens the chosen one; a song without an album plays.
 class _HomePlayedShelf extends ConsumerWidget {
   const _HomePlayedShelf({required this.inset, this.byAlbum = false});
 
@@ -3083,9 +3083,8 @@ class _HomePlayedShelf extends ConsumerWidget {
           itemCount: tracks.length,
           itemBuilder: (context, index) {
             final (:track, :item) = tracks[index];
-            final title = byAlbum && track.album.isNotEmpty
-                ? track.album
-                : track.title;
+            final album = byAlbum && track.album.isNotEmpty;
+            final title = album ? track.album : track.title;
             return _HomeShelfTile(
               size: coverSize,
               title: title,
@@ -3093,10 +3092,9 @@ class _HomePlayedShelf extends ConsumerWidget {
               // An explicit song makes its album explicit too.
               explicit:
                   (!byAlbum || context.isCoda) && _libraryItemExplicit(item),
-              semanticLabel: context.l10n.a11yOpenTrackByArtist(
-                title,
-                track.artist,
-              ),
+              semanticLabel: album
+                  ? context.l10n.a11yOpenAlbum(title)
+                  : context.l10n.a11yOpenTrackByArtist(title, track.artist),
               cover: item != null
                   ? _homeLibraryCover(item, colorScheme, coverSize, cacheWidth)
                   : PlayerArtwork(
@@ -3105,7 +3103,9 @@ class _HomePlayedShelf extends ConsumerWidget {
                       cacheWidth: cacheWidth,
                       iconSize: 32,
                     ),
-              onTap: () => _homePlayRepeatTracks(ref, tracks, index),
+              onTap: album
+                  ? () => _openHomePlayedAlbum(context, tracks[index])
+                  : () => _homePlayRepeatTracks(ref, tracks, index),
             );
           },
         );
@@ -3188,6 +3188,39 @@ Widget _homeAlbumArtwork(
 
 void _openHomeLibraryAlbum(BuildContext context, LibraryBrowseEntry album) {
   openLibraryAlbum(context, album);
+}
+
+final _homeLog = AppLogger('HomeTab');
+
+/// Opens the album [played] is from: the Library's own when it has the song,
+/// so it also opens offline, otherwise the one its name leads to.
+Future<void> _openHomePlayedAlbum(
+  BuildContext tile,
+  HomeRepeatTrack played,
+) async {
+  // The lookup may outlive the tile when its shelf scrolls off screen.
+  final context = Scaffold.of(tile).context;
+  final (:track, :item) = played;
+  if (item != null) {
+    final card = takeTappedCard();
+    LibraryBrowseEntry? album;
+    try {
+      album = await ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(libraryAlbumOfSongProvider)(item);
+    } catch (error) {
+      _homeLog.w('Could not look up a played album: ${error.runtimeType}');
+    }
+    if (!context.mounted) return;
+    if (album != null) return openLibraryAlbum(context, album, card: card);
+  }
+  await navigateToAlbum(
+    context,
+    albumName: track.album,
+    artistName: track.artist,
+    coverUrl: normalizeRemoteHttpUrl(track.artwork),
+  );
 }
 
 /// A Library album's cover for a card that draws it itself: a scanned
