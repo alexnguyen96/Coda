@@ -26,34 +26,43 @@ extension _CodaSearch on _HomeTabState {
           line: VerticalDirection.down,
           child: SizedBox.expand(),
         ),
-        title: Padding(
-          padding: const EdgeInsetsDirectional.only(start: CodaTheme.pageInset),
-          child: ListenableBuilder(
-            listenable: Listenable.merge([_searchFocusNode, _urlController]),
-            builder: (context, _) {
-              final inUse =
-                  _searchFocusNode.hasFocus || _urlController.text.isNotEmpty;
-              return Row(
-                children: [
-                  Expanded(child: _buildSearchBar()),
-                  if (inUse)
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        minimumSize: const Size(44, 44),
-                        foregroundColor: scheme.primary,
-                        textStyle: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(fontSize: 16, letterSpacing: -0.2),
+        title: ListenableBuilder(
+          listenable: Listenable.merge([_searchFocusNode, _urlController]),
+          builder: (context, _) {
+            final inUse =
+                _searchFocusNode.hasFocus || _urlController.text.isNotEmpty;
+            return Row(
+              children: [
+                // The empty strip around the field is part of its tap.
+                Expanded(
+                  child: FieldReach(
+                    child: Container(
+                      height: field + 16,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: CodaTheme.pageInset,
                       ),
-                      onPressed: _cancelCodaSearch,
-                      child: Text(l10n.dialogCancel),
-                    )
-                  else
-                    _buildCodaSearchMenu(),
-                ],
-              );
-            },
-          ),
+                      child: _buildSearchBar(),
+                    ),
+                  ),
+                ),
+                if (inUse)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(44, 44),
+                      foregroundColor: scheme.primary,
+                      textStyle: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(fontSize: 16, letterSpacing: -0.2),
+                    ),
+                    onPressed: _cancelCodaSearch,
+                    child: Text(l10n.dialogCancel),
+                  )
+                else
+                  _buildCodaSearchMenu(),
+              ],
+            );
+          },
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(46),

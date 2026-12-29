@@ -78,6 +78,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/status_icons.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/coda/coda_search_field.dart';
+import 'package:mornye/widgets/coda/field_reach.dart';
 import 'package:mornye/services/music_recognition_library.dart';
 import 'package:mornye/providers/music_recognition_provider.dart';
 import 'package:mornye/providers/lastfm_home_provider.dart';

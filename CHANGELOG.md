@@ -17,6 +17,10 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 - **Feedback sounds and haptics off**: *Settings > Appearance* has two new switches for the whole app. *Feedback sounds* is for the clicks as you touch it, *Feedback haptics* for the small vibrations when you tap, hold or swipe. Both start on, and each can be turned off alone. *Music haptics* keeps its own switch.
 
+### Changed
+
+- **A search bar that is easier to tap**: in *Search* the whole bar and the space around it open the keyboard. Before, only the line of text in the middle did, and a tap on the magnifier or near the edge was lost. The bar looks the same. The other search bars take a tap on their whole box too.
+
 ## [5.6.10] - 2026-12-29
 
 ### Added

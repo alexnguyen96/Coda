@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/coda/field_reach.dart';
 
 /// iOS 9's search field: a flat gray box with small corners, a magnifier
-/// before the words and a round cross after them.
+/// before the words and a round cross after them. All of the box takes a tap.
 class CodaSearchField extends StatelessWidget {
   const CodaSearchField({
     super.key,
@@ -35,7 +36,8 @@ class CodaSearchField extends StatelessWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
-  /// Replaces the magnifier.
+  /// Replaces the magnifier. A picture without a tap of its own needs an
+  /// [IgnorePointer], as [FieldReach] tells.
   final Widget? leading;
 
   /// Stands at the end while the field is empty, or always when the page
@@ -77,67 +79,74 @@ class CodaSearchField extends StatelessWidget {
                 ? Border.all(color: CodaTheme.paperInk)
                 : null,
           ),
-          child: Row(
-            children: [
-              leading ??
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 8, end: 7),
-                    child: Icon(
-                      CupertinoIcons.search,
-                      size: 17,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  autofocus: autofocus,
-                  textInputAction: TextInputAction.search,
-                  keyboardType: TextInputType.text,
-                  textCapitalization: TextCapitalization.none,
-                  style: style,
-                  cursorColor: scheme.primary,
-                  cursorWidth: context.isPaper ? 2 : 2,
-                  maxLines: 1,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.singleLineFormatter,
-                  ],
-                  decoration: InputDecoration.collapsed(
-                    hintText: hintText,
-                    hintStyle: style.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  onChanged: onChanged,
-                  onSubmitted: onSubmitted,
-                  onTapOutside: (_) =>
-                      (focusNode ?? FocusManager.instance.primaryFocus)
-                          ?.unfocus(),
-                ),
-              ),
-              ValueListenableBuilder(
-                valueListenable: controller,
-                builder: (context, value, _) => value.text.isEmpty
-                    ? trailing ?? const SizedBox(width: 8)
-                    : IconButton(
-                        tooltip: clearTooltip,
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints.tightFor(
-                          width: 36,
-                          height: height,
+          child: FieldReach(
+            child: Row(
+              children: [
+                leading ??
+                    IgnorePointer(
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 8,
+                          end: 7,
                         ),
-                        iconSize: 17,
-                        color: scheme.onSurfaceVariant,
-                        icon: const Icon(CupertinoIcons.clear_circled_solid),
-                        onPressed: () {
-                          controller.clear();
-                          onClear();
-                        },
+                        child: Icon(
+                          CupertinoIcons.search,
+                          size: 17,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
-              ),
-            ],
+                    ),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    autofocus: autofocus,
+                    textInputAction: TextInputAction.search,
+                    keyboardType: TextInputType.text,
+                    textCapitalization: TextCapitalization.none,
+                    style: style,
+                    cursorColor: scheme.primary,
+                    cursorWidth: context.isPaper ? 2 : 2,
+                    maxLines: 1,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.singleLineFormatter,
+                    ],
+                    decoration: InputDecoration.collapsed(
+                      hintText: hintText,
+                      hintStyle: style.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    onChanged: onChanged,
+                    onSubmitted: onSubmitted,
+                    onTapOutside: (_) =>
+                        (focusNode ?? FocusManager.instance.primaryFocus)
+                            ?.unfocus(),
+                  ),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: controller,
+                  builder: (context, value, _) => value.text.isEmpty
+                      ? trailing ?? const SizedBox(width: 8)
+                      : IconButton(
+                          tooltip: clearTooltip,
+                          padding: EdgeInsets.zero,
+                          constraints: BoxConstraints.tightFor(
+                            width: 36,
+                            height: height,
+                          ),
+                          iconSize: 17,
+                          color: scheme.onSurfaceVariant,
+                          icon: const Icon(CupertinoIcons.clear_circled_solid),
+                          onPressed: () {
+                            controller.clear();
+                            onClear();
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

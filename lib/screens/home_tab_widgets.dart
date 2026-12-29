@@ -160,22 +160,24 @@ class _SearchProviderDropdown extends ConsumerWidget {
         !providerReadiness.isInitialized && providerReadiness.error == null;
 
     if (!hasAnyProvider && _codaLook(context) && !isProviderLoading) {
-      return const _CodaMagnifier();
+      return const IgnorePointer(child: _CodaMagnifier());
     }
     if (!hasAnyProvider) {
-      return Padding(
-        padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: Center(
-            child: isProviderLoading
-                ? AppLoadingIndicator(size: 18, color: colorScheme.primary)
-                : Icon(
-                    Icons.search_off,
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+      return IgnorePointer(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: Center(
+              child: isProviderLoading
+                  ? AppLoadingIndicator(size: 18, color: colorScheme.primary)
+                  : Icon(
+                      Icons.search_off,
+                      size: 20,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+            ),
           ),
         ),
       );
