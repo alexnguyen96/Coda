@@ -3952,6 +3952,10 @@
   "@storeAddRepoButton": {
     "description": "Button to submit a new repository URL"
   },
+  "storeRepoSuggested": "Suggested",
+  "@storeRepoSuggested": {
+    "description": "Heading over repository addresses that can be added with one tap"
+  },
   "storeChangeRepoTooltip": "Change repository",
   "@storeChangeRepoTooltip": {
     "description": "Extension store page - title of the sheet that picks which repository an extension installs or updates from"

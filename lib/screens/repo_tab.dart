@@ -26,6 +26,7 @@ import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/screens/repo/extension_details_screen.dart';
 import 'package:mornye/screens/repo/repo_actions.dart';
+import 'package:mornye/screens/repo/repo_suggestions.dart';
 import 'package:mornye/screens/repo/repositories_screen.dart';
 import 'package:mornye/screens/repo/shelf/shelf_page.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -559,6 +560,7 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                   },
                 ),
               ),
+              RepoSuggestions(onChosen: _submitSuggested),
             ],
           ),
         ),
@@ -698,11 +700,17 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                   );
                 },
               ),
+              RepoSuggestions(onChosen: _submitSuggested),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _submitSuggested(String url) {
+    _repoUrlController.text = url;
+    return _submitRepoUrl();
   }
 
   Future<void> _submitRepoUrl() async {

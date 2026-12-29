@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/repo_provider.dart';
+import 'package:mornye/screens/repo/repo_suggestions.dart';
 import 'package:mornye/screens/repo/repositories_screen.dart'
     show confirmRemoveRepository, repoAddFailureMessage;
 import 'package:mornye/screens/repo/shelf/shelf_parts.dart';
@@ -290,6 +291,15 @@ class _RepositoryFieldState extends ConsumerState<RepositoryField> {
               ),
             ),
           ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: RepoSuggestions(
+            onChosen: (url) {
+              _controller.text = url;
+              unawaited(_submit());
+            },
+          ),
+        ),
       ],
     );
   }

@@ -1,5 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/screens/repo/repo_suggestions.dart';
+import 'package:mornye/screens/repo/repositories_screen.dart';
 import 'package:mornye/screens/repo_tab.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
@@ -52,5 +58,45 @@ void main() {
     await settleCoda(tester, 60);
     expect(find.byType(RepoTab), findsNothing);
     expect(find.byType(SettingsTab), findsOneWidget);
+  });
+
+  testWidgets('a suggested repository is added with one tap', (tester) async {
+    const registry =
+        'https://raw.githubusercontent.com/mornyeapp/Mornye-Extension/main/registry.json';
+    final asked = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.zarz.mornye/backend'),
+      (call) async {
+        switch (call.method) {
+          case 'resolveRepoRegistryUrl':
+            asked.add((call.arguments as Map)['registry_url']);
+            return registry;
+          case 'getRepoCatalog':
+            return jsonEncode({
+              'sources': [
+                {'registry_url': registry, 'name': 'Example', 'count': 0},
+              ],
+              'extensions': <Object>[],
+            });
+        }
+        return null;
+      },
+    );
+    await pumpCoda(tester, home: const RepoTab());
+    await settleCoda(tester, 60);
+    for (final url in suggestedRepositories) {
+      expect(find.text(url.replaceFirst('https://', '')), findsOneWidget);
+    }
+    final chosen = suggestedRepositories.last;
+    await tester.tap(find.text(chosen.replaceFirst('https://', '')));
+    await settleCoda(tester, 60);
+    expect(asked, [chosen]);
+    // The form is gone, and with it the suggestions.
+    expect(find.text('Suggested'), findsNothing);
+
+    unawaited(showAddRepositoryDialog(tester.element(find.byType(RepoTab))));
+    await settleCoda(tester, 60);
+    expect(find.text('Add Extension Repository'), findsOneWidget);
+    expect(find.text('Suggested'), findsNothing);
   });
 }
