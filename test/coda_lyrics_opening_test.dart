@@ -5,8 +5,6 @@ import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/widgets/coda/coda_glyph.dart';
-import 'package:mornye/widgets/coda/coda_lyric_flight.dart';
-import 'package:mornye/widgets/lyric_mark.dart';
 
 import 'support/coda_app.dart';
 import 'support/tooltip_finder.dart';
@@ -19,7 +17,6 @@ final _queue = find.byKey(const ValueKey('coda-queue'));
 final _lyricsButton = find.byKey(const ValueKey('coda-player-lyrics'));
 final _queueButton = find.byKey(const ValueKey('coda-player-queue'));
 final _arrow = find.byKey(const ValueKey('now-playing-minimize'));
-final _flight = find.byType(CodaLyricFlightView);
 final _info = find.byWidgetPredicate(
   (widget) => widget is CodaGlyphIcon && widget.glyph == CodaGlyph.info,
 );
@@ -81,81 +78,96 @@ Future<void> _partWay(WidgetTester tester) async {
   }
 }
 
-/// The parts of the player from the lowest to the topmost.
-List<String> _parts(WidgetTester tester) => [
-  for (final part in tester.widgetList<LayoutId>(find.byType(LayoutId)))
-    if ('${part.id}'.startsWith('_StagePart.')) '${part.id}'.split('.').last,
-];
+/// How much of [part] shows, by all the fades around it.
+double _shown(WidgetTester tester, Finder part) => tester
+    .widgetList<FadeTransition>(
+      find.ancestor(of: part, matching: find.byType(FadeTransition)),
+    )
+    .fold(1, (shown, fade) => shown * fade.opacity.value);
 
 void main() {
   setUpCoda();
 
   for (final MapEntry(key: kind, value: lyrics) in _kinds.entries) {
-    testWidgets('$kind lyrics grow out of the small ones and go back', (
+    testWidgets('$kind lyrics fade in once the cover is out of the way', (
       tester,
     ) async {
       await _pump(tester, lyrics: lyrics);
       await _settle(tester);
-      await tester.tap(_cover);
-      await _settle(tester);
-      final before = tester.getRect(_small);
-      expect(_flight, findsNothing);
+      final cover = tester.getRect(_cover);
+      final words = find.descendant(
+        of: _large,
+        matching: find.textContaining(_lines.first, findRichText: true),
+      );
 
       await tester.tap(_lyricsButton);
-      await _partWay(tester);
-      final flight = tester.widget<CodaLyricFlightView>(_flight);
-      expect(flight.smallInk, isNull);
-      // Every line of the large lyrics comes from one of the small ones.
-      expect(flight.flight.large.ids, isNotEmpty);
-      expect(
-        flight.flight.small.ids,
-        containsAll(flight.flight.large.ids.whereType<Object>()),
-      );
-      expect(_flight, paints..paragraph());
-      // The words leave over the shrinking cover, and none are there twice.
-      final parts = _parts(tester);
-      expect(parts.indexOf('flight'), greaterThan(parts.indexOf('artwork')));
-      expect(
-        _small.hitTestable(),
-        findsNothing,
-        reason: 'the small lyrics hide on the way',
-      );
-
+      await tester.pump();
+      var shown = 0.0;
+      var top = double.infinity;
+      var width = cover.width;
+      var frames = 0;
+      while (tester.binding.hasScheduledFrame && frames++ < 60) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final small = tester.getSize(_corner).width;
+        final now = _shown(tester, _large);
+        // The cover only shrinks and the lyrics only come, after it.
+        expect(small, lessThanOrEqualTo(width));
+        expect(now, greaterThanOrEqualTo(shown));
+        if (small > cover.width * 0.6) expect(now, 0);
+        if (words.evaluate().isNotEmpty) {
+          expect(tester.getTopLeft(words.first).dy, lessThanOrEqualTo(top));
+          top = tester.getTopLeft(words.first).dy;
+        }
+        (shown, width) = (now, small);
+      }
       await _settle(tester);
-      expect(_flight, findsNothing);
-      expect(_small, findsNothing);
-      expect(_large, findsOneWidget);
+      expect(_shown(tester, _large), 1);
 
-      // Back where they came from, and from there to the cover.
+      // They are gone before the cover is back.
       await tester.tap(_corner);
-      await _partWay(tester);
-      expect(_flight, findsOneWidget);
+      await tester.pump();
+      for (var i = 0; i < 60 && _large.evaluate().isNotEmpty; i++) {
+        final small = tester.getSize(_corner).width;
+        if (small > cover.width * 0.6) expect(_shown(tester, _large), 0);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await _settle(tester);
-      expect(_flight, findsNothing);
       expect(_large, findsNothing);
-      expect(tester.getRect(_small), before);
-      await tester.tap(_small);
-      await _settle(tester);
-      expect(_small, findsNothing);
+      expect(tester.getRect(_cover), cover);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('from the cover the words come from under it', (tester) async {
+  testWidgets('open small lyrics shrink away with the cover', (tester) async {
     await _pump(tester, lyrics: _kinds['timed']);
     await _settle(tester);
-    for (final opens in [true, false]) {
-      await tester.tap(_lyricsButton);
-      await _partWay(tester);
-      expect(tester.widget<CodaLyricFlightView>(_flight).smallInk, isNotNull);
-      final parts = _parts(tester);
-      expect(parts.indexOf('flight'), lessThan(parts.indexOf('artwork')));
-      await _settle(tester);
-      expect(_flight, findsNothing);
-      expect(_small, findsNothing);
-      expect(_large, opens ? findsOneWidget : findsNothing);
-    }
-    expect(_cover, findsOneWidget);
+    await tester.tap(_cover);
+    await _settle(tester);
+    final before = tester.getRect(_small);
+    final layout = tester.getSize(_small);
+
+    await tester.tap(_lyricsButton);
+    await _partWay(tester);
+    // As one picture: smaller on the screen, laid out as they were.
+    final cover = tester.getRect(_corner);
+    expect(cover.width, lessThan(before.width));
+    expect(tester.getRect(_small), rectMoreOrLessEquals(cover, epsilon: 0.5));
+    expect(tester.getSize(_small), layout);
+    expect(_shown(tester, _small), lessThan(1));
+    expect(_small.hitTestable(), findsNothing);
+    await _settle(tester);
+    expect(_small, findsNothing);
+    expect(_large, findsOneWidget);
+
+    // Back where they came from, and from there to the cover.
+    await tester.tap(_corner);
+    await _settle(tester);
+    expect(_large, findsNothing);
+    expect(tester.getRect(_small), before);
+    expect(_shown(tester, _small), 1);
+    await tester.tap(_small);
+    await _settle(tester);
+    expect(_small, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -168,17 +180,13 @@ void main() {
     await _partWay(tester);
     await tester.tap(_lyricsButton);
     await _settle(tester);
-    expect(_flight, findsNothing);
     expect(_large, findsNothing);
     expect(_cover, findsOneWidget);
 
-    // Off to the queue instead, which has nothing to do with the words.
+    // Off to the queue instead.
     await tester.tap(_lyricsButton);
     await _partWay(tester);
-    expect(_flight, findsOneWidget);
     await tester.tap(_queueButton);
-    await tester.pump();
-    expect(_flight, findsNothing);
     await _settle(tester);
     expect(_queue, findsOneWidget);
     expect(_large, findsNothing);
@@ -191,8 +199,6 @@ void main() {
     await tester.tap(_cover);
     await _settle(tester);
     await tester.tap(_queueButton);
-    await _partWay(tester);
-    expect(_flight, findsNothing);
     await _settle(tester);
     await tester.tap(_queueButton);
     await _settle(tester);
@@ -201,24 +207,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('nothing flies without motion or without words', (tester) async {
+  testWidgets('without motion the lyrics are there at once', (tester) async {
     await _pump(tester, lyrics: _kinds['timed'], disableAnimations: true);
     await tester.pump();
     await tester.tap(_lyricsButton);
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(_flight, findsNothing);
-    }
-    expect(_large, findsOneWidget);
-
-    await _pump(tester, item: codaSong(id: 'bare'));
-    await _settle(tester);
-    await tester.tap(_lyricsButton);
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(_flight, findsNothing);
-    }
-    await _settle(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_shown(tester, _large), 1);
+    expect(_cover, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -249,24 +245,5 @@ void main() {
     await _settle(tester);
     expect(find.text('Lyrics timing'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  test('a mark names its lines by their place among those with words', () {
-    LyricWords words(Object? id, String text) => LyricWords(
-      id: id,
-      text: text,
-      style: const TextStyle(),
-      align: TextAlign.start,
-      direction: TextDirection.ltr,
-      scaler: TextScaler.noScaling,
-      locale: null,
-    );
-    Map<Object, String> lines(LyricWords words) => {
-      for (final MapEntry(:key, :value) in words.lines.entries)
-        key: value.textInside(words.text),
-    };
-    expect(lines(words(null, 'One \n\n  two\n ')), {0: 'One', 1: 'two'});
-    expect(lines(words('a', ' one\n')), {'a': 'one'});
-    expect(lines(words('a', ' ')), isEmpty);
   });
 }

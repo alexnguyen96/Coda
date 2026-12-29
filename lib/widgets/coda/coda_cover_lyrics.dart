@@ -19,7 +19,6 @@ import 'package:mornye/utils/lyrics_timeline.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/text_direction.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
-import 'package:mornye/widgets/lyric_mark.dart';
 import 'package:mornye/widgets/lyrics_text_scale.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
@@ -336,13 +335,6 @@ class _LinesState extends ConsumerState<_Lines> {
           fontSize: size * 0.8,
           color: context.isPaper ? null : widget.ink.withValues(alpha: 0.72),
         );
-        // As the large lyrics name them, by time or by place.
-        var place = 0;
-        Object? nameOf(LyricLine line) => _timed
-            ? LyricMark.lineId(line.time, line.text)
-            : line.text.trim().isEmpty
-            ? null
-            : place++;
         // Clear of the button in the corner, at both sides.
         final side = math.max(42.0, box.maxWidth * 0.11);
         return NotificationListener<ScrollNotification>(
@@ -359,7 +351,6 @@ class _LinesState extends ConsumerState<_Lines> {
                 children: [
                   for (final line in _lines)
                     _Line(
-                      id: nameOf(line),
                       line: line,
                       style: style,
                       quiet: quiet,
@@ -378,7 +369,6 @@ class _LinesState extends ConsumerState<_Lines> {
 
 class _Line extends StatelessWidget {
   const _Line({
-    required this.id,
     required this.line,
     required this.style,
     required this.quiet,
@@ -386,8 +376,6 @@ class _Line extends StatelessWidget {
     required this.translated,
   });
 
-  /// The line's name for a [LyricMark].
-  final Object? id;
   final LyricLine line;
   final TextStyle style;
   final TextStyle quiet;
@@ -396,29 +384,16 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget text(Object? id, String text, TextStyle style) {
-      final words = Text(
-        text,
-        textAlign: TextAlign.center,
-        textDirection: strongTextDirection(text),
-        style: style,
-      );
-      return id == null
-          ? words
-          : LyricMark(
-              id: id,
-              text: text,
-              style: style,
-              align: TextAlign.center,
-              direction: strongTextDirection(text),
-              child: words,
-            );
-    }
-
+    Widget text(String text, TextStyle style) => Text(
+      text,
+      textAlign: TextAlign.center,
+      textDirection: strongTextDirection(text),
+      style: style,
+    );
     final under = [
-      if (pronounced) (line.romanization?.trim() ?? '', false),
-      if (translated) (line.translation?.trim() ?? '', true),
-    ].where((words) => words.$1.isNotEmpty);
+      if (pronounced) line.romanization?.trim() ?? '',
+      if (translated) line.translation?.trim() ?? '',
+    ].where((words) => words.isNotEmpty);
     final words = line.text.trim();
     // Between two verses.
     if (words.isEmpty && under.isEmpty) {
@@ -429,9 +404,8 @@ class _Line extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          text(id, words, style),
-          for (final (words, translation) in under)
-            text(LyricMark.under(id, translation: translation), words, quiet),
+          text(words, style),
+          for (final words in under) text(words, quiet),
         ],
       ),
     );

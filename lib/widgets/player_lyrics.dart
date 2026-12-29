@@ -43,7 +43,6 @@ import 'package:mornye/utils/view_display.dart';
 import 'package:mornye/widgets/aligned_lyric_pronunciation.dart';
 import 'package:mornye/widgets/decorative_phase.dart';
 import 'package:mornye/widgets/lyric_blur.dart';
-import 'package:mornye/widgets/lyric_mark.dart';
 import 'package:mornye/widgets/lyric_supplement_transition.dart';
 import 'package:mornye/widgets/lyric_scroll_motion.dart';
 import 'package:mornye/widgets/lyric_gap_indicator.dart';
@@ -1638,9 +1637,6 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
               }
               final isActive = _activeLines.contains(index);
               final isPast = index < active;
-              final rowOpacity = mornye
-                  ? (isActive || highContrast ? 1.0 : 0.48)
-                  : (isActive ? 1.0 : (isPast ? 0.55 : 0.85));
 
               final color = mornye
                   ? _mornyeLyricInk(widget.colorScheme)
@@ -1688,7 +1684,6 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
               final hasSweep =
                   line.hasWordTiming || line.romanizationWords.isNotEmpty;
               final timed = isActive && hasSweep;
-              final markId = LyricMark.lineId(_sungStarts[index], line.text);
               Widget content;
               if (timed) {
                 // Scrolling can leave the sung line alive in the list cache.
@@ -1705,22 +1700,16 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                         ? _pronunciationLayouts[index]
                         : null,
                     textAlign: textAlign,
-                    markId: markId,
                   ),
                 );
               } else {
-                final style = _primaryLyricStyle(
-                  context,
-                  background: line.isBackground,
-                ).copyWith(color: color);
-                content = LyricMark(
-                  id: markId,
-                  text: line.text,
-                  style: style,
-                  align: textAlign,
-                  direction: lineDirection,
-                  opacity: rowOpacity,
-                  child: Text(line.text, textAlign: textAlign, style: style),
+                content = Text(
+                  line.text,
+                  textAlign: textAlign,
+                  style: _primaryLyricStyle(
+                    context,
+                    background: line.isBackground,
+                  ).copyWith(color: color),
                 );
                 content = _withLyricSupplements(
                   context,
@@ -1733,8 +1722,6 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                       ? _pronunciationLayouts[index]
                       : null,
                   textAlign: textAlign,
-                  markId: markId,
-                  markOpacity: rowOpacity,
                 );
               }
               content = SizedBox(width: double.infinity, child: content);
@@ -1852,7 +1839,9 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                       // The fade sits above the scroll motion, whose shape
                       // changes as focus moves, so the fade keeps its state.
                       child: AnimatedOpacity(
-                        opacity: rowOpacity,
+                        opacity: mornye
+                            ? (isActive || highContrast ? 1 : 0.48)
+                            : (isActive ? 1.0 : (isPast ? 0.55 : 0.85)),
                         duration: motion,
                         // A word-timed line brightens at once for the same
                         // reason; other lines brighten as they arrive.

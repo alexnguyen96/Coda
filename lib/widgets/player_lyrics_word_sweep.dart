@@ -49,9 +49,6 @@ class _WordHighlightedLyricLine extends ConsumerStatefulWidget {
   final TextStyle? textStyle;
   final int? maxLines;
 
-  /// The line's name for a [LyricMark].
-  final Object? markId;
-
   const _WordHighlightedLyricLine({
     required this.line,
     required this.colorScheme,
@@ -63,7 +60,6 @@ class _WordHighlightedLyricLine extends ConsumerStatefulWidget {
     required this.textAlign,
     this.textStyle,
     this.maxLines,
-    this.markId,
   });
 
   @override
@@ -420,7 +416,7 @@ class _WordHighlightedLyricLineState
     final style =
         widget.textStyle ??
         _primaryLyricStyle(context, background: widget.line.isBackground);
-    var primary = widget.line.hasWordTiming
+    final primary = widget.line.hasWordTiming
         ? _buildTimedText(widget.line.text, widget.line.words, style)
         : Text(
             widget.line.text,
@@ -429,16 +425,6 @@ class _WordHighlightedLyricLineState
             maxLines: widget.maxLines,
             overflow: widget.maxLines == null ? null : TextOverflow.ellipsis,
           );
-    if (widget.markId case final id?) {
-      primary = LyricMark(
-        id: id,
-        text: widget.line.text,
-        style: style.copyWith(color: widget.colorScheme.onSurface),
-        align: widget.textAlign,
-        direction: lineDirection,
-        child: primary,
-      );
-    }
     // Both scripts share this state's position interpolation and animation
     // clock, including pause, seek and track changes.
     return _withLyricSupplements(
@@ -466,7 +452,6 @@ class _WordHighlightedLyricLineState
       visibility: widget.supplementVisibility,
       pronunciationLayout: widget.pronunciationLayout,
       textAlign: widget.textAlign,
-      markId: widget.markId,
     );
   }
 
