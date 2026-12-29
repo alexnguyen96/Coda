@@ -13,6 +13,8 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ## [Unreleased]
 
+## [5.6.14] - 2026-12-29
+
 ### Added
 
 - **The year's big card again**: hold *Play it again* in the *Library*, and the card is as new, as large as before you first opened your year. Open it, and it is small again.
