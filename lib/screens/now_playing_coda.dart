@@ -151,6 +151,14 @@ extension _CodaPlayer on _NowPlayingScreenState {
                         : null,
                     onPageChanged: _setMornyePage,
                     onMinimize: _minimize,
+                    onOpenDetails: (item) => unawaited(
+                      showPlayerDetailsSheet(
+                        context,
+                        colorScheme,
+                        metadata: _trackMetadata,
+                        mediaItem: item,
+                      ),
+                    ),
                     onOpenAlbum: _openPlayingCollection,
                     onOpenArtist: _openPlayingArtistAt,
                   ),

@@ -10,16 +10,25 @@ import 'package:mornye/widgets/mornye_context_menu.dart';
 
 /// Hands the menu inside an action sheet the bar that names its song.
 class CodaMenuScope extends InheritedWidget {
-  const CodaMenuScope({super.key, this.header, required super.child});
+  const CodaMenuScope({
+    super.key,
+    this.header,
+    this.headerApart = false,
+    required super.child,
+  });
 
   final Widget? header;
+
+  /// Whether [header] is a choice of its own, set apart from the rows by a
+  /// heavy bar.
+  final bool headerApart;
 
   static CodaMenuScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CodaMenuScope>();
 
   @override
   bool updateShouldNotify(CodaMenuScope oldWidget) =>
-      header != oldWidget.header;
+      header != oldWidget.header || headerApart != oldWidget.headerApart;
 }
 
 /// Opens a menu as the action sheet of iOS 9: the actions slide up from the
@@ -28,6 +37,7 @@ Future<T?> showCodaActionSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   Widget? header,
+  bool headerApart = false,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
@@ -59,6 +69,7 @@ Future<T?> showCodaActionSheet<T>({
         child: themes.wrap(
           CodaMenuScope(
             header: header,
+            headerApart: headerApart,
             child: Builder(builder: builder),
           ),
         ),
@@ -94,21 +105,16 @@ class CodaActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final header = this.header ?? CodaMenuScope.maybeOf(context)?.header;
+    final scope = CodaMenuScope.maybeOf(context);
+    final header = this.header ?? scope?.header;
     // The bar takes Share at its end. Without a bar it stays a row.
     final share = header == null
         ? null
         : quickActions.where(_shares).firstOrNull;
     final rows = [
-      for (final group in [
-        [
-          for (final action in quickActions)
-            if (!identical(action, share)) action,
-        ],
-        ...groups,
-      ])
-        for (final (index, action) in group.indexed)
-          (action: action, opensGroup: index == 0),
+      for (final action in quickActions)
+        if (!identical(action, share)) action,
+      for (final group in groups) ...group,
     ];
     final insets = MediaQuery.viewInsetsOf(context);
     final padding = MediaQuery.paddingOf(context);
@@ -133,7 +139,10 @@ class CodaActionSheet extends StatelessWidget {
                     children: [
                       if (header != null) ...[
                         _HeaderBar(header: header, share: share),
-                        const _GroupBar(),
+                        if (scope?.headerApart ?? false)
+                          const _HeavyBar()
+                        else
+                          const _Line(),
                       ],
                       Flexible(
                         child: ListView.separated(
@@ -143,12 +152,9 @@ class CodaActionSheet extends StatelessWidget {
                               ? const ClampingScrollPhysics()
                               : const BouncingScrollPhysics(),
                           itemCount: rows.length,
-                          separatorBuilder: (_, index) =>
-                              rows[index + 1].opensGroup
-                              ? const _GroupBar()
-                              : const _Line(),
+                          separatorBuilder: (_, _) => const _Line(),
                           itemBuilder: (context, index) =>
-                              _ActionRow(action: rows[index].action),
+                              _ActionRow(action: rows[index]),
                         ),
                       ),
                     ],
@@ -224,16 +230,15 @@ class _Line extends StatelessWidget {
   );
 }
 
-/// Sets the groups of a sheet apart, and its bar from them: heavier and
-/// darker than the line between two rows.
-class _GroupBar extends StatelessWidget {
-  const _GroupBar();
+/// Heavier and darker than the line between two rows.
+class _HeavyBar extends StatelessWidget {
+  const _HeavyBar();
 
   @override
   Widget build(BuildContext context) {
     final height = context.isPaper ? 3.0 : 2.0;
     return Divider(
-      key: const ValueKey('coda-menu-group-bar'),
+      key: const ValueKey('coda-menu-heavy-bar'),
       height: height,
       thickness: height,
       color: context.isPaper

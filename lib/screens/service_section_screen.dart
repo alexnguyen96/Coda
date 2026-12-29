@@ -12,6 +12,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
+import 'package:mornye/widgets/coda/coda_action_sheet.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
@@ -251,33 +252,32 @@ class _ServiceSectionScreenState extends ConsumerState<ServiceSectionScreen> {
     List<(String, IconData)> layouts,
     List<(ServiceSort, (String, IconData))> orders,
   ) async {
-    final choice =
-        await showMornyeContextMenu<({bool? grid, ServiceSort? sort})>(
-          context: button,
-          preview: Builder(
-            builder: (sheet) => CodaSegmentedControl(
-              labels: [for (final (label, _) in layouts) label],
-              icons: [for (final (_, icon) in layouts) icon],
-              selectedIndex: view.grid ? 1 : 0,
-              onChanged: (index) =>
-                  Navigator.pop(sheet, (grid: index == 1, sort: null)),
-            ),
-          ),
-          builder: (sheet) => MornyeContextMenu(
-            groups: [
-              [
-                for (final (sort, (label, icon)) in orders)
-                  MornyeMenuAction(
-                    icon: icon,
-                    label: label,
-                    selected: sort == view.sort,
-                    onPressed: () =>
-                        Navigator.pop(sheet, (grid: null, sort: sort)),
-                  ),
-              ],
-            ],
-          ),
-        );
+    final choice = await showCodaActionSheet<({bool? grid, ServiceSort? sort})>(
+      context: button,
+      headerApart: true,
+      header: Builder(
+        builder: (sheet) => CodaSegmentedControl(
+          labels: [for (final (label, _) in layouts) label],
+          icons: [for (final (_, icon) in layouts) icon],
+          selectedIndex: view.grid ? 1 : 0,
+          onChanged: (index) =>
+              Navigator.pop(sheet, (grid: index == 1, sort: null)),
+        ),
+      ),
+      builder: (sheet) => MornyeContextMenu(
+        groups: [
+          [
+            for (final (sort, (label, icon)) in orders)
+              MornyeMenuAction(
+                icon: icon,
+                label: label,
+                selected: sort == view.sort,
+                onPressed: () => Navigator.pop(sheet, (grid: null, sort: sort)),
+              ),
+          ],
+        ],
+      ),
+    );
     if (choice == null || !mounted) return;
     _choose(grid: choice.grid, sort: choice.sort);
   }

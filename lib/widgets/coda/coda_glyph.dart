@@ -8,8 +8,6 @@ enum CodaGlyph {
   repeatOne(22, 15),
   autoplay(24, 11),
   mix(22, 15),
-  lock(13, 17),
-  unlock(18, 17),
   grip(20, 10);
 
   const CodaGlyph(this.width, this.height);
@@ -157,27 +155,6 @@ class _GlyphPainter extends CustomPainter {
             ..lineTo(tip, middle);
         }
         head(tip, middle);
-      case CodaGlyph.lock || CodaGlyph.unlock:
-        final open = glyph == CodaGlyph.unlock;
-        final body = RRect.fromLTRBR(
-          0.7,
-          7.4,
-          12.3,
-          16.3,
-          const Radius.circular(1.6),
-        );
-        path.addRRect(body);
-        if (!open) canvas.drawRRect(body, Paint()..color = color);
-        // Open, the shackle swings out to the side.
-        final left = open ? 9.6 : 3.1;
-        path
-          ..moveTo(left, 7.4)
-          ..lineTo(left, 4.3)
-          ..arcToPoint(
-            Offset(left + 6.8, 4.3),
-            radius: const Radius.circular(3.4),
-          )
-          ..lineTo(left + 6.8, open ? 6.6 : 7.4);
       case CodaGlyph.grip:
         for (final y in [1.0, 5.0, 9.0]) {
           path

@@ -27,7 +27,6 @@ import 'package:mornye/widgets/player_lyric_preview.dart';
 import 'package:mornye/widgets/player_lyrics_controls.dart';
 import 'package:mornye/widgets/player_metadata_title.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
-import 'package:mornye/widgets/player_track_swipe.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
 import 'package:mornye/widgets/scroll_edge_fade.dart';
 import 'package:mornye/widgets/tap_place_text.dart';
@@ -62,6 +61,7 @@ class CodaPlayerLayout extends ConsumerWidget {
     required this.onCoverTap,
     required this.onPageChanged,
     required this.onMinimize,
+    required this.onOpenDetails,
     required this.onOpenAlbum,
     required this.onOpenArtist,
   });
@@ -104,6 +104,9 @@ class CodaPlayerLayout extends ConsumerWidget {
   final ValueChanged<int> onPageChanged;
   final VoidCallback onMinimize;
 
+  /// Opens what is known of the song.
+  final ValueChanged<MediaItem> onOpenDetails;
+
   /// Opens the song's album, an episode's show or a file's book.
   final ValueChanged<MediaItem> onOpenAlbum;
 
@@ -116,7 +119,6 @@ class CodaPlayerLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(musicPlayerControllerProvider);
     final (:coverSize, :snippet) = ref.watch(
       settingsProvider.select(
         (s) =>
@@ -124,7 +126,8 @@ class CodaPlayerLayout extends ConsumerWidget {
       ),
     );
     final kind = mediaKindOf(mediaItem);
-    final body = LayoutBuilder(
+    // No swipe changes the song here, only the buttons do.
+    return LayoutBuilder(
       builder: (context, box) {
         final scale = (MediaQuery.textScalerOf(context).scale(17) / 17).clamp(
           1.0,
@@ -139,16 +142,6 @@ class CodaPlayerLayout extends ConsumerWidget {
             ? _landscape(context, box, coverSize: coverSize)
             : _portrait(context, box, needed: needed, coverSize: coverSize);
       },
-    );
-    return PlayerTrackSwipe(
-      queue: ref.watch(playQueueProvider).value ?? const <MediaItem>[],
-      currentIndex: ref.watch(currentQueueIndexProvider),
-      onSelected: (item) async {
-        final latest = ref.read(playQueueProvider).value ?? const <MediaItem>[];
-        final index = latest.indexWhere((entry) => identical(entry, item));
-        if (index >= 0) await controller.jumpTo(index);
-      },
-      child: body,
     );
   }
 
@@ -252,7 +245,7 @@ class CodaPlayerLayout extends ConsumerWidget {
                 Stack(fit: StackFit.expand, children: [...previous, ?current]),
             child: words == null
                 ? const SizedBox.shrink()
-                : PlayerTrackSwipeRegion(child: ClipRect(child: words)),
+                : ClipRect(child: words),
           ),
         ),
       ],
@@ -274,7 +267,6 @@ class CodaPlayerLayout extends ConsumerWidget {
     mediaItem: mediaItem,
     colorScheme: colorScheme,
     kind: mediaKindOf(mediaItem),
-    modes: page != 2,
   );
 
   /// The player page's column: spare height spreads between its rows.
@@ -519,11 +511,7 @@ class _Names extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PlayerTrackSwipeTitles(
-          current: player.mediaItem,
-          builder: (item) =>
-              _TitleLines(item: item, player: player, grow: grow),
-        ),
+        _TitleLines(item: player.mediaItem, player: player, grow: grow),
         if (kind.isSong)
           PlayerLyricPreview(
             metadata: player.metadata,
@@ -541,8 +529,9 @@ class _Names extends StatelessWidget {
   }
 }
 
-/// The name of what plays and who it is by. The song's or the album's name
-/// opens the album, an artist's name that artist.
+/// The name of what plays and who it is by. A song's name opens its details,
+/// the album's name the album and an artist's name that artist. The name of
+/// an episode or a book opens the show or the book.
 class _TitleLines extends ConsumerWidget {
   const _TitleLines({
     required this.item,
@@ -573,6 +562,7 @@ class _TitleLines extends ConsumerWidget {
     final toAlbum = kind.isLive || (album.isEmpty && (kind.isSong || !named))
         ? null
         : () => player.onOpenAlbum(item);
+    final onName = kind.isSong ? () => player.onOpenDetails(item) : toAlbum;
     final ValueChanged<int>? toPlace = kind.isSong && named
         ? (place) => place > artist.length
               ? toAlbum?.call()
@@ -603,10 +593,11 @@ class _TitleLines extends ConsumerWidget {
         line(
           (item.id, item.title),
           Semantics(
-            button: toAlbum != null,
+            button: onName != null,
+            onTapHint: kind.isSong ? context.l10n.nowPlayingDetails : null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: toAlbum,
+              onTap: onName,
               child: Padding(
                 padding: EdgeInsets.only(top: edge),
                 child: PlayerMetadataTitle(
@@ -663,10 +654,10 @@ class _CompactHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: PlayerTrackSwipeTitles(
-              current: player.mediaItem,
-              builder: (item) =>
-                  _TitleLines(item: item, player: player, compact: true),
+            child: _TitleLines(
+              item: player.mediaItem,
+              player: player,
+              compact: true,
             ),
           ),
           _MinimizeButton(onPressed: player.onMinimize, overArtwork: false),

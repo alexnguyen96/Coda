@@ -189,6 +189,13 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
           context.l10n.queuePrevious,
           () => goToPreviousQueue(context, controller),
         ),
+      // The other styles have a button for it beside the menu.
+      if (coda)
+        (
+          locked ? Icons.lock_open : Icons.lock_outline,
+          locked ? context.l10n.queueUnlock : context.l10n.queueLock,
+          () => ref.read(settingsProvider.notifier).setQueueLocked(!locked),
+        ),
     ];
     // Content on a selected mode button, which is filled with [fg].
     final onFg = ThemeData.estimateBrightnessForColor(fg) == Brightness.light
@@ -282,6 +289,24 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
       );
     }
 
+    final more = Builder(
+      builder: (button) => CompactMenuPress(
+        onOpen: () => _showActions(button, actions),
+        builder: (context, onPressed) => IconButton(
+          key: const ValueKey('queue-more'),
+          tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+          style: IconButton.styleFrom(
+            minimumSize: Size.square(panelLook ? 28 : 44),
+            fixedSize: panelLook ? const Size.square(28) : null,
+            padding: panelLook ? EdgeInsets.zero : null,
+            foregroundColor: fg,
+          ),
+          icon: Icon(CupertinoIcons.ellipsis, size: panelLook ? 17 : 20),
+          onPressed: onPressed,
+        ),
+      ),
+    );
+
     Widget modes(BuildContext context, WidgetRef ref, Widget? _) {
       final l10n = context.l10n;
       final autoplay = watchPlaybackMode(
@@ -308,8 +333,9 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
 
       return Row(
         children: [
-          // Desktop shuffle and repeat live in the player capsule.
-          if (!isDesktopPlatform) ...[
+          // Desktop shuffle and repeat live in the player capsule, and
+          // Coda's stand beside the transport.
+          if (!isDesktopPlatform && !coda) ...[
             transport(PlayerPlaybackMode.shuffle),
             const SizedBox(width: 12),
             transport(PlayerPlaybackMode.repeat),
@@ -333,6 +359,10 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
             onPressed: () =>
                 ref.read(settingsProvider.notifier).setAutoMix(!autoMix),
           ),
+          if (coda) ...[
+            const SizedBox(width: 12),
+            Expanded(child: Center(child: more)),
+          ],
         ],
       );
     }
@@ -362,128 +392,101 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                     ),
                     child: Consumer(builder: modes),
                   ),
-                Padding(
-                  padding: panelLook
-                      ? const EdgeInsetsDirectional.fromSTEB(15.5, 9.5, 8, 2)
-                      : const EdgeInsets.symmetric(vertical: 12),
-                  // The panel's title stays level with its 28 pt buttons
-                  // whether or not a line follows it.
-                  child: Row(
-                    crossAxisAlignment: panelLook
-                        ? CrossAxisAlignment.start
-                        : CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (panelLook) const SizedBox(height: 3.75),
-                            Text(
-                              context.l10n.mornyeContinuePlaying,
-                              maxLines: panelLook ? 1 : null,
-                              overflow: panelLook
-                                  ? TextOverflow.ellipsis
-                                  : null,
-                              style: panelLook
-                                  ? type.titleLarge?.copyWith(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.3,
-                                      color: fg,
-                                    )
-                                  : type.titleLarge?.copyWith(color: fg),
-                            ),
-                            if (showAutoplay)
-                              Padding(
-                                padding: panelLook
-                                    ? const EdgeInsets.only(bottom: 3.75)
-                                    : EdgeInsets.zero,
-                                child: Text(
-                                  context.l10n.autoplayFromLibrary,
-                                  style: panelLook
-                                      ? type.bodyMedium?.copyWith(
-                                          fontSize: 13,
-                                          color: fg.withValues(alpha: 0.4),
-                                        )
-                                      : type.bodySmall?.copyWith(
-                                          color: fg.withValues(alpha: 0.7),
-                                        ),
-                                ),
+                // One row holds all of it in Coda, the menu too.
+                if (coda && !songs)
+                  Align(alignment: AlignmentDirectional.centerEnd, child: more),
+                if (coda)
+                  const SizedBox(height: 4)
+                else
+                  Padding(
+                    padding: panelLook
+                        ? const EdgeInsetsDirectional.fromSTEB(15.5, 9.5, 8, 2)
+                        : const EdgeInsets.symmetric(vertical: 12),
+                    // The panel's title stays level with its 28 pt buttons
+                    // whether or not a line follows it.
+                    child: Row(
+                      crossAxisAlignment: panelLook
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (panelLook) const SizedBox(height: 3.75),
+                              Text(
+                                context.l10n.mornyeContinuePlaying,
+                                maxLines: panelLook ? 1 : null,
+                                overflow: panelLook
+                                    ? TextOverflow.ellipsis
+                                    : null,
+                                style: panelLook
+                                    ? type.titleLarge?.copyWith(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.3,
+                                        color: fg,
+                                      )
+                                    : type.titleLarge?.copyWith(color: fg),
                               ),
-                          ],
-                        ),
-                      ),
-                      // Measured: Clear is 13 pt systemRed on the title's
-                      // baseline.
-                      if (panelLook && count > 0 && !fixed)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            top: 3.75,
-                            end: 8,
-                          ),
-                          child: CupertinoButton(
-                            key: const ValueKey('queue-panel-clear'),
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            onPressed: () => clearUpNext(
-                              context,
-                              controller,
-                              queue.sublist(start),
-                            ),
-                            child: Text(
-                              context.l10n.dialogClear,
-                              style: type.bodyMedium?.copyWith(
-                                fontSize: 13,
-                                height: 19.5 / 13,
-                                color: CupertinoColors.systemRed.resolveFrom(
-                                  context,
+                              if (showAutoplay)
+                                Padding(
+                                  padding: panelLook
+                                      ? const EdgeInsets.only(bottom: 3.75)
+                                      : EdgeInsets.zero,
+                                  child: Text(
+                                    context.l10n.autoplayFromLibrary,
+                                    style: panelLook
+                                        ? type.bodyMedium?.copyWith(
+                                            fontSize: 13,
+                                            color: fg.withValues(alpha: 0.4),
+                                          )
+                                        : type.bodySmall?.copyWith(
+                                            color: fg.withValues(alpha: 0.7),
+                                          ),
+                                  ),
                                 ),
-                              ),
-                            ),
+                            ],
                           ),
                         ),
-                      // A toggle: a fill marks it on, as on the mode buttons.
-                      Semantics(
-                        toggled: locked,
-                        child: IconButton(
-                          tooltip: locked
-                              ? context.l10n.queueUnlock
-                              : context.l10n.queueLock,
-                          isSelected: locked,
-                          style: IconButton.styleFrom(
-                            minimumSize: Size.square(panelLook ? 28 : 44),
-                            fixedSize: panelLook ? const Size.square(28) : null,
-                            padding: panelLook ? EdgeInsets.zero : null,
-                            foregroundColor: fg,
-                            backgroundColor: fg.withValues(
-                              alpha: locked && !coda ? 0.3 : 0,
+                        // Measured: Clear is 13 pt systemRed on the title's
+                        // baseline.
+                        if (panelLook && count > 0 && !fixed)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              top: 3.75,
+                              end: 8,
                             ),
-                          ),
-                          icon: coda
-                              ? CodaGlyphIcon(
-                                  locked ? CodaGlyph.lock : CodaGlyph.unlock,
-                                  color: locked ? colorScheme.primary : fg,
-                                )
-                              : Icon(
-                                  locked
-                                      ? CupertinoIcons.lock_fill
-                                      : CupertinoIcons.lock_open,
-                                  size: panelLook ? 17 : 20,
-                                ),
-                          onPressed: () => ref
-                              .read(settingsProvider.notifier)
-                              .setQueueLocked(!locked),
-                        ),
-                      ),
-                      if (actions.isNotEmpty)
-                        Builder(
-                          builder: (button) => CompactMenuPress(
-                            onOpen: () => _showActions(button, actions),
-                            builder: (context, onPressed) => IconButton(
-                              key: const ValueKey('queue-more'),
-                              tooltip: MaterialLocalizations.of(
+                            child: CupertinoButton(
+                              key: const ValueKey('queue-panel-clear'),
+                              padding: EdgeInsets.zero,
+                              minimumSize: Size.zero,
+                              onPressed: () => clearUpNext(
                                 context,
-                              ).moreButtonTooltip,
+                                controller,
+                                queue.sublist(start),
+                              ),
+                              child: Text(
+                                context.l10n.dialogClear,
+                                style: type.bodyMedium?.copyWith(
+                                  fontSize: 13,
+                                  height: 19.5 / 13,
+                                  color: CupertinoColors.systemRed.resolveFrom(
+                                    context,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        // A toggle: a fill marks it on, as on the mode buttons.
+                        if (!coda)
+                          Semantics(
+                            toggled: locked,
+                            child: IconButton(
+                              tooltip: locked
+                                  ? context.l10n.queueUnlock
+                                  : context.l10n.queueLock,
+                              isSelected: locked,
                               style: IconButton.styleFrom(
                                 minimumSize: Size.square(panelLook ? 28 : 44),
                                 fixedSize: panelLook
@@ -491,18 +494,25 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                                     : null,
                                 padding: panelLook ? EdgeInsets.zero : null,
                                 foregroundColor: fg,
+                                backgroundColor: fg.withValues(
+                                  alpha: locked ? 0.3 : 0,
+                                ),
                               ),
                               icon: Icon(
-                                CupertinoIcons.ellipsis,
+                                locked
+                                    ? CupertinoIcons.lock_fill
+                                    : CupertinoIcons.lock_open,
                                 size: panelLook ? 17 : 20,
                               ),
-                              onPressed: onPressed,
+                              onPressed: () => ref
+                                  .read(settingsProvider.notifier)
+                                  .setQueueLocked(!locked),
                             ),
                           ),
-                        ),
-                    ],
+                        if (actions.isNotEmpty) more,
+                      ],
+                    ),
                   ),
-                ),
                 if (panelLook)
                   Divider(
                     height: 1,

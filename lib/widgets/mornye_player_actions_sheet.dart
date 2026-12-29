@@ -109,8 +109,9 @@ List<MornyeMenuAction> mornyePlayerKindActions(
 }
 
 /// A floating menu that inherits the player's dark appearance. Coda's player
-/// has the lyrics in its bottom row and always shows the cover and the
-/// volume, so its menu has no rows for those.
+/// has the lyrics in its bottom row, opens the details from the song's name
+/// and always shows the cover and the volume, so its menu has no rows for
+/// those.
 class MornyePlayerActionsSheet extends ConsumerWidget {
   const MornyePlayerActionsSheet({
     super.key,
@@ -258,12 +259,14 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
                 CupertinoIcons.mic,
                 subtitle: mediaItem.artist,
               ),
-            _action(
-              context,
-              'details',
-              context.l10n.nowPlayingDetails,
-              CupertinoIcons.info,
-            ),
+            // The song's name opens them in Coda.
+            if (!context.isCoda)
+              _action(
+                context,
+                'details',
+                context.l10n.nowPlayingDetails,
+                CupertinoIcons.info,
+              ),
             if (mediaItem.artUri != null && !context.isCoda)
               _action(
                 context,

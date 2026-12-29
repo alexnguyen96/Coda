@@ -389,7 +389,7 @@ void main() {
     // One switch for the layout, set apart from the orders by a heavy bar.
     final layout = find.byType(CodaSegmentedControl);
     expect(tester.widget<CodaSegmentedControl>(layout).selectedIndex, 0);
-    final bar = find.byKey(const ValueKey('coda-menu-group-bar'));
+    final bar = find.byKey(const ValueKey('coda-menu-heavy-bar'));
     expect(bar, findsOneWidget);
     expect(
       tester.getTopLeft(bar).dy,

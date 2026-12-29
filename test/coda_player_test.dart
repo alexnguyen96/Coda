@@ -13,10 +13,12 @@ import 'package:mornye/widgets/coda/coda_player_layout.dart';
 import 'package:mornye/widgets/coda/coda_scrubber.dart';
 import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
 import 'package:mornye/widgets/mornye_playback_time.dart';
+import 'package:mornye/widgets/mornye_player_details_sheet.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
 
 import 'support/coda_app.dart';
+import 'support/tooltip_finder.dart';
 
 final _large = find.byKey(const ValueKey('coda-player-artwork'));
 final _small = find.byKey(const ValueKey('coda-player-small-artwork'));
@@ -26,6 +28,19 @@ final _queueButton = find.byKey(const ValueKey('coda-player-queue'));
 final _lyricsButton = find.byKey(const ValueKey('coda-player-lyrics'));
 final _words = find.byKey(const ValueKey('coda-cover-lyrics'));
 final _menu = find.byKey(const ValueKey('coda-player-menu'));
+
+class _Jumps extends CodaTestController {
+  final jumps = <String>[];
+
+  @override
+  Future<void> jumpTo(int index) async => jumps.add('to $index');
+
+  @override
+  Future<void> next() async => jumps.add('next');
+
+  @override
+  Future<void> previous() async => jumps.add('previous');
+}
 
 /// Where the seek line is: the middle of the band a finger can grab.
 double _line(WidgetTester tester) =>
@@ -39,6 +54,7 @@ Future<void> _pump(
   bool disableAnimations = false,
   double textScale = 1,
   bool lyrics = true,
+  CodaTestController? controller,
   AppSettings settings = codaTestSettings,
 }) => pumpCoda(
   tester,
@@ -67,6 +83,7 @@ Future<void> _pump(
   ],
   // Paused, the lyrics keep their controls.
   playing: false,
+  controller: controller,
   settings: settings,
 );
 
@@ -243,60 +260,51 @@ void main() {
   }
 
   for (final paper in [false, true]) {
-    testWidgets('shuffle and repeat leave the controls for the queue '
+    testWidgets('shuffle and repeat stay by the controls over the queue '
         '(paper: $paper)', (tester) async {
       await _pump(tester, paper: paper);
-      final beside = find.descendant(
-        of: find.byType(CodaPlayerTransport),
-        matching: find.byType(CodaModeButton),
-      );
-      double shown() => tester
-          .widget<FadeTransition>(
-            find
-                .ancestor(
-                  of: beside.first,
-                  matching: find.byType(FadeTransition),
-                )
-                .first,
-          )
-          .opacity
-          .value;
-      expect(beside, findsNWidgets(2));
-      expect(beside.hitTestable(), findsNWidgets(2));
-      expect(shown(), 1);
-      final play = tester.getRect(find.byKey(const ValueKey('transport-play')));
+      List<CodaGlyph> glyphs() => [
+        for (final button in tester.widgetList<CodaGlyphButton>(
+          find.byType(CodaGlyphButton).hitTestable(),
+        ))
+          button.glyph,
+      ];
+      expect(glyphs(), [CodaGlyph.shuffle, CodaGlyph.repeat]);
+      final before = tester.getRect(find.byType(CodaModeButton).first);
 
       await tester.tap(_queueButton);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 60));
-      // On their way out, or gone at once on paper.
-      expect(shown(), paper ? 0 : inExclusiveRange(0, 1));
       await settleCoda(tester);
-      expect(shown(), 0);
-      expect(beside.hitTestable(), findsNothing);
-      // The queue has the only ones left, and the transport keeps its place.
-      for (final glyph in [CodaGlyph.shuffle, CodaGlyph.repeat]) {
-        expect(
-          find
-              .byWidgetPredicate(
-                (widget) => widget is CodaGlyphButton && widget.glyph == glyph,
-              )
-              .hitTestable(),
-          findsOneWidget,
-        );
-      }
+      // Each stands there once, and the queue's row has the rest.
       expect(
-        tester.getRect(find.byKey(const ValueKey('transport-play'))).left,
-        play.left,
+        glyphs(),
+        unorderedEquals([
+          CodaGlyph.shuffle,
+          CodaGlyph.repeat,
+          CodaGlyph.autoplay,
+          CodaGlyph.mix,
+        ]),
       );
-
-      // The lyrics page has none of its own.
-      await tester.tap(_lyricsButton);
-      await settleCoda(tester);
-      expect(shown(), 1);
-      await tester.tap(_lyricsButton);
-      await settleCoda(tester);
-      expect(beside.hitTestable(), findsNWidgets(2));
+      expect(
+        tester.getRect(find.byType(CodaModeButton).first).left,
+        before.left,
+      );
+      final more = find.byKey(const ValueKey('queue-more'));
+      final row = [
+        for (final glyph in [CodaGlyph.autoplay, CodaGlyph.mix])
+          tester.getCenter(
+            find.byWidgetPredicate(
+              (widget) => widget is CodaGlyphButton && widget.glyph == glyph,
+            ),
+          ),
+        tester.getCenter(more),
+      ];
+      expect(row.map((place) => place.dy).toSet(), hasLength(1));
+      expect(
+        row[1].dx - row[0].dx,
+        moreOrLessEquals(row[2].dx - row[1].dx, epsilon: 1),
+      );
+      expect(find.text('Continue Playing'), findsNothing);
+      expect(find.text('Next 0'), findsOneWidget);
     });
   }
 
@@ -438,6 +446,7 @@ void main() {
               onCoverTap: null,
               onPageChanged: (_) {},
               onMinimize: () {},
+              onOpenDetails: (item) => asked.add('details ${item.title}'),
               onOpenAlbum: (item) => asked.add('album ${item.album}'),
               onOpenArtist: (item, place) =>
                   asked.add('artist ${artistNamedAt(place, item.artist!)}'),
@@ -451,14 +460,14 @@ void main() {
     }
 
     testWidgets(
-      'the song and the album open the album, an artist that artist',
+      'the song opens its details, the album and an artist their pages',
       (tester) async {
         final asked = await opened(
           tester,
           codaSong(title: 'Song', artist: 'Ann, Bo', album: 'Cde'),
         );
         await tester.tap(find.text('Song'));
-        expect(asked, ['album Cde']);
+        expect(asked, ['details Song']);
         asked.clear();
         final line = tester.getRect(find.text('Ann, Bo \u2013 Cde'));
         Future<void> at(double part) =>
@@ -484,12 +493,80 @@ void main() {
       expect(asked, isEmpty);
     });
 
-    testWidgets('no menu opens over the player', (tester) async {
+    testWidgets('the name of an episode leads to its show', (tester) async {
+      final asked = await opened(
+        tester,
+        codaSong(
+          title: 'Episode',
+          artist: 'Host',
+          album: 'Show',
+          extras: const {'kind': 'episode'},
+        ),
+      );
+      await tester.tap(find.text('Episode'));
+      expect(asked, ['album Show']);
+    });
+
+    testWidgets('the details open over the player, and not from its menu', (
+      tester,
+    ) async {
       await _pump(tester);
       await tester.tap(find.text('Style'));
       await _settle(tester);
       expect(find.byType(MornyePlayerNavigationMenu), findsNothing);
+      expect(find.byType(MornyePlayerDetailsSheet), findsOneWidget);
+      Navigator.of(tester.element(find.byType(MornyePlayerDetailsSheet))).pop();
+      await _settle(tester);
+      expect(find.byType(MornyePlayerDetailsSheet), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('coda-player-menu')));
+      await _settle(tester);
+      expect(find.text('Go to Album'), findsOneWidget);
+      expect(find.text('Details'), findsNothing);
+      expect(find.byKey(const ValueKey('coda-menu-heavy-bar')), findsNothing);
       tester.takeException();
     });
+  });
+
+  testWidgets('the queue is locked from its menu', (tester) async {
+    await _pump(tester);
+    await tester.tap(_queueButton);
+    await _settle(tester);
+    expect(findByTooltip('Lock queue'), findsNothing);
+    for (final label in ['Lock queue', 'Unlock queue', 'Lock queue']) {
+      await tester.tap(find.byKey(const ValueKey('queue-more')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('coda-menu-heavy-bar')), findsNothing);
+      await tester.tap(find.text(label));
+      await _settle(tester);
+      expect(
+        find.byType(ReorderableDragStartListener),
+        label == 'Lock queue' ? findsNothing : findsWidgets,
+      );
+    }
+    tester.takeException();
+  });
+
+  testWidgets('no swipe changes the song', (tester) async {
+    final controller = _Jumps();
+    await _pump(tester, controller: controller);
+    Future<void> swipe(Finder on) async {
+      for (final way in [-1, 1]) {
+        await tester.fling(on, Offset(way * 200, 0), 1500);
+        await _settle(tester);
+      }
+    }
+
+    await swipe(_large);
+    await swipe(find.text('Style'));
+    // The lyrics in the cover's place, then the queue with its small header.
+    await tester.tap(_large);
+    await _settle(tester);
+    await swipe(_words);
+    await tester.tap(_queueButton);
+    await _settle(tester);
+    await swipe(find.text('Style'));
+    expect(controller.jumps, isEmpty);
+    tester.takeException();
   });
 }

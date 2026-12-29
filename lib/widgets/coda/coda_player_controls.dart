@@ -96,16 +96,11 @@ class CodaPlayerTransport extends ConsumerWidget {
     required this.mediaItem,
     required this.colorScheme,
     required this.kind,
-    this.modes = true,
   });
 
   final MediaItem mediaItem;
   final ColorScheme colorScheme;
   final MediaKind kind;
-
-  /// Whether shuffle and repeat stand beside the transport. They fade away
-  /// while the queue shows its own.
-  final bool modes;
 
   static const double height = 60;
 
@@ -136,26 +131,8 @@ class CodaPlayerTransport extends ConsumerWidget {
       tooltip: tooltip,
       onPressed: onPressed,
     );
-    final fade = AppMotion.effects(
-      context,
-      const AppMotionSpec(Duration.zero, Curves.linear),
-      mornye: MornyeMotion.effects,
-    );
-    Widget mode(PlayerPlaybackMode mode) => IgnorePointer(
-      ignoring: !modes,
-      child: ExcludeSemantics(
-        excluding: !modes,
-        child: ExcludeFocus(
-          excluding: !modes,
-          child: AnimatedOpacity(
-            opacity: modes ? 1 : 0,
-            duration: fade.duration,
-            curve: fade.curve,
-            child: CodaModeButton(mode: mode, colorScheme: colorScheme),
-          ),
-        ),
-      ),
-    );
+    Widget mode(PlayerPlaybackMode mode) =>
+        CodaModeButton(mode: mode, colorScheme: colorScheme);
     final children = <Widget>[
       if (spoken)
         small(
