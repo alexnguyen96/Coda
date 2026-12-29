@@ -3,6 +3,9 @@ name: Release
 # A tag builds and releases the iOS app. The others are built by a run started
 # by hand with their boxes ticked. There is no web app: the engine is native
 # code, which browsers do not run.
+# The version of the tag, or the one typed, is written into the app before it is
+# built and recorded on main after, so nothing has to be raised by hand first.
+# A tag has no boxes: its commit asks for TrollStore too by saying [trollstore].
 on:
   push:
     tags:
@@ -10,9 +13,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag (e.g., v1.0.0)"
+        description: "The new version (e.g., v5.7.0). It is written into the app too"
         required: true
-        default: "v1.0.0"
       ios:
         description: "iOS"
         type: boolean
@@ -43,6 +45,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+      trollstore: ${{ steps.trollstore.outputs.wanted }}
     steps:
       - name: Get version
         id: version
@@ -55,8 +58,10 @@ jobs:
           else
             VERSION="${GITHUB_REF#refs/tags/}"
           fi
-          if [[ ! "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Invalid release version" >&2
+          # Typed as 5.7.0 it is the same release as v5.7.0.
+          VERSION="v${VERSION#v}"
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release version. Write it like v5.7.0." >&2
             exit 1
           fi
           printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
@@ -70,6 +75,33 @@ jobs:
             echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
             echo "Detected stable version: $VERSION"
           fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Tried here first, so that a version older than the app stops the run
+      # before anything is built.
+      - name: Check that the app can have this version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_app_version.py'
+          python3 scripts/app_version.py set "$VERSION"
+
+      - name: See if TrollStore is asked for
+        id: trollstore
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TICKED: ${{ inputs.trollstore }}
+        run: |
+          wanted=false
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$TICKED" = "true" ]; then wanted=true; fi
+          elif git log -1 --format=%B | grep -qF '[trollstore]'; then
+            wanted=true
+          fi
+          echo "wanted=$wanted" >> "$GITHUB_OUTPUT"
+          echo "TrollStore: $wanted"
 
   build-android:
     runs-on: ubuntu-latest
@@ -96,6 +128,11 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write the release's version into the app
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
+        run: python3 scripts/app_version.py set "$VERSION"
 
       - name: Prepare pinned Discord SDK
         if: env.HAS_DISCORD_SDK == 'true'
@@ -326,6 +363,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Write the release's version into the app
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
+        run: python3 scripts/app_version.py set "$VERSION"
+
       - name: Prepare pinned Discord SDK
         if: env.HAS_DISCORD_SDK == 'true'
         uses: ./.github/actions/discord-sdk
@@ -458,6 +500,9 @@ jobs:
             echo "ERROR: IPA not created!"
             exit 1
           fi
+          # AltStore and the like refuse an app whose version is not the one
+          # their source promises.
+          python3 scripts/app_version.py check "$VERSION" "build/ios/ipa/Coda-${VERSION}-ios-unsigned.ipa"
 
       - name: Upload iOS symbol artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -480,7 +525,7 @@ jobs:
     needs: [get-version, build-ios]
     if: >-
       ${{ !cancelled()
-      && inputs.trollstore
+      && needs.get-version.outputs.trollstore == 'true'
       && needs.get-version.result == 'success'
       && needs.build-ios.result != 'failure' }}
     env:
@@ -555,6 +600,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write the release's version into the app
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
+        run: python3 scripts/app_version.py set "$VERSION"
 
       - name: Select Xcode 26.1.1
         run: |
@@ -685,6 +735,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write the release's version into the app
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
+        run: python3 scripts/app_version.py set "$VERSION"
 
       # Same build dependencies as desktop.yml, plus the desktop entry and
       # AppStream validators and dpkg-shlibdeps for the deb.
@@ -910,6 +965,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write the release's version into the app
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
+        run: python scripts/app_version.py set "$env:VERSION"
 
       - name: Validate Windows signing configuration
         env:
@@ -1326,7 +1386,7 @@ jobs:
     needs: [get-version, build-ios, create-release]
     # !cancelled() keeps an optional build-windows failure upstream of
     # create-release from skipping this job.
-    if: ${{ !cancelled() && needs.create-release.result == 'success' && needs.build-ios.result == 'success' && needs.get-version.outputs.is_prerelease != 'true' }}
+    if: ${{ !cancelled() && needs.create-release.result == 'success' && needs.get-version.outputs.is_prerelease != 'true' }}
     permissions:
       contents: write
 
@@ -1336,18 +1396,26 @@ jobs:
         with:
           ref: main
 
+      # The next release goes on from this version, also when this one was
+      # typed by hand.
+      - name: Record the version on main
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
+        run: python3 scripts/app_version.py record "$VERSION"
+
       - name: Download iOS IPA
+        if: ${{ needs.build-ios.result == 'success' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ios-ipa
           path: ./release
 
       - name: Update apps.json
+        if: ${{ needs.build-ios.result == 'success' }}
         env:
           VERSION: ${{ needs.get-version.outputs.version }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          VERSION_NUM="${VERSION#v}"
           DATE=$(date -u +%Y-%m-%d)
           IPA_FILE=$(find ./release -name "*ios*.ipa" | head -1)
 
@@ -1356,6 +1424,8 @@ jobs:
             exit 0
           fi
 
+          # What the app calls itself, which has to be what the source says.
+          VERSION_NUM=$(python3 scripts/app_version.py check "$VERSION" "$IPA_FILE")
           IPA_SIZE=$(stat -c%s "$IPA_FILE" 2>/dev/null || stat -f%z "$IPA_FILE")
           read -r BUNDLE_ID MIN_OS < <(python3 - "$IPA_FILE" <<'PY'
           import plistlib
@@ -1406,10 +1476,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add apps.json
+          git add apps.json pubspec.yaml lib/constants/app_info.dart CHANGELOG.md
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "chore: update the app source to ${VERSION}"
+            git commit -m "chore: record the release ${VERSION}"
             git push
           fi
