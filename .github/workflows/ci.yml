@@ -1,10 +1,10 @@
 name: CI
 
+# By hand and for pull requests. A run for each push to main sent its owner an
+# email whenever it failed or a newer push cut it short.
 on:
   pull_request:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -134,7 +134,7 @@ jobs:
     name: Flutter analyze & test
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.dart == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.dart == 'true'
 
     steps:
       - name: Checkout repository
@@ -187,7 +187,7 @@ jobs:
     name: Rust checks & Android libraries
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.rust == 'true'
 
     steps:
       - name: Checkout repository
@@ -221,7 +221,7 @@ jobs:
     name: Rust iOS libraries & release application
     runs-on: xcode-27
     needs: changes
-    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.ios == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.ios == 'true'
     env:
       MORNYE_DISCORD_SDK: "0"
       # The SDK is stored encrypted. Without its passphrase this is the Lite
@@ -292,7 +292,7 @@ jobs:
     name: Android Rust builds & native tests
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.android == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.android == 'true'
     env:
       MORNYE_DISCORD_SDK: "0"
       # The SDK is stored encrypted. Without its passphrase this is the Lite
