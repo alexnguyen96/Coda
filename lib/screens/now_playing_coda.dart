@@ -34,11 +34,13 @@ extension _CodaPlayer on _NowPlayingScreenState {
         ? (artwork: _shownMotion(null), resolving: false)
         : _watchShownMotion(context, ref, motionSong);
     final motionArtwork = motion.artwork;
+    final coverLyrics = _coverLyrics && kind.isSong && _currentPage == 0;
     final coverMayFill =
         motionArtwork != null &&
         !_landscape &&
         kind.isSong &&
         _currentPage == 0 &&
+        !coverLyrics &&
         ref.watch(settingsProvider.select((s) => s.fullScreenMotionArtwork));
     if (coverMayFill != _coverMayFill) {
       _coverMayFill = coverMayFill;
@@ -122,8 +124,31 @@ extension _CodaPlayer on _NowPlayingScreenState {
                     controlsHidden: _lyricsControlsHidden,
                     coverFills: coverFills,
                     coverBar: _codaCoverBar(context, mediaItem),
+                    coverLyrics: coverLyrics
+                        ? CodaCoverLyrics(
+                            metadata: _trackMetadata,
+                            seekPreview: _seekPreview,
+                            artUri: artUri,
+                            onClose: _toggleCoverLyrics,
+                          )
+                        : null,
                     footer: _codaFooter(context, mediaItem, colorScheme),
-                    onCoverTap: coverMayFill ? _coverControls.toggle : null,
+                    coverTapLabel: coverFills
+                        ? context.l10n.nowPlayingShowControls
+                        : kind.isSong
+                        ? context.l10n.nowPlayingTabLyrics
+                        : kind.isSpoken
+                        ? context.l10n.nowPlayingTranscript
+                        : null,
+                    // A cover that fills the player gives the controls back
+                    // first.
+                    onCoverTap: coverFills
+                        ? _coverControls.toggle
+                        : kind.isSong
+                        ? _toggleCoverLyrics
+                        : kind.isSpoken
+                        ? () => _setMornyePage(1)
+                        : null,
                     onPageChanged: _setMornyePage,
                     onMinimize: _minimize,
                     onOpenAlbum: _openPlayingCollection,
@@ -306,8 +331,20 @@ extension _CodaPlayer on _NowPlayingScreenState {
     );
   }
 
-  /// Menu, output and queue, where Apple Music keeps its three buttons, over
-  /// the name of what plays and where from.
+  /// The song's lyrics in the cover's place, or the cover again.
+  void _toggleCoverLyrics() {
+    setState(() => _coverLyrics = !_coverLyrics);
+    if (!_coverLyrics) return;
+    unawaited(
+      _trackMetadata.load(
+        ref.read(currentMediaItemProvider).value,
+        inspectUnresolvedContentUri: true,
+      ),
+    );
+  }
+
+  /// Output, lyrics, queue and menu, evenly spread, over the name of what
+  /// plays and where from.
   Widget _codaFooter(
     BuildContext context,
     MediaItem mediaItem,
@@ -315,12 +352,37 @@ extension _CodaPlayer on _NowPlayingScreenState {
   ) {
     final paper = context.isPaper;
     final soft = colorScheme.onSurface.withValues(alpha: paper ? 1 : 0.5);
-    final queueOpen = _currentPage == 2;
+    final kind = mediaKindOf(mediaItem);
     final roomy = MediaQuery.sizeOf(context).height >= 560;
     final label = Theme.of(
       context,
     ).textTheme.labelMedium?.copyWith(color: colorScheme.onSurfaceVariant);
     final devices = ref.watch(linkPhoneClientProvider) != null;
+
+    /// Opens [page] and has a plate behind it until that closes again.
+    Widget opens(int page, String key, String tooltip, IconData icon) {
+      final open = _currentPage == page;
+      return IconButton(
+        key: ValueKey(key),
+        tooltip: tooltip,
+        isSelected: open,
+        color: open ? colorScheme.surface : soft,
+        style: IconButton.styleFrom(
+          backgroundColor: open ? soft : Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          minimumSize: const Size(40, 32),
+          maximumSize: const Size(44, 32),
+          padding: EdgeInsets.zero,
+        ),
+        icon: AppIcon(icon),
+        // A station has nothing to read.
+        onPressed: page == 1 && kind.isLive
+            ? null
+            : () => _setMornyePage(open ? 0 : page),
+      );
+    }
+
     return PlayerQueueSwipeRegion(
       onOpenQueue: () => _setMornyePage(2),
       child: Column(
@@ -329,9 +391,34 @@ extension _CodaPlayer on _NowPlayingScreenState {
           CodaPlacedRow(
             key: const ValueKey('coda-player-footer'),
             height: 48,
-            // Where Apple Music has its three buttons at the bottom.
-            centers: [0.242, 0.5, if (devices) 0.629, 0.758],
+            centers: devices
+                ? const [0.14, 0.32, 0.5, 0.68, 0.86]
+                : const [0.155, 0.385, 0.615, 0.845],
             children: [
+              AudioOutputButton(
+                color: soft,
+                onPickerChanged: (open) {
+                  if (!mounted) return;
+                  setState(() => _audioOutputOpen = open);
+                  _scheduleLyricsControlsHide();
+                  if (!open) _coverControls.restart();
+                },
+              ),
+              if (devices) LinkDevicesButton(color: soft),
+              opens(
+                1,
+                'coda-player-lyrics',
+                kind.isSpoken
+                    ? context.l10n.nowPlayingTranscript
+                    : context.l10n.nowPlayingTabLyrics,
+                CupertinoIcons.quote_bubble,
+              ),
+              opens(
+                2,
+                'coda-player-queue',
+                context.l10n.nowPlayingUpNext,
+                CupertinoIcons.list_bullet,
+              ),
               Builder(
                 builder: (button) => IconButton(
                   key: const ValueKey('coda-player-menu'),
@@ -345,34 +432,6 @@ extension _CodaPlayer on _NowPlayingScreenState {
                     colorScheme: colorScheme,
                   ),
                 ),
-              ),
-              AudioOutputButton(
-                color: soft,
-                onPickerChanged: (open) {
-                  if (!mounted) return;
-                  setState(() => _audioOutputOpen = open);
-                  _scheduleLyricsControlsHide();
-                  if (!open) _coverControls.restart();
-                },
-              ),
-              if (devices) LinkDevicesButton(color: soft),
-              IconButton(
-                key: const ValueKey('coda-player-queue'),
-                tooltip: context.l10n.nowPlayingUpNext,
-                isSelected: queueOpen,
-                color: queueOpen ? colorScheme.surface : soft,
-                style: IconButton.styleFrom(
-                  backgroundColor: queueOpen ? soft : Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                  minimumSize: const Size(40, 32),
-                  maximumSize: const Size(44, 32),
-                  padding: EdgeInsets.zero,
-                ),
-                icon: const AppIcon(CupertinoIcons.list_bullet),
-                onPressed: () => _setMornyePage(queueOpen ? 0 : 2),
               ),
             ],
           ),

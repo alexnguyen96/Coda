@@ -104,6 +104,7 @@ import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/services/app_status_bar.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/services/playback_deck.dart' show playbackTempoSupport;
+import 'package:mornye/widgets/coda/coda_cover_lyrics.dart';
 import 'package:mornye/widgets/coda/coda_placed_row.dart';
 import 'package:mornye/widgets/coda/coda_player_layout.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
@@ -253,7 +254,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   /// plays directly (it publishes no resolved copy then): only while lyrics
   /// show, on the lyrics page or in the lyric line under the title.
   bool get _readsSongFile =>
-      _currentPage == 1 || ref.read(settingsProvider).playerShowLyricSnippet;
+      _currentPage == 1 ||
+      _coverLyrics ||
+      ref.read(settingsProvider).playerShowLyricSnippet;
   late final _trackMetadata =
       widget.metadataControllerFactory?.call() ?? PlayerMetadataController();
   late final LyricsTranslationController _lyricsTranslation;
@@ -281,6 +284,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   bool _lyricsControlsHiddenManually = false;
   bool _lyricsOptionsOpen = false;
   bool _audioOutputOpen = false;
+
+  /// Whether Coda's player has the lyrics in the cover's place.
+  bool _coverLyrics = false;
 
   /// Whether an animated cover may fill the screen, as the last build found.
   bool _coverMayFill = false;
@@ -1694,6 +1700,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     if (_toggleInspector(page)) return;
     setState(() {
       _currentPage = page;
+      _coverLyrics = false;
       _showLyricsControls();
       _lastLyricsControlsStatus = null;
       _lyricsScrollDistance = 0;
@@ -2282,9 +2289,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   }) async {
     if (!mounted || !context.mounted) return;
     switch (action) {
-      case 'lyrics':
-        _setMornyePage(1);
-        break;
       case 'stationFavorite':
         await togglePlayerStationFavorite(context, ref, mediaItem);
         break;

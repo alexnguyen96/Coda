@@ -11,15 +11,13 @@ enum _StagePart {
   artwork,
   coverBar,
   scrubber,
-  arrow,
   minimize,
 }
 
 /// The portrait player and its lyrics or queue, as the two ends of one
 /// movement. The panel lies behind the artwork: opening it draws the artwork
 /// into its corner while the seek line and the controls glide down, and
-/// closing it plays the same backwards. A finger on the arrow over the line
-/// holds the movement wherever it is.
+/// closing it plays the same backwards.
 ///
 /// Each part is laid out once and only moves, so a held slider or a playing
 /// cover goes through it unbroken.
@@ -29,7 +27,6 @@ class _CodaStage extends StatefulWidget {
     required this.room,
     required this.needed,
     required this.coverSize,
-    required this.volume,
   });
 
   final CodaPlayerLayout player;
@@ -38,7 +35,6 @@ class _CodaStage extends StatefulWidget {
   /// The height of the names and controls under the artwork.
   final double needed;
   final double coverSize;
-  final bool volume;
 
   @override
   State<_CodaStage> createState() => _CodaStageState();
@@ -58,10 +54,6 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
   Widget? _panel;
   bool _lowVolume = false;
   late ({bool player, bool panel}) _shown;
-
-  /// Where the finger took the arrow, how open the panel was then, and how
-  /// open the finger has it now.
-  ({double y, double open, double now})? _drag;
 
   bool get _panelOpen => widget.player.page != 0;
   bool get _controlsHidden =>
@@ -87,10 +79,7 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
   void didUpdateWidget(_CodaStage oldWidget) {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget.player;
-    if ((old.page != 0) != _panelOpen) {
-      _drag = null;
-      _run(_open, _panelOpen);
-    }
+    if ((old.page != 0) != _panelOpen) _run(_open, _panelOpen);
     if (old.coverFills != widget.player.coverFills) {
       _run(_fill, widget.player.coverFills);
     }
@@ -125,41 +114,6 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
     );
   }
 
-  double _localY(Offset global) =>
-      (context.findRenderObject()! as RenderBox).globalToLocal(global).dy;
-
-  void _startDrag(DragStartDetails details) {
-    _open.stop();
-    _drag = (
-      y: _localY(details.globalPosition),
-      open: _open.value,
-      now: _open.value,
-    );
-  }
-
-  /// The player is back once the finger is at the artwork's lower edge.
-  void _moveDrag(DragUpdateDetails details, double band) {
-    final drag = _drag;
-    if (drag == null) return;
-    final travel = math.max(1.0, drag.y - band);
-    final now = (drag.open * (_localY(details.globalPosition) - band) / travel)
-        .clamp(0.0, 1.0);
-    _drag = (y: drag.y, open: drag.open, now: now);
-    // E-ink cannot keep up with a finger; it changes once, on release.
-    if (!context.isPaper) _open.value = now;
-  }
-
-  void _endDrag([double velocity = 0]) {
-    final drag = _drag;
-    _drag = null;
-    if (drag == null) return;
-    if (velocity < -300 || velocity <= 300 && drag.now < 0.7) {
-      widget.player.onPageChanged(0);
-    } else {
-      _run(_open, true);
-    }
-  }
-
   /// The panel's things come in between [from] and [to] of the way; the
   /// player's leave there.
   Animation<double> _within(double from, double to, {bool leaving = false}) {
@@ -192,7 +146,7 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
     // The room grows as the lyrics put the controls away; whether it takes
     // the volume stays as it was with them.
     if (!_controlsHidden && _controls.value == 1) {
-      _lowVolume = widget.volume && room.height >= 540;
+      _lowVolume = room.height >= 540;
     }
     // Too low for the artwork over the controls: the player scrolls.
     final height = math.max(room.height, widget.needed + 140);
@@ -273,7 +227,7 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
             ),
           part(_StagePart.clocks, _awayWithLyrics(player._clocks())),
           part(_StagePart.transport, _awayWithLyrics(player._transport())),
-          if (widget.volume && (_lowVolume || _shown.player))
+          if (_lowVolume || _shown.player)
             part(
               _StagePart.volume,
               _awayWithLyrics(
@@ -312,27 +266,6 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
         if (controls) ...[
           if (!live)
             part(_StagePart.scrubber, _awayWithLyrics(player._scrubber())),
-          if (_shown.panel)
-            part(
-              _StagePart.arrow,
-              _awayWithLyrics(
-                IgnorePointer(
-                  ignoring: !_panelOpen,
-                  child: FadeTransition(
-                    opacity: _within(0.4, 0.9),
-                    child: _PanelArrow(
-                      color: player.colorScheme.onSurface,
-                      onTap: () => player.onPageChanged(0),
-                      onDragStart: _startDrag,
-                      onDragUpdate: (details) => _moveDrag(details, band),
-                      onDragEnd: (details) =>
-                          _endDrag(details.primaryVelocity ?? 0),
-                      onDragCancel: _endDrag,
-                    ),
-                  ),
-                ),
-              ),
-            ),
           if (_shown.player)
             part(
               _StagePart.minimize,
@@ -389,11 +322,8 @@ class _StageLayout extends MultiChildLayoutDelegate {
   /// The small cover and the names beside it, over the panel.
   static const header = 64.0;
 
-  /// From the panel's lower edge to the seek line, where the arrow is.
-  static const _arrowBand = 30.0;
-
-  /// A finger takes the arrow a little into the panel too.
-  static const _arrowSize = Size(120, 44);
+  /// From the panel's lower edge to the seek line, for a finger to take it.
+  static const _lineRoom = 12.0;
 
   final Animation<double> open;
   final Animation<double> fill;
@@ -433,13 +363,13 @@ class _StageLayout extends MultiChildLayoutDelegate {
 
     // The panel's stack up from the foot, and sink into it when put away.
     final low =
-        _arrowBand +
+        _lineRoom +
         CodaScrubber.barHeight +
         clocks +
         transport +
         (lowVolume ? volume : 0);
     final foot = size.height - low * controls.value;
-    final line = foot + _arrowBand;
+    final line = foot + _lineRoom;
     final lowTransport = line + CodaScrubber.barHeight + clocks;
 
     place(_StagePart.names, 24, rowsTop + gap);
@@ -487,13 +417,6 @@ class _StageLayout extends MultiChildLayoutDelegate {
     height(_StagePart.scrubber, wide.tighten(height: CodaScrubber.height));
     const half = CodaScrubber.height / 2;
     place(_StagePart.scrubber, 0, band - half, line - half);
-    height(_StagePart.arrow, BoxConstraints.tight(_arrowSize));
-    place(
-      _StagePart.arrow,
-      (size.width - _arrowSize.width) / 2,
-      band - _arrowSize.height,
-      line - _arrowSize.height,
-    );
     if (hasChild(_StagePart.minimize)) {
       final button = layoutChild(_StagePart.minimize, const BoxConstraints());
       place(
@@ -534,47 +457,4 @@ class _PanelClip extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_PanelClip old) => closed != old.closed || open != old.open;
-}
-
-/// The arrow over the seek line of an open panel. A tap brings the player
-/// back; a finger can draw it up instead.
-class _PanelArrow extends StatelessWidget {
-  const _PanelArrow({
-    required this.color,
-    required this.onTap,
-    this.onDragStart,
-    this.onDragUpdate,
-    this.onDragEnd,
-    this.onDragCancel,
-  });
-
-  final Color color;
-  final VoidCallback onTap;
-  final GestureDragStartCallback? onDragStart;
-  final GestureDragUpdateCallback? onDragUpdate;
-  final GestureDragEndCallback? onDragEnd;
-  final GestureDragCancelCallback? onDragCancel;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: context.l10n.nowPlayingBackToPlayer,
-    child: GestureDetector(
-      key: const ValueKey('coda-player-arrow'),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      onVerticalDragStart: onDragStart,
-      onVerticalDragUpdate: onDragUpdate,
-      onVerticalDragEnd: onDragEnd,
-      onVerticalDragCancel: onDragCancel,
-      child: Align(
-        alignment: const Alignment(0, 0.45),
-        child: Icon(
-          CupertinoIcons.chevron_compact_up,
-          size: 26,
-          color: color.withValues(alpha: context.isPaper ? 1 : 0.5),
-        ),
-      ),
-    ),
-  );
 }

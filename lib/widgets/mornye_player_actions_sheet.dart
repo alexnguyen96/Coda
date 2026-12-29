@@ -108,7 +108,9 @@ List<MornyeMenuAction> mornyePlayerKindActions(
   ];
 }
 
-/// A floating menu that inherits the player's dark appearance.
+/// A floating menu that inherits the player's dark appearance. Coda's player
+/// has the lyrics in its bottom row and always shows the cover and the
+/// volume, so its menu has no rows for those.
 class MornyePlayerActionsSheet extends ConsumerWidget {
   const MornyePlayerActionsSheet({
     super.key,
@@ -171,12 +173,13 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
           subtitle: tempoSubtitle,
         ),
       _gainAction(context, ref),
-      _action(
-        context,
-        'volume',
-        volumeShown ? l10n.nowPlayingHideVolume : l10n.nowPlayingShowVolume,
-        volumeShown ? CupertinoIcons.speaker_slash : CupertinoIcons.speaker_2,
-      ),
+      if (!context.isCoda)
+        _action(
+          context,
+          'volume',
+          volumeShown ? l10n.nowPlayingHideVolume : l10n.nowPlayingShowVolume,
+          volumeShown ? CupertinoIcons.speaker_slash : CupertinoIcons.speaker_2,
+        ),
       if (ref.watch(sleepTimerAvailableProvider))
         _action(
           context,
@@ -193,16 +196,6 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
         clearGlass: true,
         dense: true,
         groups: [
-          // Coda's player has no lyrics button of its own.
-          if (kind.isSpoken && context.isCoda)
-            [
-              _action(
-                context,
-                'lyrics',
-                l10n.nowPlayingTranscript,
-                CupertinoIcons.quote_bubble,
-              ),
-            ],
           mornyePlayerKindActions(context, ref, mediaItem, kind),
           playback,
         ],
@@ -241,13 +234,6 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
         ],
         groups: [
           [
-            if (context.isCoda)
-              _action(
-                context,
-                'lyrics',
-                context.l10n.nowPlayingTabLyrics,
-                CupertinoIcons.quote_bubble,
-              ),
             _action(
               context,
               'playlist',
@@ -278,7 +264,7 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
               context.l10n.nowPlayingDetails,
               CupertinoIcons.info,
             ),
-            if (mediaItem.artUri != null)
+            if (mediaItem.artUri != null && !context.isCoda)
               _action(
                 context,
                 'viewCover',
@@ -333,16 +319,17 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
               subtitle: tempoSubtitle,
             ),
             _gainAction(context, ref),
-            _action(
-              context,
-              'volume',
-              volumeShown
-                  ? context.l10n.nowPlayingHideVolume
-                  : context.l10n.nowPlayingShowVolume,
-              volumeShown
-                  ? CupertinoIcons.speaker_slash
-                  : CupertinoIcons.speaker_2,
-            ),
+            if (!context.isCoda)
+              _action(
+                context,
+                'volume',
+                volumeShown
+                    ? context.l10n.nowPlayingHideVolume
+                    : context.l10n.nowPlayingShowVolume,
+                volumeShown
+                    ? CupertinoIcons.speaker_slash
+                    : CupertinoIcons.speaker_2,
+              ),
             if (ref.watch(sleepTimerAvailableProvider))
               _action(
                 context,

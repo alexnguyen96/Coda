@@ -3,13 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/controllers/player_metadata_controller.dart';
+import 'package:mornye/models/settings.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
+import 'package:mornye/widgets/audio_output_button.dart';
+import 'package:mornye/widgets/coda/coda_glyph.dart';
 import 'package:mornye/widgets/coda/coda_player_layout.dart';
 import 'package:mornye/widgets/coda/coda_scrubber.dart';
 import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
 import 'package:mornye/widgets/mornye_playback_time.dart';
+import 'package:mornye/widgets/player_playback_controls.dart';
+import 'package:mornye/widgets/player_volume_control.dart';
 
 import 'support/coda_app.dart';
 
@@ -17,8 +22,10 @@ final _large = find.byKey(const ValueKey('coda-player-artwork'));
 final _small = find.byKey(const ValueKey('coda-player-small-artwork'));
 final _lyrics = find.byKey(const ValueKey('coda-lyrics'));
 final _queue = find.byKey(const ValueKey('coda-queue'));
-final _arrow = find.byKey(const ValueKey('coda-player-arrow'));
 final _queueButton = find.byKey(const ValueKey('coda-player-queue'));
+final _lyricsButton = find.byKey(const ValueKey('coda-player-lyrics'));
+final _words = find.byKey(const ValueKey('coda-cover-lyrics'));
+final _menu = find.byKey(const ValueKey('coda-player-menu'));
 
 /// Where the seek line is: the middle of the band a finger can grab.
 double _line(WidgetTester tester) =>
@@ -31,16 +38,19 @@ Future<void> _pump(
   bool paper = false,
   bool disableAnimations = false,
   double textScale = 1,
+  bool lyrics = true,
+  AppSettings settings = codaTestSettings,
 }) => pumpCoda(
   tester,
   home: NowPlayingScreen(
     metadataControllerFactory: () => PlayerMetadataController(
       readMetadata: (_) async => {
         'title': 'Style',
-        'lyrics': [
-          for (var i = 0; i < 30; i++)
-            '[00:${(i * 2).toString().padLeft(2, '0')}.00]Made up line $i',
-        ].join('\n'),
+        if (lyrics)
+          'lyrics': [
+            for (var i = 0; i < 30; i++)
+              '[00:${(i * 2).toString().padLeft(2, '0')}.00]Made up line $i',
+          ].join('\n'),
       },
       parseLyrics: (raw) async => LyricsParser.parse(raw ?? ''),
     ),
@@ -57,6 +67,7 @@ Future<void> _pump(
   ],
   // Paused, the lyrics keep their controls.
   playing: false,
+  settings: settings,
 );
 
 /// Pumps past the soft end of a movement.
@@ -76,7 +87,7 @@ void main() {
   setUpCoda();
 
   for (final (name, open, panel) in [
-    ('lyrics', _large, _lyrics),
+    ('lyrics', _lyricsButton, _lyrics),
     ('queue', _queueButton, _queue),
   ]) {
     testWidgets('the $name open and close as one smooth movement', (
@@ -87,7 +98,6 @@ void main() {
       final cover = tester.getRect(_large);
       expect(cover.width, codaPhone.width);
       expect(player, moreOrLessEquals(cover.bottom, epsilon: 1));
-      expect(_arrow, findsNothing);
       final seek = tester.state(find.byType(CodaScrubber));
 
       await tester.tap(open);
@@ -102,17 +112,14 @@ void main() {
         expect(down[i], greaterThanOrEqualTo(down[i - 1] - 0.01));
         expect(down[i] - down[i - 1], lessThan((low - player) * 0.25));
       }
-      // The panel ends over the arrow, and the arrow over the line.
-      expect(tester.getRect(panel).bottom, lessThan(low - 20));
-      expect(tester.getRect(_arrow).bottom, moreOrLessEquals(low, epsilon: 1));
+      expect(tester.getRect(panel).bottom, lessThan(low - 8));
 
-      await tester.tap(_arrow);
+      await tester.tap(open);
       await tester.pump();
       final up = await _follow(tester);
       expect(_line(tester), player);
       expect(tester.getRect(_large), cover);
       expect(panel, findsNothing);
-      expect(_arrow, findsNothing);
       for (var i = 1; i < up.length; i++) {
         expect(up[i], lessThanOrEqualTo(up[i - 1] + 0.01));
       }
@@ -125,55 +132,203 @@ void main() {
     });
   }
 
-  testWidgets('a finger draws the arrow up to the player', (tester) async {
+  testWidgets('the cover gives way to its lyrics and comes back', (
+    tester,
+  ) async {
     await _pump(tester);
     final player = _line(tester);
+    final cover = tester.getRect(_large);
     await tester.tap(_large);
     await _settle(tester);
-    final low = _line(tester);
-    final from = tester.getCenter(_arrow);
-    final finger = await tester.startGesture(from);
-    await finger.moveBy(const Offset(0, -20));
-    await tester.pump();
-    final half = (from.dy - 20 + player) / 2;
-    await finger.moveTo(Offset(from.dx, half));
-    await tester.pump();
-    expect(_line(tester), moreOrLessEquals((low + player) / 2, epsilon: 2));
-    expect(_lyrics, findsOneWidget);
-    // Held there, nothing goes on by itself.
-    await tester.pump(const Duration(seconds: 1));
-    expect(_line(tester), moreOrLessEquals((low + player) / 2, epsilon: 2));
-
-    // At the cover's lower edge the player stands as it did.
-    await finger.moveTo(Offset(from.dx, player));
-    await tester.pump();
-    expect(_line(tester), moreOrLessEquals(player, epsilon: 0.5));
-    expect(tester.getSize(_large).width, codaPhone.width);
-    await finger.up();
-    await _settle(tester);
-    expect(_lyrics, findsNothing);
+    // In the cover's own place, with the rest of the player as it was.
+    expect(tester.getRect(_words), cover);
     expect(_line(tester), player);
+    expect(_lyrics, findsNothing);
 
-    // Let go early, the lyrics come back down.
+    // Timed lyrics open where the song is, and all of them look the same.
+    final lines = find.textContaining('Made up line');
+    expect(lines, findsNWidgets(30));
+    final last = tester.getRect(find.text('Made up line 29'));
+    expect(last.bottom, lessThan(cover.bottom));
+    expect(last.center.dx, moreOrLessEquals(cover.center.dx, epsilon: 1));
+    final styles = {
+      for (final line in tester.widgetList<Text>(lines))
+        (line.style!.color, line.style!.fontWeight, line.style!.fontSize),
+    };
+    expect(styles.single.$1, Colors.white);
+
+    // A finger scrolls them and does not close them.
+    await tester.drag(_words, const Offset(0, 120));
+    await _settle(tester);
+    expect(_words, findsOneWidget);
+    expect(
+      tester.getRect(find.text('Made up line 29')).top,
+      greaterThan(last.top + 80),
+    );
+
+    await tester.tap(_words);
+    await _settle(tester);
+    expect(_words, findsNothing);
+    expect(tester.getRect(_large), cover);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the lyrics page takes over from the lyrics on the cover', (
+    tester,
+  ) async {
+    await _pump(tester);
     await tester.tap(_large);
     await _settle(tester);
-    final again = await tester.startGesture(from);
-    await again.moveBy(const Offset(0, -20));
-    await again.moveBy(const Offset(0, -10));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(_line(tester), lessThan(low));
-    await tester.pump(const Duration(milliseconds: 200));
-    await again.moveBy(Offset.zero);
-    await again.up();
+    await tester.tap(_lyricsButton);
     await _settle(tester);
+    expect(_words, findsNothing);
     expect(_lyrics, findsOneWidget);
-    expect(_line(tester), low);
+    await tester.tap(_lyricsButton);
+    await _settle(tester);
+    expect(_words, findsNothing);
+    expect(_large, findsOneWidget);
+  });
+
+  testWidgets('a song without lyrics says so on its cover', (tester) async {
+    // Looks for lyrics beside the file, one look at a time for each file.
+    await _pump(tester, item: codaSong(id: 'bare'), lyrics: false);
+    await tester.tap(_large);
+    await _settle(tester);
+    final note = find.text('No lyrics in this file');
+    expect(note, findsOneWidget);
+    await tester.tap(note);
+    await _settle(tester);
+    expect(note, findsNothing);
+  });
+
+  testWidgets('a station has no lyrics to open', (tester) async {
+    await _pump(
+      tester,
+      item: codaSong(title: 'Night Radio', extras: const {'kind': 'radio'}),
+    );
+    expect(tester.widget<IconButton>(_lyricsButton).onPressed, isNull);
+    await tester.tap(_large);
+    await _settle(tester);
+    expect(_words, findsNothing);
+    expect(_lyrics, findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final paper in [false, true]) {
+    testWidgets('the row is output, lyrics, queue and menu '
+        '(paper: $paper)', (tester) async {
+      await _pump(tester, paper: paper, size: paper ? codaKompakt : codaPhone);
+      final row = tester.getRect(
+        find.byKey(const ValueKey('coda-player-footer')),
+      );
+      final places = [
+        for (final button in [
+          find.byType(AudioOutputButton),
+          _lyricsButton,
+          _queueButton,
+          _menu,
+        ])
+          tester.getCenter(button).dx,
+      ];
+      final step = places[1] - places[0];
+      for (var i = 1; i < places.length; i++) {
+        expect(places[i] - places[i - 1], moreOrLessEquals(step, epsilon: 1));
+      }
+      expect(
+        places.first - row.left,
+        moreOrLessEquals(row.right - places.last, epsilon: 1),
+      );
+      expect(step, greaterThan(48));
+    });
+  }
+
+  for (final paper in [false, true]) {
+    testWidgets('shuffle and repeat leave the controls for the queue '
+        '(paper: $paper)', (tester) async {
+      await _pump(tester, paper: paper);
+      final beside = find.descendant(
+        of: find.byType(CodaPlayerTransport),
+        matching: find.byType(CodaModeButton),
+      );
+      double shown() => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: beside.first,
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+      expect(beside, findsNWidgets(2));
+      expect(beside.hitTestable(), findsNWidgets(2));
+      expect(shown(), 1);
+      final play = tester.getRect(find.byKey(const ValueKey('transport-play')));
+
+      await tester.tap(_queueButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      // On their way out, or gone at once on paper.
+      expect(shown(), paper ? 0 : inExclusiveRange(0, 1));
+      await settleCoda(tester);
+      expect(shown(), 0);
+      expect(beside.hitTestable(), findsNothing);
+      // The queue has the only ones left, and the transport keeps its place.
+      for (final glyph in [CodaGlyph.shuffle, CodaGlyph.repeat]) {
+        expect(
+          find
+              .byWidgetPredicate(
+                (widget) => widget is CodaGlyphButton && widget.glyph == glyph,
+              )
+              .hitTestable(),
+          findsOneWidget,
+        );
+      }
+      expect(
+        tester.getRect(find.byKey(const ValueKey('transport-play'))).left,
+        play.left,
+      );
+
+      // The lyrics page has none of its own.
+      await tester.tap(_lyricsButton);
+      await settleCoda(tester);
+      expect(shown(), 1);
+      await tester.tap(_lyricsButton);
+      await settleCoda(tester);
+      expect(beside.hitTestable(), findsNWidgets(2));
+    });
+  }
+
+  testWidgets('the menu leaves out what the player shows', (tester) async {
+    await _pump(
+      tester,
+      item: codaSong(art: Uri.parse('https://example.com/cover.jpg')),
+      // Hidden in another style, the volume is here all the same.
+      settings: codaTestSettings.copyWith(playerShowVolume: false),
+    );
+    expect(find.byType(PlayerVolumeControl), findsOneWidget);
+    await tester.tap(_menu);
+    await _settle(tester);
+    expect(find.text('Share lyrics'), findsOneWidget);
+    expect(find.text('Equalizer'), findsOneWidget);
+    for (final row in [
+      'Lyrics',
+      'Favorite',
+      'View Cover',
+      'Hide volume',
+      'Show volume',
+    ]) {
+      expect(find.text(row), findsNothing, reason: row);
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 6));
+    tester.takeException();
   });
 
   testWidgets('the small cover leads back too', (tester) async {
     await _pump(tester);
-    await tester.tap(_large);
+    await tester.tap(_lyricsButton);
     await _settle(tester);
     await tester.tap(_small);
     await _settle(tester);
@@ -193,22 +348,16 @@ void main() {
       final player = _line(tester);
       await tester.tap(_large);
       await tester.pump();
+      expect(_words, findsOneWidget);
+      expect(_line(tester), player);
+      await tester.tap(_lyricsButton);
+      await tester.pump();
       final low = _line(tester);
       expect(low, greaterThan(player));
       expect(_large, findsNothing);
       await tester.pump(const Duration(milliseconds: 100));
       expect(_line(tester), low);
-      if (paper) {
-        // E-ink changes once, when the finger lets go.
-        final finger = await tester.startGesture(tester.getCenter(_arrow));
-        await finger.moveBy(const Offset(0, -20));
-        await finger.moveBy(const Offset(0, -120));
-        await tester.pump();
-        expect(_line(tester), low);
-        await finger.up();
-      } else {
-        await tester.tap(_arrow);
-      }
+      await tester.tap(_lyricsButton);
       await tester.pump();
       expect(_line(tester), player);
       expect(_lyrics, findsNothing);
@@ -226,9 +375,13 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(_large);
       await _settle(tester);
+      expect(_words, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(_lyricsButton);
+      await _settle(tester);
       expect(_lyrics, findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(_arrow);
+      await tester.tap(_lyricsButton);
       await _settle(tester);
       expect(_lyrics, findsNothing);
       expect(_large, findsOneWidget);
@@ -281,6 +434,7 @@ void main() {
               coverFills: false,
               coverBar: const SizedBox(),
               footer: const SizedBox(),
+              coverTapLabel: null,
               onCoverTap: null,
               onPageChanged: (_) {},
               onMinimize: () {},
