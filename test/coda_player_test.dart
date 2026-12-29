@@ -200,7 +200,12 @@ void main() {
     await _settle(tester);
     expect(_words, findsNothing);
     expect(_lyrics, findsOneWidget);
+    // And gives back to them, as they are where it came from.
     await tester.tap(_lyricsButton);
+    await _settle(tester);
+    expect(_words, findsOneWidget);
+    expect(_lyrics, findsNothing);
+    await tester.tap(_words);
     await _settle(tester);
     expect(_words, findsNothing);
     expect(_large, findsOneWidget);

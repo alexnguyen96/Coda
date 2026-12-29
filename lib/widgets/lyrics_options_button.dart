@@ -25,6 +25,7 @@ import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_menu_button.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:mornye/widgets/coda/coda_glyph.dart';
 import 'package:mornye/widgets/lyrics_editor_sheet.dart';
 import 'package:mornye/widgets/lyrics_provider_picker.dart';
 import 'package:mornye/widgets/lyrics_translation_editor_sheet.dart';
@@ -222,6 +223,74 @@ class PlayerOptionsTint extends StatelessWidget {
   }
 }
 
+/// The button that opens the options of the player's lyrics or transcript: a
+/// glyph on a light veil over the words. In Coda the glyph is the i in a ring,
+/// and a [plain] one, for a bar, has no veil.
+class PlayerOptionsButton extends StatelessWidget {
+  const PlayerOptionsButton({
+    super.key,
+    required this.buttonKey,
+    required this.colorScheme,
+    required this.open,
+    this.plain = false,
+    required this.tooltip,
+    required this.icon,
+    this.progress,
+    required this.onPressed,
+  });
+
+  final Key? buttonKey;
+  final ColorScheme colorScheme;
+  final bool open;
+  final bool plain;
+  final String tooltip;
+  final IconData icon;
+
+  /// A running job's indicator in place of the glyph, in the glyph's color.
+  final Widget Function(Color color)? progress;
+
+  /// Opens the options from the button's own context. Null while there are
+  /// none.
+  final ValueChanged<BuildContext>? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (plain) {
+      final ink = colorScheme.onSurface;
+      final color = ink.withValues(alpha: context.isPaper ? 1 : 0.7);
+      final shown = onPressed == null ? ink.withValues(alpha: 0.3) : color;
+      return Builder(
+        builder: (context) => IconButton(
+          key: buttonKey,
+          tooltip: tooltip,
+          icon:
+              progress?.call(color) ??
+              CodaGlyphIcon(CodaGlyph.info, color: shown),
+          onPressed: onPressed == null ? null : () => onPressed!(context),
+        ),
+      );
+    }
+    return PlayerOptionsTint(
+      colorScheme: colorScheme,
+      open: open,
+      builder: (context, foreground, background) => AppIconButton.filledTonal(
+        key: buttonKey,
+        tooltip: tooltip,
+        icon:
+            progress?.call(foreground) ??
+            (context.isCoda
+                ? CodaGlyphIcon(CodaGlyph.info, color: foreground)
+                : AppIcon.adaptive(icon)),
+        style: IconButton.styleFrom(
+          foregroundColor: foreground,
+          backgroundColor: background,
+        ),
+        onPressed: onPressed == null ? null : () => onPressed!(context),
+      ),
+    );
+  }
+}
+
 /// The player's lyrics menu: pronunciation and translation toggles, AI
 /// translation once a provider is set up, and the timing of synced lyrics.
 /// Hidden when it would offer nothing.
@@ -232,10 +301,15 @@ class LyricsOptionsButton extends ConsumerStatefulWidget {
     required this.colorScheme,
     this.translationOwner,
     this.onOpenChanged,
+    this.plain = false,
   });
 
   final PlayerMetadataController metadata;
   final ColorScheme colorScheme;
+
+  /// In a bar beside the lyrics, where it always stays, dim while there is
+  /// nothing to offer.
+  final bool plain;
 
   /// The screen that cancels a translation it started when it closes.
   final Object? translationOwner;
@@ -323,13 +397,18 @@ class _LyricsOptionsButtonState extends ConsumerState<LyricsOptionsButton> {
     // player's own controls stay. Accessible navigation keeps it unless
     // hiding was chosen there.
     final autoHide =
+        !widget.plain &&
         !isAndroidTv &&
         (!LyricsAccessibility.accessibleNavigationOf(context) ||
             selectedSettings.autoHideA11y);
     return ListenableBuilder(
       listenable: widget.metadata,
       builder: (context, _) {
-        final button = _buildButton(context, job, ready);
+        final button =
+            _buildButton(context, job, ready) ??
+            (widget.plain
+                ? _button(tooltip: context.l10n.lyricsOffsetOptions)
+                : null);
         final canHide = autoHide && button != null && _activity != null;
         final lyrics = widget.metadata.lyrics;
         if (_canHide != canHide || !identical(_lastLyrics, lyrics)) {
@@ -433,75 +512,67 @@ class _LyricsOptionsButtonState extends ConsumerState<LyricsOptionsButton> {
       return canEdit ? _editButton(context) : null;
     }
     final percent = ((job?.progress ?? 0) * 100).round();
-    return _openTint(
-      context,
-      (buttonContext, foreground, background) => AppIconButton.filledTonal(
-        // Without language choices the menu holds timing (and editing), so
-        // a language glyph would mislead.
-        key: ValueKey(language ? 'lyrics-language-options' : 'lyrics-options'),
-        tooltip: translating
-            ? context.l10n.nowPlayingTranslatingLyrics(percent)
-            : language
-            ? context.l10n.nowPlayingLyricsLanguageOptions
-            : context.l10n.lyricsOffsetOptions,
-        icon: translating
-            ? SizedBox.square(
-                dimension: 20,
-                child: AppProgressIndicator.circular(
-                  key: const ValueKey('lyrics-translation-progress'),
-                  value: job.done == 0 ? null : job.progress,
-                  color: foreground,
-                  strokeWidth: 2.5,
-                  wavy: false,
-                ),
-              )
-            : language
-            ? const AppIcon.adaptive(Icons.translate_rounded)
-            : const AppIcon.adaptive(Icons.tune_rounded),
-        style: IconButton.styleFrom(
-          foregroundColor: foreground,
-          backgroundColor: background,
-        ),
-        onPressed: () => _showMenu(
-          buttonContext,
-          original: original,
-          pronunciation: pronunciation,
-          translation: translation,
-          canTranslate: canTranslate,
-          translating: translating,
-          canSaveTranslation: canSaveTranslation,
-          canEditTranslation: canEditTranslation,
-          canChoose: canChoose,
-          canEdit: canEdit,
-          timing: timing,
-        ),
+    return _button(
+      // Without language choices the menu holds timing (and editing), so
+      // a language glyph would mislead.
+      key: ValueKey(language ? 'lyrics-language-options' : 'lyrics-options'),
+      tooltip: translating
+          ? context.l10n.nowPlayingTranslatingLyrics(percent)
+          : language && !context.isCoda
+          ? context.l10n.nowPlayingLyricsLanguageOptions
+          : context.l10n.lyricsOffsetOptions,
+      icon: language ? Icons.translate_rounded : Icons.tune_rounded,
+      progress: translating
+          ? (color) => SizedBox.square(
+              dimension: 20,
+              child: AppProgressIndicator.circular(
+                key: const ValueKey('lyrics-translation-progress'),
+                value: job.done == 0 ? null : job.progress,
+                color: color,
+                strokeWidth: 2.5,
+                wavy: false,
+              ),
+            )
+          : null,
+      onPressed: (buttonContext) => _showMenu(
+        buttonContext,
+        original: original,
+        pronunciation: pronunciation,
+        translation: translation,
+        canTranslate: canTranslate,
+        translating: translating,
+        canSaveTranslation: canSaveTranslation,
+        canEditTranslation: canEditTranslation,
+        canChoose: canChoose,
+        canEdit: canEdit,
+        timing: timing,
       ),
     );
   }
 
   /// The button alone when editing is the only option, as for plain lyrics.
-  Widget _editButton(BuildContext context) => _openTint(
-    context,
-    (context, foreground, background) => AppIconButton.filledTonal(
-      key: const ValueKey('lyrics-edit'),
-      tooltip: context.l10n.lyricsEditTitle,
-      icon: const AppIcon.adaptive(Icons.edit_note),
-      style: IconButton.styleFrom(
-        foregroundColor: foreground,
-        backgroundColor: background,
-      ),
-      onPressed: _edit,
-    ),
+  Widget _editButton(BuildContext context) => _button(
+    key: const ValueKey('lyrics-edit'),
+    tooltip: context.l10n.lyricsEditTitle,
+    icon: Icons.edit_note,
+    onPressed: (_) => _edit(),
   );
 
-  Widget _openTint(
-    BuildContext context,
-    Widget Function(BuildContext context, Color foreground, Color background)
-    builder,
-  ) => PlayerOptionsTint(
+  Widget _button({
+    Key? key,
+    required String tooltip,
+    IconData icon = Icons.tune_rounded,
+    Widget Function(Color color)? progress,
+    ValueChanged<BuildContext>? onPressed,
+  }) => PlayerOptionsButton(
+    buttonKey: key,
     colorScheme: widget.colorScheme,
     open: _open,
-    builder: builder,
+    plain: widget.plain,
+    tooltip: tooltip,
+    icon: icon,
+    progress: progress,
+    onPressed: onPressed,
   );
 
   Future<void> _edit() async {
@@ -646,7 +717,7 @@ class _LyricsOptionsButtonState extends ConsumerState<LyricsOptionsButton> {
         action = await showMornyeContextMenu<String>(
           context: buttonContext,
           anchor: anchor,
-          preferAbove: true,
+          preferAbove: !widget.plain,
           maxWidth: menuWidth,
           builder: (menuContext) => MornyeContextMenu(
             dense: true,
@@ -665,7 +736,7 @@ class _LyricsOptionsButtonState extends ConsumerState<LyricsOptionsButton> {
       } else {
         action = await showAppMenuPopup<String>(
           context: buttonContext,
-          preferAbove: true,
+          preferAbove: !widget.plain,
           fallbackAnchor: anchor,
           items: [
             for (final (value, label, icon) in actions)

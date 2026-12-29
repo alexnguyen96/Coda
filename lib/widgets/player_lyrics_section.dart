@@ -20,6 +20,7 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart'
     show DesktopPushButtonScope;
 import 'package:mornye/widgets/expressive_button.dart';
+import 'package:mornye/widgets/lyric_mark.dart';
 import 'package:mornye/widgets/lyrics_editor_sheet.dart';
 import 'package:mornye/widgets/lyrics_options_activity.dart';
 import 'package:mornye/widgets/player_lyrics.dart';
@@ -412,32 +413,45 @@ class PlayerLyricsSection extends ConsumerWidget {
       text: lyricLineDirections(lyrics.plainText.split('\n')),
       lines: lyricLineDirections(lyrics.lines.map((line) => line.text)),
     );
+    // A line's name is its place among those with words, as in one text.
+    List<int?> places(Iterable<String> lines) {
+      var place = 0;
+      return [for (final line in lines) line.trim().isEmpty ? null : place++];
+    }
+
+    Widget marked(
+      Object? id,
+      String text,
+      TextDirection? direction,
+      TextStyle? style,
+    ) => LyricMark(
+      id: id,
+      text: text,
+      style: style,
+      align: TextAlign.start,
+      direction: direction ?? ambientDirection,
+      child: Text(
+        text,
+        textDirection: direction ?? ambientDirection,
+        style: style,
+        textAlign: TextAlign.start,
+      ),
+    );
     if (!hasSupplements) {
       // Each line reads in its own direction. One text has one, so lyrics
       // mixing both directions get a text a line, laid out the same.
       final first = directions.text.firstOrNull;
       if (directions.text.every((direction) => direction == first)) {
         return SliverToBoxAdapter(
-          child: shareable(
-            Text(
-              lyrics.plainText,
-              textDirection: first ?? ambientDirection,
-              style: style,
-              textAlign: TextAlign.start,
-            ),
-          ),
+          child: shareable(marked(null, lyrics.plainText, first, style)),
         );
       }
       final lines = lyrics.plainText.split('\n');
+      final place = places(lines);
       return SliverList.builder(
         itemCount: lines.length,
         itemBuilder: (_, index) => shareable(
-          Text(
-            lines[index],
-            textDirection: directions.text[index] ?? ambientDirection,
-            style: style,
-            textAlign: TextAlign.start,
-          ),
+          marked(place[index], lines[index], directions.text[index], style),
         ),
       );
     }
@@ -445,6 +459,7 @@ class PlayerLyricsSection extends ConsumerWidget {
       height: 1.4,
       color: colorScheme.onSurfaceVariant,
     );
+    final place = places(lyrics.lines.map((line) => line.text));
     return SliverList.builder(
       itemCount: lyrics.lines.length,
       itemBuilder: (_, index) {
@@ -455,25 +470,18 @@ class PlayerLyricsSection extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  line.text,
-                  textDirection: directions.lines[index] ?? ambientDirection,
-                  style: style,
-                  textAlign: TextAlign.start,
-                ),
-                for (final supplement in [
-                  shown(line.romanization, visibility.$1),
-                  shown(line.translation, visibility.$2),
+                marked(place[index], line.text, directions.lines[index], style),
+                for (final (supplement, translation) in [
+                  (shown(line.romanization, visibility.$1), false),
+                  (shown(line.translation, visibility.$2), true),
                 ])
                   if (supplement != null)
-                    Text(
+                    marked(
+                      LyricMark.under(place[index], translation: translation),
                       supplement,
-                      textDirection:
-                          strongTextDirection(supplement) ??
-                          directions.lines[index] ??
-                          ambientDirection,
-                      style: supplementStyle,
-                      textAlign: TextAlign.start,
+                      strongTextDirection(supplement) ??
+                          directions.lines[index],
+                      supplementStyle,
                     ),
               ],
             ),

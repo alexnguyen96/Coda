@@ -14,8 +14,10 @@ import 'package:mornye/theme/coda_cover_wash.dart';
 import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
+import 'package:mornye/widgets/coda/coda_lyric_flight.dart';
 import 'package:mornye/widgets/coda/coda_scrubber.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
+import 'package:mornye/widgets/lyric_mark.dart';
 import 'package:mornye/widgets/mornye_player_queue.dart';
 import 'package:mornye/widgets/overflow_marquee.dart';
 import 'package:mornye/widgets/playback_seek_slider.dart';
@@ -56,6 +58,8 @@ class CodaPlayerLayout extends ConsumerWidget {
     required this.coverFills,
     required this.coverBar,
     this.coverLyrics,
+    this.coverLyricsGround,
+    this.coverLyricsOpen = false,
     required this.footer,
     required this.coverTapLabel,
     required this.onCoverTap,
@@ -82,6 +86,9 @@ class CodaPlayerLayout extends ConsumerWidget {
   final GlobalKey expandedArtworkKey;
   final GlobalKey compactArtworkKey;
   final Widget lyrics;
+
+  /// The button with what can be done with the lyrics or the transcript. It
+  /// stands in the bar over them, or on them where there is no bar.
   final Widget? lyricsOptions;
 
   /// The lyrics page put its controls away while nothing touches it.
@@ -92,8 +99,13 @@ class CodaPlayerLayout extends ConsumerWidget {
   final bool coverFills;
   final Widget coverBar;
 
-  /// The lyrics in the cover's own place, while they are open there.
+  /// The small lyrics for the cover's own place, and what they stand on there.
+  /// Null for anything but a song.
   final Widget? coverLyrics;
+  final Widget? coverLyricsGround;
+
+  /// Whether they stand over the cover, or did when the large ones opened.
+  final bool coverLyricsOpen;
 
   /// The row with the output, the lyrics, the queue and the menu.
   final Widget footer;
@@ -210,42 +222,56 @@ class CodaPlayerLayout extends ConsumerWidget {
   Widget _expandedArtwork(BuildContext context) {
     final open = page != 0;
     final tap = open ? () => onPageChanged(0) : onCoverTap;
-    final still = MediaQuery.disableAnimationsOf(context);
-    final words = open ? null : coverLyrics;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeSemantics(
-          excluding: words != null,
-          child: PlayerArtworkDragRegion(
-            child: Semantics(
-              button: tap != null,
-              label: open ? context.l10n.nowPlayingTabPlayer : coverTapLabel,
-              child: GestureDetector(
-                key: const ValueKey('coda-player-artwork'),
-                behavior: HitTestBehavior.opaque,
-                onTap: tap,
-                child: PlayerTransitionArtwork(
-                  artworkKey: expandedArtworkKey,
-                  // A moving cover rests under the lyrics.
-                  child: TickerMode(
-                    enabled: words == null,
-                    child: SizedBox.expand(child: ClipRect(child: artwork)),
-                  ),
-                ),
+    final covered = coverLyricsOpen && !open;
+    return ExcludeSemantics(
+      excluding: covered,
+      child: PlayerArtworkDragRegion(
+        child: Semantics(
+          button: tap != null,
+          label: open ? context.l10n.nowPlayingTabPlayer : coverTapLabel,
+          child: GestureDetector(
+            key: const ValueKey('coda-player-artwork'),
+            behavior: HitTestBehavior.opaque,
+            onTap: tap,
+            child: PlayerTransitionArtwork(
+              artworkKey: expandedArtworkKey,
+              // A moving cover rests under the lyrics.
+              child: TickerMode(
+                enabled: !covered,
+                child: SizedBox.expand(child: ClipRect(child: artwork)),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// How the small lyrics come over the cover and leave it.
+  static Duration _coverLyricsFade(BuildContext context) =>
+      Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 280);
+
+  /// The large cover with the small lyrics over it, beside the controls.
+  Widget _artworkBeside(BuildContext context) {
+    final words = coverLyricsOpen && page == 0;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _expandedArtwork(context),
         IgnorePointer(
-          ignoring: words == null,
+          ignoring: !words,
           child: AnimatedSwitcher(
-            duration: Duration(milliseconds: still ? 0 : 280),
+            duration: _coverLyricsFade(context),
             layoutBuilder: (current, previous) =>
                 Stack(fit: StackFit.expand, children: [...previous, ?current]),
-            child: words == null
-                ? const SizedBox.shrink()
-                : ClipRect(child: words),
+            child: words
+                ? ClipRect(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [?coverLyricsGround, ?coverLyrics],
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         ),
       ],
@@ -296,7 +322,7 @@ class CodaPlayerLayout extends ConsumerWidget {
     ),
   );
 
-  Widget _panelContent(BuildContext context) => page == 2
+  Widget _panelContent(BuildContext context, {Widget? options}) => page == 2
       ? Padding(
           key: const ValueKey('coda-queue'),
           padding: const EdgeInsets.only(top: 12),
@@ -315,7 +341,7 @@ class CodaPlayerLayout extends ConsumerWidget {
           fit: StackFit.expand,
           children: [
             ClipRect(child: lyrics),
-            if (lyricsOptions case final options?)
+            if (options != null)
               PositionedDirectional(
                 end: CodaTheme.pageInset,
                 bottom: 8,
@@ -346,7 +372,7 @@ class CodaPlayerLayout extends ConsumerWidget {
               Center(
                 child: SizedBox.square(
                   dimension: side * coverSize.clamp(0.4, 1.0),
-                  child: _expandedArtwork(context),
+                  child: _artworkBeside(context),
                 ),
               ),
               PositionedDirectional(
@@ -397,7 +423,7 @@ class CodaPlayerLayout extends ConsumerWidget {
                       )
                     : _FadeIn(
                         key: const ValueKey('panel'),
-                        child: _panelContent(context),
+                        child: _panelContent(context, options: lyricsOptions),
                       ),
               ),
               footer,
@@ -637,11 +663,15 @@ class _TitleLines extends ConsumerWidget {
   }
 }
 
-/// The names beside the small cover of the lyrics and queue pages.
+/// The names beside the small cover of the lyrics and queue pages, and the
+/// lyrics' options or the arrow that closes the player.
 class _CompactHeader extends StatelessWidget {
-  const _CompactHeader({required this.player});
+  const _CompactHeader({required this.player, required this.lyrics});
 
   final CodaPlayerLayout player;
+
+  /// Whether it is over the lyrics.
+  final bool lyrics;
 
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
@@ -660,7 +690,10 @@ class _CompactHeader extends StatelessWidget {
               compact: true,
             ),
           ),
-          _MinimizeButton(onPressed: player.onMinimize, overArtwork: false),
+          if (lyrics && player.lyricsOptions != null)
+            player.lyricsOptions!
+          else
+            _MinimizeButton(onPressed: player.onMinimize, overArtwork: false),
         ],
       ),
     ),

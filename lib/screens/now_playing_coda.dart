@@ -116,22 +116,29 @@ extension _CodaPlayer on _NowPlayingScreenState {
                     expandedArtworkKey: _expandedArtworkKey,
                     compactArtworkKey: _compactArtworkKey,
                     lyrics: lyrics,
+                    // In the bar over the lyrics, where there is one.
                     lyricsOptions: kind.isSong
-                        ? _lyricsOptionsButton(colorScheme)
+                        ? _lyricsOptionsButton(colorScheme, plain: !_landscape)
                         : kind.isSpoken
-                        ? _transcriptOptionsButton(colorScheme)
+                        ? _transcriptOptionsButton(
+                            colorScheme,
+                            plain: !_landscape,
+                          )
                         : null,
                     controlsHidden: _lyricsControlsHidden,
                     coverFills: coverFills,
                     coverBar: _codaCoverBar(context, mediaItem),
-                    coverLyrics: coverLyrics
+                    coverLyrics: kind.isSong
                         ? CodaCoverLyrics(
                             metadata: _trackMetadata,
                             seekPreview: _seekPreview,
-                            artUri: artUri,
                             onClose: _toggleCoverLyrics,
                           )
                         : null,
+                    coverLyricsGround: kind.isSong
+                        ? CodaCoverLyricsGround(artUri: artUri)
+                        : null,
+                    coverLyricsOpen: _coverLyrics && kind.isSong,
                     footer: _codaFooter(context, mediaItem, colorScheme),
                     coverTapLabel: coverFills
                         ? context.l10n.nowPlayingShowControls

@@ -22,7 +22,6 @@ import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_menu_button.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -338,9 +337,13 @@ class TranscriptOptionsButton extends ConsumerStatefulWidget {
     super.key,
     required this.colorScheme,
     this.onOpenChanged,
+    this.plain = false,
   });
 
   final ColorScheme colorScheme;
+
+  /// See [LyricsOptionsButton.plain].
+  final bool plain;
 
   /// Reports the menu opening and closing, so auto-hiding controls wait.
   final ValueChanged<bool>? onOpenChanged;
@@ -372,7 +375,19 @@ class _TranscriptOptionsButtonState
     final data = ref.watch(transcriptProvider(transcriptItemOf(media))).value;
     final chapters = ref.watch(playerChaptersProvider).isNotEmpty;
     final job = ref.watch(transcriptJobsProvider);
-    if (data == null && !chapters) return const SizedBox.shrink();
+    if (data == null && !chapters) {
+      return widget.plain
+          ? PlayerOptionsButton(
+              buttonKey: null,
+              colorScheme: widget.colorScheme,
+              open: false,
+              plain: true,
+              tooltip: context.l10n.transcriptOptions,
+              icon: Icons.tune_rounded,
+              onPressed: null,
+            )
+          : const SizedBox.shrink();
+    }
     // Read now, so the menu knows it the first time it opens.
     ref.watch(speechModelInstalledProvider);
     final translation = data == null
@@ -383,40 +398,35 @@ class _TranscriptOptionsButtonState
     );
     final l10n = context.l10n;
     // Tinted as the lyrics options button, easing while the menu is open.
-    return PlayerOptionsTint(
+    return PlayerOptionsButton(
+      buttonKey: const ValueKey('transcript-options'),
       colorScheme: widget.colorScheme,
       open: _open,
-      builder: (buttonContext, foreground, background) =>
-          AppIconButton.filledTonal(
-            key: const ValueKey('transcript-options'),
-            tooltip: job == null
-                ? l10n.transcriptOptions
-                : transcriptJobLabel(l10n, job),
-            icon: job == null
-                ? const AppIcon.adaptive(Icons.tune_rounded)
-                : SizedBox.square(
-                    dimension: 20,
-                    child: AppProgressIndicator.circular(
-                      key: const ValueKey('transcript-job-progress'),
-                      value: job.percent == 0 ? null : job.percent / 100,
-                      color: foreground,
-                      strokeWidth: 2.5,
-                      wavy: false,
-                    ),
-                  ),
-            style: IconButton.styleFrom(
-              foregroundColor: foreground,
-              backgroundColor: background,
+      plain: widget.plain,
+      tooltip: job == null
+          ? l10n.transcriptOptions
+          : transcriptJobLabel(l10n, job),
+      icon: Icons.tune_rounded,
+      progress: job == null
+          ? null
+          : (color) => SizedBox.square(
+              dimension: 20,
+              child: AppProgressIndicator.circular(
+                key: const ValueKey('transcript-job-progress'),
+                value: job.percent == 0 ? null : job.percent / 100,
+                color: color,
+                strokeWidth: 2.5,
+                wavy: false,
+              ),
             ),
-            onPressed: () => _showMenu(
-              buttonContext,
-              media,
-              data,
-              chapters: chapters,
-              translated: translated == true,
-              job: job,
-            ),
-          ),
+      onPressed: (buttonContext) => _showMenu(
+        buttonContext,
+        media,
+        data,
+        chapters: chapters,
+        translated: translated == true,
+        job: job,
+      ),
     );
   }
 
@@ -545,7 +555,7 @@ class _TranscriptOptionsButtonState
         action = await showMornyeContextMenu<TranscriptAction>(
           context: buttonContext,
           anchor: anchor,
-          preferAbove: true,
+          preferAbove: !widget.plain,
           maxWidth: menuWidth,
           builder: (menuContext) => MornyeContextMenu(
             dense: true,
@@ -601,7 +611,7 @@ class _TranscriptOptionsButtonState
       } else {
         action = await showAppMenuPopup<TranscriptAction>(
           context: buttonContext,
-          preferAbove: true,
+          preferAbove: !widget.plain,
           fallbackAnchor: anchor,
           subject: MenuSubject(
             title: media.title,

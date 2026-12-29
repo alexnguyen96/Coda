@@ -116,6 +116,8 @@ Widget _withLyricSupplements(
   required TextAlign textAlign,
   Widget Function(String, List<LyricWord>, TextStyle)? timedText,
   Widget Function(String, List<LyricWord>, TextStyle)? timedSupplementText,
+  Object? markId,
+  double markOpacity = 1,
 }) {
   if (line.romanization == null && line.translation == null) return primary;
   final AlignmentGeometry alignment = switch (textAlign) {
@@ -124,6 +126,21 @@ Widget _withLyricSupplements(
     _ => AlignmentDirectional.topStart,
   };
   final supplements = _lyricSupplements(context, line).toList();
+  Widget marked(Widget child, String text, TextStyle style, bool translation) {
+    final id = LyricMark.under(markId, translation: translation);
+    if (id == null) return child;
+    final own = strongTextDirection(text) ?? direction;
+    return LyricMark(
+      id: id,
+      text: text,
+      style: style,
+      align: _supplementTextAlign(textAlign, direction, own),
+      direction: own,
+      opacity: markOpacity,
+      child: child,
+    );
+  }
+
   Widget withSupplements(Widget primary, {bool aligned = false}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -136,16 +153,21 @@ Widget _withLyricSupplements(
             visibility: translation ? visibility.dy : visibility.dx,
             child: Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: words.isNotEmpty && timedSupplementText != null
-                  ? timedSupplementText(text, words, style)
-                  : _supplementText(
-                      text,
-                      direction,
-                      textAlign,
-                      style.copyWith(
-                        color: color.withValues(alpha: color.a * 0.8),
+              child: marked(
+                words.isNotEmpty && timedSupplementText != null
+                    ? timedSupplementText(text, words, style)
+                    : _supplementText(
+                        text,
+                        direction,
+                        textAlign,
+                        style.copyWith(
+                          color: color.withValues(alpha: color.a * 0.8),
+                        ),
                       ),
-                    ),
+                text,
+                style.copyWith(color: color.withValues(alpha: color.a * 0.8)),
+                translation,
+              ),
             ),
           ),
     ],

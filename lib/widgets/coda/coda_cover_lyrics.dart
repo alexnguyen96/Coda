@@ -19,13 +19,14 @@ import 'package:mornye/utils/lyrics_timeline.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/text_direction.dart';
 import 'package:mornye/widgets/coda/coda_status_strip.dart';
+import 'package:mornye/widgets/lyric_mark.dart';
 import 'package:mornye/widgets/lyrics_text_scale.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
 import 'package:mornye/widgets/settled_blur.dart';
 
 /// iOS 9's lyrics: plain white lines, one under the other, in the cover's own
-/// place over the cover blurred and darkened. A tap anywhere takes them away.
+/// place over [CodaCoverLyricsGround]. A tap anywhere takes them away.
 ///
 /// The first one is level with the button that closes the player. Lines stand
 /// apart and the parts of one that wraps close together, which is what tells
@@ -36,13 +37,11 @@ class CodaCoverLyrics extends StatelessWidget {
     super.key,
     required this.metadata,
     required this.seekPreview,
-    required this.artUri,
     required this.onClose,
   });
 
   final PlayerMetadataController metadata;
   final PlaybackSeekPreview seekPreview;
-  final String? artUri;
   final VoidCallback onClose;
 
   @override
@@ -62,42 +61,36 @@ class CodaCoverLyrics extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onClose,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _Ground(artUri: artUri),
-            Theme(
-              data: dark.copyWith(colorScheme: scheme),
-              // The spinner goes by this one.
-              child: CupertinoTheme(
-                data: CupertinoTheme.of(
-                  context,
-                ).copyWith(brightness: dark.brightness),
-                child: ListenableBuilder(
-                  listenable: metadata,
-                  builder: (context, _) {
-                    final waits = metadata.loading || metadata.searchingOnline;
-                    // The lyrics page knows how to wait, to say that there are
-                    // none and to look for some.
-                    if (waits || metadata.lyrics.isEmpty) {
-                      return PlayerLyricsSection(
-                        metadata: metadata,
-                        seekPreview: seekPreview,
-                        colorScheme: scheme,
-                        isActive: true,
-                      );
-                    }
-                    return _Lines(
-                      key: ValueKey(metadata.item?.id),
-                      metadata: metadata,
-                      seekPreview: seekPreview,
-                      ink: ink,
-                    );
-                  },
-                ),
-              ),
+        child: Theme(
+          data: dark.copyWith(colorScheme: scheme),
+          // The spinner goes by this one.
+          child: CupertinoTheme(
+            data: CupertinoTheme.of(
+              context,
+            ).copyWith(brightness: dark.brightness),
+            child: ListenableBuilder(
+              listenable: metadata,
+              builder: (context, _) {
+                final waits = metadata.loading || metadata.searchingOnline;
+                // The lyrics page knows how to wait, to say that there are
+                // none and to look for some.
+                if (waits || metadata.lyrics.isEmpty) {
+                  return PlayerLyricsSection(
+                    metadata: metadata,
+                    seekPreview: seekPreview,
+                    colorScheme: scheme,
+                    isActive: true,
+                  );
+                }
+                return _Lines(
+                  key: ValueKey(metadata.item?.id),
+                  metadata: metadata,
+                  seekPreview: seekPreview,
+                  ink: ink,
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -106,8 +99,8 @@ class CodaCoverLyrics extends StatelessWidget {
 
 /// The cover with only its colors left, dark enough for white words. Paper
 /// has the bare page.
-class _Ground extends ConsumerWidget {
-  const _Ground({required this.artUri});
+class CodaCoverLyricsGround extends ConsumerWidget {
+  const CodaCoverLyricsGround({super.key, required this.artUri});
 
   final String? artUri;
 
@@ -343,6 +336,13 @@ class _LinesState extends ConsumerState<_Lines> {
           fontSize: size * 0.8,
           color: context.isPaper ? null : widget.ink.withValues(alpha: 0.72),
         );
+        // As the large lyrics name them, by time or by place.
+        var place = 0;
+        Object? nameOf(LyricLine line) => _timed
+            ? LyricMark.lineId(line.time, line.text)
+            : line.text.trim().isEmpty
+            ? null
+            : place++;
         // Clear of the button in the corner, at both sides.
         final side = math.max(42.0, box.maxWidth * 0.11);
         return NotificationListener<ScrollNotification>(
@@ -359,6 +359,7 @@ class _LinesState extends ConsumerState<_Lines> {
                 children: [
                   for (final line in _lines)
                     _Line(
+                      id: nameOf(line),
                       line: line,
                       style: style,
                       quiet: quiet,
@@ -377,6 +378,7 @@ class _LinesState extends ConsumerState<_Lines> {
 
 class _Line extends StatelessWidget {
   const _Line({
+    required this.id,
     required this.line,
     required this.style,
     required this.quiet,
@@ -384,6 +386,8 @@ class _Line extends StatelessWidget {
     required this.translated,
   });
 
+  /// The line's name for a [LyricMark].
+  final Object? id;
   final LyricLine line;
   final TextStyle style;
   final TextStyle quiet;
@@ -392,16 +396,29 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget text(String text, TextStyle style) => Text(
-      text,
-      textAlign: TextAlign.center,
-      textDirection: strongTextDirection(text),
-      style: style,
-    );
+    Widget text(Object? id, String text, TextStyle style) {
+      final words = Text(
+        text,
+        textAlign: TextAlign.center,
+        textDirection: strongTextDirection(text),
+        style: style,
+      );
+      return id == null
+          ? words
+          : LyricMark(
+              id: id,
+              text: text,
+              style: style,
+              align: TextAlign.center,
+              direction: strongTextDirection(text),
+              child: words,
+            );
+    }
+
     final under = [
-      if (pronounced) line.romanization?.trim() ?? '',
-      if (translated) line.translation?.trim() ?? '',
-    ].where((words) => words.isNotEmpty);
+      if (pronounced) (line.romanization?.trim() ?? '', false),
+      if (translated) (line.translation?.trim() ?? '', true),
+    ].where((words) => words.$1.isNotEmpty);
     final words = line.text.trim();
     // Between two verses.
     if (words.isEmpty && under.isEmpty) {
@@ -412,8 +429,9 @@ class _Line extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          text(words, style),
-          for (final words in under) text(words, quiet),
+          text(id, words, style),
+          for (final (words, translation) in under)
+            text(LyricMark.under(id, translation: translation), words, quiet),
         ],
       ),
     );

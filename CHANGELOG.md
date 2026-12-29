@@ -13,6 +13,11 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ## [Unreleased]
 
+### Changed
+
+- **The small lyrics grow into the large ones**: the lyrics button now takes the lines from their place on the cover to the lyrics page, where the same words are large, and back again. With the cover showing, they come out from under it and go back there. Leave the large lyrics, and you are where you opened them: at the small lyrics or at the cover.
+- **An *i* for the lyrics options**: translation, timing, choosing and editing are now behind the thin round *i* of iOS 9 at the top right of the lyrics page, in place of the globe over the words and of the arrow. The small cover leads back to the player, which has the arrow.
+
 ## [5.6.12] - 2026-12-29
 
 ### Added

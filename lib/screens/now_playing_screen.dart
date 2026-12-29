@@ -1700,7 +1700,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     if (_toggleInspector(page)) return;
     setState(() {
       _currentPage = page;
-      _coverLyrics = false;
+      // The large lyrics go back into the small ones they came from.
+      if (page == 2) _coverLyrics = false;
       _showLyricsControls();
       _lastLyricsControlsStatus = null;
       _lyricsScrollDistance = 0;
@@ -2028,18 +2029,23 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
   }
 
-  Widget _lyricsOptionsButton(ColorScheme colorScheme) => LyricsOptionsButton(
-    metadata: _trackMetadata,
-    colorScheme: colorScheme,
-    translationOwner: this,
-    onOpenChanged: _onLyricsOptionsOpenChanged,
-  );
-
-  Widget _transcriptOptionsButton(ColorScheme colorScheme) =>
-      TranscriptOptionsButton(
+  Widget _lyricsOptionsButton(ColorScheme colorScheme, {bool plain = false}) =>
+      LyricsOptionsButton(
+        metadata: _trackMetadata,
         colorScheme: colorScheme,
+        plain: plain,
+        translationOwner: this,
         onOpenChanged: _onLyricsOptionsOpenChanged,
       );
+
+  Widget _transcriptOptionsButton(
+    ColorScheme colorScheme, {
+    bool plain = false,
+  }) => TranscriptOptionsButton(
+    colorScheme: colorScheme,
+    plain: plain,
+    onOpenChanged: _onLyricsOptionsOpenChanged,
+  );
 
   void _onLyricsOptionsOpenChanged(bool open) {
     if (!mounted) return;

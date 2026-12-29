@@ -8,7 +8,9 @@ enum _StagePart {
   clocks,
   transport,
   volume,
+  flight,
   artwork,
+  words,
   coverBar,
   scrubber,
   minimize,
@@ -18,6 +20,9 @@ enum _StagePart {
 /// movement. The panel lies behind the artwork: opening it draws the artwork
 /// into its corner while the seek line and the controls glide down, and
 /// closing it plays the same backwards.
+///
+/// The small lyrics of the cover's place lie under it all the while. The
+/// words of the large ones grow out of them, and shrink back into them.
 ///
 /// Each part is laid out once and only moves, so a held slider or a playing
 /// cover goes through it unbroken.
@@ -50,12 +55,24 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
   /// How much of the panel's controls shows: idle lyrics put them away.
   late final AnimationController _controls;
 
+  /// How much of the small lyrics shows over the cover.
+  late final AnimationController _words;
+
+  final _flight = CodaLyricFlight();
+
+  /// Whether the words are on their way between the small and the large
+  /// lyrics, which both hide meanwhile, and whether they still may set out.
+  bool _flying = false;
+  bool _mayFly = true;
+
   /// The panel on its way out keeps what it showed.
   Widget? _panel;
+  int _panelPage = 0;
   bool _lowVolume = false;
-  late ({bool player, bool panel}) _shown;
+  late ({bool player, bool panel, bool words}) _shown;
 
   bool get _panelOpen => widget.player.page != 0;
+  bool get _wordsOpen => widget.player.coverLyricsOpen;
   bool get _controlsHidden =>
       widget.player.page == 1 && widget.player.controlsHidden;
 
@@ -72,6 +89,9 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
       vsync: this,
       value: _controlsHidden ? 0 : 1,
     );
+    _words = AnimationController(vsync: this, value: _wordsOpen ? 1 : 0)
+      ..addListener(_onWords);
+    _panelPage = widget.player.page;
     _shown = _showing;
   }
 
@@ -79,6 +99,17 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
   void didUpdateWidget(_CodaStage oldWidget) {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget.player;
+    if (_panelOpen && _panelPage != widget.player.page) {
+      _panelPage = widget.player.page;
+      // The queue takes no words over from the lyrics.
+      if (_panelPage != 1) _flying = _mayFly = false;
+    }
+    if (old.coverLyricsOpen != _wordsOpen) {
+      _words.animateTo(
+        _wordsOpen ? 1 : 0,
+        duration: CodaPlayerLayout._coverLyricsFade(context),
+      );
+    }
     if ((old.page != 0) != _panelOpen) _run(_open, _panelOpen);
     if (old.coverFills != widget.player.coverFills) {
       _run(_fill, widget.player.coverFills);
@@ -93,15 +124,40 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
     _open.dispose();
     _fill.dispose();
     _controls.dispose();
+    _words.dispose();
     super.dispose();
   }
 
-  ({bool player, bool panel}) get _showing => (
-    player: !_panelOpen || _open.value < 1,
-    panel: _panelOpen || _open.value > 0,
-  );
+  ({bool player, bool panel, bool words}) get _showing {
+    final player = !_panelOpen || _open.value < 1;
+    final panel = _panelOpen || _open.value > 0;
+    return (
+      player: player,
+      panel: panel,
+      words:
+          player &&
+          widget.player.coverLyrics != null &&
+          (_wordsOpen || _words.value > 0 || (panel && _panelPage == 1)),
+    );
+  }
 
   void _onOpen() {
+    final way = _open.value;
+    var flying = _flying;
+    if (way == 0 || way == 1) {
+      flying = false;
+      _mayFly = true;
+    } else if (!flying && _mayFly) {
+      flying = _panelPage == 1 && _flight.ready;
+      // Lyrics that are read later fade in where they belong.
+      if ((_panelOpen ? way : 1 - way) > 0.2) _mayFly = false;
+    }
+    if (flying != _flying || _showing != _shown) {
+      setState(() => _flying = flying);
+    }
+  }
+
+  void _onWords() {
     if (_showing != _shown) setState(() {});
   }
 
@@ -119,6 +175,36 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
   Animation<double> _within(double from, double to, {bool leaving = false}) {
     final part = _open.drive(CurveTween(curve: Interval(from, to)));
     return leaving ? part.drive(Tween(begin: 1, end: 0)) : part;
+  }
+
+  /// The words between the small and the large lyrics. They leave the place
+  /// of open small lyrics over the shrinking cover, and appear from under a
+  /// cover that hid them.
+  Widget _flyingWords() => IgnorePointer(
+    child: CodaLyricFlightView(
+      flight: _flight,
+      progress: _open,
+      smallInk: _wordsOpen ? null : widget.player.colorScheme.onSurface,
+    ),
+  );
+
+  /// The small lyrics where they stand over the cover.
+  Widget _smallLyrics(Widget lyrics) {
+    final open = _wordsOpen && !_panelOpen;
+    return IgnorePointer(
+      ignoring: !open,
+      child: ExcludeSemantics(
+        excluding: !open,
+        child: FadeTransition(
+          opacity: _flying
+              ? kAlwaysDismissedAnimation
+              : AnimationMin(_words, _within(0, 0.35, leaving: true)),
+          child: ClipRect(
+            child: LyricMarksScope(marks: _flight.small, child: lyrics),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Controls the lyrics put away stay mounted but hold still.
@@ -157,21 +243,18 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
     final side = math.max(0.0, band * math.min(1.0, widget.coverSize));
     final live = mediaKindOf(player.mediaItem).isLive;
     final controls = !player.coverFills;
+    final cover = fills
+        ? Rect.fromLTWH(0, 0, room.width, band)
+        : Rect.fromLTWH((room.width - side) / 2, (band - side) / 2, side, side);
     Widget part(_StagePart id, Widget child) => LayoutId(id: id, child: child);
     final stage = CustomMultiChildLayout(
       delegate: _StageLayout(
         open: _open,
         fill: _fill,
         controls: _controls,
+        flight: _flight,
         band: band,
-        cover: fills
-            ? Rect.fromLTWH(0, 0, room.width, band)
-            : Rect.fromLTWH(
-                (room.width - side) / 2,
-                (band - side) / 2,
-                side,
-                side,
-              ),
+        cover: cover,
         lowVolume: _lowVolume,
         direction: Directionality.of(context),
       ),
@@ -180,7 +263,9 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
           part(
             _StagePart.panel,
             FadeTransition(
-              opacity: _within(0.05, 0.6),
+              opacity: _flying
+                  ? _open.drive(CurveTween(curve: CodaLyricFlight.landing))
+                  : _within(0.05, 0.6),
               child: ClipRect(
                 clipper: _PanelClip(_open, band - _StageLayout.header),
                 child: IgnorePointer(
@@ -189,7 +274,12 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
                     child: Column(
                       children: [
                         const _Hairline(),
-                        Expanded(child: _panel ?? const SizedBox.shrink()),
+                        Expanded(
+                          child: LyricMarksScope(
+                            marks: _flight.large,
+                            child: _panel ?? const SizedBox.shrink(),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -203,7 +293,7 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
               ignoring: !_panelOpen,
               child: FadeTransition(
                 opacity: _within(0.55, 1),
-                child: _CompactHeader(player: player),
+                child: _CompactHeader(player: player, lyrics: _panelPage == 1),
               ),
             ),
           ),
@@ -242,6 +332,7 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
               ),
             ),
         ],
+        if (_flying && !_wordsOpen) part(_StagePart.flight, _flyingWords()),
         part(
           _StagePart.artwork,
           Stack(
@@ -259,9 +350,31 @@ class _CodaStageState extends State<_CodaStage> with TickerProviderStateMixin {
                   opacity: _within(0.75, 1, leaving: true),
                   child: player._expandedArtwork(context),
                 ),
+              if (_shown.words)
+                IgnorePointer(
+                  key: const ValueKey('ground'),
+                  child: FadeTransition(
+                    opacity: AnimationMin(
+                      _words,
+                      _within(0, 0.6, leaving: true),
+                    ),
+                    // Shrinks as a picture, so its blur is not made anew.
+                    child: FittedBox(
+                      fit: BoxFit.fill,
+                      clipBehavior: Clip.hardEdge,
+                      child: SizedBox.fromSize(
+                        size: cover.size,
+                        child: RepaintBoundary(child: player.coverLyricsGround),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
+        if (_shown.words)
+          part(_StagePart.words, _smallLyrics(player.coverLyrics!)),
+        if (_flying && _wordsOpen) part(_StagePart.flight, _flyingWords()),
         if (player.coverFills) part(_StagePart.coverBar, player.coverBar),
         if (controls) ...[
           if (!live)
@@ -313,6 +426,7 @@ class _StageLayout extends MultiChildLayoutDelegate {
     required this.open,
     required this.fill,
     required this.controls,
+    required this.flight,
     required this.band,
     required this.cover,
     required this.lowVolume,
@@ -328,6 +442,7 @@ class _StageLayout extends MultiChildLayoutDelegate {
   final Animation<double> open;
   final Animation<double> fill;
   final Animation<double> controls;
+  final CodaLyricFlight flight;
 
   /// The seek line's place on the player, at the artwork's lower edge.
   final double band;
@@ -411,6 +526,13 @@ class _StageLayout extends MultiChildLayoutDelegate {
     final artwork = Rect.lerp(large, corner, t)!;
     layoutChild(_StagePart.artwork, BoxConstraints.tight(artwork.size));
     positionChild(_StagePart.artwork, artwork.topLeft);
+    height(_StagePart.words, BoxConstraints.tight(cover.size));
+    place(_StagePart.words, cover.left, cover.top);
+    flight
+      ..smallRoom = cover
+      ..largeRoom = Rect.fromLTRB(0, header, size.width, foot);
+    height(_StagePart.flight, BoxConstraints.tight(size));
+    place(_StagePart.flight, 0, 0);
     height(_StagePart.coverBar, BoxConstraints.tight(size));
     place(_StagePart.coverBar, 0, 0);
 

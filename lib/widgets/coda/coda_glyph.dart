@@ -8,7 +8,8 @@ enum CodaGlyph {
   repeatOne(22, 15),
   autoplay(24, 11),
   mix(22, 15),
-  grip(20, 10);
+  grip(20, 10),
+  info(22, 22);
 
   const CodaGlyph(this.width, this.height);
 
@@ -161,6 +162,20 @@ class _GlyphPainter extends CustomPainter {
             ..moveTo(0.6, y)
             ..lineTo(19.4, y);
         }
+      case CodaGlyph.info:
+        // A fine ring around an i with feet, as in iOS 7 to 9.
+        path
+          ..addOval(Rect.fromCircle(center: const Offset(11, 11), radius: 10.2))
+          ..moveTo(9.2, 9.1)
+          ..lineTo(11.3, 9.1)
+          ..lineTo(11.3, 16)
+          ..moveTo(8.9, 16)
+          ..lineTo(13.7, 16);
+        canvas.drawCircle(
+          const Offset(11, 6),
+          line * 0.95,
+          Paint()..color = color,
+        );
     }
     canvas.drawPath(path, pen);
   }
