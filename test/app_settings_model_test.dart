@@ -215,26 +215,22 @@ void main() {
     expect(on.copyWith(locale: 'id').libraryArtistPictures, isTrue);
   });
 
-  test('A Library song tap opens details by default and remembers play', () {
-    expect(
-      const AppSettings().librarySongTap,
-      AppSettings.librarySongTapDetails,
-    );
-    // Settings saved before the choice existed keep opening the details.
+  test('A Library song tap plays by default and remembers details', () {
+    expect(const AppSettings().librarySongTap, AppSettings.librarySongTapPlay);
     expect(
       AppSettings.fromJson({'swipeToQueue': true}).librarySongTap,
+      AppSettings.librarySongTapPlay,
+    );
+    final details = const AppSettings().copyWith(
+      librarySongTap: AppSettings.librarySongTapDetails,
+    );
+    expect(
+      AppSettings.fromJson(details.toJson()).librarySongTap,
       AppSettings.librarySongTapDetails,
     );
-    final play = const AppSettings().copyWith(
-      librarySongTap: AppSettings.librarySongTapPlay,
-    );
     expect(
-      AppSettings.fromJson(play.toJson()).librarySongTap,
-      AppSettings.librarySongTapPlay,
-    );
-    expect(
-      play.copyWith(locale: 'id').librarySongTap,
-      AppSettings.librarySongTapPlay,
+      details.copyWith(locale: 'id').librarySongTap,
+      AppSettings.librarySongTapDetails,
     );
   });
 

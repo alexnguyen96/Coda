@@ -1320,8 +1320,8 @@ class _LibrarySongTapChoice extends StatelessWidget {
     // "Details" or "Play" read as the button on the row, which holds the
     // other action.
     final labels = {
-      AppSettings.librarySongTapDetails: l10n.librarySongTapOpenDetails,
       AppSettings.librarySongTapPlay: l10n.librarySongTapPlaySong,
+      AppSettings.librarySongTapDetails: l10n.librarySongTapOpenDetails,
     };
     final description = details
         ? l10n.librarySongTapDetailsDescription

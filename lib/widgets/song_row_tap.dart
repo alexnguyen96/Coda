@@ -10,9 +10,9 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/track_card.dart';
 
-/// Whether a tap on a Library song row plays the song, with the row's
-/// button opening its details, rather than the reverse, which is the
-/// default ([AppSettings.librarySongTap]).
+/// Whether a tap on a Library song row plays the song, which is the default,
+/// with the row's button opening its details, rather than the reverse
+/// ([AppSettings.librarySongTap]).
 final librarySongTapPlaysProvider = Provider<bool>(
   (ref) => ref.watch(
     settingsProvider.select(

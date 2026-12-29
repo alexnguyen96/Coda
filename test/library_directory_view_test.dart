@@ -117,11 +117,11 @@ Future<LibraryPlaybackRecorder> _pump(
       overrides: [
         settingsProvider.overrideWith(
           () => FixedSettingsNotifier(
-            openDetails
-                ? const AppSettings()
-                : const AppSettings(
-                    librarySongTap: AppSettings.librarySongTapPlay,
-                  ),
+            AppSettings(
+              librarySongTap: openDetails
+                  ? AppSettings.librarySongTapDetails
+                  : AppSettings.librarySongTapPlay,
+            ),
           ),
         ),
         libraryDirectoryIndexProvider.overrideWith(

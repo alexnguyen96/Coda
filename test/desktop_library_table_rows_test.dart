@@ -30,6 +30,7 @@ class _Settings extends SettingsNotifier {
     defaultLibraryView: 'all',
     historyFilterMode: 'all',
     historyViewMode: 'list',
+    librarySongTap: AppSettings.librarySongTapDetails,
     listeningStatisticsEnabled: false,
   );
 }

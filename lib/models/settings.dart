@@ -533,8 +533,8 @@ class AppSettings {
   final bool libraryArtistPictures;
 
   /// What a tap on a Library song row with a play button does:
-  /// [librarySongTapDetails], the default, opens its details and the button
-  /// plays; [librarySongTapPlay] plays it and the button opens its details.
+  /// [librarySongTapPlay], the default, plays it and the button opens its
+  /// details; [librarySongTapDetails] opens its details and the button plays.
   final String librarySongTap;
   final bool askQualityBeforeDownload;
   final bool enableLogging;
@@ -923,7 +923,7 @@ class AppSettings {
     this.albumTrackTime = AlbumTrackTime.compact,
     this.swipeToQueue = true,
     this.libraryArtistPictures = false,
-    this.librarySongTap = AppSettings.librarySongTapDetails,
+    this.librarySongTap = AppSettings.librarySongTapPlay,
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
     this.useExtensionProviders = true,

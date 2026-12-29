@@ -213,7 +213,7 @@ void main() {
       );
     });
 
-    testWidgets('a two-way choice that opens details by default ($mornye)', (
+    testWidgets('a two-way choice that plays the song by default ($mornye)', (
       tester,
     ) async {
       final container = await _pumpPage(tester, mornye: mornye);
@@ -229,23 +229,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(_detailsDescription), findsOneWidget);
+      expect(find.text(_playDescription), findsOneWidget);
       // The default comes first.
       expect(
-        tester.getTopLeft(_option('Open details')).dx,
-        lessThan(tester.getTopLeft(_option('Play song')).dx),
+        tester.getTopLeft(_option('Play song')).dx,
+        lessThan(tester.getTopLeft(_option('Open details')).dx),
       );
-
-      await tester.tap(_option('Play song'));
-      await tester.pumpAndSettle();
-      expect(
-        container.read(settingsProvider).librarySongTap,
-        AppSettings.librarySongTapPlay,
-      );
-      expect(find.text(_playDescription), findsOneWidget);
-      final prefs = await SharedPreferences.getInstance();
-      final saved = jsonDecode(prefs.getString('app_settings')!) as Map;
-      expect(saved['librarySongTap'], AppSettings.librarySongTapPlay);
 
       await tester.tap(_option('Open details'));
       await tester.pumpAndSettle();
@@ -254,6 +243,17 @@ void main() {
         AppSettings.librarySongTapDetails,
       );
       expect(find.text(_detailsDescription), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      final saved = jsonDecode(prefs.getString('app_settings')!) as Map;
+      expect(saved['librarySongTap'], AppSettings.librarySongTapDetails);
+
+      await tester.tap(_option('Play song'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(settingsProvider).librarySongTap,
+        AppSettings.librarySongTapPlay,
+      );
+      expect(find.text(_playDescription), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -275,7 +275,7 @@ void main() {
     (
       'a backup from before the choice',
       <String, dynamic>{'swipeToQueue': false},
-      AppSettings.librarySongTapDetails,
+      AppSettings.librarySongTapPlay,
     ),
   ]) {
     testWidgets('restoring $name keeps the choice', (tester) async {
