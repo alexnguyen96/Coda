@@ -3,7 +3,8 @@ name: Retry release
 # GitHub drops a job that finds no free machine for a quarter of an hour,
 # which happens to the macOS and iOS builds. Such a job is run again; one
 # that started and failed is left as it is, and so is a version that a newer
-# tag has taken the place of.
+# tag has taken the place of. The waits double, from ten minutes to over five
+# hours, as a shortage can last most of a day and each failed try sends a mail.
 on:
   workflow_run:
     workflows: ["Release"]
@@ -15,9 +16,9 @@ permissions:
 
 jobs:
   retry:
-    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 6 }}
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 7 }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 340
     steps:
       - name: Run the jobs again that got no machine
         env:
@@ -52,7 +53,7 @@ jobs:
             exit 0
           fi
           # Give the queue some time.
-          sleep 600
+          sleep $((600 * (1 << (ATTEMPT - 1))))
           if replaced; then
             echo "A newer version than $TAG is on its way."
             exit 0
