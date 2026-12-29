@@ -22417,5 +22417,13 @@
         "type": "int"
       }
     }
+  },
+  "queueHistory": "History",
+  "@queueHistory": {
+    "description": "Heading over the songs that already played, reached by pulling the queue down"
+  },
+  "queueHistoryClear": "Clear history",
+  "@queueHistoryClear": {
+    "description": "Spoken label of the button that empties the list of songs that already played"
   }
 }

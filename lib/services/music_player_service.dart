@@ -57,6 +57,7 @@ import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/queue_dedup.dart';
 import 'package:mornye/services/sleep_fade.dart';
+import 'package:mornye/services/heard_songs.dart';
 import 'package:mornye/services/switching_playback_deck.dart';
 import 'package:mornye/services/windows_media_playback_deck.dart'
     show WindowsMediaPlaybackDeck;
@@ -361,6 +362,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   AudioServiceRepeatMode _repeatMode = AudioServiceRepeatMode.none;
   final Random _random = Random();
   final List<int> _playHistory = [];
+  final _heard = HeardSongs();
 
   bool _pausedByInterruption = false;
   bool _interruptionActive = false;
@@ -2509,6 +2511,14 @@ class MusicPlayerHandler extends BaseAudioHandler
       // queue entry as the way back from the first skip or manual jump.
       _playHistory.clear();
       if (_shuffle && _currentKind.isSong) _playHistory.add(_index);
+      // What an earlier run played is not kept, but its queue is.
+      if (_heard.songs.value.isEmpty) {
+        _heard.begin([
+          for (var i = 0; i <= _index; i++)
+            if (!_media[i].kind.isLive)
+              (item: _queueItems[i], media: _media[i]),
+        ]);
+      }
       _repeatMode = repeatMode;
       _pendingRestorePosition = position > Duration.zero ? position : null;
       _sourceReady = false;
@@ -2839,6 +2849,49 @@ class MusicPlayerHandler extends BaseAudioHandler
     queue.add(List<MediaItem>.unmodifiable(_queueItems));
   }
 
+  /// The history over the queue, now and at each change; see [HeardSongs].
+  Stream<List<MediaItem>> get heardSongs =>
+      Stream<List<MediaItem>>.multi((listener) {
+        final songs = _heard.songs;
+        void report() => listener.add(songs.value);
+        songs.addListener(report);
+        listener.onCancel = () => songs.removeListener(report);
+        report();
+      });
+
+  /// Empties the history. The current song enters it once it has played.
+  void clearHeardSongs() => _heard.begin([
+    if (_index >= 0 && _index < _media.length)
+      (item: _queueItems[_index], media: _media[_index]),
+  ]);
+
+  /// Plays [item] of the history again. A song this queue has behind it is
+  /// gone back to, and the ones after it follow once more. Any other plays
+  /// now, and the songs still to come stay as they are.
+  Future<void> playHeardSong(MediaItem item) async {
+    if (_pendingQueue != null && !await _ensureQueue()) return;
+    final at = _queueItems.indexWhere((entry) => identical(entry, item));
+    if (at >= 0 && at <= _index) return skipToQueueItem(at);
+    if (at < 0) {
+      final media = _heard.mediaOf(item);
+      if (media == null) return;
+      // Without a queue the song starts one.
+      if (_media.isEmpty || _index < 0) return setQueueAndPlay([media]);
+      await enqueue(media, playNext: true);
+      if (_disposed) return;
+    } else if (at > _index + 1) {
+      moveQueueItem(at, _index + 1);
+    }
+    if (_index + 1 < _media.length) await skipToQueueItem(_index + 1);
+  }
+
+  /// Before playback goes back to [index] of the queue.
+  void _hearAgainFrom(int index) {
+    if (index >= 0 && index < _index && _index < _queueItems.length) {
+      _heard.goBack(_queueItems.getRange(index + 1, _index + 1));
+    }
+  }
+
   /// Start the chosen song immediately. Next, Previous and queue edits wait
   /// for its neighbours, but a new selection or Stop supersedes them all.
   Future<void> playWithQueue(
@@ -3070,6 +3123,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       final original = _originalQueueOrder;
       final at = original?.indexWhere((item) => identical(item, qi)) ?? -1;
       if (at >= 0) original![at] = entry;
+      _heard.renew(qi, entry, media);
       qi = entry;
     }
     _media.insert(newIndex, media);
@@ -3554,7 +3608,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     _interruptionActive = false;
     _userPaused = startPaused;
 
-    if (recordHistory) _recordPlayHistory(_index);
+    recordHistory ? _recordPlayHistory(_index) : _hear(_index);
 
     final effectiveStartPosition = normalizedPlaybackResumePosition(
       requestedStart,
@@ -3920,6 +3974,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     })!;
     final old = _queueItems[_index];
     _queueItems[_index] = updated;
+    _heard.renew(old, updated, _media[_index]);
     final original = _originalQueueOrder;
     if (original != null) {
       final i = original.indexWhere((item) => identical(item, old));
@@ -3976,6 +4031,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       // Keep the saved shuffle order paired with the updated queue entry.
       final old = _queueItems[_index];
       _queueItems[_index] = updated;
+      _heard.renew(old, updated, _media[_index]);
       final original = _originalQueueOrder;
       if (original != null) {
         final i = original.indexWhere((item) => identical(item, old));
@@ -4067,6 +4123,14 @@ class MusicPlayerHandler extends BaseAudioHandler
     if (_media[index].kind.isSong) _autoplay.remember(_media[index]);
     _playHistory.add(index);
     if (_playHistory.length > 200) _playHistory.removeAt(0);
+    _hear(index);
+  }
+
+  /// Notes in the history that the song at [index] plays. A station is not
+  /// one to hear again.
+  void _hear(int index) {
+    if (_media[index].kind.isLive) return;
+    _heard.add(_queueItems[index], _media[index]);
   }
 
   Future<void> _onComplete() async {
@@ -4641,14 +4705,21 @@ class MusicPlayerHandler extends BaseAudioHandler
           ..clear()
           ..add(_index - 1);
       }
+      _hearAgainFrom(_playHistory.last);
       await _playIndex(_playHistory.last, recordHistory: false, userSkip: true);
       return;
     }
-    if (_index > 0) await _playIndex(_index - 1, userSkip: true);
+    if (_index > 0) {
+      _hearAgainFrom(_index - 1);
+      await _playIndex(_index - 1, userSkip: true);
+    }
   }
 
   @override
-  Future<void> skipToQueueItem(int index) => _playIndex(index, userSkip: true);
+  Future<void> skipToQueueItem(int index) {
+    _hearAgainFrom(index);
+    return _playIndex(index, userSkip: true);
+  }
 
   @override
   Future<List<MediaItem>> getChildren(
@@ -4762,6 +4833,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         },
       );
       _queueItems[i] = next;
+      _heard.renew(old, next, _media[i]);
       final original = _originalQueueOrder?.indexWhere(
         (item) => identical(item, old),
       );
@@ -4856,6 +4928,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         final next = replace(old);
         _media[i] = updated;
         _queueItems[i] = next;
+        _heard.renew(old, next, _media[i]);
         final originalIndex = _originalQueueOrder?.indexWhere(
           (item) => identical(item, old),
         );
@@ -4975,6 +5048,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   }
 
   ({bool wasCurrent, int nextIndex})? _pruneQueuedSource(String target) {
+    _heard.forget(target);
     final wasCurrent =
         _index >= 0 &&
         _index < _media.length &&

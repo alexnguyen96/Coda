@@ -11,7 +11,9 @@ import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart' show mornyeIconFor;
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/widgets/coda/coda_glyph.dart';
+import 'package:mornye/widgets/coda/coda_queue_history.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_queue_panel_row.dart';
@@ -56,6 +58,7 @@ class MornyePlayerQueue extends ConsumerStatefulWidget {
 
 class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
   static const _placeId = ValueKey('mornye-player-queue-rows');
+  static const _nextId = ValueKey('mornye-player-queue-next');
   final _listKey = GlobalKey();
 
   /// On the frame that opens the list where it was left, the rows above
@@ -137,6 +140,80 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
     if (mounted) action?.call();
   }
 
+  /// A phone's row: the cover, the names and [trailing].
+  Widget _row(MediaItem item, {required VoidCallback onTap, Widget? trailing}) {
+    final type = Theme.of(context).textTheme;
+    final fg = widget.foreground;
+    return ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 12),
+      minTileHeight: 55,
+      minVerticalPadding: 6,
+      leading: ClipPath(
+        clipper: const ShapeBorderClipper(shape: MornyeSquircleBorder(6)),
+        child: SizedBox.square(
+          dimension: 40,
+          child: PlayerQueueArtwork(
+            item: item,
+            colorScheme: widget.colorScheme,
+            cacheWidth: 120,
+            iconSize: 22,
+          ),
+        ),
+      ),
+      title: Text(
+        item.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: type.bodyLarge?.copyWith(color: fg),
+      ),
+      subtitle: Text(
+        playerQueueSubtitle(context.l10n, ref, item),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: type.bodySmall?.copyWith(color: fg.withValues(alpha: 0.7)),
+      ),
+      trailing: trailing,
+      onTap: onTap,
+    );
+  }
+
+  /// The songs heard before the current one, upwards from a thin line over
+  /// the next one. They are paler; paper has no grays and goes by the line.
+  List<Widget> _history(List<MediaItem> songs) {
+    final controller = ref.read(musicPlayerControllerProvider);
+    Widget row(int index) => _row(
+      songs[index],
+      onTap: () => controller.playSongBefore(songs[index], index),
+    );
+    return [
+      const SliverToBoxAdapter(
+        child: SizedBox(height: CodaQueueHistory.headingHeight),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverOpacity(
+          opacity: context.isPaper ? 1 : 0.6,
+          // Rows of one height, so the list opens anywhere at once.
+          sliver: SliverPrototypeExtentList.builder(
+            key: const ValueKey('mornye-player-queue-history'),
+            prototypeItem: row(songs.length - 1),
+            itemCount: songs.length,
+            itemBuilder: (context, index) => row(songs.length - 1 - index),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Divider(
+          height: 9,
+          thickness: CodaTheme.lineWidth(context),
+          indent: 28,
+          endIndent: 28,
+          color: widget.foreground.withValues(alpha: context.isPaper ? 1 : 0.2),
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = widget.colorScheme;
@@ -167,6 +244,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
     final panelLook = widget.panel;
     // iOS 9 has thin glyphs on nothing.
     final coda = context.isCoda && !panelLook && !isDesktopPlatform;
+    final history = coda ? ref.watch(songsBeforeProvider) : const <MediaItem>[];
     final previous = ref.watch(previousQueueAvailableProvider).value ?? false;
     final actions = <(IconData, String, VoidCallback)>[
       // Playlists are for songs.
@@ -369,35 +447,33 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
 
     final list = CustomScrollView(
       key: const PageStorageKey('mornye-player-queue'),
+      // The history grows upwards from the next song.
+      center: coda ? _nextId : null,
       slivers: [
-        SliverPadding(
-          // The panel insets its rows itself, so its hairline runs edge to
-          // edge.
-          padding: EdgeInsets.symmetric(
-            horizontal: panelLook
-                ? 0
-                : isDesktopPlatform
-                ? 16
-                : 28,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Shuffle, repeat, autoplay and AutoMix are for songs.
-                if (songs)
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: panelLook && isDesktopPlatform ? 10 : 0,
+        if (coda && history.isNotEmpty) ..._history(history),
+        if (!coda)
+          SliverPadding(
+            // The panel insets its rows itself, so its hairline runs edge to
+            // edge.
+            padding: EdgeInsets.symmetric(
+              horizontal: panelLook
+                  ? 0
+                  : isDesktopPlatform
+                  ? 16
+                  : 28,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Shuffle, repeat, autoplay and AutoMix are for songs.
+                  if (songs)
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: panelLook && isDesktopPlatform ? 10 : 0,
+                      ),
+                      child: Consumer(builder: modes),
                     ),
-                    child: Consumer(builder: modes),
-                  ),
-                // One row holds all of it in Coda, the menu too.
-                if (coda && !songs)
-                  Align(alignment: AlignmentDirectional.centerEnd, child: more),
-                if (coda)
-                  const SizedBox(height: 4)
-                else
                   Padding(
                     padding: panelLook
                         ? const EdgeInsetsDirectional.fromSTEB(15.5, 9.5, 8, 2)
@@ -479,52 +555,52 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                             ),
                           ),
                         // A toggle: a fill marks it on, as on the mode buttons.
-                        if (!coda)
-                          Semantics(
-                            toggled: locked,
-                            child: IconButton(
-                              tooltip: locked
-                                  ? context.l10n.queueUnlock
-                                  : context.l10n.queueLock,
-                              isSelected: locked,
-                              style: IconButton.styleFrom(
-                                minimumSize: Size.square(panelLook ? 28 : 44),
-                                fixedSize: panelLook
-                                    ? const Size.square(28)
-                                    : null,
-                                padding: panelLook ? EdgeInsets.zero : null,
-                                foregroundColor: fg,
-                                backgroundColor: fg.withValues(
-                                  alpha: locked ? 0.3 : 0,
-                                ),
+                        Semantics(
+                          toggled: locked,
+                          child: IconButton(
+                            tooltip: locked
+                                ? context.l10n.queueUnlock
+                                : context.l10n.queueLock,
+                            isSelected: locked,
+                            style: IconButton.styleFrom(
+                              minimumSize: Size.square(panelLook ? 28 : 44),
+                              fixedSize: panelLook
+                                  ? const Size.square(28)
+                                  : null,
+                              padding: panelLook ? EdgeInsets.zero : null,
+                              foregroundColor: fg,
+                              backgroundColor: fg.withValues(
+                                alpha: locked ? 0.3 : 0,
                               ),
-                              icon: Icon(
-                                locked
-                                    ? CupertinoIcons.lock_fill
-                                    : CupertinoIcons.lock_open,
-                                size: panelLook ? 17 : 20,
-                              ),
-                              onPressed: () => ref
-                                  .read(settingsProvider.notifier)
-                                  .setQueueLocked(!locked),
                             ),
+                            icon: Icon(
+                              locked
+                                  ? CupertinoIcons.lock_fill
+                                  : CupertinoIcons.lock_open,
+                              size: panelLook ? 17 : 20,
+                            ),
+                            onPressed: () => ref
+                                .read(settingsProvider.notifier)
+                                .setQueueLocked(!locked),
                           ),
+                        ),
                         if (actions.isNotEmpty) more,
                       ],
                     ),
                   ),
-                if (panelLook)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: fg.withValues(alpha: 0.15),
-                  ),
-              ],
+                  if (panelLook)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: fg.withValues(alpha: 0.15),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
         if (count == 0)
           SliverPadding(
+            key: _nextId,
             padding: const EdgeInsets.all(28),
             sliver: SliverToBoxAdapter(
               child: Text(
@@ -539,6 +615,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
           )
         else
           SliverPadding(
+            key: _nextId,
             padding: EdgeInsets.fromLTRB(
               panelLook ? 0 : 16,
               0,
@@ -606,38 +683,8 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
                   playNext: swipeToPlayNext
                       ? queueEntrySwipe(controller, item)
                       : null,
-                  child: ListTile(
-                    contentPadding: const EdgeInsetsDirectional.only(start: 12),
-                    minTileHeight: 55,
-                    minVerticalPadding: 6,
-                    leading: ClipPath(
-                      clipper: const ShapeBorderClipper(
-                        shape: MornyeSquircleBorder(6),
-                      ),
-                      child: SizedBox.square(
-                        dimension: 40,
-                        child: PlayerQueueArtwork(
-                          item: item,
-                          colorScheme: colorScheme,
-                          cacheWidth: 120,
-                          iconSize: 22,
-                        ),
-                      ),
-                    ),
-                    title: Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.bodyLarge?.copyWith(color: fg),
-                    ),
-                    subtitle: Text(
-                      playerQueueSubtitle(context.l10n, ref, item),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.bodySmall?.copyWith(
-                        color: fg.withValues(alpha: 0.7),
-                      ),
-                    ),
+                  child: _row(
+                    item,
                     trailing: fixed
                         ? null
                         : ReorderableDragStartListener(
@@ -670,9 +717,30 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
           ),
       ],
     );
-    return NotificationListener<ScrollEndNotification>(
+    final page = NotificationListener<ScrollEndNotification>(
       onNotification: _rememberPlace,
       child: list,
+    );
+    if (!coda) return page;
+    // One row holds all of it, the menu too, and stays over the list.
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 4),
+          child: songs
+              ? Consumer(builder: modes)
+              : Align(alignment: AlignmentDirectional.centerEnd, child: more),
+        ),
+        Expanded(
+          child: CodaQueueHistory(
+            foreground: fg,
+            onClear: ref.watch(activeRemotePlaybackProvider) == null
+                ? controller.clearHistory
+                : null,
+            child: page,
+          ),
+        ),
+      ],
     );
   }
 }

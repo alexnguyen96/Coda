@@ -1346,6 +1346,8 @@ void main() {
       expect(native.playing, {'music-player', incoming});
       expect(handler.mediaItem.value?.duration, const Duration(minutes: 1));
       expect(handler.playbackState.value.queueIndex, 1);
+      final heard = await handler.heardSongs.first;
+      expect([for (final item in heard) item.id], ['one', 'two']);
       await native.event('music-player', 'audio.onComplete');
       await Future<void>.delayed(const Duration(milliseconds: 80));
       expect(handler.mediaItem.value?.id, 'two');

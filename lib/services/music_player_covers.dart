@@ -213,6 +213,7 @@ class _MusicCovers {
       final updated = covered(entry, media.source, media.coverReference);
       if (updated == null) continue;
       handler._queueItems[i] = updated;
+      handler._heard.renew(entry, updated, media);
       if (saved != null) replacements[entry] = updated;
       changed = true;
     }

@@ -88,6 +88,8 @@ void main() {
     expect(native.calls.where((call) => call.$2 == 'setSourceUrl').length, 2);
     expect(handler.playbackState.value.playing, isTrue);
     expect(handler.queue.value.map((item) => item.id), ['one', 'two', 'three']);
+    final heard = await handler.heardSongs.first;
+    expect(heard.map((item) => item.id), ['one', 'two']);
   });
 
   test(
