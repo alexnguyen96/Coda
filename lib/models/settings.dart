@@ -610,6 +610,12 @@ class AppSettings {
   /// shows for a moment on a swipe from the top.
   final bool hideStatusBar;
 
+  /// iPhone and iPad: the click as a held button shows its name.
+  final bool buttonNameSound;
+
+  /// Phones and tablets: the vibration as a held button shows its name.
+  final bool buttonNameVibration;
+
   /// Material: a light snowfall behind the tab pages from 15 to 31
   /// December.
   final bool seasonalDecoration;
@@ -955,6 +961,8 @@ class AppSettings {
     this.performanceMode = true,
     this.forceBackdropBlur = false,
     this.hideStatusBar = false,
+    this.buttonNameSound = true,
+    this.buttonNameVibration = true,
     this.seasonalDecoration = true,
     this.desktopSongsTable = true,
     this.desktopPlayerExpanded = false,
@@ -1216,6 +1224,8 @@ class AppSettings {
     bool? performanceMode,
     bool? forceBackdropBlur,
     bool? hideStatusBar,
+    bool? buttonNameSound,
+    bool? buttonNameVibration,
     bool? seasonalDecoration,
     bool? desktopSongsTable,
     bool? desktopPlayerExpanded,
@@ -1476,6 +1486,8 @@ class AppSettings {
       performanceMode: performanceMode ?? this.performanceMode,
       forceBackdropBlur: forceBackdropBlur ?? this.forceBackdropBlur,
       hideStatusBar: hideStatusBar ?? this.hideStatusBar,
+      buttonNameSound: buttonNameSound ?? this.buttonNameSound,
+      buttonNameVibration: buttonNameVibration ?? this.buttonNameVibration,
       seasonalDecoration: seasonalDecoration ?? this.seasonalDecoration,
       desktopSongsTable: desktopSongsTable ?? this.desktopSongsTable,
       desktopPlayerExpanded:

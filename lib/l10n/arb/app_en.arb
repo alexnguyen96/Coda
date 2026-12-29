@@ -22351,5 +22351,21 @@
   "weeklyReleasesNoLibraryMessage": "Add music, and new albums and singles by its artists show up here.",
   "@weeklyReleasesNoLibraryMessage": {
     "description": "Message of the New Releases page in the Coda look with an empty Library"
+  },
+  "appearanceButtonNameSound": "Sound for button names",
+  "@appearanceButtonNameSound": {
+    "description": "Toggle on iPhone and iPad for the click that plays when you press and hold a button and its name (tooltip) appears"
+  },
+  "appearanceButtonNameSoundSubtitle": "A click when you hold a button to see its name",
+  "@appearanceButtonNameSoundSubtitle": {
+    "description": "Subtitle for the toggle of the click that plays as a held button shows its name"
+  },
+  "appearanceButtonNameVibration": "Vibration for button names",
+  "@appearanceButtonNameVibration": {
+    "description": "Toggle on phones and tablets for the vibration when you press and hold a button and its name (tooltip) appears"
+  },
+  "appearanceButtonNameVibrationSubtitle": "A short buzz when you hold a button to see its name",
+  "@appearanceButtonNameVibrationSubtitle": {
+    "description": "Subtitle for the toggle of the vibration as a held button shows its name"
   }
 }

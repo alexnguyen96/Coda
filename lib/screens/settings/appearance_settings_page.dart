@@ -20,6 +20,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon_setting.dart';
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/app_style_setting.dart';
+import 'package:mornye/widgets/button_name_switches.dart';
 import 'package:mornye/widgets/coda/coda_preview.dart';
 import 'package:mornye/widgets/expressive_pressable.dart' show PhonePressGive;
 import 'package:mornye/widgets/mornye_chrome.dart';
@@ -65,6 +66,8 @@ AppearanceSettingsSection? appearanceSectionFor(
     l10n.desktopPlayerExpanded: layout,
     l10n.appearanceInterfaceSize: layout,
     l10n.appearanceHideStatusBar: layout,
+    l10n.appearanceButtonNameSound: layout,
+    l10n.appearanceButtonNameVibration: layout,
     l10n.appearanceSeasonalDecoration: layout,
     l10n.appearanceHistoryView: layout,
     l10n.selectionButtonsTitle: layout,
@@ -361,6 +364,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
                         .read(settingsProvider.notifier)
                         .setHideStatusBar,
                   ),
+                ...buttonNameSwitches(),
                 _HistoryViewSelector(
                   currentMode: settings.historyViewMode,
                   onChanged: (mode) => ref
@@ -623,6 +627,7 @@ class _AppearancePhonePageState extends ConsumerState<_AppearancePhonePage> {
                 value: settings.hideStatusBar,
                 onChanged: notifier.setHideStatusBar,
               ),
+            ...buttonNameSwitches(),
             // In its season, where it snows: Material on a phone or tablet.
             if (ref.watch(holidaySeasonProvider) &&
                 !context.isMornye &&

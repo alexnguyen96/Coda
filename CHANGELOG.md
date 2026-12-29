@@ -11,6 +11,12 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [Unreleased]
+
+### Added
+
+- **Quiet button names**: *Settings > Appearance* has two new switches, *Sound for button names* and *Vibration for button names*, for the click and the buzz when you hold a button to see its name. Both start on, and each can be turned off alone. Android has no click there, so it shows the vibration switch only.
+
 ## [5.6.10] - 2026-12-29
 
 ### Added

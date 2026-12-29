@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/lock_player_look.dart';
 import 'package:mornye/services/app_icon_service.dart';
+import 'package:mornye/services/button_name_feedback.dart';
 import 'package:mornye/services/desktop_holiday_icon.dart';
 import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/utils/android_tv.dart';
@@ -320,6 +321,32 @@ class SettingsSearchCatalog {
                  'immersive',
                  'clock',
                  'notifications',
+               ],
+             ),
+           if (ButtonNameFeedback.hasSound)
+             SettingsSearchEntry(
+               icon: Icons.touch_app_outlined,
+               title: l10n.appearanceButtonNameSound,
+               subtitle: l10n.appearanceButtonNameSoundSubtitle,
+               keywords: const [
+                 'click',
+                 'tooltip',
+                 'long press',
+                 'hold',
+                 'mute',
+               ],
+             ),
+           if (ButtonNameFeedback.hasVibration)
+             SettingsSearchEntry(
+               icon: Icons.vibration,
+               title: l10n.appearanceButtonNameVibration,
+               subtitle: l10n.appearanceButtonNameVibrationSubtitle,
+               keywords: const [
+                 'haptic',
+                 'vibrate',
+                 'tooltip',
+                 'long press',
+                 'hold',
                ],
              ),
            if (holidaySeason && desktopHolidayIconOffered)

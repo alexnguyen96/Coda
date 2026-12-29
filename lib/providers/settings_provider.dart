@@ -1407,6 +1407,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setHideStatusBar(bool hidden) =>
       _commit(state.copyWith(hideStatusBar: hidden));
 
+  void setButtonNameSound(bool enabled) =>
+      _commit(state.copyWith(buttonNameSound: enabled));
+
+  void setButtonNameVibration(bool enabled) =>
+      _commit(state.copyWith(buttonNameVibration: enabled));
+
   void setSeasonalDecoration(bool enabled) =>
       _commit(state.copyWith(seasonalDecoration: enabled));
 
