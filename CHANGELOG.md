@@ -20,6 +20,9 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ### Changed
 
+- **Spotify and Apple Music in three sections**: a service in the *Library* now opens to one row of covers each for *Playlists*, *Albums* and *Artists*. Tap a title for a page with all of them. The button at its top right has a switch for *List* or *Grid* and, below it, the order, such as recently added, by title, by artist, by year or most songs first. Each page remembers your choice.
+- **Spotify and Apple Music among the Library's rows**: both now have a line icon like the rows above them, in place of a green and a red square, and an arrow at the end.
+- **Menus in clear groups**: a heavier bar sets the parts of a menu apart, as in Apple Music on iOS 8.4 and 9, in the menus of songs, albums and the player too.
 - **A search bar that is easier to tap**: in *Search* the whole bar and the space around it open the keyboard. Before, only the line of text in the middle did, and a tap on the magnifier or near the edge was lost. The bar looks the same. The other search bars take a tap on their whole box too.
 
 ## [5.6.10] - 2026-12-29

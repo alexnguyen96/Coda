@@ -185,6 +185,7 @@ class MornyeLibrarySectionRow extends StatelessWidget {
     this.onToggle,
     this.badge = 0,
     this.editable = true,
+    this.opensPage = false,
     this.leading,
     this.onMoveUp,
     this.onMoveDown,
@@ -195,7 +196,7 @@ class MornyeLibrarySectionRow extends StatelessWidget {
 
   /// The glyph's square, its gap to the label and the row's height, as
   /// measured on the reference app's phone Library.
-  static const double _iconSize = 26;
+  static const double iconSize = 26;
   static const double _titleGap = 13;
   static const double _rowHeight = 51;
   static const double _labelSize = 17;
@@ -221,6 +222,9 @@ class MornyeLibrarySectionRow extends StatelessWidget {
   /// A row that is not a section, such as an action, leaves while editing.
   final bool editable;
 
+  /// Whether a row that is not [editable] ends in a chevron, as a section.
+  final bool opensPage;
+
   /// Stands in for [icon], such as a service's mark.
   final Widget? leading;
   final VoidCallback? onMoveUp;
@@ -230,6 +234,11 @@ class MornyeLibrarySectionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
+    final chevron = AppIcon.adaptive(
+      Icons.chevron_right,
+      size: 18,
+      color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+    );
     return AnimatedBuilder(
       animation: edit,
       builder: (context, _) {
@@ -241,7 +250,7 @@ class MornyeLibrarySectionRow extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(horizontal: padding),
           minTileHeight: _rowHeight,
           minVerticalPadding: 8,
-          minLeadingWidth: _iconSize,
+          minLeadingWidth: iconSize,
           horizontalTitleGap: _titleGap,
           leading: Row(
             mainAxisSize: MainAxisSize.min,
@@ -260,15 +269,11 @@ class MornyeLibrarySectionRow extends StatelessWidget {
               ),
               if (leading case final leading?)
                 SizedBox.square(
-                  dimension: _iconSize,
+                  dimension: iconSize,
                   child: FittedBox(child: leading),
                 )
               else
-                AppIcon.adaptive(
-                  icon,
-                  color: colors.onSurface,
-                  size: _iconSize,
-                ),
+                AppIcon.adaptive(icon, color: colors.onSurface, size: iconSize),
             ],
           ),
           title: Text(label, style: const TextStyle(fontSize: _labelSize)),
@@ -287,13 +292,7 @@ class MornyeLibrarySectionRow extends StatelessWidget {
                               Badge(label: Text('$badge')),
                               const SizedBox(width: 8),
                             ],
-                            AppIcon.adaptive(
-                              Icons.chevron_right,
-                              size: 18,
-                              color: colors.onSurfaceVariant.withValues(
-                                alpha: 0.6,
-                              ),
-                            ),
+                            chevron,
                           ],
                         ),
                       ),
@@ -319,6 +318,8 @@ class MornyeLibrarySectionRow extends StatelessWidget {
                     ],
                   ),
                 )
+              : opensPage
+              ? chevron
               : null,
           onTap: editing ? onToggle : onOpen,
         );
@@ -351,7 +352,7 @@ class MornyeLibrarySectionRow extends StatelessWidget {
               height: 1,
               indent:
                   padding +
-                  _iconSize +
+                  iconSize +
                   _titleGap +
                   (_circle + _circleGap) * slot,
               endIndent: padding,

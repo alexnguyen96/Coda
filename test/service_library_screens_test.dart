@@ -5,12 +5,20 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/service_library_provider.dart';
+import 'package:mornye/providers/service_view_provider.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/screens/service_library_screen.dart';
+import 'package:mornye/screens/service_section_screen.dart';
 import 'package:mornye/screens/settings/accounts_page.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
+import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/coda/coda_chrome.dart';
+import 'package:mornye/widgets/coda/coda_shelf.dart';
+import 'package:mornye/widgets/mornye_library_sections.dart';
+import 'package:mornye/widgets/service_glyph.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/coda_app.dart';
 
@@ -302,10 +310,43 @@ void main() {
     expect(find.byType(EditableText), findsOneWidget);
   });
 
-  testWidgets('the page of a service says how each playlist stands', (
+  Future<void> openMenu(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('View and sort'));
+    await settleCoda(tester);
+  }
+
+  testWidgets('a service opens on three shelves, each leading to its page', (
     tester,
   ) async {
     await pump(tester, const ServiceLibraryScreen(service: _spotify));
+    expect(find.byType(CodaCoverShelf), findsNWidgets(3));
+    expect(find.byType(CodaListRow), findsNothing);
+    for (final (title, section) in [
+      ('PLAYLISTS', ServiceSection.playlists),
+      ('ALBUMS', ServiceSection.albums),
+      ('ARTISTS', ServiceSection.artists),
+    ]) {
+      await tester.tap(find.text(title));
+      await settleCoda(tester);
+      final page = tester.widget<ServiceSectionScreen>(
+        find.byType(ServiceSectionScreen),
+      );
+      expect((page.service, page.section), (_spotify, section));
+      Navigator.of(tester.element(find.byType(ServiceSectionScreen))).pop();
+      await settleCoda(tester);
+    }
+  });
+
+  testWidgets('the playlists of a service say how each one stands', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const ServiceSectionScreen(
+        service: _spotify,
+        section: ServiceSection.playlists,
+      ),
+    );
     expect(find.text('4 songs'), findsOneWidget);
     expect(find.text('Not in the Library'), findsOneWidget);
     expect(find.text('Spotify does not share its songs'), findsOneWidget);
@@ -314,7 +355,103 @@ void main() {
     await tester.tap(find.text('Add'));
     await settleCoda(tester);
     expect(spotify.calls, ['back gone']);
-    expect(find.text('Blue'), findsOneWidget);
+  });
+
+  testWidgets('the button in the bar chooses list or grid and the order', (
+    tester,
+  ) async {
+    const page = ServiceSectionScreen(
+      service: _spotify,
+      section: ServiceSection.playlists,
+    );
+    List<String> names() =>
+        [
+          for (final name in ['Gone', 'Here', 'Theirs']) name,
+        ]..sort((a, b) {
+          final first = tester.getTopLeft(find.text(a));
+          final second = tester.getTopLeft(find.text(b));
+          final line = first.dy.compareTo(second.dy);
+          return line != 0 ? line : first.dx.compareTo(second.dx);
+        });
+    await pump(tester, page);
+    expect(find.byType(CodaListRow), findsNWidgets(3));
+    expect(names(), ['Here', 'Gone', 'Theirs']);
+
+    await openMenu(tester);
+    // Without dates it is the order of the service.
+    expect(find.text('Spotify order'), findsOneWidget);
+    expect(find.text('Recently Added'), findsNothing);
+    await tester.tap(find.text('Title (Z-A)'));
+    await settleCoda(tester);
+    expect(names(), ['Theirs', 'Here', 'Gone']);
+
+    await openMenu(tester);
+    // One switch for the layout, set apart from the orders by a heavy bar.
+    final layout = find.byType(CodaSegmentedControl);
+    expect(tester.widget<CodaSegmentedControl>(layout).selectedIndex, 0);
+    final bar = find.byKey(const ValueKey('coda-menu-group-bar'));
+    expect(bar, findsOneWidget);
+    expect(
+      tester.getTopLeft(bar).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(layout).dy),
+    );
+    expect(
+      tester.getBottomLeft(bar).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Spotify order')).dy),
+    );
+    await tester.tap(find.text('Grid'));
+    await settleCoda(tester);
+    expect(find.byType(CodaListRow), findsNothing);
+    expect(find.byType(CodaCoverTile), findsNWidgets(3));
+    expect(names(), ['Theirs', 'Here', 'Gone']);
+
+    // Both are kept, for this page alone.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('service_view_spotify_playlists'), 'grid nameDesc');
+    expect(prefs.getString('service_view_appleMusic_playlists'), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, page);
+    expect(find.byType(CodaCoverTile), findsNWidgets(3));
+    expect(names(), ['Theirs', 'Here', 'Gone']);
+  });
+
+  test('what is kept at a service sorts by what is known of it', () {
+    ServiceAlbum album(String name, String artist, String year, [int? day]) =>
+        ServiceAlbum(
+          id: name,
+          name: name,
+          artist: artist,
+          year: year,
+          added: day == null ? null : DateTime(2026, 1, day),
+        );
+    final albums = [
+      album('blue', 'Joni', '1971', 2),
+      album('Red', 'Ann', '2012'),
+      album('Abbey', 'joni', '', 9),
+      album('Lost', 'Bea', '1999', 5),
+    ];
+    String by(ServiceSort sort) =>
+        [for (final row in sortServiceAlbums(albums, sort)) row.name].join(' ');
+    expect(by(ServiceSort.own), 'Abbey Lost blue Red');
+    expect(by(ServiceSort.nameAsc), 'Abbey blue Lost Red');
+    expect(by(ServiceSort.nameDesc), 'Red Lost blue Abbey');
+    expect(by(ServiceSort.artist), 'Red Lost Abbey blue');
+    // No year comes last either way.
+    expect(by(ServiceSort.newest), 'Red Lost blue Abbey');
+    expect(by(ServiceSort.oldest), 'blue Lost Red Abbey');
+
+    const playlists = [
+      ServicePlaylist(id: '1', name: 'b', count: 3),
+      ServicePlaylist(id: '2', name: 'a', count: 90, keys: ['x']),
+      ServicePlaylist(id: '3', name: 'C', count: 7),
+    ];
+    String lists(ServiceSort sort) => [
+      for (final row in sortServicePlaylists(playlists, sort)) row.name,
+    ].join(' ');
+    expect(lists(ServiceSort.own), 'b a C');
+    expect(lists(ServiceSort.nameAsc), 'a b C');
+    // By the songs that came, not by what the service counted.
+    expect(lists(ServiceSort.mostSongs), 'C b a');
   });
 
   testWidgets('the Library has a row and shelves for a service', (
@@ -326,6 +463,25 @@ void main() {
     await pump(tester, library(MornyeLibraryPage.overview));
     expect(find.text('Spotify'), findsOneWidget);
     expect(find.text('Apple Music'), findsOneWidget);
+    // Each looks as the sections above it: a drawing, and an arrow at the end.
+    final sections = find.widgetWithText(MornyeLibrarySectionRow, 'Albums');
+    Finder arrow(Finder row) => find.descendant(
+      of: row,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is AppIcon && widget.icon == Icons.chevron_right,
+      ),
+    );
+    for (final name in ['Spotify', 'Apple Music']) {
+      final row = find.widgetWithText(MornyeLibrarySectionRow, name);
+      expect(
+        find.descendant(of: row, matching: find.byType(ServiceGlyph)),
+        findsOneWidget,
+      );
+      expect(
+        tester.getCenter(arrow(row)).dx,
+        moreOrLessEquals(tester.getCenter(arrow(sections)).dx),
+      );
+    }
     // Opening the Library is what brings it up to date.
     expect(spotify.calls, ['refresh']);
 

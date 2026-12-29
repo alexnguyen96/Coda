@@ -153,6 +153,34 @@ void main() {
       expect(playlists.last.owner, 'Ann');
     });
 
+    test('tells when an album was saved', () async {
+      final spotify = client(
+        (request) => switch (request.url.path) {
+          '/v1/me/albums' => {
+            'items': [
+              {
+                'added_at': '2026-03-04T05:06:07Z',
+                'album': {
+                  'id': 'a',
+                  'name': 'Blue',
+                  'artists': [
+                    {'name': 'Ann'},
+                  ],
+                  'release_date': '2014-10-27',
+                  'tracks': {'items': <Object>[], 'next': null},
+                },
+              },
+            ],
+          },
+          _ => null,
+        },
+      );
+      final album = (await spotify.albums()).single;
+      expect(album.id, 'spotify:album:a');
+      expect(album.year, '2014');
+      expect(album.added, DateTime.utc(2026, 3, 4, 5, 6, 7));
+    });
+
     test('a playlist whose songs are kept back is no failure', () async {
       final spotify = client((_) => 403);
       expect(
@@ -402,6 +430,7 @@ void main() {
                   'name': 'Blue',
                   'artistName': 'Ann',
                   'releaseDate': '2014-10-27',
+                  'dateAdded': '2026-03-04T05:06:07Z',
                   'trackCount': 3,
                 },
                 'relationships': {
@@ -432,6 +461,7 @@ void main() {
       final album = (await apple.albums()).single;
       expect(album.id, 'apple-music:album:l.1');
       expect(album.year, '2014');
+      expect(album.added, DateTime.utc(2026, 3, 4, 5, 6, 7));
       expect(album.tracks.map((song) => song.id), [
         'apple-music:11',
         'apple-music:i.2',

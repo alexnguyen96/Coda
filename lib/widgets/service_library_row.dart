@@ -6,9 +6,8 @@ import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/screens/service_library_screen.dart';
-import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/widgets/mornye_library_sections.dart';
-import 'package:mornye/widgets/service_library_settings.dart';
+import 'package:mornye/widgets/service_glyph.dart';
 
 /// Opens what a person keeps at [service] from the Library's overview. Takes
 /// no room until they are signed in there.
@@ -51,11 +50,12 @@ class _ServiceLibraryRowState extends ConsumerState<ServiceLibraryRow> {
     return MornyeLibrarySectionRow(
       index: 0,
       icon: Icons.library_music_outlined,
-      leading: AccountLogoTile(serviceLogo(service)),
+      leading: ServiceGlyph(service, size: MornyeLibrarySectionRow.iconSize),
       label: service.label,
       edit: widget.edit,
       editing: widget.editing,
       editable: false,
+      opensPage: true,
       onOpen: () => unawaited(
         pushPage<void>(context, (_) => ServiceLibraryScreen(service: service)),
       ),

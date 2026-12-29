@@ -100,12 +100,16 @@ class CodaActionSheet extends StatelessWidget {
         ? null
         : quickActions.where(_shares).firstOrNull;
     final rows = [
-      [
-        for (final action in quickActions)
-          if (!identical(action, share)) action,
-      ],
-      ...groups,
-    ].where((group) => group.isNotEmpty).expand((group) => group).toList();
+      for (final group in [
+        [
+          for (final action in quickActions)
+            if (!identical(action, share)) action,
+        ],
+        ...groups,
+      ])
+        for (final (index, action) in group.indexed)
+          (action: action, opensGroup: index == 0),
+    ];
     final insets = MediaQuery.viewInsetsOf(context);
     final padding = MediaQuery.paddingOf(context);
     return Align(
@@ -129,7 +133,7 @@ class CodaActionSheet extends StatelessWidget {
                     children: [
                       if (header != null) ...[
                         _HeaderBar(header: header, share: share),
-                        const _Line(),
+                        const _GroupBar(),
                       ],
                       Flexible(
                         child: ListView.separated(
@@ -139,9 +143,12 @@ class CodaActionSheet extends StatelessWidget {
                               ? const ClampingScrollPhysics()
                               : const BouncingScrollPhysics(),
                           itemCount: rows.length,
-                          separatorBuilder: (_, _) => const _Line(),
+                          separatorBuilder: (_, index) =>
+                              rows[index + 1].opensGroup
+                              ? const _GroupBar()
+                              : const _Line(),
                           itemBuilder: (context, index) =>
-                              _ActionRow(action: rows[index]),
+                              _ActionRow(action: rows[index].action),
                         ),
                       ),
                     ],
@@ -215,6 +222,27 @@ class _Line extends StatelessWidget {
     thickness: CodaTheme.lineWidth(context),
     color: Theme.of(context).colorScheme.outlineVariant,
   );
+}
+
+/// Sets the groups of a sheet apart, and its bar from them: heavier and
+/// darker than the line between two rows.
+class _GroupBar extends StatelessWidget {
+  const _GroupBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final height = context.isPaper ? 3.0 : 2.0;
+    return Divider(
+      key: const ValueKey('coda-menu-group-bar'),
+      height: height,
+      thickness: height,
+      color: context.isPaper
+          ? CodaTheme.paperInk
+          : Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xff5a5a5f)
+          : const Color(0xffababb5),
+    );
+  }
 }
 
 /// The song's cover, name and artist, with Share at the end.

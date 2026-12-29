@@ -22367,5 +22367,30 @@
   "appearanceFeedbackHapticsSubtitle": "The small vibrations when you tap, hold or swipe",
   "@appearanceFeedbackHapticsSubtitle": {
     "description": "Subtitle for the feedback haptics toggle"
+  },
+  "serviceSortOwn": "{service} order",
+  "@serviceSortOwn": {
+    "description": "Sort order on the page of all playlists, albums or artists from a music service: as the service itself lists them; service is Spotify or Apple Music",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSortNameAZ": "Name (A-Z)",
+  "@serviceSortNameAZ": {
+    "description": "Sort order for artists from a music service"
+  },
+  "serviceSortNameZA": "Name (Z-A)",
+  "@serviceSortNameZA": {
+    "description": "Sort order for artists from a music service, reversed"
+  },
+  "serviceSortMostSongs": "Most songs",
+  "@serviceSortMostSongs": {
+    "description": "Sort order for playlists from a music service: the longest first"
+  },
+  "serviceViewAndSort": "View and sort",
+  "@serviceViewAndSort": {
+    "description": "Tooltip of the button that opens the choice between list and grid, and the sort orders, on the page of all playlists, albums or artists from a music service"
   }
 }

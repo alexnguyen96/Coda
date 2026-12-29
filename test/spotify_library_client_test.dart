@@ -527,6 +527,12 @@ void main() {
       ]);
       final album = albums.first;
       expect(album.name, 'Blue');
+      expect(
+        album.added!.isAtSameMomentAs(
+          DateTime.fromMillisecondsSinceEpoch(2000, isUtc: true),
+        ),
+        isTrue,
+      );
       expect(album.artist, 'Ann');
       expect(album.year, '2015');
       expect(album.cover, endsWith('0b' * 20));
@@ -539,6 +545,7 @@ void main() {
       final artist = (await client().artists()).single;
       expect(artist.id, _uri('artist', 8));
       expect(artist.name, 'Artist 8');
+      expect(artist.added!.millisecondsSinceEpoch, 1000);
       expect(artist.picture, 'https://i.scdn.co/image/${'dd' * 20}');
     });
 

@@ -172,6 +172,7 @@ class SpotifyClient implements ServiceClient {
           artist: _names(album['artists']),
           cover: _picture(album['images']),
           year: _year(album['release_date']),
+          added: serviceDate(row['added_at']),
           tracks: [for (final song in songs) ?_track(song, album)],
         ),
       );

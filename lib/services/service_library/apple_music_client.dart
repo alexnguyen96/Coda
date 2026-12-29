@@ -255,6 +255,7 @@ class AppleMusicClient implements ServiceClient {
           name: _text(_attributes(row)['name']),
           owner: _text(_attributes(row)['curatorName']),
           cover: _picture(_attributes(row)['artwork']),
+          added: serviceDate(_attributes(row)['dateAdded']),
         ),
   ];
 
@@ -286,6 +287,7 @@ class AppleMusicClient implements ServiceClient {
           artist: _text(about['artistName']),
           cover: _picture(about['artwork']),
           year: _year(about['releaseDate']),
+          added: serviceDate(about['dateAdded']),
           tracks: await _tracks(songs, album: about),
         ),
       );

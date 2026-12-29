@@ -60,8 +60,12 @@ class _Service implements ServiceClient {
   ];
 
   @override
-  Future<List<ServiceArtist>> artists() async => const [
-    ServiceArtist(id: 'spotify:artist:1', name: 'Ann'),
+  Future<List<ServiceArtist>> artists() async => [
+    ServiceArtist(
+      id: 'spotify:artist:1',
+      name: 'Ann',
+      added: DateTime.utc(2025, 6),
+    ),
   ];
 
   @override
@@ -170,6 +174,8 @@ void main() {
       expect(songs('one'), ['a', 'b', 'a']);
       expect(kept.albums.single.name, 'Blue');
       expect(kept.artists.single.name, 'Ann');
+      expect(kept.artists.single.added, DateTime.utc(2025, 6));
+      expect(kept.albums.single.added, isNull);
       expect(kept.syncedAt, DateTime(2026));
     });
 

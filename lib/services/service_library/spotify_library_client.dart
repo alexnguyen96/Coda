@@ -43,6 +43,9 @@ class SpotifyLibraryClient implements ServiceClient {
   final _songs = <String, Track>{};
   Future<List<_Saved>>? _collection;
 
+  /// When each saved thing was saved, in seconds.
+  final _savedAt = <String, int>{};
+
   /// Whether Spotify still answers for many songs at once.
   bool _batches = true;
 
@@ -274,6 +277,14 @@ class SpotifyLibraryClient implements ServiceClient {
     ];
   }
 
+  DateTime? _added(String uri) => switch (_savedAt[uri]) {
+    final int at when at > 0 => DateTime.fromMillisecondsSinceEpoch(
+      at * 1000,
+      isUtc: true,
+    ),
+    _ => null,
+  };
+
   Future<List<_Saved>> _readSet(String set) async {
     final items = <_Saved>[];
     var next = '';
@@ -302,6 +313,9 @@ class SpotifyLibraryClient implements ServiceClient {
       items.addAll(page.items);
       next = page.next == next ? '' : page.next;
     } while (next.isNotEmpty);
+    for (final item in items) {
+      _savedAt[item.uri] = item.added;
+    }
     // They come in the order of their addresses.
     items.sort((a, b) {
       final byTime = b.added.compareTo(a.added);
@@ -332,6 +346,7 @@ class SpotifyLibraryClient implements ServiceClient {
             artist: _names(album.messages(3)),
             cover: _picture(album),
             year: _date(album)?.substring(0, 4) ?? '',
+            added: _added(uri),
             tracks: [
               for (final song in songs[uri]!)
                 ?_songs[song]?.copyWith(
@@ -356,6 +371,7 @@ class SpotifyLibraryClient implements ServiceClient {
             id: uri,
             name: artist.text(2),
             picture: _picture(artist, older: 11),
+            added: _added(uri),
           ),
     ];
   }

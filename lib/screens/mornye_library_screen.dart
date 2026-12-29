@@ -78,7 +78,8 @@ import 'package:mornye/widgets/shelf_tile_ink.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/models/service_library.dart';
-import 'package:mornye/screens/service_library_screen.dart';
+import 'package:mornye/providers/service_view_provider.dart';
+import 'package:mornye/screens/service_section_screen.dart';
 import 'package:mornye/widgets/service_library_row.dart';
 import 'package:mornye/widgets/coda/coda_action_row.dart';
 import 'package:mornye/widgets/coda/coda_shelf.dart';
@@ -1627,9 +1628,12 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                         codaHeaders(context))
                       for (final service in LibraryService.values)
                         SliverToBoxAdapter(
-                          child: _artists
-                              ? ServiceArtistShelf(service: service)
-                              : ServiceAlbumShelf(service: service),
+                          child: ServiceShelf(
+                            service: service,
+                            section: _artists
+                                ? ServiceSection.artists
+                                : ServiceSection.albums,
+                          ),
                         ),
                     // The rows, or why there are none, fade in as one once read. A
                     // quick read shows no mark first.

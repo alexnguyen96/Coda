@@ -154,3 +154,7 @@ bool isSameSong(Track track, String name, Iterable<String> artists) {
           .map(plainTitle)
           .any((artist) => artist.isNotEmpty && by.contains(artist));
 }
+
+/// A date as a service writes it, or null.
+DateTime? serviceDate(Object? value) =>
+    value is String ? DateTime.tryParse(value) : null;

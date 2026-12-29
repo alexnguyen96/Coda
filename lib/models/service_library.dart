@@ -25,6 +25,9 @@ enum LibraryService {
   String localPlaylistId(String id) => 'pl_${name}_$id';
 }
 
+DateTime? _date(Object? json) =>
+    json is String ? DateTime.tryParse(json) : null;
+
 /// How a playlist of the service stands in the Library.
 enum PlaylistLink {
   /// The Library has a playlist that follows it.
@@ -49,6 +52,7 @@ class ServicePlaylist {
     this.link = PlaylistLink.followed,
     this.keys = const [],
     this.shownCover,
+    this.added,
   });
 
   static ServicePlaylist? fromJson(Object? json) {
@@ -67,6 +71,7 @@ class ServicePlaylist {
           PlaylistLink.followed,
       keys: [...?(json['keys'] as List?)?.whereType<String>()],
       shownCover: json['shownCover'] as String?,
+      added: _date(json['added']),
     );
   }
 
@@ -87,6 +92,12 @@ class ServicePlaylist {
   /// The picture last given to the Library's playlist.
   final String? shownCover;
 
+  /// When it came to the library there; null when the service does not tell.
+  final DateTime? added;
+
+  /// How many songs it has, by the last look at them.
+  int get songs => keys.isEmpty ? count : keys.length;
+
   ServicePlaylist copyWith({
     PlaylistLink? link,
     List<String>? keys,
@@ -102,6 +113,7 @@ class ServicePlaylist {
     link: link ?? this.link,
     keys: keys ?? this.keys,
     shownCover: shownCover == null ? this.shownCover : shownCover(),
+    added: added,
   );
 
   Map<String, Object?> toJson() => {
@@ -114,6 +126,7 @@ class ServicePlaylist {
     'link': link.name,
     'keys': keys,
     'shownCover': ?shownCover,
+    'added': ?added?.toIso8601String(),
   };
 }
 
@@ -126,6 +139,7 @@ class ServiceAlbum {
     this.cover,
     this.year = '',
     this.tracks = const [],
+    this.added,
   });
 
   static ServiceAlbum? fromJson(Object? json) {
@@ -138,6 +152,7 @@ class ServiceAlbum {
       artist: json['artist'] as String? ?? '',
       cover: json['cover'] as String?,
       year: json['year'] as String? ?? '',
+      added: _date(json['added']),
       tracks: [
         for (final track in json['tracks'] as List? ?? const [])
           if (track is Map) Track.fromJson(Map<String, dynamic>.from(track)),
@@ -153,6 +168,9 @@ class ServiceAlbum {
   final String year;
   final List<Track> tracks;
 
+  /// When it came to the library there; null when the service does not tell.
+  final DateTime? added;
+
   /// An album is as explicit as any song on it.
   bool get explicit => tracks.any((track) => track.isExplicit);
 
@@ -162,6 +180,7 @@ class ServiceAlbum {
     'artist': artist,
     'cover': ?cover,
     if (year.isNotEmpty) 'year': year,
+    'added': ?added?.toIso8601String(),
     'tracks': [
       for (final track in tracks)
         track.toJson()..removeWhere((_, value) => value == null),
@@ -171,7 +190,12 @@ class ServiceAlbum {
 
 @immutable
 class ServiceArtist {
-  const ServiceArtist({required this.id, required this.name, this.picture});
+  const ServiceArtist({
+    required this.id,
+    required this.name,
+    this.picture,
+    this.added,
+  });
 
   static ServiceArtist? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -181,6 +205,7 @@ class ServiceArtist {
       id: id,
       name: name,
       picture: json['picture'] as String?,
+      added: _date(json['added']),
     );
   }
 
@@ -188,10 +213,14 @@ class ServiceArtist {
   final String name;
   final String? picture;
 
+  /// When they were followed; null when the service does not tell.
+  final DateTime? added;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'picture': ?picture,
+    'added': ?added?.toIso8601String(),
   };
 }
 

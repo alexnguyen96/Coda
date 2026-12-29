@@ -155,11 +155,15 @@ class CodaSegmentedControl extends StatelessWidget {
   const CodaSegmentedControl({
     super.key,
     required this.labels,
+    this.icons,
     required this.selectedIndex,
     required this.onChanged,
   });
 
   final List<String> labels;
+
+  /// One before each label, which makes the control larger.
+  final List<IconData>? icons;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
 
@@ -171,11 +175,16 @@ class CodaSegmentedControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final scaler = MediaQuery.textScalerOf(context);
-    final height = math.max(29.0, scaler.scale(13) + 14);
-    final style = labelStyle(context);
+    final icons = this.icons;
+    final height = icons == null
+        ? math.max(29.0, scaler.scale(13) + 14)
+        : math.max(36.0, scaler.scale(16) + 16);
+    final style = icons == null
+        ? labelStyle(context)
+        : labelStyle(context)?.copyWith(fontSize: 16);
     const corner = Radius.circular(5);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    // The control is 29 high; its target is a finger's.
+    // The control is lower than its target, which is a finger's.
     return SizedBox(
       height: math.max(44, height),
       child: Row(
@@ -206,15 +215,32 @@ class CodaSegmentedControl extends StatelessWidget {
                         height: height,
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style?.copyWith(
-                            color: index == selectedIndex
-                                ? scheme.onPrimary
-                                : scheme.primary,
-                          ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (icons != null) ...[
+                              Icon(
+                                icons[index],
+                                size: 18,
+                                color: index == selectedIndex
+                                    ? scheme.onPrimary
+                                    : scheme.primary,
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: style?.copyWith(
+                                  color: index == selectedIndex
+                                      ? scheme.onPrimary
+                                      : scheme.primary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
