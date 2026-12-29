@@ -39,6 +39,7 @@ import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
 import 'package:mornye/widgets/error_card.dart';
+import 'package:mornye/widgets/coda/coda_action_row.dart' show codaHeaders;
 import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/downloadable_cover.dart';
 import 'package:mornye/theme/mornye_icons.dart';
@@ -471,7 +472,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
       blurAndScrimBackground: !hasMotion && _coverUrl != null,
       columnNames: isDesktopPlatform && _error == null,
       hero: HeroPictureKind.cover,
-      coverBuilder: hasMotion
+      coverBuilder: hasMotion && !codaHeaders(context)
           ? null
           : (context, coverSize) => _coverUrl != null
                 ? CoverViewerTap(
@@ -705,17 +706,19 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                         forceQualityPicker: forceQualityPicker,
                       ),
                   leadingArtwork: true,
-                  leadingWidth: 48,
+                  leadingWidth: songRowCoverSize(context),
                   leading: DownloadableCover(
                     coverUrl: track.coverUrl,
                     baseName: '${track.artistName} - ${track.name}',
                     enabled: !isSelectionMode && track.coverUrl != null,
                     child: LocalOrNetworkCoverImage(
                       url: track.coverUrl ?? '',
-                      width: 48,
-                      height: 48,
+                      width: songRowCoverSize(context),
+                      height: songRowCoverSize(context),
                       borderRadius: Corners.cover(8),
-                      placeholder: (_) => const TrackCoverPlaceholder(size: 48),
+                      placeholder: (context) => TrackCoverPlaceholder(
+                        size: songRowCoverSize(context),
+                      ),
                     ),
                   ),
                 ),

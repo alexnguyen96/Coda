@@ -93,6 +93,7 @@ class AlbumDetailHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.titlePlaceholder,
+    this.explicit = false,
     required this.expandedHeight,
     required this.showTitleInAppBar,
     this.showTitleListenable,
@@ -111,6 +112,7 @@ class AlbumDetailHeader extends StatelessWidget {
     this.backgroundColor,
     this.immersive = false,
     this.squareArtwork = true,
+    this.bannerSource,
     this.moreMenu,
     this.desktopCompactArtworkSize,
     this.desktopDescription,
@@ -162,6 +164,9 @@ class AlbumDetailHeader extends StatelessWidget {
   final List<List<ContextMenuAction>> Function()? moreMenu;
 
   final String title;
+
+  /// Whether Coda ends the title with the mark of explicit songs.
+  final bool explicit;
 
   /// Keeps the title line in place when a song only supplied an album ID.
   final Widget? titlePlaceholder;
@@ -219,6 +224,10 @@ class AlbumDetailHeader extends StatelessWidget {
 
   /// Ordinary cover art stays 1:1; provider-supplied banners may fill a header.
   final bool squareArtwork;
+
+  /// The picture in [background] where it is not the cover itself. Coda shows
+  /// it in the cover's place only when it is wider than tall.
+  final String? bannerSource;
 
   /// Shrinks long titles so up to three lines fit the header.
   double _titleFontSize() {
@@ -2302,13 +2311,22 @@ class HeaderMetaItem extends StatelessWidget {
         ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       );
     }
+    final thin = codaHeaders(context);
     // A Mornye computer sets the details in 12pt, as the reference.
     final textStyle = TextStyle(
       color: context.isMornye || desktop
           ? scheme.onSurfaceVariant
           : scheme.onSurface,
-      fontSize: context.isMornye && desktop ? 12 : 13,
-      fontWeight: desktop ? FontWeight.w600 : FontWeight.w500,
+      fontSize: thin
+          ? 12.5
+          : context.isMornye && desktop
+          ? 12
+          : 13,
+      fontWeight: thin && !context.isPaper
+          ? FontWeight.w400
+          : desktop
+          ? FontWeight.w600
+          : FontWeight.w500,
     );
     if (icon == null) return Text(label, style: textStyle);
     return Row(
@@ -2316,7 +2334,7 @@ class HeaderMetaItem extends StatelessWidget {
       children: [
         AppIcon(
           icon,
-          size: 15,
+          size: thin ? 13 : 15,
           color: desktop ? scheme.onSurfaceVariant : scheme.onSurface,
         ),
         const SizedBox(width: 4),

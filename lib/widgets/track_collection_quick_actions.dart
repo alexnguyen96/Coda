@@ -185,7 +185,7 @@ class TrackCollectionQuickActions extends ConsumerWidget {
       padding: EdgeInsets.zero,
       constraints: dense
           ? const BoxConstraints(minWidth: 32, minHeight: 32)
-          : const BoxConstraints(minWidth: 48, minHeight: 48),
+          : songRowButton(context),
       style: dense
           ? IconButton.styleFrom(
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,

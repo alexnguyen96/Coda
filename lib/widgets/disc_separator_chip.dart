@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -14,6 +15,23 @@ class DiscSeparatorChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    if (context.isCoda && !isDesktopPlatform) {
+      return Semantics(
+        header: true,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            CodaTheme.pageInset,
+            14,
+            CodaTheme.pageInset,
+            5,
+          ),
+          child: Text(
+            context.l10n.downloadedAlbumDiscHeader(discNumber),
+            style: CodaTheme.caption(context),
+          ),
+        ),
+      );
+    }
     if (context.isMornye) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),

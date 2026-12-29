@@ -54,7 +54,7 @@ abstract final class CodaTheme {
     rowPaddingH: pageInset,
     rowPaddingV: 9,
     trackRowPaddingV: 9,
-    headerSubtitleSize: 17,
+    headerSubtitleSize: 15,
   );
 
   /// iOS 9's grays on a phone. A computer keeps the window grays of its

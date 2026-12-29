@@ -11,6 +11,7 @@ import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -396,6 +397,7 @@ Widget buildTrackListFooter(
   // A Mornye phone writes the platform's album footer: a long date and
   // "12 songs, 53 minutes" in body text.
   final phone = context.isMornye && !isDesktopPlatform;
+  final coda = context.isCoda && phone;
   final lines = <String>[];
   final hasReleaseDate =
       releaseDate != null &&
@@ -426,10 +428,12 @@ Widget buildTrackListFooter(
           ? TrackTableLayout.albumNoteStart
           : isDesktopPlatform && context.isMornye
           ? TrackTableLayout.titleStartFor(context)
+          : coda
+          ? CodaTheme.pageInset
           : 20);
   return SliverToBoxAdapter(
     child: Padding(
-      padding: EdgeInsets.fromLTRB(inset, phone ? 16 : 8, inset, 8),
+      padding: EdgeInsets.fromLTRB(inset, phone && !coda ? 16 : 8, inset, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -440,7 +444,7 @@ Widget buildTrackListFooter(
                 line,
                 style: TextStyle(
                   color: colorScheme.onSurfaceVariant,
-                  fontSize: phone ? 15 : 13,
+                  fontSize: phone && !coda ? 15 : 13,
                   height: phone ? 20 / 15 : null,
                   fontWeight: phone ? FontWeight.w400 : FontWeight.w500,
                 ),

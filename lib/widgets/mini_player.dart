@@ -2085,6 +2085,7 @@ class _MiniPlayerCoverState extends ConsumerState<_MiniPlayerCover> {
             fallback: const SizedBox.shrink(),
             controller: controller,
             fadeDuration: Duration.zero,
+            alignment: context.isCoda ? Alignment.center : Alignment.topCenter,
             // Hidden or covered while a player moves over the bar.
             keepsUnderlayLive: false,
           ),

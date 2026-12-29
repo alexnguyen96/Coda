@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/coda_theme.dart';
+import 'package:mornye/theme/coda_tint.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/status_icons.dart';
 import 'package:mornye/widgets/coda/coda_action_row.dart';
@@ -10,8 +11,9 @@ import 'package:mornye/widgets/coda/coda_chrome.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 
 /// The top of an artist's page as iOS 9 had it: a picture from side to side
-/// under the bar, and at its foot the name and what the page can do, both in
-/// white. The bar fills in once the picture has gone.
+/// under the bar that fades into the page, and at its foot the name in thin
+/// white over a quiet line, with what the page can do at the end of that
+/// line. The bar fills in once the picture has gone.
 class CodaPictureHeader {
   const CodaPictureHeader({
     required this.title,
@@ -52,10 +54,12 @@ class CodaPictureHeader {
   final String? barTitle;
   final List<Widget> barActions;
 
-  static double _height(double width, double viewport) => math.min(
-    (width * 0.72).clamp(200.0, 380.0),
-    math.max(180.0, viewport * 0.6),
-  );
+  /// A picture that fades into its page is taller by about what fades.
+  static double _height(double width, double viewport, {bool fades = true}) =>
+      math.min(
+        (width * (fades ? 0.92 : 0.72)).clamp(200.0, fades ? 460.0 : 380.0),
+        math.max(180.0, viewport * 0.6),
+      );
 
   List<Widget> slivers(BuildContext context) {
     final details = this.details;
@@ -74,7 +78,8 @@ class CodaPictureHeader {
         CodaRevealBar(
           title: barTitle ?? title,
           always: barTitle != null,
-          revealAt: (width, viewport) => _height(width, viewport) - 30,
+          revealAt: (width, viewport) =>
+              _height(width, viewport, fades: false) - 30,
           leading: leading,
           actions: barActions,
         ),
@@ -82,6 +87,7 @@ class CodaPictureHeader {
           select: (constraints) => _height(
             constraints.crossAxisExtent,
             constraints.viewportMainAxisExtent,
+            fades: false,
           ),
           builder: (context, height) => SliverToBoxAdapter(
             child: SizedBox(
@@ -201,6 +207,40 @@ class _Picture extends StatelessWidget {
   final CodaPictureHeader header;
   final bool under;
 
+  /// How far the picture is gone, from its top to its foot.
+  Gradient _shade(BuildContext context) {
+    final top = Colors.black.withValues(alpha: under ? 0.42 : 0);
+    final page = CodaTint.of(context);
+    if (page == null) {
+      return LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: const [0, 0.36, 0.5, 1],
+        colors: [
+          top,
+          Colors.transparent,
+          Colors.transparent,
+          Colors.black.withValues(alpha: context.isPaper ? 0.85 : 0.66),
+        ],
+      );
+    }
+    final clear = page.withValues(alpha: 0);
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: const [0, 0.3, 0.3, 0.48, 0.72, 0.9, 1],
+      colors: [
+        top,
+        Colors.transparent,
+        clear,
+        clear,
+        page.withValues(alpha: 0.62),
+        page.withValues(alpha: 0.95),
+        page,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -210,37 +250,37 @@ class _Picture extends StatelessWidget {
         // Taps reach the picture, which may open the viewer.
         IgnorePointer(
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.36, 0.5, 1],
-                colors: [
-                  Colors.black.withValues(alpha: under ? 0.42 : 0),
-                  Colors.transparent,
-                  Colors.transparent,
-                  Colors.black.withValues(alpha: context.isPaper ? 0.85 : 0.66),
-                ],
-              ),
-            ),
+            decoration: BoxDecoration(gradient: _shade(context)),
           ),
         ),
         PositionedDirectional(
           start: CodaTheme.pageInset,
           end: 6,
-          bottom: 12,
+          bottom: 4,
           child: _foot(context),
         ),
       ],
     );
   }
 
-  /// The name with the buttons at the end of its line, or under it where the
-  /// line is too short for both.
+  /// The name over a line that has the quiet words at its start and the
+  /// buttons at its end. Without those words the buttons stand beside the
+  /// name, or under it where the line is too short for both.
   Widget _foot(BuildContext context) {
     final note = header.note;
     final badge = header.badge;
     final actions = header.actions;
+    final buttons = actions == null
+        ? null
+        : CodaSliverNavBar.bare(
+            context,
+            CodaPlaced(place: CodaPlace.icons, whole: true, child: actions),
+            color: Colors.white,
+          );
+    final name = Padding(
+      padding: EdgeInsets.only(bottom: note == null ? 5 : 0),
+      child: header.identity,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -253,38 +293,37 @@ class _Picture extends StatelessWidget {
               child: badge,
             ),
           ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+        if (note == null)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [name, ?buttons],
+          )
+        else ...[
+          Align(alignment: AlignmentDirectional.bottomStart, child: name),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: CodaActions.cell),
+            child: Row(
               children: [
-                header.identity,
-                if (note != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      note,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.white.withValues(
-                          alpha: context.isPaper ? 1 : 0.85,
-                        ),
+                Expanded(
+                  child: Text(
+                    note,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      color: Colors.white.withValues(
+                        alpha: context.isPaper ? 1 : 0.8,
                       ),
                     ),
                   ),
+                ),
+                ?buttons,
               ],
             ),
-            if (actions != null)
-              CodaSliverNavBar.bare(
-                context,
-                CodaPlaced(place: CodaPlace.icons, whole: true, child: actions),
-                color: Colors.white,
-              ),
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }

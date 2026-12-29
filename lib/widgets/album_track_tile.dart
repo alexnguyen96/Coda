@@ -181,7 +181,10 @@ class AlbumTrackTile extends ConsumerWidget {
           (trackNumber ?? 0) > 0 ? '$trackNumber' : '-',
           // Material phone numbers take even widths; Mornye keeps its own.
           style: TextStyle(
-            fontWeight: FontWeight.w500,
+            fontSize: codaSongRows(context) ? 15 : null,
+            fontWeight: codaSongRows(context)
+                ? FontWeight.w400
+                : FontWeight.w500,
             fontFeatures: !context.isMornye && !isDesktopPlatform
                 ? const [FontFeature.tabularFigures()]
                 : null,
@@ -207,6 +210,8 @@ class AlbumTrackTile extends ConsumerWidget {
           ? Builder(
               builder: (button) => AppIconButton(
                 tooltip: MaterialLocalizations.of(button).showMenuTooltip,
+                constraints: songRowButton(button),
+                padding: EdgeInsets.zero,
                 icon: Icon(
                   CupertinoIcons.ellipsis,
                   size: 18,

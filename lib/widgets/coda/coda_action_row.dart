@@ -97,14 +97,14 @@ class CodaActions extends StatelessWidget {
   final List<Widget> icons;
 
   /// A glyph's square where there is room for it.
-  static const double cell = 44;
+  static const double cell = 42;
 
   Widget _glyph(CodaAction action, {Key? key}) => Builder(
     builder: (context) => IconButton(
       key: key,
       tooltip: action.label,
       onPressed: action.onPressed,
-      icon: AppIcon(mornyeIconFor(action.icon), size: 22),
+      icon: AppIcon(mornyeIconFor(action.icon), size: 21),
     ),
   );
 
@@ -176,7 +176,7 @@ class _ShuffleLine extends StatelessWidget {
               border: Border.symmetric(horizontal: codaHairline(context)),
             ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 46),
+              constraints: const BoxConstraints(minHeight: 42),
               child: Row(
                 children: [
                   Expanded(
@@ -185,13 +185,13 @@ class _ShuffleLine extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 16,
                         color: color,
                         fontWeight: context.isPaper ? FontWeight.w600 : null,
                       ),
                     ),
                   ),
-                  Icon(CupertinoIcons.shuffle, size: 20, color: color),
+                  Icon(CupertinoIcons.shuffle, size: 19, color: color),
                   const SizedBox(width: 10),
                 ],
               ),

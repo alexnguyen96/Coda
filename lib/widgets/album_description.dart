@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/editorial_notes.dart';
@@ -586,6 +587,7 @@ class _AlbumDescriptionState extends State<AlbumDescription> {
       return _boxPreview(context, text, more);
     }
     final desktop = context.isMornye && isDesktopPlatform;
+    final coda = context.isCoda && !isDesktopPlatform;
     final previewStyle = desktop
         ? theme.textTheme.bodyMedium?.copyWith(
             fontSize: 13,
@@ -593,12 +595,19 @@ class _AlbumDescriptionState extends State<AlbumDescription> {
             color: theme.colorScheme.onSurfaceVariant,
           )
         : theme.textTheme.bodyLarge?.copyWith(
-            fontSize: context.isMornye ? 17 : 16,
-            height: 1.4,
+            fontSize: coda
+                ? 13
+                : context.isMornye
+                ? 17
+                : 16,
+            height: coda ? 1.3 : 1.4,
+            letterSpacing: coda ? 0 : null,
             color: theme.colorScheme.onSurfaceVariant,
           );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: EdgeInsets.symmetric(
+        horizontal: coda ? CodaTheme.pageInset : 20,
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final hasMore = _measureHasMore(
@@ -642,6 +651,7 @@ class _AlbumDescriptionState extends State<AlbumDescription> {
                         Text(
                           context.isMornye ? more.toUpperCase() : more,
                           style: theme.textTheme.labelLarge?.copyWith(
+                            fontSize: coda ? 12 : null,
                             fontWeight: FontWeight.w600,
                             color: theme.colorScheme.onSurface,
                           ),

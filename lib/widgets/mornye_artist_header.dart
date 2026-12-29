@@ -116,12 +116,13 @@ class _MornyeArtistSurfaceState extends State<MornyeArtistSurface> {
     // app accent; artist pages keep their artwork tint.
     if (isDesktopPlatform && widget.neutralActions) return widget.child;
     if (codaHeaders(context)) {
-      // iOS 9 gave an album the color of its cover and left an artist white,
-      // or black in the dark. The bars around the page keep their own.
+      // iOS 9 gave an album the color of its cover and an artist that of the
+      // photo. The bars around the page keep their own.
       ShellNavigationService.clearChromeBrightness(this);
       return CodaCoverGround(
-        source: widget.neutralActions ? widget.imageSource : null,
+        source: widget.imageSource,
         previewSource: widget.previewSource,
+        photo: !widget.neutralActions,
         child: widget.child,
       );
     }

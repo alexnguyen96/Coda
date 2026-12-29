@@ -4,6 +4,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
@@ -76,6 +77,23 @@ bool albumRowOmitsArtist(
     context.isMornye &&
     albumArtist != null &&
     artist.trim().toLowerCase() == albumArtist.trim().toLowerCase();
+
+/// Whether song rows take the close lines of iOS 9: on a Coda phone or
+/// tablet.
+bool codaSongRows(BuildContext context) => context.isCoda && !isDesktopPlatform;
+
+/// The room a song's number has in a list whose other rows give it [width].
+double songNumberWidth(BuildContext context, double width) =>
+    codaSongRows(context) ? 24 : width;
+
+/// The room of each button at the end of a song's row.
+BoxConstraints songRowButton(BuildContext context) => codaSongRows(context)
+    ? const BoxConstraints(minWidth: 42, minHeight: 44)
+    : const BoxConstraints(minWidth: 48, minHeight: 48);
+
+/// The side of the cover before a song of a playlist.
+double songRowCoverSize(BuildContext context) =>
+    codaSongRows(context) ? 44 : 48;
 
 /// Space between a Material collection header and the rows under it. Mornye's
 /// plain header needs none.
@@ -272,10 +290,12 @@ class TrackCard extends StatelessWidget {
   /// Flat Material rows keep their content on the 16dp page margin, so the
   /// current or selected fill reaches 12dp past it on either side.
   static EdgeInsets _flatMargin(BuildContext context, AppTokens tokens) =>
-      EdgeInsets.symmetric(
-        horizontal: _classicFlat(context) ? tokens.gapSm : tokens.gapXs,
-        vertical: 2,
-      );
+      codaSongRows(context)
+      ? EdgeInsets.zero
+      : EdgeInsets.symmetric(
+          horizontal: _classicFlat(context) ? tokens.gapSm : tokens.gapXs,
+          vertical: 2,
+        );
 
   static EdgeInsetsDirectional _contentPadding(
     BuildContext context,
@@ -283,11 +303,25 @@ class TrackCard extends StatelessWidget {
     TrackCardStyle style, {
     required bool singleLine,
     required bool dense,
+    bool numbered = false,
   }) {
     if (style == TrackCardStyle.filled) {
       return EdgeInsetsDirectional.symmetric(
         horizontal: tokens.gapMd,
         vertical: dense ? tokens.gapSm : tokens.gapMd,
+      );
+    }
+    if (codaSongRows(context)) {
+      final vertical = singleLine
+          ? 0.0
+          : numbered
+          ? _codaNumberedPadding
+          : _codaRowPadding;
+      return EdgeInsetsDirectional.fromSTEB(
+        CodaTheme.pageInset,
+        vertical,
+        4,
+        vertical,
       );
     }
     final vertical = singleLine
@@ -305,20 +339,54 @@ class TrackCard extends StatelessWidget {
 
   static const _subtitleGap = SizedBox(height: 2);
 
+  /// Over and under two lines, or a cover, in a Coda row. A row of one line
+  /// is as tall.
+  static const _codaRowPadding = 6.0;
+  static const _codaNumberedPadding = 2.0;
+  static const _codaRowHeight = 46.0;
+
+  /// The words under a title of a Coda row.
+  static const _codaDetail = TextStyle(
+    fontSize: 12.5,
+    height: 1.2,
+    letterSpacing: 0,
+  );
+
   static Text _title(
-    String title,
-    TextTheme theme, {
+    BuildContext context,
+    String title, {
     bool current = false,
     Color? color,
-  }) => Text(
-    title,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: theme.bodyLarge?.copyWith(
-      fontWeight: current ? FontWeight.w700 : FontWeight.w500,
-      color: color,
-    ),
-  );
+  }) {
+    final coda = codaSongRows(context);
+    return Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+        fontSize: coda ? 16 : null,
+        height: coda ? 1.2 : null,
+        letterSpacing: coda ? -0.3 : null,
+        fontWeight: current
+            ? FontWeight.w700
+            : coda && !context.isPaper
+            ? FontWeight.w400
+            : FontWeight.w500,
+        color: color,
+      ),
+    );
+  }
+
+  /// What lies between a row's number or cover and its words.
+  static double _leadingGap(
+    BuildContext context,
+    AppTokens tokens,
+    double? leadingWidth,
+  ) => !codaSongRows(context)
+      ? tokens.gapMd
+      : (leadingWidth ?? tokens.coverList) < tokens.coverCompact
+      ? 8
+      : 10;
 
   /// Measures a Library row that will be discarded during layout. Keep the
   /// actual text and its available width, without mounting a card, artwork,
@@ -352,7 +420,10 @@ class TrackCard extends StatelessWidget {
         // Only the sum across matters for the text width, so the
         // directional insets need not be resolved.
         padding: EdgeInsets.fromLTRB(
-          margin.left + padding.start + cover + tokens.gapMd,
+          margin.left +
+              padding.start +
+              cover +
+              _leadingGap(context, tokens, cover),
           margin.top + padding.top,
           margin.right + padding.end + button + tokens.gapSm,
           margin.bottom + padding.bottom + divider,
@@ -364,11 +435,7 @@ class TrackCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _title(title, Theme.of(context).textTheme),
-              _subtitleGap,
-              subtitle,
-            ],
+            children: [_title(context, title), _subtitleGap, subtitle],
           ),
         ),
       );
@@ -397,6 +464,8 @@ class TrackCard extends StatelessWidget {
     final bars =
         current ||
         isCurrent && HSVColor.fromColor(colorScheme.primary).saturation < 0.1;
+    final coda = codaSongRows(context);
+    final leadingGap = _leadingGap(context, tokens, leadingWidth);
     final filled = style == TrackCardStyle.filled;
     final borderRadius =
         (filled ? TrackCardSegment.radiusOf(context) : null) ??
@@ -418,6 +487,7 @@ class TrackCard extends StatelessWidget {
       style,
       singleLine: singleLine,
       dense: dense,
+      numbered: leadingWidth != null && leadingWidth! < tokens.coverCompact,
     );
 
     // Material selection and the current track use solid roles. A selected
@@ -504,9 +574,9 @@ class TrackCard extends StatelessWidget {
         : leading;
 
     final titleText = _title(
+      context,
       title,
-      theme.textTheme,
-      current: current,
+      current: current || (isCurrent && context.isPaper),
       // Mornye marks the current track with its accent.
       color: isCurrent && !material ? colorScheme.primary : contentColor,
     );
@@ -545,7 +615,9 @@ class TrackCard extends StatelessWidget {
           Container(
             padding: contentPadding,
             constraints: singleLine
-                ? BoxConstraints(minHeight: tokens.minTouchTarget)
+                ? BoxConstraints(
+                    minHeight: coda ? _codaRowHeight : tokens.minTouchTarget,
+                  )
                 : null,
             child: SelectionShift(
               selecting: isSelectionMode,
@@ -568,7 +640,7 @@ class TrackCard extends StatelessWidget {
                     style: supportingStyle,
                     child: rowLeading,
                   ),
-                  SizedBox(width: tokens.gapMd),
+                  SizedBox(width: leadingGap),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -601,7 +673,9 @@ class TrackCard extends StatelessWidget {
                         if (subtitle != null) ...[
                           _subtitleGap,
                           DefaultTextStyle.merge(
-                            style: supportingStyle,
+                            style: coda
+                                ? _codaDetail.merge(supportingStyle)
+                                : supportingStyle,
                             child: subtitle!,
                           ),
                         ],
@@ -628,7 +702,7 @@ class TrackCard extends StatelessWidget {
                       SizedBox(width: tokens.gapMd - contentPadding.end),
                   ],
                   if (rowEnd != null) ...[
-                    SizedBox(width: tokens.gapSm),
+                    SizedBox(width: coda ? 0 : tokens.gapSm),
                     rowEnd,
                   ],
                 ],
@@ -691,12 +765,14 @@ class TrackCard extends StatelessWidget {
             Padding(
               padding: EdgeInsetsDirectional.only(
                 start: closesList
-                    ? tokens.gapSm + tokens.gapMd
+                    ? coda
+                          ? CodaTheme.pageInset
+                          : tokens.gapSm + tokens.gapMd
                     : cardMargin.resolve(TextDirection.ltr).left +
                           contentPadding.start +
                           (leadingWidth ?? tokens.coverList) +
-                          tokens.gapMd,
-                end: 20,
+                          leadingGap,
+                end: coda ? CodaTheme.pageInset : 20,
               ),
               // A light line on a dark page and a dark one on a light page.
               child: Divider(

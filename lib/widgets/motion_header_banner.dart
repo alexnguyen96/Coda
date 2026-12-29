@@ -37,7 +37,11 @@ class MotionHeaderBanner extends ConsumerStatefulWidget {
     this.controller,
     this.fadeDuration,
     this.keepsUnderlayLive = true,
+    this.alignment = Alignment.topCenter,
   });
+
+  /// The part of the video that stays where its shape is not the banner's.
+  final Alignment alignment;
 
   /// Number of banners actively playing video on screen. Underlays skip
   /// snapshotting while a video banner is playing so motion artwork stays live.
@@ -290,7 +294,7 @@ class _MotionHeaderBannerState extends ConsumerState<MotionHeaderBanner>
           child: showVideo
               ? FittedBox(
                   fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
+                  alignment: widget.alignment,
                   clipBehavior: Clip.hardEdge,
                   child: SizedBox(
                     width: controller.value.size.width,

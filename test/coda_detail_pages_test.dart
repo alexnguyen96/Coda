@@ -126,6 +126,89 @@ void main() {
     }
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets('an artist has the dark tone of the photo, in the '
+        '${brightness.name}', (tester) async {
+      await pumpCoda(
+        tester,
+        home: const ArtistScreen(
+          artistId: 'ann',
+          artistName: 'Ann',
+          extensionId: 'example',
+          headerImageUrl: 'https://example.com/ann.jpg',
+          topTracks: [],
+          albums: [],
+        ),
+        brightness: brightness,
+      );
+      await settleCoda(tester);
+      final page = tester.element(find.byType(CodaActions).first);
+      final scheme = Theme.of(page).colorScheme;
+      expect(CodaTint.of(page), scheme.surface);
+      expect(scheme.surface.computeLuminance(), lessThan(0.05));
+      expect((scheme.onSurface, scheme.primary), (Colors.white, Colors.white));
+      // Reading a photo that never arrives is given up.
+      await tester.pump(const Duration(seconds: 6));
+    });
+  }
+
+  testWidgets('the listeners stand under the name, level with the buttons', (
+    tester,
+  ) async {
+    await pumpCoda(tester, home: _artist());
+    await settleCoda(tester);
+    final note = tester.getRect(find.textContaining('1.2K'));
+    final shuffle = tester.getRect(find.byTooltip('Shuffle'));
+    expect(note.center.dy, closeTo(shuffle.center.dy, 1));
+    expect(note.right, lessThanOrEqualTo(shuffle.left));
+    final name = tester.getRect(find.text('Ann').first);
+    expect(name.bottom, lessThanOrEqualTo(note.top));
+    expect(name.left, note.left);
+  });
+
+  testWidgets('an explicit album is told from the clean one of its name', (
+    tester,
+  ) async {
+    const long = 'A Very Long Name That No Cover Is Wide Enough For';
+    final albums = [
+      for (final (index, explicit) in [true, false].indexed)
+        ArtistAlbum(
+          id: 'long$index',
+          name: long,
+          releaseDate: '2020-01-01',
+          totalTracks: 9,
+          albumType: 'album',
+          artists: 'Ann',
+          explicit: explicit,
+        ),
+    ];
+    await pumpCoda(
+      tester,
+      home: ArtistScreen(
+        artistId: 'ann',
+        artistName: 'Ann',
+        extensionId: 'example',
+        topTracks: [_track(0)],
+        albums: albums,
+      ),
+    );
+    await settleCoda(tester);
+    await tester.dragFrom(const Offset(200, 500), const Offset(0, -300));
+    await settleCoda(tester);
+    final captions = find.byType(CodaCoverCaption);
+    expect(captions, findsNWidgets(2));
+    final marks = find.descendant(
+      of: captions,
+      matching: find.byIcon(Icons.explicit),
+    );
+    // The mark stays inside the cover's width, after the cut name.
+    expect(marks, findsOneWidget);
+    final caption = tester.getRect(captions.first);
+    final mark = tester.getRect(marks);
+    expect(mark.right, lessThanOrEqualTo(caption.right));
+    expect(caption.contains(mark.center), isTrue);
+  });
+
   test('white can be read on the page of any cover', () {
     double contrast(Color page) => 1.05 / (page.computeLuminance() + 0.05);
     for (final brightness in Brightness.values) {
@@ -142,6 +225,11 @@ void main() {
               contrast(CodaTint.page(cover, brightness)),
               greaterThan(5.4),
               reason: '$cover $brightness',
+            );
+            expect(
+              contrast(CodaTint.photoPage(cover)),
+              greaterThan(9),
+              reason: 'photo $cover',
             );
           }
         }

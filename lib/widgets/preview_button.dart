@@ -11,6 +11,7 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/motion/glyph_swap.dart';
+import 'package:mornye/widgets/track_card.dart' show songRowButton;
 
 /// How the preview of a song stands and what a press does. With [ofPlayer]
 /// it is the song itself, which the player is on.
@@ -52,9 +53,9 @@ class PreviewButton extends ConsumerWidget {
     this.builder,
   });
 
-  BoxConstraints get _constraints => dense
+  BoxConstraints _constraints(BuildContext context) => dense
       ? const BoxConstraints(minWidth: 32, minHeight: 32)
-      : const BoxConstraints(minWidth: 48, minHeight: 48);
+      : songRowButton(context);
 
   ButtonStyle? get _style => dense
       ? IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap)
@@ -173,7 +174,7 @@ class PreviewButton extends ConsumerWidget {
       return AppIconButton(
         iconSize: size,
         padding: EdgeInsets.zero,
-        constraints: _constraints,
+        constraints: _constraints(context),
         style: _style,
         icon: GlyphSwap(
           key: const ValueKey('main-track'),
@@ -251,7 +252,7 @@ class PreviewButton extends ConsumerWidget {
     return AppIconButton(
       iconSize: size,
       padding: EdgeInsets.zero,
-      constraints: _constraints,
+      constraints: _constraints(context),
       style: _style,
       // Play, the spinner and pause trade places on a spring.
       icon: GlyphSwap(value: status, child: icon),

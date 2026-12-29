@@ -7,14 +7,15 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/settled_blur.dart';
 
-/// Gives a whole page the color of its cover with everything on it in white,
-/// as iOS 9 did an album. Without a cover, and on paper, the page keeps the
-/// app's own colors.
+/// Gives a whole page the color of its cover, or of its artist's photo, with
+/// everything on it in white, as iOS 9 did. Without a picture, and on paper,
+/// the page keeps the app's own colors, but has no accent then either.
 class CodaCoverGround extends StatefulWidget {
   const CodaCoverGround({
     super.key,
     required this.source,
     this.previewSource,
+    this.photo = false,
     required this.child,
   });
 
@@ -22,6 +23,9 @@ class CodaCoverGround extends StatefulWidget {
 
   /// The small copy of the cover the page was opened from.
   final String? previewSource;
+
+  /// Whether [source] is the photo of an artist, which has a darker page.
+  final bool photo;
   final Widget child;
 
   @override
@@ -33,11 +37,20 @@ class _CodaCoverGroundState extends State<CodaCoverGround> {
   Color? _page;
   late ThemeData _tinted;
 
-  ThemeData _themeOf(BuildContext context, Color page) {
+  ThemeData _themeOf(BuildContext context, Color? page) {
     final base = Theme.of(context);
     if (identical(base, _base) && page == _page) return _tinted;
     _base = base;
     _page = page;
+    if (page == null) {
+      final scheme = base.colorScheme;
+      return _tinted = base.copyWith(
+        colorScheme: scheme.copyWith(
+          primary: scheme.onSurface,
+          onPrimary: scheme.surface,
+        ),
+      );
+    }
     final dark = MornyeTheme.fromContext(context, brightness: Brightness.dark);
     Color over(double alpha) =>
         Color.alphaBlend(Colors.white.withValues(alpha: alpha), page);
@@ -79,12 +92,12 @@ class _CodaCoverGroundState extends State<CodaCoverGround> {
                 ? CoverPalette.peekSourceColor(preview)
                 : null);
         // Gray until the cover is read: closer to any color than white is.
-        final page = takes
-            ? CodaTint.page(cover ?? Colors.grey, brightness)
-            : null;
-        final theme = page == null
-            ? Theme.of(context)
-            : _themeOf(context, page);
+        final page = !takes
+            ? null
+            : widget.photo
+            ? CodaTint.photoPage(cover ?? Colors.grey)
+            : CodaTint.page(cover ?? Colors.grey, brightness);
+        final theme = _themeOf(context, page);
         return CodaTint(
           color: page,
           child: Theme(

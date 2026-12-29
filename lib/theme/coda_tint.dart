@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-/// Marks a page that has taken the color of its cover, as an album has in
-/// iOS 9, with that color. Bars and bands on it go by it instead of by the
+/// Marks a page that has taken the color of its cover or its photo, as an
+/// album and an artist have in iOS 9, with that color. Bars and bands on it go by it instead of by the
 /// light or the dark.
 class CodaTint extends InheritedWidget {
   const CodaTint({super.key, required this.color, required super.child});
@@ -28,6 +28,16 @@ class CodaTint extends InheritedWidget {
       page = page.withLightness(page.lightness - 0.01);
     }
     return page.toColor();
+  }
+
+  /// The page of an artist whose photo averages to [photo]: near to black, as
+  /// the photo fades into it, in the light and in the dark.
+  static Color photoPage(Color photo) {
+    final color = HSLColor.fromColor(photo);
+    return color
+        .withSaturation((color.saturation * 0.6).clamp(0.0, 0.32))
+        .withLightness(0.07 + color.lightness * 0.09)
+        .toColor();
   }
 
   /// White has a contrast of 5.5 on it, which leaves room for quiet text.

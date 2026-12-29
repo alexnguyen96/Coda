@@ -6,6 +6,7 @@ import 'package:mornye/providers/player_artwork_video_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 
@@ -96,6 +97,7 @@ class _MornyePlayerArtworkState extends ConsumerState<MornyePlayerArtwork> {
             fallback: const SizedBox.shrink(),
             controller: controller,
             fadeDuration: Duration.zero,
+            alignment: context.isCoda ? Alignment.center : Alignment.topCenter,
             onAspectRatioChanged: (ratio) {
               if (_shown.source == widget.videoUrl) {
                 widget.onAspectRatioChanged?.call(ratio);

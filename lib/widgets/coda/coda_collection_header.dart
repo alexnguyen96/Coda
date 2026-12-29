@@ -15,15 +15,19 @@ import 'package:mornye/widgets/collection_hero/collection_hero.dart'
 import 'package:mornye/widgets/collection_hero/hero_scope.dart'
     show DetailsAtStart;
 import 'package:mornye/widgets/header_toolbar_actions.dart';
+import 'package:mornye/widgets/marked_name.dart';
+import 'package:mornye/widgets/motion_header_banner.dart';
 
 /// The side of the cover beside an album's name.
-double codaHeaderCoverSize(double width) => (width * 0.345).clamp(104.0, 176.0);
+double codaHeaderCoverSize(double width) => (width * 0.31).clamp(104.0, 168.0);
 
 /// The top of an album, a playlist or a song's page as iOS 9 had it, over the
 /// blurred cover: a small cover with Play on it, the name, the artist and the
 /// page's buttons beside it, and Shuffle in a row under both. A picture that
-/// is wider than tall, or that moves, takes the whole width over the name
-/// instead, with the buttons on it.
+/// is wider than tall takes the whole width over the name instead, with the
+/// buttons on it; one that moves plays in the cover's place, whatever its
+/// shape, as it comes square or taller than wide and has words up to its
+/// sides.
 List<Widget> codaCollectionHeader(
   BuildContext context,
   AlbumDetailHeader header,
@@ -41,46 +45,44 @@ List<Widget> codaCollectionHeader(
       barActions: header.appBarActions ?? const [],
     ).slivers(context);
   }
-  final spans = !header.squareArtwork || header.coverBuilder == null;
-  double? ratioOf() {
-    if (spans) return _movingRatio;
-    final ratio = CoverShape.peek(header.paletteSource);
-    return CoverShape.isWide(ratio) ? ratio : null;
-  }
+  final picture = header.bannerSource ?? header.paletteSource;
+  final moving = header.background is MotionHeaderBanner;
+  double? wide(double? ratio) =>
+      !moving && CoverShape.isWide(ratio) ? ratio : null;
 
   // While songs are picked or moved, the bar has what that takes.
   final picks = header.appBarTitle != null;
   final barActions = header.appBarActions ?? const <Widget>[];
-  final below =
+  final roomy =
       !picks &&
-      !spans &&
       header.actions != null &&
       barActions.isNotEmpty &&
       MediaQuery.sizeOf(context).width >= _roomForAll;
   return [
-    CodaRevealBar(
-      title: header.appBarTitle ?? header.title,
-      always: picks || header.showTitleInAppBar,
-      clear: CodaTint.of(context) != null,
-      actionsBelow: below,
-      revealAt: (width, viewport) => switch (ratioOf()) {
-        final ratio? => _spanHeight(width, viewport, ratio) + 36,
-        null => 48,
-      },
-      leading: header.leading,
-      actions: barActions,
+    CoverShapeBuilder(
+      url: picture,
+      builder: (context, ratio) => CodaRevealBar(
+        title: header.appBarTitle ?? header.title,
+        always: picks || header.showTitleInAppBar,
+        clear: CodaTint.of(context) != null,
+        actionsBelow: roomy && wide(ratio) == null,
+        revealAt: (width, viewport) => switch (wide(ratio)) {
+          final ratio? => _spanHeight(width, viewport, ratio) + 36,
+          null => 40,
+        },
+        leading: header.leading,
+        actions: barActions,
+      ),
     ),
     SliverToBoxAdapter(
-      child: spans
-          ? _CollectionTop(header: header, ratio: _movingRatio)
-          : CoverShapeBuilder(
-              url: header.paletteSource,
-              builder: (context, ratio) => _CollectionTop(
-                header: header,
-                ratio: CoverShape.isWide(ratio) ? ratio : null,
-                more: below ? barActions : const [],
-              ),
-            ),
+      child: CoverShapeBuilder(
+        url: picture,
+        builder: (context, ratio) => _CollectionTop(
+          header: header,
+          ratio: wide(ratio),
+          more: roomy && wide(ratio) == null ? barActions : const [],
+        ),
+      ),
     ),
   ];
 }
@@ -99,9 +101,6 @@ int _buttonsIn(Widget widget) => switch (widget) {
   _ => 2,
 };
 
-/// Moving covers come square or taller than wide. Their middle is shown.
-const _movingRatio = 4 / 3;
-
 double _spanHeight(double width, double viewport, double ratio) =>
     math.min(width / ratio.clamp(1.2, 3), math.max(160, viewport * 0.5));
 
@@ -119,7 +118,7 @@ class CodaPictureName extends StatelessWidget {
     fontSize: 28,
     height: 1.15,
     letterSpacing: -0.4,
-    fontWeight: context.isPaper ? FontWeight.w700 : FontWeight.w500,
+    fontWeight: context.isPaper ? FontWeight.w700 : FontWeight.w300,
     color: Colors.white,
     shadows: context.isPaper
         ? null
@@ -184,7 +183,7 @@ class _CollectionTop extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _beside(context, codaHeaderCoverSize(width)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 11),
               _line(context),
             ],
           ),
@@ -254,15 +253,38 @@ class _CollectionTop extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(
           CodaTheme.pageInset,
-          12,
+          10,
           CodaTheme.pageInset,
-          14,
+          12,
         ),
         child: _details(context),
       ),
       _line(context),
     ],
   );
+
+  /// The cover, with its moving picture over it. The still one keeps what a
+  /// tap and a long press on it do.
+  Widget _cover(BuildContext context, double side) {
+    final still = header.coverBuilder?.call(context, side);
+    return switch (header.background) {
+      MotionHeaderBanner(:final videoUrl, :final fallback) => Stack(
+        fit: StackFit.expand,
+        children: [
+          still ?? fallback,
+          IgnorePointer(
+            child: MotionHeaderBanner(
+              videoUrl: videoUrl,
+              fallback: const SizedBox.expand(),
+              alignment: Alignment.center,
+              keepsUnderlayLive: false,
+            ),
+          ),
+        ],
+      ),
+      final picture => still ?? picture,
+    };
+  }
 
   Widget _beside(BuildContext context, double side) {
     final tinted = CodaTint.of(context) != null;
@@ -290,7 +312,7 @@ class _CollectionTop extends StatelessWidget {
                         ? Border.all(color: CodaTheme.paperInk)
                         : null,
                   ),
-                  child: ClipRect(child: header.coverBuilder!(context, side)),
+                  child: ClipRect(child: _cover(context, side)),
                 ),
                 if (header.actions != null)
                   PositionedDirectional(
@@ -339,14 +361,20 @@ class _CollectionTop extends StatelessWidget {
       header.titlePlaceholder ??
           Semantics(
             header: true,
-            child: Text(
-              header.title,
-              maxLines: 4,
+            child: Text.rich(
+              TextSpan(
+                text: header.title,
+                children: [
+                  if (header.explicit) explicitMark(context, size: 15),
+                ],
+              ),
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: header.title.length > 40 ? 17 : 19,
-                height: 1.2,
-                fontWeight: context.isPaper ? FontWeight.w700 : FontWeight.w500,
+                fontSize: header.title.length > 40 ? 18 : 20,
+                height: 1.14,
+                letterSpacing: -0.2,
+                fontWeight: context.isPaper ? FontWeight.w600 : FontWeight.w300,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -367,7 +395,7 @@ class _Details extends StatelessWidget {
   Widget build(BuildContext context) => DetailsAtStart(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 3,
+      spacing: 2,
       children: children,
     ),
   );

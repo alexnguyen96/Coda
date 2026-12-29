@@ -40,6 +40,7 @@ import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/cross_extension_share_sheet.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/row_player.dart' show RowPlayerHeroes;
+import 'package:mornye/widgets/coda/coda_action_row.dart' show codaHeaders;
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -164,6 +165,9 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
   String get _albumName =>
       _knownName ?? (_isLoading ? '' : context.l10n.trackAlbum);
 
+  /// An album is as explicit as any song on it.
+  bool get _explicit => _tracks?.any((track) => track.isExplicit) ?? false;
+
   void _recordAlbumAccess() {
     final name = _knownName;
     if (name == null) return;
@@ -181,6 +185,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                 _tracks?.firstOrNull?.artistName,
             imageUrl: widget.coverUrl,
             providerId: providerId,
+            explicit: _explicit,
           );
     });
   }
@@ -363,7 +368,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
         _error = tracks.isEmpty ? context.l10n.errorNoTracksFound : null;
         _isLoading = false;
       });
-      if (waitingForName) _recordAlbumAccess();
+      if (waitingForName || _explicit) _recordAlbumAccess();
     }
   }
 
@@ -738,11 +743,13 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
           );
     return AlbumDetailHeader(
       title: albumName,
+      explicit: _explicit,
       titlePlaceholder: albumName.isEmpty
           ? CollectionHeaderSkeletonRows.title(context)
           : null,
       immersive: immersive,
       squareArtwork: !hasMotion && headerBgUrl == coverThumbUrl,
+      bannerSource: headerBgUrl == coverThumbUrl ? null : fullHeaderUrl,
       expandedHeight: expandedHeight,
       showTitleInAppBar: false,
       showTitleListenable: showTitleNotifier,
@@ -762,7 +769,8 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
               extensionId: widget.extensionId,
             ),
       coverBuilder: showSquareCover
-          ? (context, coverSize) => context.isMornye && hasMotion
+          ? (context, coverSize) =>
+                context.isMornye && hasMotion && !codaHeaders(context)
                 ? background
                 : fullCoverUrl != null
                 ? CoverViewerTap(
@@ -998,9 +1006,9 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                   isSelected: selectedIds.contains(selectionId),
                   onToggleSelection: () => toggleSelection(selectionId),
                   onEnterSelectionMode: () => holdToSelect(selectionId),
-                  leadingWidth: 32,
+                  leadingWidth: songNumberWidth(context, 32),
                   leading: SizedBox(
-                    width: 32,
+                    width: songNumberWidth(context, 32),
                     child: Center(
                       child: Text(
                         (track.trackNumber ?? 0) > 0
@@ -1008,7 +1016,9 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                             : '-',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: codaSongRows(context)
+                              ? FontWeight.w400
+                              : FontWeight.w500,
                         ),
                       ),
                     ),
