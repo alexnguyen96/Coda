@@ -11,6 +11,31 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [5.6.6] - 2026-12-29
+
+### Added
+
+- **Lyrics that open out of the cover**: tap the cover and it moves up into the corner while the lyrics open below it, and the same for *Up Next*. A small arrow over the position line brings the player back. Tap it, or drag it: the page follows your finger and is the player again once you reach the lower edge of the cover.
+- **Quick play as a row**: small covers side by side, each over a panel of its own color, with the genre and the year. Swipe to see more. The song that plays shows a pause sign, and a tap pauses it.
+- **An E on explicit albums**: albums carry the same small mark as songs, in the Library, on Home, in Search and on an artist's page, wherever the source says that they are explicit.
+
+### Changed
+
+- **From the player to the album and the artist**: a tap on the title or the album opens the album, and a tap on an artist opens that artist, without a menu in between.
+- **A tap on a song in the Library plays it** instead of opening its details. *Settings > Library* has the choice.
+- **Album and playlist pages with more room**: thinner type, closer lines, and buttons in the color of the text.
+- **Artist pages like iOS 9**: the picture, still or moving, fades into the page, with the name on it, the listeners below it where the source gives them, and the buttons beside it.
+- **Up Next in thin lines**: shuffle, repeat and the other signs of the queue are drawn as in iOS 9, and so are those of the player.
+- **Rounder featured tiles**: the large tiles at the top of Home have the corners of Apple Music's own.
+- **No more invitation to Last.fm at the end of Home**. Connect it in *Settings > Accounts*.
+- **The time counts plainly**: its digits no longer slide.
+- **Suggested repositories fill in the field** instead of being added at once. One leaves the list while you have it, and is back when you remove it.
+
+### Fixed
+
+- **Moving covers**: a moving album or playlist cover is shown whole and in the middle.
+- **Last.fm keys**: the text for them said that a key is free. Since December 2026 Last.fm gives new ones to Last.fm Pro subscribers.
+
 ## [5.6.5] - 2026-12-29
 
 ### Added
