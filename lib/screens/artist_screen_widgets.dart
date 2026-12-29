@@ -963,8 +963,11 @@ extension _ArtistScreenSections on _ArtistScreenState {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                  Text(
-                    album.name,
+                  Text.rich(
+                    TextSpan(
+                      text: album.name,
+                      children: [if (album.explicit) explicitMark(context)],
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodyLarge,

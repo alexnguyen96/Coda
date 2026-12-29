@@ -1402,6 +1402,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
               ),
           albumName: album.albumName,
           artistName: album.artistName,
+          explicit: album.explicit,
           trackCount: album.displayTrackCount,
           completeness: album.completeness,
           colorScheme: colorScheme,
@@ -1468,6 +1469,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
         albumKey: album.albumKey,
         albumName: album.albumName,
         artistName: album.artistName,
+        explicit: album.explicit,
         trackCount: album.displayTrackCount,
         completeness: album.completeness,
         colorScheme: colorScheme,
@@ -1522,6 +1524,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
     required String albumKey,
     required String albumName,
     required String artistName,
+    required bool explicit,
     required int trackCount,
     required ColorScheme colorScheme,
     required Widget? coverWidget,
@@ -1668,10 +1671,9 @@ extension _QueueTabFilterWidgets on _QueueTabState {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    MarkedName(
                       albumName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      explicit: explicit,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),

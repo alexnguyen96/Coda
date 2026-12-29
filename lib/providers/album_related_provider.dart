@@ -104,6 +104,7 @@ ArtistAlbum? _parseArtistAlbum(Map<dynamic, dynamic> data, String providerId) {
     artists: (data['artists'] ?? data['artist'] ?? '').toString(),
     providerId:
         normalizeOptionalString(data['provider_id']?.toString()) ?? providerId,
+    explicit: parseExplicitFlag(data['explicit']) == true,
   );
 }
 

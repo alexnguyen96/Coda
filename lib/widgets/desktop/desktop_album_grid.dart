@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
+import 'package:mornye/widgets/marked_name.dart';
 import 'package:mornye/widgets/tv_navigation.dart';
 
 /// The Library's desktop album grid, as the reference app sets a page of
@@ -64,7 +65,11 @@ class DesktopAlbumTile extends StatelessWidget {
     this.onLongPressUp,
     this.selected = false,
     this.badge,
+    this.explicit = false,
   });
+
+  /// Ends the title with the mark of explicit songs.
+  final bool explicit;
 
   final Widget cover;
   final String title;
@@ -124,8 +129,11 @@ class DesktopAlbumTile extends StatelessWidget {
             ),
             // Measured: 13pt lines 16pt apart, capitals 8.5pt under the cover.
             const SizedBox(height: 5),
-            Text(
-              title,
+            Text.rich(
+              TextSpan(
+                text: title,
+                children: [if (explicit) explicitMark(context)],
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

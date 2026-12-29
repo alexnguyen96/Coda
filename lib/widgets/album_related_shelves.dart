@@ -134,6 +134,7 @@ class CatalogAlbumRelatedShelves extends ConsumerWidget {
               _ShelfItem(
                 id: album.id,
                 title: album.name,
+                explicit: album.explicit,
                 subtitle: _catalogSubtitle(context, album),
                 semanticLabel: l10n.a11yOpenAlbum(album.name),
                 cover: (context, size) => _CatalogCover(album: album),
@@ -320,6 +321,7 @@ class LibraryAlbumRelatedShelves extends ConsumerWidget {
   }) => _ShelfItem(
     id: '${album.source}:${album.key}',
     title: album.name,
+    explicit: album.explicit,
     subtitle: artist ? album.artist : subtitle?.toString(),
     semanticLabel: context.l10n.a11yOpenAlbum(album.name),
     cover: (context, size) => LibraryBrowseArtwork(
@@ -399,6 +401,7 @@ class _ShelfItem {
     required this.cover,
     required this.onTap,
     this.onPlay,
+    this.explicit = false,
   });
 
   /// Plays it from the button on a computer's cover, null without one.
@@ -406,6 +409,7 @@ class _ShelfItem {
 
   final String id;
   final String title;
+  final bool explicit;
   final String? subtitle;
   final String semanticLabel;
   final Widget Function(BuildContext context, double size) cover;
@@ -497,6 +501,7 @@ class _AlbumShelf extends StatelessWidget {
                   cover: item.cover(context, side),
                   title: item.title,
                   subtitle: item.subtitle ?? '',
+                  explicit: item.explicit,
                   side: side,
                   semanticLabel: item.semanticLabel,
                   onTap: item.onTap,

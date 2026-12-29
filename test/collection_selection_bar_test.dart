@@ -44,6 +44,7 @@ class _Recent extends RecentAccessNotifier {
     String? artistName,
     String? imageUrl,
     String? providerId,
+    bool explicit = false,
   }) {}
 }
 

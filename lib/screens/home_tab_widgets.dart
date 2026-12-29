@@ -1193,6 +1193,7 @@ class _CollectionItemWidget extends StatelessWidget {
       return CodaListRow(
         title: item.name,
         subtitle: [kind, if (by.isNotEmpty) by].join(' · '),
+        explicit: item.isExplicit,
         coverSide: 46,
         cover: cover,
         last: !showDivider,

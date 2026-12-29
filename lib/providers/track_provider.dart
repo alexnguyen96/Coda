@@ -146,6 +146,9 @@ class ArtistAlbum {
   final String artists;
   final String? providerId;
 
+  /// Told by the provider; false where it says nothing.
+  final bool explicit;
+
   const ArtistAlbum({
     required this.id,
     required this.name,
@@ -155,6 +158,7 @@ class ArtistAlbum {
     required this.albumType,
     required this.artists,
     this.providerId,
+    this.explicit = false,
   });
 
   factory ArtistAlbum.fromJson(Map<String, dynamic> json) => ArtistAlbum(
@@ -166,6 +170,7 @@ class ArtistAlbum {
     albumType: json['albumType'] as String,
     artists: json['artists'] as String,
     providerId: json['providerId'] as String?,
+    explicit: json['explicit'] == true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -177,6 +182,7 @@ class ArtistAlbum {
     'albumType': albumType,
     'artists': artists,
     'providerId': providerId,
+    if (explicit) 'explicit': true,
   };
 }
 
@@ -583,6 +589,7 @@ class TrackNotifier extends Notifier<TrackState> {
       albumType: data['album_type'] as String? ?? 'album',
       artists: data['artists'] as String? ?? '',
       providerId: data['provider_id']?.toString(),
+      explicit: parseExplicitFlag(data['explicit']) == true,
     );
   }
 }

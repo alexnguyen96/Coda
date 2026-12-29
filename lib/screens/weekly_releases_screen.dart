@@ -438,6 +438,7 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
         iconSize: 40,
       ),
       title: release.name,
+      explicit: release.explicit,
       subtitle: release.artist,
       onTap: () => navigateToAlbum(
         context,

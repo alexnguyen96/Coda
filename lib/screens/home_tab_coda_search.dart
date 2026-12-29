@@ -366,6 +366,7 @@ extension _CodaSearch on _HomeTabState {
                 child: CodaListRow(
                   title: item.name,
                   subtitle: _recentAccessSubtitle(item, label),
+                  explicit: item.explicit,
                   round: item.type == RecentAccessType.artist,
                   last: index == items.length - 1,
                   cover: DownloadableCover(

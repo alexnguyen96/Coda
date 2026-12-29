@@ -153,6 +153,9 @@ class ServiceAlbum {
   final String year;
   final List<Track> tracks;
 
+  /// An album is as explicit as any song on it.
+  bool get explicit => tracks.any((track) => track.isExplicit);
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,

@@ -12,6 +12,7 @@ class _GroupedAlbum extends _LibraryAlbumGroup {
   final int? trackCount;
   final AlbumCompleteness? completeness;
   final DateTime latestDownload;
+  final bool explicit;
   final String searchKey;
 
   _GroupedAlbum({
@@ -24,6 +25,7 @@ class _GroupedAlbum extends _LibraryAlbumGroup {
     this.trackCount,
     this.completeness,
     required this.latestDownload,
+    this.explicit = false,
   }) : searchKey = '${albumName.toLowerCase()}|${artistName.toLowerCase()}';
 
   String get key => '$albumName|$artistName';
@@ -41,6 +43,7 @@ class _GroupedLocalAlbum extends _LibraryAlbumGroup {
   final int? trackCount;
   final AlbumCompleteness? completeness;
   final DateTime latestScanned;
+  final bool explicit;
   final String searchKey;
 
   _GroupedLocalAlbum({
@@ -53,6 +56,7 @@ class _GroupedLocalAlbum extends _LibraryAlbumGroup {
     this.trackCount,
     this.completeness,
     required this.latestScanned,
+    this.explicit = false,
   }) : searchKey = '${albumName.toLowerCase()}|${artistName.toLowerCase()}';
 
   String get key => albumKey;
@@ -206,6 +210,7 @@ class _QueueLibraryPageData implements QueueLibraryPageContent {
             tracks: List.unmodifiable(tracks),
             trackCount: tracks.length,
             latestDownload: latest,
+            explicit: tracks.any((track) => track.explicit),
           ),
         );
       }
@@ -324,6 +329,7 @@ Future<_QueueLibraryPageData> _readQueueLibraryPage(
           trackCount: (row['track_count'] as num?)?.toInt() ?? 0,
           completeness: AlbumCompleteness.fromRow(row),
           latestScanned: latest,
+          explicit: row['explicit'] == 1,
         );
         orderedAlbums.add(album);
       } else if (source == 'downloaded' || source == 'mixed') {
@@ -337,6 +343,7 @@ Future<_QueueLibraryPageData> _readQueueLibraryPage(
           trackCount: (row['track_count'] as num?)?.toInt() ?? 0,
           completeness: AlbumCompleteness.fromRow(row),
           latestDownload: latest,
+          explicit: row['explicit'] == 1,
         );
         orderedAlbums.add(album);
       }

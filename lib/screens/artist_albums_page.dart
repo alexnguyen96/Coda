@@ -345,6 +345,7 @@ class _ArtistAlbumCaption extends StatelessWidget {
       return CodaCoverCaption(
         title: album.name,
         subtitle: _albumDetails(context, album),
+        explicit: album.explicit,
       );
     }
     return Column(
@@ -352,8 +353,11 @@ class _ArtistAlbumCaption extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Text(
-            album.name,
+          child: Text.rich(
+            TextSpan(
+              text: album.name,
+              children: [if (album.explicit) explicitMark(context)],
+            ),
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: material ? FontWeight.w600 : FontWeight.w500,
             ),

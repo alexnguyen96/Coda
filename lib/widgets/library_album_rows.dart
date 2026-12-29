@@ -68,6 +68,9 @@ class LibraryAlbumActions {
   List<UnifiedLibraryItem>? _items;
   List<UnifiedLibraryItem> get items => _items ??= _source.toList();
   late final List<Track> tracks = [for (final item in items) item.toTrack()];
+
+  /// An album is as explicit as any song on it.
+  late final bool explicit = tracks.any((track) => track.isExplicit);
   late final playlistName = albumPlaylistName(
     album: key.album,
     artist: key.artist,
@@ -398,6 +401,7 @@ mixin LibraryAlbumRows<W extends ConsumerStatefulWidget, T extends Object>
     final hasMotion = !allowMotion || motion != null;
     return AlbumDetailHeader(
       title: key.album,
+      explicit: albumActions.explicit,
       immersive: motion != null,
       squareArtwork: motion == null,
       expandedHeight: calculateExpandedHeight(context),

@@ -203,6 +203,7 @@ class LastfmShelves {
                   artist: known.name,
                   image: release.cover,
                   date: release.date,
+                  explicit: release.explicit,
                 ),
           ];
         }, const <LastfmPick>[]),

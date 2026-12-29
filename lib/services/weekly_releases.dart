@@ -15,6 +15,7 @@ class WeeklyRelease {
     required this.providerId,
     required this.date,
     this.coverUrl,
+    this.explicit = false,
   });
 
   final String id;
@@ -23,6 +24,7 @@ class WeeklyRelease {
   final String providerId;
   final DateTime date;
   final String? coverUrl;
+  final bool explicit;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -31,6 +33,7 @@ class WeeklyRelease {
     'provider_id': providerId,
     'release_date': date.toIso8601String(),
     'cover_url': coverUrl,
+    if (explicit) 'explicit': true,
   };
 
   static WeeklyRelease? fromMetadata(
@@ -61,6 +64,7 @@ class WeeklyRelease {
       coverUrl: normalizeCoverReference(
         (metadata['cover_url'] ?? metadata['images'])?.toString(),
       ),
+      explicit: parseExplicitFlag(metadata['explicit']) == true,
     );
   }
 }

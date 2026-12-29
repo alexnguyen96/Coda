@@ -44,6 +44,9 @@ class LibraryBrowseEntry {
   /// reads it.
   final DateTime? addedAt;
 
+  /// An album with an explicit song.
+  final bool explicit;
+
   const LibraryBrowseEntry({
     required this.source,
     required this.key,
@@ -57,6 +60,7 @@ class LibraryBrowseEntry {
     this.completeness,
     this.year,
     this.addedAt,
+    this.explicit = false,
   });
 
   factory LibraryBrowseEntry.fromRow(
@@ -78,6 +82,7 @@ class LibraryBrowseEntry {
       completeness: AlbumCompleteness.fromRow(row),
       year: isArtist ? null : _releaseYear(row['sort_release']),
       addedAt: isArtist ? null : _addedAt(row['sort_added']),
+      explicit: !isArtist && row['explicit'] == 1,
     );
   }
 

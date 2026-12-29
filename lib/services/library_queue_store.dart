@@ -1423,6 +1423,7 @@ class LibraryQueueStore {
           ${local ? image : 'NULL'} AS cover_path,
           $sample AS sample_file_path,
           COUNT(*) AS track_count,
+          MAX($alias.explicit) AS explicit,
           $completenessColumns
           ${unfiltered ? 'MAX(COALESCE($alias.sort_added, 0))' : 'c.latest_added'} AS sort_added,
           MIN(${local ? 'l.album_name_norm' : "COALESCE(h.sort_album, '')"}) AS sort_album,
@@ -1485,6 +1486,7 @@ class LibraryQueueStore {
             album_key, MIN(album_name) AS album_name, MIN(artist_name) AS artist_name,
             MAX(cover_url) AS cover_url, MAX(cover_path) AS cover_path,
             MAX(sample_file_path) AS sample_file_path, SUM(track_count) AS track_count,
+            MAX(explicit) AS explicit,
             MAX(album_completeness) AS album_completeness,
             MAX(album_present_tracks) AS album_present_tracks,
             MAX(album_expected_tracks) AS album_expected_tracks,
@@ -1513,6 +1515,7 @@ class LibraryQueueStore {
           NULL AS cover_path,
           NULL AS sample_file_path,
           NULL AS track_count,
+          NULL AS explicit,
           NULL AS album_completeness,
           NULL AS album_present_tracks,
           NULL AS album_expected_tracks,

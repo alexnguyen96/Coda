@@ -13,6 +13,7 @@ import 'package:mornye/widgets/coda/coda_action_row.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart' show CodaSliverNavBar;
 import 'package:mornye/widgets/coda/coda_shelf.dart';
 import 'package:mornye/widgets/cover_stand_in.dart';
+import 'package:mornye/widgets/marked_name.dart';
 
 /// The artist's newest album, with a short note and a download action.
 ///
@@ -137,8 +138,11 @@ class _ArtistFeaturedAlbumCardState extends State<ArtistFeaturedAlbumCard> {
                     children: [
                       Text(l10n.artistLatestRelease, style: caption),
                       const SizedBox(height: 2),
-                      Text(
-                        album.name,
+                      Text.rich(
+                        TextSpan(
+                          text: album.name,
+                          children: [if (album.explicit) explicitMark(context)],
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -218,8 +222,11 @@ class _ArtistFeaturedAlbumCardState extends State<ArtistFeaturedAlbumCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 3,
                     children: [
-                      Text(
-                        album.name,
+                      Text.rich(
+                        TextSpan(
+                          text: album.name,
+                          children: [if (album.explicit) explicitMark(context)],
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

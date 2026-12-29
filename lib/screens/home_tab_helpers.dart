@@ -88,7 +88,8 @@ final _recentDownloadsProvider = Provider((ref) {
       ? item.albumArtist!
       : item.artistName;
 
-  final albumGroups = <String, ({DownloadHistoryItem latest, bool single})>{};
+  final albumGroups =
+      <String, ({DownloadHistoryItem latest, bool single, bool explicit})>{};
   for (final h in preview.items) {
     if (!isRecentDownloadAfterClear(h.downloadedAt, clearedAt)) {
       continue;
@@ -100,12 +101,13 @@ final _recentDownloadsProvider = Provider((ref) {
           ? h
           : previous,
       single: previous == null,
+      explicit: h.explicit || (albumGroups[albumKey]?.explicit ?? false),
     );
   }
 
   final items = <RecentAccessItem>[];
   final paths = <String, String>{};
-  for (final MapEntry(key: albumKey, value: (:latest, :single))
+  for (final MapEntry(key: albumKey, value: (:latest, :single, :explicit))
       in albumGroups.entries) {
     final recent = RecentAccessItem(
       id: single ? (latest.spotifyId ?? latest.id) : albumKey,
@@ -115,6 +117,7 @@ final _recentDownloadsProvider = Provider((ref) {
       type: single ? RecentAccessType.track : RecentAccessType.album,
       accessedAt: latest.downloadedAt,
       providerId: 'download',
+      explicit: explicit,
     );
 
     paths[recent.recentKey] = latest.filePath;

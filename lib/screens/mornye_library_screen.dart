@@ -68,6 +68,7 @@ import 'package:mornye/widgets/library_search_results.dart';
 import 'package:mornye/widgets/library_source_note.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart'
     show enqueueLibraryItemsWithFeedback;
+import 'package:mornye/widgets/marked_name.dart';
 import 'package:mornye/widgets/motion/room_switcher.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/song_share_sheet.dart' show showSongShare;
@@ -2180,10 +2181,9 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                MarkedName(
                   entry.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  explicit: entry.explicit,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -2225,6 +2225,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
         cover: LibraryBrowseArtwork(entry: entry),
         title: entry.name,
         subtitle: entry.artist,
+        explicit: entry.explicit,
         selected: _selectedAlbum == entry.key,
         badge: entry.completeness == null
             ? null
@@ -2269,10 +2270,9 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
+              MarkedName(
                 entry.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                explicit: entry.explicit,
                 style: const TextStyle(fontSize: 16),
               ),
               Text(

@@ -393,6 +393,7 @@ class _HomeIncompleteAlbumTile extends StatelessWidget {
     return DesktopAlbumTile(
       cover: LibraryBrowseArtwork(entry: album),
       title: album.name,
+      explicit: album.explicit,
       subtitle: album.artist.isEmpty ? progress : '${album.artist} · $progress',
       onTap: () => _openHomeLibraryAlbum(context, album),
     );
@@ -458,7 +459,7 @@ class _HomeIncompleteAlbumRow extends StatelessWidget {
                 ),
         ),
       ),
-      title: Text(album.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: MarkedName(album.name, explicit: album.explicit),
       subtitle: Text(
         album.artist.isEmpty ? progress : '${album.artist} · $progress',
         maxLines: 1,

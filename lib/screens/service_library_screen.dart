@@ -210,6 +210,7 @@ _Tile _albumTiles(List<ServiceAlbum> albums) => (context, index, side) {
     side: side,
     title: album.name,
     subtitle: album.artist,
+    explicit: album.explicit,
     cover: ServiceCover(
       url: album.cover,
       icon: Icons.album,

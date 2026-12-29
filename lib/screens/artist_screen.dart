@@ -17,6 +17,7 @@ import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/shelf_tile_ink.dart';
 import 'package:mornye/theme/mornye_icons.dart';
+import 'package:mornye/widgets/marked_name.dart';
 import 'package:mornye/widgets/mornye_artist_header.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
@@ -805,6 +806,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen>
       artists: (data['artists'] ?? data['artist'] ?? widget.artistName)
           .toString(),
       providerId: data['provider_id']?.toString() ?? widget.extensionId,
+      explicit: parseExplicitFlag(data['explicit']) == true,
     );
   }
 

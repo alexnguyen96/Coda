@@ -26,6 +26,9 @@ class RecentAccessItem {
   final DateTime accessedAt;
   final String? providerId;
 
+  /// An album known to have explicit songs.
+  final bool explicit;
+
   const RecentAccessItem({
     required this.id,
     required this.name,
@@ -34,6 +37,7 @@ class RecentAccessItem {
     required this.type,
     required this.accessedAt,
     this.providerId,
+    this.explicit = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -44,6 +48,7 @@ class RecentAccessItem {
     'type': type.name,
     'accessedAt': accessedAt.toIso8601String(),
     'providerId': providerId,
+    if (explicit) 'explicit': true,
   };
 
   factory RecentAccessItem.fromJson(Map<String, dynamic> json) {
@@ -58,6 +63,7 @@ class RecentAccessItem {
       ),
       accessedAt: DateTime.parse(json['accessedAt'] as String),
       providerId: json['providerId'] as String?,
+      explicit: json['explicit'] == true,
     );
   }
 
@@ -210,18 +216,27 @@ class RecentAccessNotifier extends Notifier<RecentAccessState> {
     String? artistName,
     String? imageUrl,
     String? providerId,
+    bool explicit = false,
   }) {
-    _recordAccess(
-      RecentAccessItem(
-        id: id,
-        name: name,
-        subtitle: artistName,
-        imageUrl: durableCoverReference(imageUrl),
-        type: RecentAccessType.album,
-        accessedAt: DateTime.now(),
-        providerId: providerId,
-      ),
+    final item = RecentAccessItem(
+      id: id,
+      name: name,
+      subtitle: artistName,
+      imageUrl: durableCoverReference(imageUrl),
+      type: RecentAccessType.album,
+      accessedAt: DateTime.now(),
+      providerId: providerId,
+      // The page records an album before its songs are known.
+      explicit:
+          explicit ||
+          state.items.any(
+            (known) =>
+                known.explicit &&
+                known.uniqueKey ==
+                    '${RecentAccessType.album.name}:${providerId ?? 'default'}:$id',
+          ),
     );
+    _recordAccess(item);
   }
 
   void recordPlaylistAccess({

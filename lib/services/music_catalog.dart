@@ -15,6 +15,7 @@ typedef CatalogRelease = ({
 
   /// album, single or ep.
   String kind,
+  bool explicit,
 });
 
 typedef CatalogSong = ({
@@ -104,6 +105,7 @@ class MusicCatalog {
             cover: _picture(entry['cover_big']),
             date: date,
             kind: '${entry['record_type']}',
+            explicit: entry['explicit_lyrics'] == true,
           ),
     ];
   }

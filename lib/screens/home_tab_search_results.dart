@@ -1024,6 +1024,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           artistName: albumItem.artistName,
           imageUrl: albumItem.coverUrl,
           providerId: extensionId,
+          explicit: albumItem.isExplicit,
         );
 
     pushCardPage<void>(
