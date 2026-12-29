@@ -11,6 +11,12 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [5.6.8] - 2026-12-29
+
+### Changed
+
+- **Round buttons on the first pages**: *Get Started* is a filled pill with *Restore a backup* outlined below it, as on Apple Music's own first page in iOS 9, and the pages after it have the same button. Paper mode keeps its wide, square ones.
+
 ## [5.6.7] - 2026-12-29
 
 ### Added
