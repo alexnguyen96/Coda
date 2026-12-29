@@ -21,12 +21,25 @@ String? _repositoryOf(String url) {
   return '${segments[0]}/${segments[1]}'.toLowerCase();
 }
 
-/// [suggestedRepositories] to choose from with one tap, but none whose
-/// repository is in the list already.
+/// [suggestedRepositories] to put into the field with one tap; adding stays
+/// with the button beside it. None is offered while its repository is in the
+/// list, and all are again once it is removed.
 class RepoSuggestions extends ConsumerWidget {
-  const RepoSuggestions({super.key, required this.onChosen});
+  const RepoSuggestions({super.key, required this.field, this.onFilled});
 
-  final ValueChanged<String> onChosen;
+  /// Takes the address.
+  final TextEditingController field;
+
+  /// The address in the field is another one now.
+  final VoidCallback? onFilled;
+
+  void _fill(String url) {
+    field.value = TextEditingValue(
+      text: url,
+      selection: TextSelection.collapsed(offset: url.length),
+    );
+    onFilled?.call();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,7 +85,7 @@ class RepoSuggestions extends ConsumerWidget {
                 type: MaterialType.transparency,
                 child: InkWell(
                   key: ValueKey('repository-suggested:$url'),
-                  onTap: adding ? null : () => onChosen(url),
+                  onTap: adding ? null : () => _fill(url),
                   child: Semantics(
                     button: true,
                     child: ConstrainedBox(

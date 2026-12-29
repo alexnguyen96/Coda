@@ -187,6 +187,11 @@ class _RepositoryFieldState extends ConsumerState<RepositoryField> {
     super.dispose();
   }
 
+  // The error was about the address as it was.
+  void _clearError([String? _]) {
+    if (_error != null) setState(() => _error = null);
+  }
+
   Future<void> _submit() async {
     if (ref.read(repoProvider).isAddingRepository) return;
     final url = _controller.text.trim();
@@ -234,10 +239,7 @@ class _RepositoryFieldState extends ConsumerState<RepositoryField> {
                 keyboardType: TextInputType.url,
                 textInputAction: TextInputAction.done,
                 autocorrect: false,
-                onChanged: (_) {
-                  // The error was about the address as it was.
-                  if (_error != null) setState(() => _error = null);
-                },
+                onChanged: _clearError,
                 onSubmitted: (_) => unawaited(_submit()),
                 decoration: InputDecoration(
                   hintText: l10n.storeRepoUrlHint,
@@ -293,12 +295,7 @@ class _RepositoryFieldState extends ConsumerState<RepositoryField> {
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: RepoSuggestions(
-            onChosen: (url) {
-              _controller.text = url;
-              unawaited(_submit());
-            },
-          ),
+          child: RepoSuggestions(field: _controller, onFilled: _clearError),
         ),
       ],
     );

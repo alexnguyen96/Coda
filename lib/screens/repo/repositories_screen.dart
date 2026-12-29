@@ -285,7 +285,7 @@ class _AddRepositoryDialogState extends ConsumerState<_AddRepositoryDialog> {
   }
 
   // The error was about the address as it was.
-  void _clearError(String _) {
+  void _clearError([String? _]) {
     if (_error != null) setState(() => _error = null);
   }
 
@@ -357,12 +357,7 @@ class _AddRepositoryDialogState extends ConsumerState<_AddRepositoryDialog> {
               onChanged: _clearError,
               onSubmitted: (_) => _submit(),
             ),
-          RepoSuggestions(
-            onChosen: (url) {
-              _controller.text = url;
-              _submit();
-            },
-          ),
+          RepoSuggestions(field: _controller, onFilled: _clearError),
         ],
       ),
       actions: [

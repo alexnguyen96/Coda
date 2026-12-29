@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/providers/repo_provider.dart';
 import 'package:mornye/screens/repo/repo_suggestions.dart';
 import 'package:mornye/screens/repo/repositories_screen.dart';
 import 'package:mornye/screens/repo_tab.dart';
@@ -60,7 +62,9 @@ void main() {
     expect(find.byType(SettingsTab), findsOneWidget);
   });
 
-  testWidgets('a suggested repository is added with one tap', (tester) async {
+  testWidgets('a suggested address fills the field, and returns once removed', (
+    tester,
+  ) async {
     const registry =
         'https://raw.githubusercontent.com/mornyeapp/Mornye-Extension/main/registry.json';
     final asked = <Object?>[];
@@ -82,15 +86,33 @@ void main() {
         return null;
       },
     );
+    Finder suggestion(String url) =>
+        find.text(url.replaceFirst('https://', ''));
+    String typed() =>
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+
     await pumpCoda(tester, home: const RepoTab());
     await settleCoda(tester, 60);
     for (final url in suggestedRepositories) {
-      expect(find.text(url.replaceFirst('https://', '')), findsOneWidget);
+      expect(suggestion(url), findsOneWidget);
     }
-    final chosen = suggestedRepositories.last;
-    await tester.tap(find.text(chosen.replaceFirst('https://', '')));
+
+    // The button without an address says so, until one is chosen.
+    final add = find.text('Add Repository');
+    await tester.tap(add);
+    await settleCoda(tester, 10);
+    expect(find.text('Enter the repository address first'), findsOneWidget);
+    for (final url in suggestedRepositories) {
+      await tester.tap(suggestion(url));
+      await settleCoda(tester, 10);
+      expect(typed(), url);
+    }
+    expect(find.text('Enter the repository address first'), findsNothing);
+    expect(asked, isEmpty);
+
+    await tester.tap(add);
     await settleCoda(tester, 60);
-    expect(asked, [chosen]);
+    expect(asked, [suggestedRepositories.last]);
     // The form is gone, and with it the suggestions.
     expect(find.text('Suggested'), findsNothing);
 
@@ -98,5 +120,38 @@ void main() {
     await settleCoda(tester, 60);
     expect(find.text('Add Extension Repository'), findsOneWidget);
     expect(find.text('Suggested'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await settleCoda(tester, 60);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(RepoTab)),
+    );
+    await tester.runAsync(
+      () => container.read(repoProvider.notifier).removeRegistryUrl(registry),
+    );
+    await settleCoda(tester, 60);
+    expect(typed(), isEmpty);
+    for (final url in suggestedRepositories) {
+      expect(suggestion(url), findsOneWidget);
+    }
+  });
+
+  testWidgets('the dialog takes a suggested address without adding it', (
+    tester,
+  ) async {
+    await pumpCoda(tester, home: const Scaffold(body: SizedBox.expand()));
+    await settleCoda(tester, 10);
+    unawaited(
+      showAddRepositoryDialog(tester.element(find.byType(SizedBox).first)),
+    );
+    await settleCoda(tester, 60);
+    final url = suggestedRepositories.first;
+    await tester.tap(find.text(url.replaceFirst('https://', '')));
+    await settleCoda(tester, 30);
+    expect(find.text('Add Extension Repository'), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      url,
+    );
   });
 }

@@ -470,10 +470,7 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
               const SizedBox(height: 32),
               AppTextField(
                 controller: _repoUrlController,
-                // The error was about the address as it was.
-                onChanged: (_) {
-                  if (_setupError != null) setState(() => _setupError = null);
-                },
+                onChanged: _clearSetupError,
                 outlined: true,
                 label: context.l10n.storeRepoUrlLabel,
                 hint: context.l10n.storeRepoUrlHint,
@@ -560,7 +557,10 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                   },
                 ),
               ),
-              RepoSuggestions(onChosen: _submitSuggested),
+              RepoSuggestions(
+                field: _repoUrlController,
+                onFilled: _clearSetupError,
+              ),
             ],
           ),
         ),
@@ -616,10 +616,7 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                 ),
                 child: AppTextField(
                   controller: _repoUrlController,
-                  // The error was about the address as it was.
-                  onChanged: (_) {
-                    if (_setupError != null) setState(() => _setupError = null);
-                  },
+                  onChanged: _clearSetupError,
                   label: context.l10n.storeRepoUrlLabel,
                   hint: context.l10n.storeRepoUrlHint,
                   decoration: InputDecoration(
@@ -700,7 +697,10 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
                   );
                 },
               ),
-              RepoSuggestions(onChosen: _submitSuggested),
+              RepoSuggestions(
+                field: _repoUrlController,
+                onFilled: _clearSetupError,
+              ),
             ],
           ),
         ),
@@ -708,9 +708,9 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
     );
   }
 
-  Future<void> _submitSuggested(String url) {
-    _repoUrlController.text = url;
-    return _submitRepoUrl();
+  // The error was about the address as it was.
+  void _clearSetupError([String? _]) {
+    if (_setupError != null) setState(() => _setupError = null);
   }
 
   Future<void> _submitRepoUrl() async {
@@ -723,6 +723,8 @@ class _RepoTabState extends ConsumerState<RepoTab> with RepoActions<RepoTab> {
     setState(() => _setupError = null);
     final result = await ref.read(repoProvider.notifier).addRegistryUrl(url);
     if (!mounted) return;
+    // The form comes back empty when the last repository is removed.
+    if (result.status == RepoAddStatus.added) _repoUrlController.clear();
     setState(() {
       _setupError = switch (result.status) {
         RepoAddStatus.added => null,
