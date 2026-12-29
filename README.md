@@ -41,27 +41,39 @@ The IPA is unsigned, so it needs one of these apps or a certificate of your own.
 
 ### Android
 
-Get the APK from the [latest release](https://github.com/alexnguyen96/Coda/releases/latest).
-Take `arm64` unless your device is old. The release notes give the package name
-and the fingerprint of the certificate, and say so when the APK was signed with
-a one-time key. Such an APK does not install over an older Coda.
+Get the APK from the newest of the
+[releases](https://github.com/alexnguyen96/Coda/releases) that has one, as most
+are for iPhone and iPad only. Take `arm64` unless your device is old. The
+release notes give the package name and the fingerprint of the certificate, and
+say so when the APK was signed with a one-time key. Such an APK does not
+install over an older Coda.
 
 ### Computers
 
-The same release has packages for macOS, Windows and Linux. None of them is
+Some releases also have packages for macOS, Windows and Linux. None of them is
 signed by Apple or Microsoft, so the system asks before the first start.
 
 Coda has its own app ID and installs next to Mornye. Both answer `mornye://`
 links, which services use to return to the app after you sign in; if a sign-in
 opens the wrong app, close that one first.
 
-## Last.fm
+## ListenBrainz and Last.fm
 
-The Last.fm shelves need an API key from
+Home has shelves made from what you listen to: albums, artists and songs you
+may like, new releases, recent albums and a blast from the past. Connect either
+service in Settings > Accounts to fill them.
+
+[ListenBrainz](https://listenbrainz.org) is free. Sign up there, copy the user
+token from its settings page and paste it into Coda. The shelves fill once it
+has counted some of your listens, which takes a day or so for a new account.
+
+Last.fm needs an API key from
 [last.fm/api](https://www.last.fm/api/account/create). Since December 2026
 Last.fm gives new ones to Last.fm Pro subscribers. Enter the key and its secret
-in Settings > Accounts. Covers and release dates come from Deezer's open
-API, which gets only the names of artists, albums and songs.
+in Settings > Accounts.
+
+Covers, pictures and release dates come from the Cover Art Archive and from
+Deezer's open API, which gets only the names of artists, albums and songs.
 
 ## Build
 
@@ -75,7 +87,11 @@ dart scripts/prepare_flutter_sdk.dart
 bash scripts/build_android.sh --lite --target lib/main.dart
 ```
 
-Pushing a tag such as `v5.6.3` builds every package and publishes a release.
+Pushing a tag such as `v5.6.3` builds the IPA and publishes a release with it.
+For the others, choose Actions > Release > Run workflow on GitHub, enter the
+version and tick Android, Unix (macOS and Linux) or Windows. There is no web
+version: the parts of Coda that play and read music do not run in a browser.
+
 These repository secrets are optional:
 
 | Secret | For |

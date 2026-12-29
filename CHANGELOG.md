@@ -11,6 +11,23 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [5.6.7] - 2026-12-29
+
+### Added
+
+- **Home from ListenBrainz**: the shelves with albums, artists and songs you may like, new releases, recent albums and a blast from the past now also fill from [ListenBrainz](https://listenbrainz.org), which is free. Paste the token from its settings page in *Settings > Accounts*. It needs about a day to count the listens of a new account. With Last.fm connected too, ListenBrainz comes first.
+
+### Changed
+
+- **No hearts and no Loved in Coda**: the buttons and menu rows that love a song or favor an artist are gone, and so are their folders, from the player, the menus, the Library, Home, the widgets, the notification and the menu of the app icon. What you loved before stays saved and in backups, and Mornye's own styles in *Settings > Appearance* still show it. Radio stations keep their star.
+- **New Releases follows your Library**: it looks for the artists you have the most songs of, up to 25, as there are no favorite artists in Coda.
+- **The player's menu opens at once**, without looking the song up first.
+
+### Fixed
+
+- **Shelves that never stopped loading**: a Home shelf whose service did not answer now goes away instead of turning forever.
+- **Updates only where there is one**: most releases are for iPhone and iPad alone. Android and computers no longer announce those, nor count them as updates you missed.
+
 ## [5.6.6] - 2026-12-29
 
 ### Added
