@@ -11,6 +11,26 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 4.9.7 to 5.4.0 have their notes on its
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [5.6.9] - 2026-12-29
+
+### Added
+
+- **Lyrics on the cover, as in iOS 9**: tap the cover and the words stand in its place, plain and white over the cover blurred and dark. Tap again and the cover is back. Timed lyrics open at the line being sung and stay with the song until you scroll. On paper they are black on white and turn a page at a time.
+- **A lyrics button in the player**: the row at the bottom now has the output, lyrics, *Up Next* and the menu. The lyrics button opens the full lyrics page as it was, and closes it again.
+- **An app icon that adapts, and Light and Dark to pick**: *Settings > Appearance > App icon* starts with *Adaptive*, the default. On an iPhone it follows the light and dark look of the Home Screen, and it wears a Santa hat from 15 to 31 December. *Light*, *Dark* and every other icon stay as you pick them, in dark mode and after Christmas too. iOS shows a short notice whenever an icon changes. On Android, *Adaptive* changes for Christmas only.
+
+### Changed
+
+- **Moving covers in full**: an album or a playlist with a moving cover shows all of it across the top of the page, from under the clock down, and it fades into the page below the name and the buttons. Before, a small square cut off its edges. Paper mode, phones set to less motion and pages without a moving cover keep the small cover.
+- **A shorter menu in the player**: *Lyrics*, *View Cover* and *Hide volume* are gone from it. The volume line always shows, also if you hid it before.
+- **No arrow over the position line**: the lyrics and queue buttons and the small cover lead back to the player.
+- **Shuffle and repeat once in the queue**: the pair beside the playback buttons fades away while *Up Next* is open, which has its own.
+
+### Fixed
+
+- **Back to the first app icon**: after picking another icon, the first one could not be brought back on newer versions of iOS. *Adaptive* now is an icon of its own, and tapping the icon that is already marked sets it once more, should the Home Screen still show another.
+- **Singles are not albums**: some services call every release an album. An artist's page now also goes by the name, such as *Blue - Single*, and by the number of songs, so singles and EPs stand under *Singles & EPs*, on the page, in the full lists and when you download a discography.
+
 ## [5.6.8] - 2026-12-29
 
 ### Changed
