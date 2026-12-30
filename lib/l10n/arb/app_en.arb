@@ -4433,6 +4433,26 @@
   "@streamOffline": { "description": "Message when a song cannot stream because the device has no connection", "placeholders": { "title": { "type": "String" } } },
   "streamFailed": "“{title}” could not be streamed.",
   "@streamFailed": { "description": "Message when a song did not stream for a reason that is not known", "placeholders": { "title": { "type": "String" } } },
+  "songCredits": "Credits",
+  "@songCredits": {
+    "description": "Action of a song's menu, and the title of what it opens: the people who sang, played, wrote and produced the song"
+  },
+  "songCreditsPerformed": "Performed by",
+  "@songCreditsPerformed": { "description": "Heading over the singers and musicians of a song" },
+  "songCreditsWritten": "Written by",
+  "@songCreditsWritten": { "description": "Heading over the people who wrote a song" },
+  "songCreditsProduced": "Produced by",
+  "@songCreditsProduced": { "description": "Heading over the producers, arrangers and remixers of a song" },
+  "songCreditsSound": "Recorded and mixed by",
+  "@songCreditsSound": { "description": "Heading over the sound engineers of a song" },
+  "songCreditsNone": "Nobody has added the credits of this song yet.",
+  "@songCreditsNone": { "description": "Shown instead of the credits when there are none" },
+  "songCreditsFailed": "Could not load the credits. Check your connection and try again.",
+  "@songCreditsFailed": { "description": "Shown instead of the credits when the lookup failed" },
+  "songCreditsFrom": "From MusicBrainz, which anyone can add to.",
+  "@songCreditsFrom": { "description": "Under the credits of a song. MusicBrainz is a name and stays as it is" },
+  "songCreditsOpen": "Open at MusicBrainz",
+  "@songCreditsOpen": { "description": "Button under the credits that opens the song's page in the browser. MusicBrainz is a name and stays as it is" },
   "songHide": "Hide Song",
   "@songHide": {
     "description": "Action of a song's menu: lists and Autoplay skip the song from now on"

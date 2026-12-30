@@ -29,6 +29,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **New music from your artists**: a notification when a favorite artist has a new album or single; a tap opens it. Coda looks when it opens and every few hours while it runs. *Settings > General > Notifications and widgets* turns it off.
 - **Free audiobooks**: thousands of books in the public domain, read by the volunteers of LibriVox. Find them by title, author or language in *Audiobooks*, stream or download the chapters, and go on where you stopped.
 - **Translate lyrics without a key**: *Web Translators* in *Settings > Lyrics > AI Translation* asks Bing, or Google or Yandex if it does not answer. A language model with your own key stays the choice for word timing and pronunciation.
+- **Credits**: who sang, played, wrote, produced and mixed a song. Choose *Credits* in its "..." menu; tap a name to open the artist. They come from MusicBrainz and need no account.
 - **Two more lyrics sources**: *NetEase*, with the time of each word for many songs and strong for Asian music, and *AMLL TTML DB*, lyrics timed by hand by volunteers. Turn them on in *Settings > Lyrics > Lyrics Providers*.
 - **Autoplay goes on online**: after a song that streams it continues with similar songs from the same extensions, and with your *Library* where they know none.
 - When a song does not stream, a message says why, with the button that helps: open the extension, or download the song.

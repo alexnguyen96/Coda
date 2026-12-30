@@ -83,6 +83,7 @@ import 'package:mornye/widgets/mornye_player_layout.dart';
 import 'package:mornye/widgets/player_lyrics_controls.dart';
 import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
+import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/song_loop_sheet.dart';
 import 'package:mornye/widgets/song_source_sheet.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
@@ -2360,6 +2361,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           playingSongToHide(mediaItem),
         );
         break;
+      case 'credits':
+        await showSongCredits(
+          context,
+          playingSongToCredit(mediaItem, tags: _trackMetadata.metadata),
+        );
+        break;
       case 'details':
         await showPlayerDetailsSheet(
           context,
@@ -2464,6 +2471,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       ],
       [
         _MoreRow('details', Icons.info_outline, l10n.nowPlayingDetails),
+        _MoreRow('credits', Icons.groups_outlined, l10n.songCredits),
         if (mediaItem.artUri != null)
           _MoreRow('viewCover', Icons.image_outlined, l10n.coverViewerOpen),
         _MoreRow(
@@ -2691,7 +2699,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             playbackGainLabel(l10n, 0),
       ),
       'loop' => (MenuKind.hostedValue, row.subtitle ?? off),
-      'details' => (MenuKind.asks, null),
+      'details' || 'credits' => (MenuKind.asks, null),
       _ => (null, null),
     };
     return ContextMenuAction(

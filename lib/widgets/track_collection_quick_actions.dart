@@ -38,6 +38,7 @@ import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/song_action_sheet.dart';
+import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/song_menu/song_menu_sheet.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -414,6 +415,7 @@ List<List<ContextMenuAction>> trackOptionMenuGroups(
         },
       ),
       hideSongMenuAction(context, ref, _hideable(track)),
+      songCreditsMenuAction(context, creditedTrack(track)),
     ],
     [
       ContextMenuAction(
@@ -654,6 +656,11 @@ class _TrackOptionsSheet extends ConsumerWidget {
               label: hidden ? l10n.songShow : l10n.songHide,
               onPressed: () => _toggleHidden(context, ref),
             ),
+            MornyeMenuAction(
+              icon: CupertinoIcons.person_2,
+              label: l10n.songCredits,
+              onPressed: () => _showCredits(context),
+            ),
           ],
           [
             MornyeMenuAction(
@@ -786,6 +793,12 @@ class _TrackOptionsSheet extends ConsumerWidget {
           title: hidden ? context.l10n.songShow : context.l10n.songHide,
           showChevron: false,
           onTap: () => _toggleHidden(context, ref),
+        ),
+        SettingsItem(
+          icon: Icons.groups_outlined,
+          title: context.l10n.songCredits,
+          showChevron: false,
+          onTap: () => _showCredits(context),
         ),
       ],
       [
@@ -1012,6 +1025,12 @@ class _TrackOptionsSheet extends ConsumerWidget {
     final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.pop(context);
     unawaited(toggleSongHidden(root, ref, _hideable(track)));
+  }
+
+  void _showCredits(BuildContext context) {
+    final root = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    unawaited(showSongCredits(root, creditedTrack(track)));
   }
 
   void _copyText(BuildContext context, String text) {

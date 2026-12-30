@@ -29,6 +29,7 @@ import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/settings_group.dart'
     show materialRefreshedLayout;
 import 'package:mornye/widgets/sheet_pages.dart' show SheetFlow;
+import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/song_share_sheet.dart' show showSongShare;
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
 import 'package:mornye/services/network_offline_saver.dart';
@@ -318,6 +319,11 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
             artist: items.single.artistName,
             cover: items.single.coverUrl,
           ),
+          onDone: onDone,
+        ),
+        songCreditsMenuAction(
+          context,
+          creditedTrack(items.single.toTrack()),
           onDone: onDone,
         ),
       ],

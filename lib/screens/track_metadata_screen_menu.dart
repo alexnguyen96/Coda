@@ -183,6 +183,19 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
             navigateToArtistCredits(screenContext, artistNames: artistName),
       ),
       _MetadataOption(
+        icon: Icons.groups_outlined,
+        label: l10n.songCredits,
+        group: _MenuGroup.go,
+        kind: MenuKind.asks,
+        onTap: () => showSongCredits(screenContext, (
+          title: trackName,
+          artist: artistName,
+          isrc: isrc ?? '',
+          seconds: duration ?? 0,
+          composer: composer ?? '',
+        )),
+      ),
+      _MetadataOption(
         icon: Icons.copy_outlined,
         label: l10n.trackCopyFilePath,
         dividerAbove: _fileExists,

@@ -134,6 +134,7 @@ import 'package:mornye/widgets/open_on_platform_sheet.dart';
 import 'package:mornye/widgets/metadata_barcode.dart';
 import 'package:mornye/widgets/scroll_edge_fade.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/track_card.dart' show connectedRunTitleInset;
 import 'package:mornye/constants/music_services.dart';
 import 'package:mornye/controllers/batch_track_actions.dart'
