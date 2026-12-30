@@ -31,9 +31,11 @@ final _l10n = AppLocalizationsEn();
 const _phone = Size(411, 900);
 const _computer = Size(1280, 800);
 
+/// A tap downloads, so the sleeve's button does as well.
 const _settings = AppSettings(
   searchProvider: 'example',
   hasSearchedBefore: true,
+  songTapMode: AppSettings.songTapDownload,
   askQualityBeforeDownload: false,
   searchStrokeHintSeen: true,
   coverSearch: true,

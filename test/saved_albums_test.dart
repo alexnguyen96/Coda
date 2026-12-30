@@ -55,11 +55,10 @@ void main() {
     expect(albums.last.year, '2024');
     expect(albums.last.count, 2);
     final songs = await store.tracks(albums.first.key);
-    expect([for (final song in songs) song.name], [
-      'Song 1',
-      'Song 2',
-      'Song 3',
-    ]);
+    expect(
+      [for (final song in songs) song.name],
+      ['Song 1', 'Song 2', 'Song 3'],
+    );
     expect(songs.first.source, 'example-a');
     expect(await store.tracks('example-a:Missing'), isEmpty);
   });

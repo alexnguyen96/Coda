@@ -206,6 +206,8 @@ Future<ProviderContainer> _pump(
   bool directional = false,
   int extensions = 1,
   bool covers = false,
+  bool downloads = false,
+  bool streams = true,
   _Queue? queue,
 }) async {
   tester.view.physicalSize = size;
@@ -225,6 +227,10 @@ Future<ProviderContainer> _pump(
               askQualityBeforeDownload: false,
               hasSearchedBefore: true,
               coverSearch: covers,
+              playerMode: streams ? 'internal' : 'external',
+              songTapMode: downloads
+                  ? AppSettings.songTapDownload
+                  : AppSettings.songTapStream,
             ),
           ),
         ),
@@ -453,16 +459,14 @@ void main() {
     tester,
   ) async {
     final queue = _Queue();
-    await _pump(tester, [_read(_chart)], queue: queue);
+    await _pump(tester, [_read(_chart)], queue: queue, downloads: true);
     expect(find.byType(FeedLeadSong), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     final row = find.ancestor(
       of: find.text('Chart 2'),
       matching: find.byType(FeedSongRow),
     );
-    await tester.tap(
-      find.descendant(of: row, matching: findByTooltip('Download')),
-    );
+    await tester.tap(find.text('Chart 2'));
     await _settle(tester);
     expect(queue.added.single.name, 'Chart 2');
     // The row says so itself.
@@ -476,6 +480,36 @@ void main() {
       find.descendant(of: row, matching: findByTooltip('Cancel download')),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('while songs stream, a row shows only a download under way', (
+    tester,
+  ) async {
+    final queue = _Queue();
+    await _pump(tester, [_read(_chart)], queue: queue);
+    final row = find.ancestor(
+      of: find.text('Chart 2'),
+      matching: find.byType(FeedSongRow),
+    );
+    expect(
+      find.descendant(of: row, matching: findByTooltip('Download')),
+      findsNothing,
+    );
+    queue.put(
+      const Track(
+        id: 'track-Chart 2',
+        name: 'Chart 2',
+        artistName: 'Someone',
+        albumName: '',
+        duration: 0,
+      ),
+      DownloadStatus.downloading,
+      0.4,
+    );
+    await _settle(tester);
+    final fill = find.descendant(of: row, matching: find.byType(SleeveFill));
+    expect(tester.widget<SleeveFill>(fill).value, 0.4);
     expect(tester.takeException(), isNull);
   });
 
@@ -767,14 +801,19 @@ void main() {
   testWidgets('a whole chart starts with its first three', (tester) async {
     final queue = _Queue();
     final chart = _pictured('Chart', 'track', 9);
-    await _pump(tester, [
-      ExploreSection(
-        uri: 'chart',
-        title: 'Chart',
-        items: chart.items,
-        isRanked: true,
-      ),
-    ], queue: queue);
+    await _pump(
+      tester,
+      [
+        ExploreSection(
+          uri: 'chart',
+          title: 'Chart',
+          items: chart.items,
+          isRanked: true,
+        ),
+      ],
+      queue: queue,
+      downloads: true,
+    );
     await tester.tap(findByTooltip('Show all: Chart'));
     await _settle(tester);
     final page = find.byType(FeedPage);
@@ -968,10 +1007,12 @@ void main() {
     tester,
   ) async {
     final queue = _Queue();
-    await _pump(tester, [
-      _pictured('Songs', 'track', 5),
-      _pictured('Albums', 'album', 5),
-    ], queue: queue);
+    await _pump(
+      tester,
+      [_pictured('Songs', 'track', 5), _pictured('Albums', 'album', 5)],
+      queue: queue,
+      streams: false,
+    );
     final stage = find.byType(HomeStage);
     expect(find.byType(FeedOpening), findsOneWidget);
     await tester.tap(
@@ -994,6 +1035,23 @@ void main() {
     expect(tester.takeException(), isNull);
     await _leave(tester);
   });
+
+  for (final downloads in [false, true]) {
+    testWidgets('the button of a picture plays the song where it can stream '
+        '(a tap downloads: $downloads)', (tester) async {
+      await _pump(tester, [
+        _pictured('Songs', 'track', 5),
+        _pictured('Albums', 'album', 5),
+      ], downloads: downloads);
+      Finder button(String label) => find.descendant(
+        of: find.byType(HomeStage),
+        matching: find.bySemanticsLabel(RegExp('^$label')),
+      );
+      expect(button('Play'), findsWidgets);
+      expect(button('Download'), findsNothing);
+      await _leave(tester);
+    });
+  }
 
   for (final covers in [false, true]) {
     final search = covers ? 'Search as covers' : 'Search as a list';

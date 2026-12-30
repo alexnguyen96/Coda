@@ -26,6 +26,7 @@ import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/screens/main_shell.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/services/music_player_service.dart' show SleepTimerMode;
+import 'package:mornye/services/remote_playback.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -237,6 +238,9 @@ class CodaTestController implements MusicPlayerController {
 
   @override
   Future<void> previous() async => calls.add('previous');
+
+  @override
+  RemotePlayback? get pickTarget => null;
 
   @override
   SleepTimerMode get sleepTimerMode => SleepTimerMode.off;

@@ -13,6 +13,7 @@ import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
+import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_previews.dart';
 
 import 'support/settings_part_page.dart';
@@ -127,13 +128,54 @@ void main() {
     expect(rect.bottom, lessThanOrEqualTo(1600));
   });
 
+  testWidgets('songs found online come first: how they play, and how good', (
+    tester,
+  ) async {
+    final container = await _pump(
+      tester,
+      _quality,
+      size: const Size(390, 2400),
+    );
+    AppSettings settings() => container.read(settingsProvider);
+    expect(find.text(l10n.songTapStreamDescription), findsOneWidget);
+    await tester.tap(find.text(l10n.songTapDownload).first);
+    await tester.pumpAndSettle();
+    expect(settings().songTapMode, AppSettings.songTapDownload);
+    expect(find.text(l10n.songTapDownloadDescription), findsOneWidget);
+
+    // Each row has its own three choices, Wi-Fi first. A segment holds its
+    // name twice, the second only to keep its width.
+    await tester.tap(find.text(l10n.streamQualitySaver).first);
+    await tester.pumpAndSettle();
+    expect(settings().streamQualityWifi, AppSettings.streamQualitySaver);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.ancestor(
+              of: find.text(l10n.streamQualityMobile),
+              matching: find.byType(SettingsSegmentedRow),
+            ),
+            matching: find.text(l10n.streamQualityBest),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(settings().streamQualityMobile, AppSettings.streamQualityBest);
+
+    container.read(settingsProvider.notifier).setPlayerMode('external');
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.sectionOnlineSongs), findsNothing);
+  });
+
   testWidgets('quality rows show while Ask is off', (tester) async {
     final container = await _pump(tester, _quality);
     // The checked row is the picture of the choice, so nothing is drawn.
     expect(find.byType(SettingsPreviewRow), findsNothing);
     expect(find.text(l10n.qualityFlacLossless), findsNothing);
 
-    await tester.tap(find.text(l10n.downloadAskBeforeDownload));
+    final ask = find.text(l10n.downloadAskBeforeDownload);
+    await _scrollTo(tester, ask);
+    await tester.tap(ask);
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).askQualityBeforeDownload, isFalse);
     expect(find.text(l10n.qualityFlacLossless), findsOneWidget);

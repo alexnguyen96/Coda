@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/services/history_database.dart';
@@ -72,6 +73,14 @@ class _Playback extends PlaybackController {
     String? format,
     bool? explicit,
   }) async => played.add(path);
+
+  @override
+  Future<void> playTrackList(
+    List<Track> tracks, {
+    int startIndex = 0,
+    String? startPath,
+    bool stream = false,
+  }) async => played.add('${tracks[startIndex].name}, stream: $stream');
 }
 
 void main() {
@@ -223,6 +232,7 @@ void main() {
       hasSearchedBefore: true,
       askQualityBeforeDownload: false,
       localLibraryEnabled: false,
+      songTapMode: AppSettings.songTapDownload,
     ),
   }) async {
     final playback = _Playback();
@@ -251,13 +261,31 @@ void main() {
       expect(playback.played, [_path]);
       expect(find.text(_notice), findsNothing);
 
-      // A song they do not have is still downloaded.
+      // With downloads chosen, a song they do not have is downloaded.
       await tester.tap(find.text('Found track 1'));
       await tester.pumpAndSettle();
       expect(playback.played, [_path]);
       expect(find.text(_notice), findsOneWidget);
     });
   }
+
+  testWidgets('a tap streams a song the person does not have', (tester) async {
+    final playback = await pump(
+      tester,
+      mornye: false,
+      settings: const AppSettings(
+        searchProvider: 'example',
+        hasSearchedBefore: true,
+        localLibraryEnabled: false,
+      ),
+    );
+    await tester.tap(find.text('Found track 0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Found track 1'));
+    await tester.pumpAndSettle();
+    expect(playback.played, [_path, 'Found track 1, stream: true']);
+    expect(find.text(_notice), findsNothing);
+  });
 
   testWidgets('with duplicates allowed a tap downloads the song again', (
     tester,
@@ -271,6 +299,7 @@ void main() {
         askQualityBeforeDownload: false,
         localLibraryEnabled: false,
         deduplicateDownloads: false,
+        songTapMode: AppSettings.songTapDownload,
       ),
     );
 

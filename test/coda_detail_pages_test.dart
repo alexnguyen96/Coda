@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/artist_concert.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/artist_screen.dart';
@@ -272,7 +273,12 @@ void main() {
     expect(artist.left, closeTo(name.left, 1));
     expect(artist.top, greaterThanOrEqualTo(name.bottom));
     final song = tester.getRect(find.text('Song 0'));
-    for (final label in ['Add to Playlist', 'Download', 'Share', 'Show menu']) {
+    for (final label in [
+      'Add to Playlist',
+      'Add to Library',
+      'Share',
+      'Show menu',
+    ]) {
       // Every song has a menu too.
       final button = tester.getRect(find.byTooltip(label).first);
       expect(button.left, greaterThanOrEqualTo(name.left - 1), reason: label);
@@ -280,9 +286,26 @@ void main() {
       expect(button.bottom, lessThan(song.top), reason: label);
     }
     expect(find.byTooltip('Love All'), findsNothing);
-    // No song of it is here to be played.
-    expect(find.byTooltip('Play'), findsNothing);
-    expect(find.byTooltip('Shuffle'), findsNothing);
+    // Its songs are not here, so they stream, and it downloads once it is in
+    // the Library.
+    final play = tester.getRect(find.byTooltip('Play'));
+    expect(cover.contains(play.center), isTrue);
+    expect(find.text('Shuffle'), findsOneWidget);
+    expect(find.byTooltip('Download'), findsNothing);
+  });
+
+  testWidgets('an album that cannot stream only downloads', (tester) async {
+    await pumpCoda(
+      tester,
+      home: _albumPage(),
+      overrides: [songsStreamProvider.overrideWithValue(false)],
+    );
+    await settleCoda(tester);
+    expect(find.byTooltip('Download'), findsOneWidget);
+    for (final label in ['Play', 'Shuffle', 'Add to Library']) {
+      expect(find.byTooltip(label), findsNothing, reason: label);
+    }
+    expect(find.text('Shuffle'), findsNothing);
   });
 
   testWidgets('the bar takes the buttons over once the page has scrolled', (
@@ -304,7 +327,7 @@ void main() {
     await pumpCoda(tester, home: _albumPage(), size: codaKompakt, paper: true);
     await settleCoda(tester);
     expect(tester.getTopLeft(find.byTooltip('Share')).dy, lessThan(_barEnd));
-    for (final label in ['Add to Playlist', 'Download']) {
+    for (final label in ['Add to Playlist', 'Add to Library']) {
       expect(find.byTooltip(label), findsOneWidget, reason: label);
     }
     expect(find.byTooltip('Love All'), findsNothing);
