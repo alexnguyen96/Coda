@@ -4607,6 +4607,30 @@
   "@hiddenSongsEmpty": {
     "description": "The Hidden Songs page while it has none"
   },
+  "musicVideoShow": "Show Music Video",
+  "@musicVideoShow": {
+    "description": "Row of the player's menu: shows the song's music video in place of its cover, also for the next songs"
+  },
+  "musicVideoHide": "Hide Music Video",
+  "@musicVideoHide": {
+    "description": "Row of the player's menu while music videos are shown: goes back to covers"
+  },
+  "musicVideoFullScreen": "Full Screen Video",
+  "@musicVideoFullScreen": {
+    "description": "Row of the player's menu and label of a button on a music video: opens it over the whole screen"
+  },
+  "musicVideoLooking": "Looking for the music video…",
+  "@musicVideoLooking": {
+    "description": "Over the cover while the song's music video is looked for and lined up with the song"
+  },
+  "musicVideoNone": "This song has no music video",
+  "@musicVideoNone": {
+    "description": "Over the cover for a moment when no music video of the song was found"
+  },
+  "musicVideoFailed": "The music video could not be shown. Tap to try again.",
+  "@musicVideoFailed": {
+    "description": "Over the cover when the song's music video could not be found out or did not play"
+  },
   "songLoop": "A-B Repeat",
   "@songLoop": {
     "description": "Row of the player's menu and title of its sheet: plays one part of a song, episode or book over and over, from point A to point B"

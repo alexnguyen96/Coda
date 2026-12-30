@@ -60,7 +60,7 @@ extension _CodaPlayer on _NowPlayingScreenState {
       });
     }
 
-    Widget artwork({bool onPage = true}) => MornyePlayerArtwork(
+    Widget cover({required bool onPage}) => MornyePlayerArtwork(
       mediaItem: mediaItem,
       videoUrl: motionArtwork?.source,
       resolvingVideo: motion.resolving,
@@ -71,6 +71,9 @@ extension _CodaPlayer on _NowPlayingScreenState {
         }
       },
     );
+    Widget artwork({bool onPage = true}) => onPage
+        ? PlayerClipCover(child: cover(onPage: true))
+        : cover(onPage: false);
     final contentOpacity = _landArtwork(
       context,
       mediaItem,

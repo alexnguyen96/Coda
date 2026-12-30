@@ -87,6 +87,16 @@ impl Worker<'_> {
         )
     }
 
+    /// The answer of `getMusicVideo`, whose addresses are not checked yet.
+    pub(crate) fn music_video(
+        &mut self,
+        arguments: &str,
+        timeout_ms: u64,
+        lease: &Arc<RequestLease>,
+    ) -> Result<Value, ManagerError> {
+        self.provider_method("getMusicVideo", arguments, timeout_ms, lease)
+    }
+
     fn provider_method(
         &mut self,
         method: &str,

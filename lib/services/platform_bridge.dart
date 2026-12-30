@@ -2697,6 +2697,32 @@ class PlatformBridge {
     return _decodeMapListResultAsync(result, 'getExtensionRelatedTracks');
   }
 
+  /// The music video of [track] (a track map) from an extension with the
+  /// `musicVideos` capability; null when it has none. [id] names one found
+  /// before, [skip] those that did not fit.
+  static Future<Map<String, dynamic>?> getExtensionMusicVideo(
+    String extensionId,
+    Map<String, dynamic> track, {
+    required int maxHeight,
+    String? id,
+    List<String> skip = const [],
+    bool forceRefresh = false,
+  }) async {
+    final requestId = _nextExtensionRequestId('musicVideo', extensionId);
+    final result = await _channel.invokeMethod('getExtensionMusicVideo', {
+      'extension_id': extensionId,
+      'track': jsonEncode(track),
+      'options': jsonEncode({
+        'max_height': maxHeight,
+        'id': ?id,
+        if (skip.isNotEmpty) 'skip': skip,
+        if (forceRefresh) 'force_refresh': true,
+      }),
+      'request_id': requestId,
+    });
+    return _decodeNullableMapResultAsync(result, 'getExtensionMusicVideo');
+  }
+
   static Future<Map<String, dynamic>?> handleURLWithExtension(
     String url,
   ) async {

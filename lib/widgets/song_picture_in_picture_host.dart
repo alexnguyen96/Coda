@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/providers/song_clip_provider.dart';
+import 'package:mornye/services/lock_player_feed.dart';
 import 'package:mornye/services/song_picture_in_picture.dart';
+import 'package:mornye/widgets/player_clip_cover.dart';
 import 'package:mornye/widgets/song_window.dart';
 
 /// Shows the playing song while the app is in Android's small window. The app
@@ -120,7 +124,32 @@ class _SongPictureInPictureHostState extends State<SongPictureInPictureHost> {
             ),
           ),
         ),
-        if (_small) SongWindow(feed: _pip.feed),
+        if (_small) _Window(feed: _pip.feed),
+      ],
+    );
+  }
+}
+
+/// The song's music video while videos are switched on, else the song.
+class _Window extends ConsumerStatefulWidget {
+  const _Window({required this.feed});
+
+  final LockPlayerFeed feed;
+
+  @override
+  ConsumerState<_Window> createState() => _WindowState();
+}
+
+class _WindowState extends ConsumerState<_Window> with ClipViewer {
+  @override
+  Widget build(BuildContext context) {
+    final clip = ref.watch(songClipProvider);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SongWindow(feed: widget.feed),
+        if (clip.picture case final picture? when clip.shown)
+          ClipPictureView(picture: picture),
       ],
     );
   }

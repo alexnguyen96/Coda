@@ -52,6 +52,7 @@
     "homeFeed": true,
     "homeFeedRegionSetting": "region",
     "relatedTracks": true,
+    "musicVideos": true,
     "downloadOutputExtension": "m4a"
   }
 }

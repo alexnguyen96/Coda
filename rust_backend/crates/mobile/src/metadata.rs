@@ -55,6 +55,24 @@ impl ExtensionManager {
             .map_err(ExtensionManagerError::Operation)
     }
 
+    /// The music video of a song, or `null` when the extension has none.
+    pub fn get_extension_music_video_json(
+        &self,
+        extension_id: String,
+        track_json: String,
+        options_json: String,
+        lease: Option<Arc<RequestLease>>,
+    ) -> Result<String, ExtensionManagerError> {
+        self.inner
+            .get_extension_music_video_json(
+                &extension_id,
+                &track_json,
+                &options_json,
+                lease.map(|lease| Arc::clone(&lease.inner)),
+            )
+            .map_err(ExtensionManagerError::Operation)
+    }
+
     /// Finds the address a song streams from. A song that no extension can
     /// play, or a cancelled lease, is a JSON reply with `success` false.
     pub fn resolve_stream_by_strategy_json(

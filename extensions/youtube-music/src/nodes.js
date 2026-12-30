@@ -153,8 +153,9 @@ function songRow(row) {
     explicit: isExplicit(row)
   });
   // Only for choosing between a song and its video and for numbering albums;
-  // publicTrack drops both.
-  track.video = Boolean(watch && watch.kind && watch.kind !== SONG_VIDEO);
+  // publicTrack drops them.
+  track.kind = watch && watch.kind || "";
+  track.video = Boolean(track.kind && track.kind !== SONG_VIDEO);
   track.position = positive(runText(row.index));
   return track;
 }
@@ -261,6 +262,7 @@ function continuationOf(node) {
 }
 
 function publicTrack(track) {
+  delete track.kind;
   delete track.video;
   delete track.position;
   return track;

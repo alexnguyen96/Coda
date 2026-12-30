@@ -25,6 +25,7 @@ import 'package:mornye/widgets/mornye_moving_backdrop.dart';
 import 'package:mornye/widgets/mornye_player_artwork.dart';
 import 'package:mornye/widgets/mornye_player_background.dart';
 import 'package:mornye/widgets/player_artwork.dart';
+import 'package:mornye/widgets/player_clip_cover.dart';
 import 'package:mornye/widgets/player_title_shade.dart';
 import 'package:mornye/widgets/player_track_crossfade.dart';
 import 'package:mornye/widgets/up_next/up_next_stage.dart';
@@ -98,6 +99,11 @@ class MaterialPlayerBackdrop extends StatelessWidget {
   /// readable on the cover ([PlayerTitleShade]). Null leaves the cover bare.
   final ValueListenable<double?>? titleTop;
 
+  /// The page lies over this cover, so its menu opens the video full screen.
+  Widget _withClip(Widget cover) => playsMotionArtwork
+      ? PlayerClipCover(opensFullScreen: false, child: cover)
+      : cover;
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -162,26 +168,28 @@ class MaterialPlayerBackdrop extends StatelessWidget {
                 // Stop both custom image animations and video behind lyrics.
                 child: TickerMode(
                   enabled: showArtwork,
-                  child: !playsMotionArtwork
-                      ? PlayerArtwork(
-                          artUri: artUri,
-                          trackAnimation:
-                              mediaItem.extras?['trackArtworkAnimation']
-                                  as String?,
-                          colorScheme: colorScheme,
-                          cacheWidth: PlayerArtwork.transitionCacheWidth(
-                            context,
+                  child: _withClip(
+                    !playsMotionArtwork
+                        ? PlayerArtwork(
+                            artUri: artUri,
+                            trackAnimation:
+                                mediaItem.extras?['trackArtworkAnimation']
+                                    as String?,
+                            colorScheme: colorScheme,
+                            cacheWidth: PlayerArtwork.transitionCacheWidth(
+                              context,
+                            ),
+                            crossfade: trackChange,
+                          )
+                        : MornyePlayerArtwork(
+                            mediaItem: mediaItem,
+                            videoUrl: videoUrl,
+                            resolvingVideo: resolvingVideo,
+                            squareWhileLoading: false,
+                            onError: onVideoError,
+                            crossfade: trackChange,
                           ),
-                          crossfade: trackChange,
-                        )
-                      : MornyePlayerArtwork(
-                          mediaItem: mediaItem,
-                          videoUrl: videoUrl,
-                          resolvingVideo: resolvingVideo,
-                          squareWhileLoading: false,
-                          onError: onVideoError,
-                          crossfade: trackChange,
-                        ),
+                  ),
                 ),
               ),
             ),

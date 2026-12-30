@@ -53,6 +53,7 @@ import 'package:mornye/services/media_kit_playback_deck.dart'
     show MediaKitFileException, MediaKitPlaybackDeck;
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/network_playback_cache.dart';
+import 'package:mornye/services/network_audio_analysis_input.dart';
 import 'package:mornye/services/network_storage_service.dart'
     show subsonicSongIdFromPath;
 import 'package:mornye/services/playback_deck.dart';

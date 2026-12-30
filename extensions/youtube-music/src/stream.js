@@ -57,6 +57,15 @@ function readFormat(format) {
   };
 }
 
+// The pictures of a video that every phone can decode.
+function readPictures(formats) {
+  return formats.filter(format => /^video\/mp4; ?codecs="avc1/.test(format.mimeType || "")
+    && /^https:\/\//.test(format.url || "") && positive(format.height)).map(format => ({
+    url: format.url, mime: "video/mp4", width: positive(format.width), height: positive(format.height),
+    bitrate: positive(format.averageBitrate) || positive(format.bitrate), durationMs: positive(format.approxDurationMs)
+  }));
+}
+
 // The audio an answer offers, without dubbed and loudness-processed copies.
 function readPlayer(answer, profile) {
   const data = answer.streamingData || {}, details = answer.videoDetails || {};
@@ -66,7 +75,7 @@ function readPlayer(answer, profile) {
   const seconds = positive(data.expiresInSeconds);
   const stated = formats.length ? Number((/[?&/]expire[=/](\d{10})/.exec(formats[0].url) || [])[1]) * 1000 : 0;
   return {
-    formats, playlist: /^https:\/\//.test(data.hlsManifestUrl || "") ? data.hlsManifestUrl : "",
+    formats, pictures: readPictures(data.adaptiveFormats || []), playlist: /^https:\/\//.test(data.hlsManifestUrl || "") ? data.hlsManifestUrl : "",
     expiresAt: stated || (seconds ? Date.now() + seconds * 1000 : 0),
     agent: profile.agent, client: profile.client.clientName,
     title: clean(details.title), artist: clean(details.author).replace(/\s+-\s+Topic$/, ""),
@@ -125,19 +134,20 @@ function chooseFormat(formats, quality, containers) {
   return quality === "low" ? list[list.length - 1] : list[0];
 }
 
+function loadPlaylist(player, url) {
+  const response = send(url, {headers: {"User-Agent": player.agent}});
+  if (!response.ok) throw failure("network", "network error: " + SOURCE + " did not send the playlist");
+  return response.text();
+}
+
 function playlistOf(player, quality) {
-  const load = url => {
-    const response = send(url, {headers: {"User-Agent": player.agent}});
-    if (!response.ok) throw failure("network", "network error: " + SOURCE + " did not send the playlist");
-    return response.text();
-  };
-  const audio = readMasterPlaylist(load(player.playlist), player.playlist);
+  const audio = readMasterPlaylist(loadPlaylist(player, player.playlist), player.playlist);
   if (!audio.length) throw failure("unavailable", SOURCE + " has no audio playlist for this song");
   // Group 233 is the small rendition and 234 the usual one.
   const order = audio.filter(item => item.preferred).concat(audio);
   const wanted = quality === "low" ? "233" : "234";
   const chosen = order.find(item => item.group === wanted) || order[0];
-  return {url: chosen.url, small: chosen.group === "233", load: () => load(chosen.url)};
+  return {url: chosen.url, small: chosen.group === "233", load: () => loadPlaylist(player, chosen.url)};
 }
 
 function qualityOf(value) { return clean(value).toLowerCase() === "low" ? "low" : "high"; }

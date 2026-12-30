@@ -10,6 +10,7 @@ mod dash;
 mod dash_tests;
 mod matching;
 mod metadata;
+mod music_video;
 mod paths;
 mod planner;
 mod prepared;

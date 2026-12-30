@@ -274,6 +274,14 @@
             ["range_bytes","i","rangeBytes"],["title","s"],["artist","s"],["album","s"],["isrc","s"],["quality","s"]
         ], ["url"]);
     }
+    function musicVideo(value) {
+        const result = fields(value, [["id","s"],["title","s"],["artist","s"],["url","s"],["protocol","s"],
+            ["headers","M"],["mime_type","s","mimeType"],["width","i"],["height","i"],
+            ["duration_ms","i","durationMs"],["range_bytes","i","rangeBytes"],["expires_at","l","expiresAt"]], ["id","url"]);
+        const sound = first(object(value), ["sound"]);
+        if (!empty(sound)) result.sound = stream(sound);
+        return result;
+    }
     function url(value) {
         const result = fields(value, [["type","s"],["id","s"],["name","s"],["cover_url","s","coverUrl"],
             ["header_image","s","headerImage"],["header_video","s","headerVideo"]], ["type"]);
@@ -322,7 +330,7 @@
         checkAvailability: value => fields(value, [["available","b"],["reason","s"],["track_id","s","trackId"],
             ["skip_fallback","b","skipFallback"],["prepared_context","m","preparedContext"],
             ["title","s"],["artist","s"],["album","s"],["isrc","s"],["duration_ms","i","durationMs"]], ["available"]),
-        download, resolveStream: stream, fetchLyrics: lyrics,
+        download, resolveStream: stream, getMusicVideo: musicVideo, fetchLyrics: lyrics,
         postProcessV2: value => fields(value, [["success","b"],["new_file_path","s","newFilePath"],
             ["new_file_uri","s","newFileUri"],["error","s"],["bit_depth","i","bitDepth"],["sample_rate","i","sampleRate"]], ["success"])
     };

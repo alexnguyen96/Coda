@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_clip_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/coda/coda_action_sheet.dart';
@@ -300,6 +301,23 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
                 context.l10n.coverViewerOpen,
                 CupertinoIcons.photo,
               ),
+            if (ref.watch(songClipAvailableProvider)) ...[
+              _action(
+                context,
+                'clip',
+                ref.watch(songClipProvider.select((clip) => clip.on))
+                    ? context.l10n.musicVideoHide
+                    : context.l10n.musicVideoShow,
+                CupertinoIcons.film,
+              ),
+              if (ref.watch(songClipProvider.select((clip) => clip.shown)))
+                _action(
+                  context,
+                  'clipFullScreen',
+                  context.l10n.musicVideoFullScreen,
+                  CupertinoIcons.fullscreen,
+                ),
+            ],
             _action(
               context,
               'shareLyrics',

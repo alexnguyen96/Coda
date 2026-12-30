@@ -1,5 +1,19 @@
 part of 'music_player_service.dart';
 
+/// What the current song is read from now, for work beside its playback.
+extension MusicPlayerSound on MusicPlayerHandler {
+  /// A file, a document, a `network://` song or an address of this device;
+  /// null while nothing plays from here.
+  String? get soundSource {
+    final media = _current;
+    if (media == null || _cast.active) return null;
+    if (NetworkAudioAnalysisInput.isNetwork(media.source)) return media.source;
+    return _failures._startedMedia?.id == media.id
+        ? _failures._startedPath
+        : null;
+  }
+}
+
 /// Catalog songs that stream from extensions: opening them, closing what no
 /// deck plays any more, and finding the next ones ahead of time.
 class _MusicSongs {

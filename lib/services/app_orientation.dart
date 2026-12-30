@@ -7,6 +7,9 @@ import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/view_display.dart';
 
 const fullPlayerRouteName = '/full-player';
+
+/// A page that shows a wide video: a phone lies on its side for it.
+const songClipRouteName = '/music-video';
 final _log = AppLogger('Orientation');
 
 /// The shortest display side, in logical pixels, from which a device counts
@@ -33,17 +36,22 @@ bool get isTabletDevice {
   return size.shortestSide >= tabletShortestSide;
 }
 
-/// Phones rotate in the full player and return to portrait on other pages.
+/// Phones rotate in the full player, lie on their side for a wide video and
+/// return to portrait on other pages.
 /// Tablets rotate everywhere, as their layouts adapt to either orientation.
 /// TV stays landscape; sheets and dialogs inherit the underlying orientation.
-Future<void> setAppOrientation({bool playerVisible = false}) {
+Future<void> setAppOrientation({
+  bool playerVisible = false,
+  bool videoVisible = false,
+}) {
   final tablet = !isAndroidTv && isTabletDevice;
   _appliedPlayerVisible = playerVisible;
+  _appliedVideoVisible = videoVisible;
   _appliedTablet = tablet;
   return SystemChrome.setPreferredOrientations([
-    if (!isAndroidTv) DeviceOrientation.portraitUp,
+    if (!isAndroidTv && (tablet || !videoVisible)) DeviceOrientation.portraitUp,
     if (tablet) DeviceOrientation.portraitDown,
-    if (isAndroidTv || tablet || playerVisible) ...[
+    if (isAndroidTv || tablet || playerVisible || videoVisible) ...[
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ],
@@ -51,6 +59,7 @@ Future<void> setAppOrientation({bool playerVisible = false}) {
 }
 
 bool _appliedPlayerVisible = false;
+bool _appliedVideoVisible = false;
 bool? _appliedTablet;
 
 /// Applies the policy again once the display changes class: a foldable is a
@@ -59,9 +68,10 @@ void refreshAppOrientationForDisplay() {
   final applied = _appliedTablet;
   if (applied == null || applied == (!isAndroidTv && isTabletDevice)) return;
   unawaited(
-    setAppOrientation(playerVisible: _appliedPlayerVisible).catchError((
-      Object error,
-    ) {
+    setAppOrientation(
+      playerVisible: _appliedPlayerVisible,
+      videoVisible: _appliedVideoVisible,
+    ).catchError((Object error) {
       _log.w('Could not update screen orientation: $error');
     }),
   );
@@ -69,17 +79,21 @@ void refreshAppOrientationForDisplay() {
 
 class AppOrientationObserver extends NavigatorObserver {
   final _routes = <Route<dynamic>>[];
-  bool? _playerVisible;
+  String? _shown;
 
   void _sync() {
     final page = _routes.whereType<PageRoute<dynamic>>().lastOrNull;
-    final playerVisible = page?.settings.name == fullPlayerRouteName;
-    if (_playerVisible == playerVisible) return;
-    _playerVisible = playerVisible;
+    final shown = switch (page?.settings.name) {
+      final name && (fullPlayerRouteName || songClipRouteName) => name!,
+      _ => '',
+    };
+    if (_shown == shown) return;
+    _shown = shown;
     unawaited(
-      setAppOrientation(playerVisible: playerVisible).catchError((
-        Object error,
-      ) {
+      setAppOrientation(
+        playerVisible: shown == fullPlayerRouteName,
+        videoVisible: shown == songClipRouteName,
+      ).catchError((Object error) {
         _log.w('Could not update screen orientation: $error');
       }),
     );

@@ -335,6 +335,74 @@ test("songs nobody may play say why", () => {
   assert.strictEqual(busy.requests.length, 1);
 });
 
+const picture4 = (itag, height, more) => Object.assign({
+  itag, mimeType: "video/mp4; codecs=\"avc1.4d401f\"", width: height * 16 / 9, height, averageBitrate: height * 1000,
+  url: AUDIO_URL + itag, approxDurationMs: "251000"
+}, more);
+const CLIP_FORMATS = {adaptiveFormats: FORMATS.adaptiveFormats.concat(
+  picture4(137, 1080), picture4(136, 720), picture4(134, 360), picture4(298, 720, {averageBitrate: 5000}),
+  picture4(399, 720, {mimeType: "video/mp4; codecs=\"av01.0.08M.08\""}), picture4(247, 720, {mimeType: "video/webm; codecs=\"vp9\""})
+)};
+const OFFICIAL = VIDEO, UPLOAD = "MUSIC_VIDEO_TYPE_UGC";
+const VIDEOS = sections([{musicShelfRenderer: {contents: [
+  songRow("fanvideo001", "Glass Harbor", [ARTIST, DOT, run("3:35")], {kind: UPLOAD}),
+  songRow("lyricvid001", "Glass Harbor (Official Lyric Video)", [ARTIST, DOT, run("3:35")], {kind: OFFICIAL}),
+  songRow("livevideo01", "Glass Harbor (Live at the Pier)", [ARTIST, DOT, run("3:50")], {kind: OFFICIAL}),
+  songRow("clipvideo01", "Nova Lane - Glass Harbor (Official Video)", [ARTIST, DOT, run("4:11")], {kind: OFFICIAL}),
+  songRow("makingof001", "Glass Harbor (Behind The Scenes)", [ARTIST, DOT, run("4:11")], {kind: OFFICIAL}),
+  songRow("othersong01", "Low Water", [ARTIST, DOT, run("3:35")], {kind: OFFICIAL}),
+  songRow("teaservid01", "Glass Harbor", [ARTIST, DOT, run("0:30")], {kind: OFFICIAL})
+]}}]);
+const SONG = {name: "Glass Harbor", artists: "Nova Lane", album_name: "Tides", duration_ms: 215000};
+
+test("the official video of a song comes with its picture and its sound", () => {
+  const app = open({search: () => VIDEOS, player: () => playable(CLIP_FORMATS)});
+  const clip = plain(app.extension.getMusicVideo(SONG, {}));
+  assert.deepStrictEqual([clip.id, clip.title, clip.artist, clip.url, clip.protocol, clip.mime_type, clip.height, clip.duration_ms, clip.range_bytes, clip.expires_at],
+    ["clipvideo01", "Nova Lane - Glass Harbor (Official Video)", "Nova Lane", AUDIO_URL + 136, "progressive", "video/mp4", 720, 251000, 1048576, EXPIRES * 1000]);
+  assert.deepStrictEqual([clip.sound.url, clip.sound.container, clip.sound.protocol], [AUDIO_URL + 139, "m4a", "progressive"]);
+  assert(clip.headers["User-Agent"]);
+  const height = max_height => app.extension.getMusicVideo(SONG, {max_height}).height;
+  assert.deepStrictEqual([height(1080), height(480), height(144)], [1080, 360, 360]);
+  // The search and the addresses were asked for once.
+  assert.strictEqual(app.requests.length, 2);
+});
+
+test("a video that did not fit is followed by the next, a known one is not searched for", () => {
+  const app = open({search: () => VIDEOS, player: () => playable(CLIP_FORMATS)});
+  const next = skip => app.extension.getMusicVideo(SONG, {skip});
+  assert.strictEqual(next(["clipvideo01"]).id, "lyricvid001");
+  assert.strictEqual(next(["clipvideo01", "lyricvid001"]), null);
+  const known = open({player: () => playable(CLIP_FORMATS)});
+  assert.strictEqual(known.extension.getMusicVideo(SONG, {id: "clipvideo01"}).title, "Glass Harbor");
+  assert.strictEqual(known.requests.length, 1);
+  assert.strictEqual(app.extension.getMusicVideo({name: "", artists: ""}, {}), null);
+});
+
+test("a video without a picture or that is gone is none, a refusal says why", () => {
+  const only = answer => open({search: () => VIDEOS, player: answer});
+  assert.strictEqual(only(() => playable(FORMATS)).extension.getMusicVideo(SONG, {}), null);
+  const gone = only(() => ({playabilityStatus: {status: "ERROR", reason: "This video is unavailable"}}));
+  assert.strictEqual(gone.extension.getMusicVideo(SONG, {}), null);
+  const refused = only(() => ({playabilityStatus: {status: "LOGIN_REQUIRED", reason: "Sign in"}}));
+  assert.throws(() => refused.extension.getMusicVideo(SONG, {}), /Sign in/);
+  const busy = only(() => ({status: 429}));
+  assert.throws(() => busy.extension.getMusicVideo(SONG, {}), /rate limit/);
+});
+
+test("a video without files is taken from its playlist", () => {
+  const master = "https://manifest.googlevideo.com/api/manifest/hls_variant/x/file/index.m3u8";
+  const variant = (height, codec) => "#EXT-X-STREAM-INF:BANDWIDTH=" + height * 1000 + ",CODECS=\"" + codec + ",mp4a.40.2\",RESOLUTION="
+    + Math.round(height * 16 / 9) + "x" + height + ",AUDIO=\"234\"\nhttps://manifest.googlevideo.com/" + codec.slice(0, 4) + height + "\n";
+  const app = open({search: () => VIDEOS, player: () => playable({hlsManifestUrl: master}), file: url => url === master && {
+    status: 200, text: "#EXTM3U\n#EXT-X-MEDIA:URI=\"https://manifest.googlevideo.com/low\",TYPE=AUDIO,GROUP-ID=\"233\"\n"
+      + variant(1080, "avc1.640028") + variant(720, "vp09.00.31.08") + variant(720, "avc1.4d401f") + variant(360, "avc1.4d401e")
+  }});
+  const clip = plain(app.extension.getMusicVideo(SONG, {}));
+  assert.deepStrictEqual([clip.url, clip.protocol, clip.width, clip.height, clip.range_bytes, clip.sound.url, clip.sound.protocol],
+    ["https://manifest.googlevideo.com/avc1720", "hls", 1280, 720, undefined, "https://manifest.googlevideo.com/low", "hls"]);
+});
+
 const fixture = name => fs.readFileSync(path.join(__dirname, "fixtures", name));
 const CONTEXT = {preparedContext: {song: {id: "song0000001", name: "Glass Harbor", artists: "Nova Lane", album_name: "Tides"}}};
 

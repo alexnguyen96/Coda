@@ -17,6 +17,7 @@ import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/player_artwork.dart';
+import 'package:mornye/widgets/player_clip_cover.dart';
 import 'package:mornye/widgets/player_compact_bar.dart';
 import 'package:mornye/widgets/player_fitted_pane.dart';
 import 'package:mornye/widgets/player_gesture_regions.dart';
@@ -223,13 +224,15 @@ class MaterialPlayerLayout extends StatelessWidget {
           width: side,
           height: side,
           // A track change keeps the old cover until the new one has a frame.
-          child: PlayerArtwork(
-            artUri: item.artUri?.toString(),
-            trackAnimation: item.extras?['trackArtworkAnimation'] as String?,
-            colorScheme: colorScheme,
-            cacheWidth: decodeWidth(decodeSize ?? side),
-            crossfade: change,
-            crossfadeScale: scale,
+          child: PlayerClipCover(
+            child: PlayerArtwork(
+              artUri: item.artUri?.toString(),
+              trackAnimation: item.extras?['trackArtworkAnimation'] as String?,
+              colorScheme: colorScheme,
+              cacheWidth: decodeWidth(decodeSize ?? side),
+              crossfade: change,
+              crossfadeScale: scale,
+            ),
           ),
         );
 

@@ -319,6 +319,9 @@ impl ExtensionManager {
             "getHomeFeed" => None,
             "getRelatedTracks" => (!manifest.has_capability("relatedTracks"))
                 .then_some("does not suggest related tracks"),
+            "getMusicVideo" => {
+                (!manifest.has_capability("musicVideos")).then_some("has no music videos")
+            }
             _ => return Err(error(format!("unsupported provider method: {method}"))),
         };
         if let Some(requirement) = requirement {
@@ -398,6 +401,7 @@ pub(super) fn run_provider_method(
         let kind = match method {
             "searchTracks" | "customSearch" => "search result",
             "getRelatedTracks" => "related tracks",
+            "getMusicVideo" => "music video",
             "getAlbum" => "album",
             "getPlaylist" => "playlist",
             "getArtist" => "artist",
@@ -421,6 +425,8 @@ pub(super) fn run_provider_method(
     if value.is_null() {
         return if method == "customSearch" || method == "getRelatedTracks" {
             Ok(json!([]))
+        } else if method == "getMusicVideo" {
+            Ok(Value::Null)
         } else if method == "handleUrl" {
             Err(error("handleUrl returned null - URL not recognized"))
         } else {

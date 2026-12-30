@@ -1,9 +1,11 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/lock_player_state.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/lock_player_feed.dart';
 import 'package:mornye/services/song_picture_in_picture.dart';
 import 'package:mornye/widgets/song_picture_in_picture_host.dart';
@@ -156,10 +158,16 @@ void main() {
       sizes = [];
       pip = SongPictureInPicture(android: true);
       await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) =>
-              SongPictureInPictureHost(pictureInPicture: pip, child: child!),
-          home: _Page(sizes),
+        ProviderScope(
+          overrides: [
+            currentMediaItemProvider.overrideWith(_NoItem.new),
+            playbackStateProvider.overrideWith((ref) => const Stream.empty()),
+          ],
+          child: MaterialApp(
+            builder: (context, child) =>
+                SongPictureInPictureHost(pictureInPicture: pip, child: child!),
+            home: _Page(sizes),
+          ),
         ),
       );
     }
@@ -319,4 +327,9 @@ void main() {
       expect(find.byIcon(Icons.music_note), findsOneWidget);
     });
   });
+}
+
+class _NoItem extends CurrentMediaItemNotifier {
+  @override
+  Stream<MediaItem?> build() => Stream.value(null);
 }

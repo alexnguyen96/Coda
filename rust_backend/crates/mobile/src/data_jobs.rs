@@ -126,6 +126,14 @@ fn execute(
                 "features": described.map(|value| value.to_vector()),
             }))
         }
+        "map_soundtrack" => {
+            let map = mornye_core::native_soundtrack_map::map_soundtrack_files(
+                string(request, "song")?,
+                string(request, "clip")?,
+                check,
+            )?;
+            serde_json::to_value(map).map_err(|error| error.to_string())
+        }
         "recognize_song" => crate::native_recognition::execute(request, bytes, check),
         "spectral_cutoff" => {
             let width = request
@@ -228,6 +236,32 @@ mod tests {
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
         assert!(hash_file(file.path().to_str().unwrap(), &|| Err("cancelled".into())).is_err());
+    }
+
+    #[test]
+    fn maps_a_soundtrack_and_names_what_is_missing() {
+        let mut noise = tempfile::NamedTempFile::new().unwrap();
+        let mut state = 7_u32;
+        for index in 0..11_025 * 20 {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            // Bursts, so there is something to line up.
+            let loud = if index / 1_500 % 3 == (index / 9_000) % 3 {
+                2
+            } else {
+                200
+            };
+            let sample = (state >> 16) as i16 / loud;
+            noise.write_all(&sample.to_le_bytes()).unwrap();
+        }
+        let path = noise.path().to_str().unwrap();
+        let run = |request: Value| execute(&request, &[], &|| Ok(()), None);
+        let map = run(json!({"operation": "map_soundtrack", "song": path, "clip": path})).unwrap();
+        assert_eq!(map["matched"], 1.0);
+        assert_eq!(map["parts"][0]["song_ms"], 0);
+        assert_eq!(map["parts"][0]["clip_ms"], 0);
+        assert!(map["parts"][0]["length_ms"].as_i64().unwrap() > 19_000);
+        let missing = run(json!({"operation": "map_soundtrack", "song": path}));
+        assert_eq!(missing, Err("Missing native data field: clip".into()));
     }
 
     #[test]

@@ -12,6 +12,7 @@
 //#include src/catalog.js
 //#include src/home.js
 //#include src/stream.js
+//#include src/clips.js
 //#include src/lyrics.js
 //#include src/links.js
 
@@ -25,6 +26,7 @@ registerExtension({
   getPlaylist,
   getArtist,
   getRelatedTracks,
+  getMusicVideo,
   getHomeFeed,
   handleUrl,
   fetchLyrics,

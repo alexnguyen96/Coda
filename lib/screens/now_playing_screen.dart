@@ -18,12 +18,14 @@ import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_clip_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/providers/song_meaning_provider.dart';
 import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/routes/player_morph.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/models/unified_library_item.dart';
+import 'package:mornye/screens/song_clip_screen.dart';
 import 'package:mornye/services/link/features/link_save_offline.dart'
     show LinkOfflineSong;
 import 'package:mornye/providers/equalizer_provider.dart';
@@ -65,6 +67,7 @@ import 'package:mornye/widgets/lyrics_options_button.dart';
 import 'package:mornye/widgets/lyrics_options_activity.dart';
 import 'package:mornye/widgets/lyrics_screen_awake.dart';
 import 'package:mornye/widgets/player_artwork.dart';
+import 'package:mornye/widgets/player_clip_cover.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/player_gesture_regions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_actions.dart';
@@ -574,8 +577,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final movingBackground =
         !widget.embedded &&
         ref.watch(settingsProvider.select((s) => s.playerMovingBackground));
+    final clipShows = ref.watch(songClipProvider.select((clip) => clip.shown));
     return LyricsScreenAwake(
-      visible: _currentPage == 1 && mediaItem != null,
+      visible: (_currentPage == 1 || clipShows) && mediaItem != null,
       child: mornye
           ? _buildPlayer(
               context,
@@ -768,7 +772,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     _artworkDimCover = dimCover;
     // On the page the next song's cover fades in on the motion its glow,
     // gradient and shade change on; cut in, it sits on the old ones.
-    Widget artwork({bool onPage = true}) => MornyePlayerArtwork(
+    Widget cover({required bool onPage}) => MornyePlayerArtwork(
       mediaItem: mediaItem,
       videoUrl: motionArtwork?.source,
       resolvingVideo: motion.resolving,
@@ -793,6 +797,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         }
       },
     );
+    Widget artwork({bool onPage = true}) => onPage && !widget.embedded
+        ? PlayerClipCover(child: cover(onPage: true))
+        : cover(onPage: onPage);
 
     // The Mornye route moves the entire player together. A second,
     // delayed content fade would make dismissal appear to pause partway down.
@@ -2401,6 +2408,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       case 'viewCover':
         await openPlayingCoverViewer(context, mediaItem);
         break;
+      case 'clip':
+        ref.read(songClipProvider.notifier).toggle();
+        break;
+      case 'clipFullScreen':
+        await openSongClip(context, ref);
+        break;
       case 'queue':
         _showQueueSheet(context, colorScheme);
         break;
@@ -2497,6 +2510,22 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         _MoreRow('credits', Icons.groups_outlined, l10n.songCredits),
         if (mediaItem.artUri != null)
           _MoreRow('viewCover', Icons.image_outlined, l10n.coverViewerOpen),
+        if (!widget.embedded && ref.read(songClipAvailableProvider)) ...[
+          _MoreRow(
+            'clip',
+            Icons.music_video_outlined,
+            ref.read(songClipProvider).on
+                ? l10n.musicVideoHide
+                : l10n.musicVideoShow,
+            arrow: false,
+          ),
+          if (ref.read(songClipProvider).shown)
+            _MoreRow(
+              'clipFullScreen',
+              Icons.fullscreen,
+              l10n.musicVideoFullScreen,
+            ),
+        ],
         _MoreRow(
           'shareLyrics',
           Icons.format_quote_outlined,

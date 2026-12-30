@@ -245,6 +245,9 @@ class Extension {
   bool get hasServiceHealth => serviceHealth.isNotEmpty;
   bool get hasHomeFeed => capabilities['homeFeed'] == true;
 
+  /// Finds the music videos of songs (`getMusicVideo`).
+  bool get hasMusicVideos => capabilities['musicVideos'] == true;
+
   /// Suggests songs like given ones (`getRelatedTracks`).
   bool get hasRelatedTracks => capabilities['relatedTracks'] == true;
 

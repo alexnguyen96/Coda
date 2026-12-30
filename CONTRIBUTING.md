@@ -472,8 +472,9 @@ in `handleDownloadByStrategy`; iOS in `CoreBackend.swift`.
 - Treat existing host functions and manifest fields as a contract with
   installed extensions; add new ones rather than changing them.
 - Contracts of single features are in `docs/`:
-  [concerts](docs/artist_concerts.md) and
-  [streaming](docs/extension_streaming.md).
+  [concerts](docs/artist_concerts.md),
+  [streaming](docs/extension_streaming.md) and
+  [music videos](docs/extension_music_videos.md).
 - Tests: `rust_backend/crates/extensions/src/runtime/tests.rs`,
   `rust_backend/crates/extensions/src/manager/tests.rs`,
   `rust_backend/crates/extensions/tests/`, and the `test/extension_*_test.dart`

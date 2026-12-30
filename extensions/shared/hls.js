@@ -37,6 +37,27 @@ function readMasterPlaylist(text, base) {
   return audio;
 }
 
+// The pictures of a master playlist in the format every phone can decode.
+function readVideoPlaylists(text, base) {
+  const videos = [];
+  let fields = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith("#EXT-X-STREAM-INF:")) fields = hlsAttributes(line.slice(18));
+    else if (line && !line.startsWith("#")) {
+      const size = fields && /^(\d+)x(\d+)$/.exec(fields.RESOLUTION || "");
+      if (size && /\bavc1/.test(fields.CODECS || "")) {
+        videos.push({
+          url: resolveUrl(line, base), width: Number(size[1]), height: Number(size[2]),
+          bitrate: positive(fields["AVERAGE-BANDWIDTH"]) || positive(fields.BANDWIDTH)
+        });
+      }
+      fields = null;
+    }
+  }
+  return videos;
+}
+
 function readMediaPlaylist(text, base) {
   if (!/^\s*#EXTM3U/.test(text)) throw failure("unknown", "the playlist is not readable");
   const result = {init: "", segments: [], durationMs: 0, complete: false, encrypted: false, ranged: false};
