@@ -1,0 +1,57 @@
+{
+  "name": "youtube-music",
+  "displayName": "YouTube Music",
+  "version": "1.0.0",
+  "description": "Search, browse, stream and download songs, albums, artists and playlists from YouTube Music.",
+  "type": ["metadata_provider", "download_provider", "lyrics_provider"],
+  "permissions": {
+    "network": [
+      "music.youtube.com",
+      "www.youtube.com",
+      "*.googlevideo.com"
+    ],
+    "storage": false,
+    "file": true
+  },
+  "minAppVersion": "5.6.14",
+  "settings": [
+    {
+      "key": "region",
+      "type": "select",
+      "label": "Country",
+      "description": "The country whose home page, charts and new releases are shown.",
+      "default": "US",
+      "options": [
+        "US", "AR", "AU", "AT", "BE", "BR", "CA", "CL", "CO", "CZ", "DK", "EG", "FI", "FR", "DE", "GR", "HK",
+        "HU", "IN", "ID", "IE", "IL", "IT", "JP", "KE", "MY", "MX", "NL", "NZ", "NG", "NO", "PE", "PH", "PL",
+        "PT", "RO", "SA", "SG", "ZA", "KR", "ES", "SE", "CH", "TW", "TH", "TR", "UA", "AE", "GB", "VN"
+      ]
+    }
+  ],
+  "searchBehavior": {
+    "enabled": true,
+    "placeholder": "Search YouTube Music",
+    "filters": [
+      { "id": "track", "label": "Songs", "icon": "music" },
+      { "id": "album", "label": "Albums", "icon": "album" },
+      { "id": "artist", "label": "Artists", "icon": "artist" },
+      { "id": "playlist", "label": "Playlists", "icon": "playlist" }
+    ]
+  },
+  "urlHandler": {
+    "enabled": true,
+    "patterns": ["youtube.com", "youtu.be"]
+  },
+  "trackMatching": { "customMatching": true },
+  "qualityOptions": [
+    { "id": "high", "kind": "lossy", "label": "AAC 128 kbps", "description": "The best audio offered without an account (M4A)." },
+    { "id": "low", "kind": "lossy", "label": "AAC 48 kbps", "description": "Smallest files and least data (M4A)." }
+  ],
+  "capabilities": {
+    "streaming": true,
+    "homeFeed": true,
+    "homeFeedRegionSetting": "region",
+    "relatedTracks": true,
+    "downloadOutputExtension": "m4a"
+  }
+}

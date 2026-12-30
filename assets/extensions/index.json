@@ -1,0 +1,18 @@
+{
+  "extensions": [
+    {
+      "id": "youtube-music",
+      "name": "YouTube Music",
+      "version": "1.0.0",
+      "file": "youtube-music.mornye-ext",
+      "sha256": "33384af6569535f564a1e1b6d7342858fc778d46d5e1a9cba9dbd0b0e85d49bf"
+    },
+    {
+      "id": "soundcloud",
+      "name": "SoundCloud",
+      "version": "1.0.0",
+      "file": "soundcloud.mornye-ext",
+      "sha256": "4967915f30b747159e13b4561b9d68e741e028f739da8cbece3d880f734a3e5a"
+    }
+  ]
+}

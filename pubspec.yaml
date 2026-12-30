@@ -210,6 +210,7 @@ flutter:
     - assets/licenses/romanization.txt
     - assets/licenses/logos.txt
     - assets/romanization/pinyin.bin
+    - assets/extensions/
 
   fonts:
     - family: Inter

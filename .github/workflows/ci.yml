@@ -136,6 +136,11 @@ jobs:
       - name: Test the app version script
         run: python3 -m unittest discover -s scripts -p 'test_app_version.py'
 
+      - name: Test the bundled extensions and that they are current
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_package_extensions.py'
+          node extensions/tests/run.js
+
   flutter:
     name: Flutter analyze & test
     runs-on: ubuntu-latest
