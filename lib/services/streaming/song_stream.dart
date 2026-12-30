@@ -138,18 +138,28 @@ class SongStreamException implements Exception {
   /// What the extension or the app said, as it said it; may be empty.
   final String message;
 
-  /// The extension that failed, the last one asked; empty when none was.
+  /// The source that failed, the last one asked; empty when none was.
   final String provider;
   final List<SongStreamAttempt> attempts;
+
+  /// What an attempt that ended so says of itself.
+  String get reason => switch (failure) {
+    SongStreamFailure.verification => 'verification_required',
+    SongStreamFailure.signIn => 'authentication_error',
+    SongStreamFailure.rateLimited => 'rate_limited',
+    SongStreamFailure.notFound => 'not_found',
+    SongStreamFailure.cancelled => 'cancelled',
+    _ => message,
+  };
 
   @override
   String toString() => switch (failure) {
     SongStreamFailure.noProvider =>
       'No enabled extension can stream songs. Install or enable one first.',
     SongStreamFailure.verification =>
-      'The extension needs verification before it can stream.',
+      'The source needs verification before it can stream.',
     SongStreamFailure.signIn =>
-      'The extension needs you to sign in before it can stream.',
+      'The source needs you to sign in before it can stream.',
     SongStreamFailure.rateLimited =>
       'The source is limiting requests. Try again in a moment.',
     SongStreamFailure.notFound => 'This song was not found on any source.',
@@ -162,7 +172,7 @@ class SongStreamException implements Exception {
   };
 }
 
-/// Where a song streams from now, as an extension answered.
+/// Where a song streams from now, as an extension or an account answered.
 @immutable
 class SongStream {
   const SongStream({
@@ -184,6 +194,7 @@ class SongStream {
     this.quality = '',
     this.qualityLabel,
     this.attempts = const [],
+    this.playsOnly = false,
   });
 
   final Uri url;
@@ -210,11 +221,11 @@ class SongStream {
   /// The most bytes the host answers one request with.
   final int? rangeBytes;
 
-  /// The id and shown name of the extension that found it.
+  /// The id and shown name of the source that found it.
   final String provider;
   final String providerName;
 
-  /// The song's id in that extension.
+  /// The song's id in that source.
   final String trackId;
 
   /// The quality option used, and the short label of what it gave.
@@ -223,6 +234,32 @@ class SongStream {
 
   /// The sources asked before [provider] and why each failed.
   final List<SongStreamAttempt> attempts;
+
+  /// Whether the song may only be played, so no copy of it is kept.
+  final bool playsOnly;
+
+  /// The same stream, found after the [attempts] of other sources.
+  SongStream after(List<SongStreamAttempt> attempts) => SongStream(
+    url: url,
+    isHls: isHls,
+    headers: headers,
+    mimeType: mimeType,
+    container: container,
+    codec: codec,
+    bitrate: bitrate,
+    sampleRate: sampleRate,
+    bitDepth: bitDepth,
+    duration: duration,
+    expiresAt: expiresAt,
+    rangeBytes: rangeBytes,
+    provider: provider,
+    providerName: providerName,
+    trackId: trackId,
+    quality: quality,
+    qualityLabel: qualityLabel,
+    attempts: attempts,
+    playsOnly: playsOnly,
+  );
 
   /// Reads a `success: true` [reply]; throws [SongStreamException] when it
   /// holds no address to open.

@@ -8,14 +8,19 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/service_view_provider.dart';
+import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/screens/service_library_screen.dart';
 import 'package:mornye/screens/service_section_screen.dart';
 import 'package:mornye/screens/settings/accounts_page.dart';
+import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
+import 'package:mornye/services/service_library/spotify_songs.dart';
+import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/coda/coda_chrome.dart';
@@ -150,6 +155,7 @@ void main() {
   setUpCoda();
   late _Account spotify;
   late _Account apple;
+  late SpotifySongs songs;
   final opened = <Uri>[];
 
   Future<void> pump(
@@ -162,6 +168,7 @@ void main() {
     Size size = codaPhone,
     bool paper = false,
     bool twins = false,
+    bool playsSongs = false,
   }) async {
     _Account account(LibraryService service) => _Account(
       service,
@@ -169,6 +176,7 @@ void main() {
           ? ServiceLibraryState(
               loaded: true,
               user: 'ann@home',
+              playsSongs: playsSongs && service == _spotify,
               library: twins && service == _apple ? _appleLibrary : _library,
               problem: problem,
               syncing: syncing != null,
@@ -222,6 +230,14 @@ void main() {
       overrides: [
         serviceLibraryProvider(_spotify).overrideWith(() => spotify),
         serviceLibraryProvider(_apple).overrideWith(() => apple),
+        spotifySongsProvider.overrideWithValue(
+          songs = SpotifySongs(
+            samples: false,
+            talk: <T>(_) =>
+                throw const ServiceException(ServiceProblem.signedOut),
+            run: (_, _) async => const {'status': 'signed_out'},
+          ),
+        ),
         serviceBrowserProvider.overrideWithValue((page) async {
           opened.add(page);
           return true;
@@ -245,6 +261,41 @@ void main() {
     await tester.tap(row);
     await settleCoda(tester);
   }
+
+  testWidgets('songs play with Spotify once that is turned on', (tester) async {
+    await pump(tester, const AccountsPage(), playsSongs: true);
+    await tapRow(tester, 'Stream with Spotify Premium');
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AccountsPage)),
+    );
+    expect(container.read(settingsProvider).streamingServices, ['spotify']);
+    expect(container.read(songAccountsProvider), [songs]);
+    expect(find.text('Connect Spotify again to stream from it'), findsNothing);
+
+    await expectLater(
+      songs.open(
+        PlayableMedia.streamedFromTrack(_song),
+        quality: '',
+        requestId: 'request',
+      ),
+      throwsA(isA<SongStreamException>()),
+    );
+    await settleCoda(tester);
+    await tapRow(tester, 'Connect Spotify again to stream from it');
+    expect(find.text('Sign In'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await settleCoda(tester);
+
+    await tapRow(tester, 'Stream with Spotify Premium');
+    expect(container.read(songAccountsProvider), isEmpty);
+    expect(songs.problem.value, isNull);
+  });
+
+  testWidgets('an app of the own at Spotify plays no songs', (tester) async {
+    await pump(tester, const AccountsPage());
+    expect(find.text('Disconnect Spotify'), findsOneWidget);
+    expect(find.text('Stream with Spotify Premium'), findsNothing);
+  });
 
   testWidgets('Spotify takes a free account, by browser or by code', (
     tester,

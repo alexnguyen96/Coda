@@ -11,6 +11,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/extension_provider.dart';
+import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/audio_route_info.dart';
 import 'package:mornye/services/link/link_source_names.dart';
@@ -282,13 +283,14 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
           final item? => playingStream(item),
           null => null,
         },
-        nameOf: (extension) => streamProviderName(
-          ProviderScope.containerOf(
-            context,
-            listen: false,
-          ).read(extensionProvider).extensions,
-          extension,
-        ),
+        nameOf: (source) {
+          final container = ProviderScope.containerOf(context, listen: false);
+          return streamProviderName(
+            container.read(extensionProvider).extensions,
+            container.read(songAccountsProvider),
+            source,
+          );
+        },
         processing: musicPlayerRuntime.handler?.processing,
         settings: musicPlayerRuntime.settings,
         exclusiveStatus: playbackExclusiveStatus.value,

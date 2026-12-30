@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:mornye/models/track.dart';
 
 /// A music service a person already keeps a library at. Coda reads that
-/// library to show it beside its own and never plays from the service.
+/// library to show it beside its own. It plays from the service only where
+/// the person turns that on (`AppSettings.streamingServices`).
 enum LibraryService {
   spotify('Spotify', 'spotify'),
   appleMusic('Apple Music', 'apple-music');

@@ -127,7 +127,7 @@ class SongCopies {
   /// Starts keeping the song of [source] as [stream] is read; null when it
   /// is not kept, such as one that comes in parts.
   SongCopyWriter? write(String source, SongStream stream, String quality) =>
-      _maxBytes <= 0 || stream.isHls
+      _maxBytes <= 0 || stream.isHls || stream.playsOnly
       ? null
       : SongCopyWriter._(this, source, stream, quality, ++_writers);
 

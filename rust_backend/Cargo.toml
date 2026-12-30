@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/network", "crates/providers", "crates/extensions", "crates/mobile", "crates/desktop", "crates/link", "crates/cast", "crates/bindgen"]
+members = ["crates/core", "crates/network", "crates/providers", "crates/extensions", "crates/mobile", "crates/desktop", "crates/link", "crates/cast", "crates/spotify", "crates/bindgen"]
 exclude = ["vendor/rustix-1.1.7", "vendor/libusb1-sys-0.7.0", "vendor/cap-primitives-4.0.3"]
 resolver = "3"
 
@@ -25,6 +25,7 @@ mornye-extensions = { path = "crates/extensions" }
 mornye-network = { path = "crates/network" }
 mornye-providers = { path = "crates/providers" }
 mornye-cast = { path = "crates/cast" }
+mornye-spotify = { path = "crates/spotify" }
 # Crates enable `bindgen` per target: rquickjs-sys ships Windows bindings.
 rquickjs = "=0.15.0"
 base64 = "0.23"
@@ -41,6 +42,8 @@ num-bigint = "0.4"
 hkdf = "0.13"
 aes-gcm = "=0.11.1"
 aes = { version = "=0.9.4", features = ["zeroize"] }
+ctr = "=0.10.1"
+shannon = "=0.2.0"
 blowfish = { version = "=0.10.0", features = ["zeroize"] }
 zeroize = "1.8"
 getrandom = "0.4"
@@ -82,6 +85,9 @@ claxon = "=0.4.3"
 # Pure-Rust Apple Lossless decoder for the same check.
 symphonia-codec-alac = "=0.6.1"
 symphonia-core = "=0.6.1"
+# Pure-Rust Ogg Vorbis decoder for iOS, whose player has none (crates/spotify).
+symphonia-format-ogg = "=0.6.1"
+symphonia-codec-vorbis = "=0.6.1"
 chrono = { version = "=0.4.46", default-features = false, features = ["clock"] }
 tz-rs = "=0.7.3"
 httpdate = "=1.0.4"
@@ -127,6 +133,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.release.package.symphonia-core]
+opt-level = 3
+
+[profile.release.package.symphonia-codec-vorbis]
 opt-level = 3
 
 [profile.release.package.image]

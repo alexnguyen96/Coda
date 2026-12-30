@@ -328,6 +328,25 @@ void main() {
       });
     }
 
+    test('a port of this device that closed is asked for again', () async {
+      final base = await host((request, _) => answer(request, song));
+      final gone = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final old = Uri.parse('http://127.0.0.1:${gone.port}/song');
+      await gone.close();
+      var renewals = 0;
+      final url = await relay.openSong(
+        'song',
+        SongStream(url: old, container: 'wav'),
+        renew: (_) async {
+          renewals++;
+          return SongStream(url: base.resolve('/song'), container: 'wav');
+        },
+      );
+      final response = await ask(url, range: 'bytes=50-149');
+      expect(await read(response), song.sublist(50, 150));
+      expect(renewals, 1);
+    });
+
     test('is asked for once by requests refused together', () async {
       var renewals = 0;
       final release = Completer<void>();

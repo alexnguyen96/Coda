@@ -158,6 +158,9 @@ fn execute(
         "collections_stage_playlist_additions" => {
             crate::native_playlist_write::execute(request, check)
         }
+        operation if operation.starts_with("account_songs_") => {
+            crate::native_account_songs::execute(request, check)
+        }
         operation if operation.starts_with("library_") => {
             crate::native_library::execute(request, check)
         }

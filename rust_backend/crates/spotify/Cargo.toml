@@ -1,0 +1,26 @@
+[package]
+name = "mornye-spotify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mornye-network.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+getrandom.workspace = true
+num-bigint.workspace = true
+hmac.workspace = true
+sha1.workspace = true
+ring.workspace = true
+aes.workspace = true
+ctr.workspace = true
+shannon.workspace = true
+symphonia-core.workspace = true
+symphonia-format-ogg.workspace = true
+symphonia-codec-vorbis.workspace = true
+
+[lints]
+workspace = true

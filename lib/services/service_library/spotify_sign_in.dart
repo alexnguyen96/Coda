@@ -72,6 +72,8 @@ class SpotifySignIn {
     'playlist-read',
     'playlist-modify',
     'playlist-modify-public',
+    // Only for songs, which play when the person turns that on.
+    'streaming',
   ];
 
   final String clientId;

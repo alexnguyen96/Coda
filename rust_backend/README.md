@@ -30,7 +30,8 @@ workspace crate.
 | `crates/network` | `mornye-network` | none |
 | `crates/providers` | `mornye-providers` | core, network |
 | `crates/extensions` | `mornye-extensions` | core, network, providers |
-| `crates/mobile` | `mornye-mobile` | core, network, extensions |
+| `crates/spotify` | `mornye-spotify` | network |
+| `crates/mobile` | `mornye-mobile` | core, network, extensions, spotify |
 | `crates/desktop` | `mornye-desktop` | mobile |
 | `crates/bindgen` | `mornye-bindgen` | `uniffi` CLI only |
 
@@ -57,6 +58,14 @@ host APIs (network, files, crypto, FFmpeg, auth, sessions, storage), the
 manifest and package format, the repository, signed sessions and the
 download backend. Its main types are `ExtensionRuntime` and
 `ExtensionServices`.
+
+**spotify.** Plays songs with a Spotify account that pays for them: it signs
+in at Spotify as the account, asks for the key of one audio file, and serves
+that on loopback while it plays, as Ogg Vorbis or as WAV for players without
+it. The song is opened in memory only; nothing is written to disk and no key
+leaves the crate. The app finds the song and its file and calls the crate
+through the `account_songs_*` data jobs. One ignored test speaks to Spotify
+itself (`cargo test -p mornye-spotify -- --ignored`).
 
 **mobile.** The UniFFI mobile API (`uniffi::setup_scaffolding!`). This crate
 is the only backend and routes the app on both platforms. It is built as

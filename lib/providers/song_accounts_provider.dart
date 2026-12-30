@@ -1,0 +1,77 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/providers/service_library_provider.dart';
+import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_library_client.dart';
+import 'package:mornye/services/service_library/spotify_songs.dart';
+import 'package:mornye/services/streaming/song_account.dart';
+import 'package:mornye/utils/request_pace.dart';
+
+/// Plays songs with the linked Spotify account.
+final spotifySongsProvider = Provider<SpotifySongs>((ref) {
+  final container = ref.container;
+  final account = serviceLibraryProvider(LibraryService.spotify);
+  final songs = SpotifySongs(
+    samples: Platform.isIOS || Platform.isMacOS,
+    talk: <T>(use) => container
+        .read(account.notifier)
+        .talk(
+          (client) => client is SpotifyLibraryClient
+              ? use(client)
+              : throw const ServiceException(ServiceProblem.signedOut),
+          web: _songHttp(),
+        ),
+  );
+  // Another sign-in starts afresh, also one of the same person.
+  ref.listen(account.select((state) => (state.user, state.connecting)), (
+    before,
+    now,
+  ) {
+    if (before != null && !now.$2) unawaited(songs.signOut());
+  });
+  return songs;
+});
+
+/// A song waits for no service as long as a library can.
+ServiceHttp _songHttp() => ServiceHttp(
+  pace: RequestPace(Duration.zero),
+  wait: (time) => time > const Duration(seconds: 3)
+      ? throw const ServiceException(ServiceProblem.busy)
+      : Future<void>.delayed(time),
+);
+
+/// The accounts songs can play with, those the person turned on.
+final songAccountsProvider = Provider<List<SongAccount>>((ref) {
+  final on = ref.watch(
+    settingsProvider.select((settings) => settings.streamingServices),
+  );
+  if (!on.contains(LibraryService.spotify.name)) return const [];
+  final connected = ref.watch(
+    serviceLibraryProvider(
+      LibraryService.spotify,
+    ).select((state) => state.playsSongs),
+  );
+  return connected ? [ref.watch(spotifySongsProvider)] : const [];
+});
+
+/// The [songAccountsProvider] a song is worth asking for now, once the
+/// stored sign-ins are read. One that plays nothing to this person is left
+/// alone until they change something.
+Future<List<SongAccount>> askableSongAccounts(
+  ProviderContainer container,
+) async {
+  if (container.read(settingsProvider).streamingServices.isEmpty) {
+    return const [];
+  }
+  await container
+      .read(serviceLibraryProvider(LibraryService.spotify).notifier)
+      .whenRead();
+  return [
+    for (final account in container.read(songAccountsProvider))
+      if (account is! SpotifySongs || account.problem.value == null) account,
+  ];
+}

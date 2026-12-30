@@ -211,6 +211,11 @@ void main() {
           'phrase-pinyin-data',
         ], await rootBundle.loadString('assets/licenses/romanization.txt'));
         yield LicenseEntryWithLineBreaks(const [
+          'librespot',
+          'shannon',
+          'Symphonia',
+        ], await rootBundle.loadString('assets/licenses/spotify_songs.txt'));
+        yield LicenseEntryWithLineBreaks(const [
           'ListenBrainz icon',
           'Simple Icons',
         ], await rootBundle.loadString('assets/licenses/logos.txt'));

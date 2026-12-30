@@ -208,6 +208,7 @@ flutter:
     - assets/licenses/native_palette.txt
     - assets/licenses/native_data_jobs.txt
     - assets/licenses/romanization.txt
+    - assets/licenses/spotify_songs.txt
     - assets/licenses/logos.txt
     - assets/romanization/pinyin.bin
     - assets/extensions/

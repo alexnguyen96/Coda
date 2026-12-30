@@ -59,6 +59,9 @@ class WireMessage {
 
   String text(int field) => utf8.decode(bytes(field), allowMalformed: true);
 
+  Iterable<String> texts(int field) =>
+      _all(field).map((bytes) => utf8.decode(bytes, allowMalformed: true));
+
   int number(int field) => _fields[field]?.whereType<int>().lastOrNull ?? 0;
 
   /// A number the service writes with its sign folded into the lowest bit.

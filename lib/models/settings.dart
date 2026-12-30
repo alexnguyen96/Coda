@@ -109,6 +109,12 @@ const streamedSongsKeptChoices = [0, 1, 2, 5];
 int streamedSongsKeptFromJson(Object? value) =>
     streamedSongsKeptChoices.contains(value) ? value! as int : 1;
 
+List<String> streamingServicesFromJson(Object? value) => [
+  if (value is List)
+    for (final name in value)
+      if (name is String) name,
+];
+
 /// Volume levels, in percent, above which the volume bar can ask first.
 const loudVolumeLevels = [60, 70, 80, 90];
 
@@ -584,6 +590,11 @@ class AppSettings {
   /// One of [streamedSongsKeptChoices].
   @JsonKey(fromJson: streamedSongsKeptFromJson)
   final int streamedSongsKept;
+
+  /// The linked services songs may stream from with the person's account
+  /// there, by the names of `LibraryService`.
+  @JsonKey(fromJson: streamingServicesFromJson)
+  final List<String> streamingServices;
   final bool askQualityBeforeDownload;
   final bool enableLogging;
   final bool useExtensionProviders;
@@ -982,6 +993,7 @@ class AppSettings {
     this.streamQualityWifi = AppSettings.streamQualityBest,
     this.streamQualityMobile = AppSettings.streamQualityStandard,
     this.streamedSongsKept = 1,
+    this.streamingServices = const [],
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
     this.useExtensionProviders = true,
@@ -1251,6 +1263,7 @@ class AppSettings {
     String? streamQualityWifi,
     String? streamQualityMobile,
     int? streamedSongsKept,
+    List<String>? streamingServices,
     bool? askQualityBeforeDownload,
     bool? enableLogging,
     bool? useExtensionProviders,
@@ -1510,6 +1523,7 @@ class AppSettings {
       streamQualityWifi: streamQualityWifi ?? this.streamQualityWifi,
       streamQualityMobile: streamQualityMobile ?? this.streamQualityMobile,
       streamedSongsKept: streamedSongsKept ?? this.streamedSongsKept,
+      streamingServices: streamingServices ?? this.streamingServices,
       askQualityBeforeDownload:
           askQualityBeforeDownload ?? this.askQualityBeforeDownload,
       enableLogging: enableLogging ?? this.enableLogging,

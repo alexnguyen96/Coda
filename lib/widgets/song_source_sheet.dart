@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/providers/song_source_provider.dart';
+import 'package:mornye/services/streaming/song_account.dart';
 import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/utils/stream_source.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -21,12 +23,18 @@ String streamAttemptReason(AppLocalizations l10n, SongStreamAttempt attempt) =>
       _ => l10n.streamReasonFailed,
     };
 
-/// The name of the extension called [id], or the id once it is gone.
-String streamProviderName(Iterable<Extension> extensions, String id) =>
+/// The name of the extension or account called [id], or the id once it is
+/// gone.
+String streamProviderName(
+  Iterable<Extension> extensions,
+  Iterable<SongAccount> accounts,
+  String id,
+) =>
     extensions
         .where((extension) => extension.id == id)
         .firstOrNull
         ?.displayName ??
+    accounts.where((account) => account.id == id).firstOrNull?.name ??
     id;
 
 /// The stream [item] plays from now, or null for a song with a file.
@@ -35,11 +43,13 @@ SongStreamInfo? playingStream(MediaItem item) =>
     ? SongStreamInfo.from(item.extras)
     : null;
 
-/// Whether another extension could stream the song that plays.
+/// Whether another source could stream the song that plays.
 bool canChangeSongSource(WidgetRef ref) =>
-    ref.read(extensionProvider).streamProviders().length > 1;
+    ref.read(songAccountsProvider).length +
+        ref.read(extensionProvider).streamProviders().length >
+    1;
 
-/// Chooses the extension [item] streams from, for this song alone, and plays
+/// Chooses the source [item] streams from, for this song alone, and plays
 /// it from there where it stands.
 Future<void> showSongSourceSheet(
   BuildContext context,
@@ -49,7 +59,12 @@ Future<void> showSongSourceSheet(
   final l10n = context.l10n;
   final song = item.extras?['source']?.toString() ?? '';
   final info = playingStream(item);
-  final providers = ref.read(extensionProvider).streamProviders();
+  final sources = [
+    for (final account in ref.read(songAccountsProvider))
+      (Icons.person_outline, account.id, account.name),
+    for (final extension in ref.read(extensionProvider).streamProviders())
+      (Icons.extension_outlined, extension.id, extension.displayName),
+  ];
   final chosen = await ref.read(songSourcesProvider.notifier).chosenFor(song);
   if (!context.mounted) return;
   final attempts = {
@@ -60,9 +75,7 @@ Future<void> showSongSourceSheet(
     context: context,
     title: l10n.songSource,
     subtitle: item.title,
-    selected: providers.any((provider) => provider.id == chosen)
-        ? chosen
-        : null,
+    selected: sources.any((source) => source.$2 == chosen) ? chosen : null,
     choices: [
       AppChoice(
         null,
@@ -70,14 +83,14 @@ Future<void> showSongSourceSheet(
         l10n.songSourceAutomatic,
         subtitle: l10n.songSourceAutomaticDescription,
       ),
-      for (final provider in providers)
+      for (final (icon, id, name) in sources)
         AppChoice(
-          provider.id,
-          Icons.extension_outlined,
-          provider.displayName,
-          subtitle: provider.id == info?.provider
+          id,
+          icon,
+          name,
+          subtitle: id == info?.provider
               ? l10n.songSourcePlaying
-              : attempts[provider.id],
+              : attempts[id],
         ),
     ],
     onSelected: (provider) => unawaited(_use(ref, song, provider, info)),

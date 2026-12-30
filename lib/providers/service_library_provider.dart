@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/service_library_covers.dart';
+import 'package:mornye/providers/service_library_state.dart';
 import 'package:mornye/providers/service_library_sync.dart';
 import 'package:mornye/services/playlist_cover_art.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
@@ -22,6 +22,8 @@ import 'package:mornye/utils/logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+export 'package:mornye/providers/service_library_state.dart';
 
 final _log = AppLogger('ServiceLibrary');
 
@@ -64,86 +66,6 @@ final serviceLibraryProvider =
       LibraryService
     >(ServiceLibraryNotifier.new);
 
-@immutable
-class ServiceLibraryState {
-  const ServiceLibraryState({
-    this.loaded = false,
-    this.user,
-    this.library = ServiceLibrary.empty,
-    this.waiting = false,
-    this.byCode = false,
-    this.code,
-    this.connecting = false,
-    this.syncing = false,
-    this.step = ServiceStep.playlists,
-    this.done = 0,
-    this.total = 0,
-    this.problem,
-    this.status,
-  });
-
-  /// Whether the stored sign-in has been read.
-  final bool loaded;
-
-  /// Who is signed in; null when nobody is.
-  final String? user;
-  final ServiceLibrary library;
-
-  /// Whether the service has yet to hear what the person says to the
-  /// sign-in.
-  final bool waiting;
-
-  /// Whether they say it by entering [code], which takes a moment to come.
-  final bool byCode;
-  final SpotifyCode? code;
-  final bool connecting;
-  final bool syncing;
-
-  /// What a sync is reading, and how far it is. The total is 0 while that is
-  /// not known.
-  final ServiceStep step;
-  final int done;
-  final int total;
-
-  /// Why the last sign-in or sync failed.
-  final ServiceProblem? problem;
-
-  /// The number the service gave [problem], if any.
-  final int? status;
-
-  bool get connected => user != null;
-
-  ServiceLibraryState copyWith({
-    bool? loaded,
-    String? Function()? user,
-    ServiceLibrary? library,
-    bool? waiting,
-    bool? byCode,
-    SpotifyCode? code,
-    bool? connecting,
-    bool? syncing,
-    ServiceStep? step,
-    int? done,
-    int? total,
-    ServiceProblem? Function()? problem,
-    int? status,
-  }) => ServiceLibraryState(
-    loaded: loaded ?? this.loaded,
-    user: user == null ? this.user : user(),
-    library: library ?? this.library,
-    waiting: waiting ?? this.waiting,
-    byCode: waiting != false && (byCode ?? this.byCode),
-    code: waiting == false ? null : code ?? this.code,
-    connecting: connecting ?? this.connecting,
-    syncing: syncing ?? this.syncing,
-    step: step ?? this.step,
-    done: done ?? this.done,
-    total: total ?? this.total,
-    problem: problem == null ? this.problem : problem(),
-    status: problem == null ? this.status : status,
-  );
-}
-
 class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
   ServiceLibraryNotifier(this.service);
 
@@ -181,6 +103,35 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
 
   ServiceAccountStore get _store => ref.read(serviceAccountStoreProvider);
 
+  /// Done once the stored sign-in has been read.
+  Future<void> whenRead() => _loading;
+
+  bool get _playsSongs => switch (_session) {
+    final session? when service == LibraryService.spotify =>
+      SpotifySession.fromJson(session)?.isDesktop ?? false,
+    _ => false,
+  };
+
+  /// Lets [use] talk to the service as the person. Throws
+  /// [ServiceException] when nobody is signed in.
+  Future<T> talk<T>(
+    Future<T> Function(ServiceClient client) use, {
+    ServiceHttp? web,
+  }) async {
+    await _loading;
+    final session = _session;
+    if (!ref.mounted || session == null || !state.connected) {
+      web?.close();
+      throw const ServiceException(ServiceProblem.signedOut);
+    }
+    final client = _open(session, web: web);
+    try {
+      return await use(client);
+    } finally {
+      client.close();
+    }
+  }
+
   @override
   ServiceLibraryState build() {
     ref.onDispose(() {
@@ -211,6 +162,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     _session = account?.session;
     state = state.copyWith(
       loaded: true,
+      playsSongs: _playsSongs,
       user: () => account?.user,
       library: library,
     );
@@ -294,6 +246,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     }
     state = state.copyWith(
       connecting: false,
+      playsSongs: _playsSongs,
       waiting: false,
       user: problem == null ? () => user : null,
       problem: () => problem,
@@ -746,25 +699,16 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
 
   /// Copies [tracks] to a new private playlist at the service. Tells which
   /// of them it does not have.
-  Future<List<Track>> copyPlaylist(String name, List<Track> tracks) async {
-    await _loading;
-    final session = _session;
-    if (session == null || !state.connected) {
-      throw const ServiceException(ServiceProblem.signedOut);
-    }
-    final client = _open(session);
-    try {
-      final found = await client.find(tracks);
-      final songs = [...found.nonNulls];
-      if (songs.isNotEmpty) await client.createPlaylist(name, songs);
-      return [
-        for (final (index, track) in tracks.indexed)
-          if (found[index] == null) track,
-      ];
-    } finally {
-      client.close();
-    }
-  }
+  Future<List<Track>> copyPlaylist(String name, List<Track> tracks) =>
+      talk((client) async {
+        final found = await client.find(tracks);
+        final songs = [...found.nonNulls];
+        if (songs.isNotEmpty) await client.createPlaylist(name, songs);
+        return [
+          for (final (index, track) in tracks.indexed)
+            if (found[index] == null) track,
+        ];
+      });
 
   /// Forgets the sign-in and what was read. The playlists it brought stay in
   /// the Library unless [removePlaylists]; those with songs of the person's

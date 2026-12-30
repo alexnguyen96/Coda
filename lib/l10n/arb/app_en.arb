@@ -22087,6 +22087,22 @@
       }
     }
   },
+  "spotifySongs": "Stream with Spotify Premium",
+  "@spotifySongs": {
+    "description": "Switch that lets songs play with the person's Spotify account"
+  },
+  "spotifySongsDescription": "Songs play from Spotify first, in its quality, and from your extensions when it lacks one. Spotify does not support this in other apps and may stop it or limit your account. Songs only stream: none are saved.",
+  "@spotifySongsDescription": {
+    "description": "Explains the Stream with Spotify Premium switch"
+  },
+  "spotifySongsSignIn": "Connect Spotify again to stream from it",
+  "@spotifySongsSignIn": {
+    "description": "Row under the Stream with Spotify Premium switch when the sign-in does not allow it; tapping signs in"
+  },
+  "spotifySongsPremium": "Spotify says this account has no Premium, so songs play from your extensions",
+  "@spotifySongsPremium": {
+    "description": "Row under the Stream with Spotify Premium switch when the account is a free one"
+  },
   "serviceDisconnect": "Disconnect {service}",
   "@serviceDisconnect": {
     "description": "Settings row that signs out of a music service",

@@ -223,6 +223,9 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   streamedSongsKept: json['streamedSongsKept'] == null
       ? 1
       : streamedSongsKeptFromJson(json['streamedSongsKept']),
+  streamingServices: json['streamingServices'] == null
+      ? const []
+      : streamingServicesFromJson(json['streamingServices']),
   askQualityBeforeDownload: json['askQualityBeforeDownload'] as bool? ?? true,
   enableLogging: json['enableLogging'] as bool? ?? false,
   useExtensionProviders: json['useExtensionProviders'] as bool? ?? true,
@@ -525,6 +528,7 @@ Map<String, dynamic> _$AppSettingsToJson(
   'streamQualityWifi': instance.streamQualityWifi,
   'streamQualityMobile': instance.streamQualityMobile,
   'streamedSongsKept': instance.streamedSongsKept,
+  'streamingServices': instance.streamingServices,
   'askQualityBeforeDownload': instance.askQualityBeforeDownload,
   'enableLogging': instance.enableLogging,
   'useExtensionProviders': instance.useExtensionProviders,

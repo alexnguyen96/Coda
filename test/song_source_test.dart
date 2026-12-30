@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/extension.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/providers/song_source_provider.dart';
 import 'package:mornye/services/playable_media.dart';
+import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_songs.dart';
 import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
 import 'package:mornye/widgets/playback_source_label.dart';
@@ -144,6 +147,44 @@ void main() {
     await tester.tap(find.text('Second').last);
     await settleCoda(tester);
     expect(controller.calls, ['reload']);
+  });
+
+  testWidgets('an account songs play with is a source too', (tester) async {
+    late WidgetRef ref;
+    await pumpCoda(
+      tester,
+      searchWith: [two.first],
+      controller: _Controller(),
+      overrides: [
+        songAccountsProvider.overrideWithValue([
+          SpotifySongs(
+            samples: false,
+            talk: <T>(_) =>
+                throw const ServiceException(ServiceProblem.signedOut),
+          ),
+        ]),
+      ],
+      home: Scaffold(
+        body: Consumer(
+          builder: (context, given, _) {
+            ref = given;
+            return TextButton(
+              onPressed: () => showSongSourceSheet(context, ref, _playing()),
+              child: const Text('Open'),
+            );
+          },
+        ),
+      ),
+    );
+    expect(canChangeSongSource(ref), isTrue);
+    await tester.tap(find.text('Open'));
+    await settleCoda(tester);
+    expect(find.text('First'), findsOneWidget);
+    await tester.tap(find.text('Spotify Premium'));
+    await settleCoda(tester);
+    expect(ref.read(songSourcesProvider), {
+      _media.source: SpotifySongs.accountId,
+    });
   });
 
   for (final streams in [true, false]) {

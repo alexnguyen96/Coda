@@ -5,7 +5,10 @@ quantization (Google LLC, Apache-2.0) and Dart SDK Random compatibility
 (The Dart Authors, BSD-3-Clause). Full notices and licenses are packaged in
 `assets/licenses/native_palette.txt`. The native SQLite/TTML data jobs use
 rusqlite 0.44.0 and roxmltree 0.21.3 under their MIT licenses, packaged in
-`assets/licenses/native_data_jobs.txt`.
+`assets/licenses/native_data_jobs.txt`. `crates/spotify` follows the
+messages librespot documents (Paul Lietar, MIT) and uses shannon 0.2.0 (MIT),
+symphonia-format-ogg and symphonia-codec-vorbis 0.6.1 (MPL-2.0); see
+`assets/licenses/spotify_songs.txt`.
 
 The English title-casing control flow in
 `crates/core/src/metadata/musicbrainz/casing.rs` follows

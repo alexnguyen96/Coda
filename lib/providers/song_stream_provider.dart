@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/providers/song_source_provider.dart';
 import 'package:mornye/services/network_stream_quality.dart';
 import 'package:mornye/services/streaming/song_copies.dart';
 import 'package:mornye/services/streaming/song_stream_resolver.dart';
 
-/// Finds where catalog songs stream from, with the app's extensions and
-/// download settings as they are when a song is asked for.
+/// Finds where catalog songs stream from, with the app's extensions, linked
+/// accounts and download settings as they are when a song is asked for.
 final songStreamsProvider = Provider<SongStreamResolver>((ref) {
   final container = ref.container;
   ref.onDispose(
@@ -43,6 +44,7 @@ final songStreamsProvider = Provider<SongStreamResolver>((ref) {
           .chosenFor(media.source),
     );
   };
+  SongStreamResolver.instance.accounts = () => askableSongAccounts(container);
   return SongStreamResolver.instance;
 });
 

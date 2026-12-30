@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/service_library_provider.dart';
+import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
+import 'package:mornye/services/service_library/spotify_songs.dart';
 import 'package:mornye/widgets/account_keys_sheet.dart';
 import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -246,6 +249,8 @@ class ServiceLibrarySettings extends ConsumerWidget {
           showChevron: false,
           onTap: state.syncing ? null : () => unawaited(account.sync()),
         ),
+        if (state.playsSongs)
+          _PlaySongsRow(onSignIn: () => unawaited(_connect(context, ref))),
         SettingsItem(
           icon: Icons.logout,
           title: l10n.serviceDisconnect(name),
@@ -256,5 +261,59 @@ class ServiceLibrarySettings extends ConsumerWidget {
         ),
       ],
     ]);
+  }
+}
+
+/// Lets songs play with the person's Spotify account, and tells when they do
+/// not.
+class _PlaySongsRow extends ConsumerWidget {
+  const _PlaySongsRow({required this.onSignIn});
+
+  final VoidCallback onSignIn;
+
+  static final _name = LibraryService.spotify.name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final on = ref.watch(
+      settingsProvider.select(
+        (settings) => settings.streamingServices.contains(_name),
+      ),
+    );
+    final songs = ref.watch(spotifySongsProvider);
+    final toggle = SettingsSwitchItem(
+      key: const ValueKey('service-songs'),
+      icon: Icons.play_circle_outline,
+      title: l10n.spotifySongs,
+      subtitle: l10n.spotifySongsDescription,
+      value: on,
+      onChanged: (on) {
+        // Turning it on again gives an account another chance.
+        unawaited(songs.signOut());
+        ref.read(settingsProvider.notifier).setStreamingService(_name, on: on);
+      },
+    );
+    if (!on) return toggle;
+    return ValueListenableBuilder(
+      valueListenable: songs.problem,
+      builder: (context, problem, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          toggle,
+          if (problem != null)
+            SettingsItem(
+              key: const ValueKey('service-songs-problem'),
+              icon: Icons.error_outline,
+              iconColor: Theme.of(context).colorScheme.error,
+              title: switch (problem) {
+                SpotifySongsProblem.signIn => l10n.spotifySongsSignIn,
+                SpotifySongsProblem.premium => l10n.spotifySongsPremium,
+              },
+              onTap: problem == SpotifySongsProblem.signIn ? onSignIn : null,
+            ),
+        ],
+      ),
+    );
   }
 }

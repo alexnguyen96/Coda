@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
@@ -10,6 +11,8 @@ import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/wire_message.dart';
+
+part 'spotify_song_files.dart';
 
 /// Reads the library as Spotify's own apps do, which every account may, also
 /// one that pays nothing.
@@ -725,7 +728,10 @@ typedef _Saved = ({String uri, int added});
 enum _Kind {
   artist(8),
   album(9),
-  track(10);
+  track(10),
+
+  /// The files a song plays from, where it does not list them itself.
+  files(5);
 
   const _Kind(this.number);
 

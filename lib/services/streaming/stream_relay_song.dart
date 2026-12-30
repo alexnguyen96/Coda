@@ -335,6 +335,9 @@ extension SongStreamRelay on StreamRelay {
     }
   }
 
+  static bool _isOfThisDevice(Uri url) =>
+      InternetAddress.tryParse(url.host)?.isLoopback ?? false;
+
   /// Asks the host of [remote] for the bytes from [from], up to [to] or as
   /// many as it answers one request with. An address the host refuses, or
   /// known to have expired, is found again once. Null when nothing answered
@@ -390,6 +393,12 @@ extension SongStreamRelay on StreamRelay {
         return window;
       }
       await response?.close();
+      if (response == null && !renewed && _isOfThisDevice(remote.url)) {
+        // The system closes the ports of an app it suspends. Asking for the
+        // song again opens them.
+        renewed = true;
+        if (await session.renew(used)) continue;
+      }
       if (_refusedStatuses.contains(status)) {
         if (!renewed) {
           renewed = true;
