@@ -127,6 +127,7 @@ class _MusicAutoMix {
       handler._repeatMode != AudioServiceRepeatMode.one &&
       // The song plays to its end; a mix would cut it short.
       !handler._sleepAtEndOfSong &&
+      !handler._loop.runs &&
       // The analysis and the mix deck read whole files, not a CUE track.
       !handler._playsCueTrack &&
       handler._media.length > 1 &&

@@ -4433,6 +4433,42 @@
   "@streamOffline": { "description": "Message when a song cannot stream because the device has no connection", "placeholders": { "title": { "type": "String" } } },
   "streamFailed": "“{title}” could not be streamed.",
   "@streamFailed": { "description": "Message when a song did not stream for a reason that is not known", "placeholders": { "title": { "type": "String" } } },
+  "songLoop": "A-B Repeat",
+  "@songLoop": {
+    "description": "Row of the player's menu and title of its sheet: plays one part of a song, episode or book over and over, from point A to point B"
+  },
+  "songLoopDescription": "Set A where the part begins and B where it ends. It repeats until you clear it or something else plays.",
+  "@songLoopDescription": {
+    "description": "Explanation at the top of the A-B Repeat sheet"
+  },
+  "songLoopStart": "A, the start",
+  "@songLoopStart": {
+    "description": "Row of the A-B Repeat sheet: where the repeated part begins"
+  },
+  "songLoopEnd": "B, the end",
+  "@songLoopEnd": {
+    "description": "Row of the A-B Repeat sheet: where the repeated part ends"
+  },
+  "songLoopNotSet": "Not set",
+  "@songLoopNotSet": {
+    "description": "Value of point A or B in the A-B Repeat sheet while it has none"
+  },
+  "songLoopSet": "Set",
+  "@songLoopSet": {
+    "description": "Button of a row in the A-B Repeat sheet: puts the point where the song plays now"
+  },
+  "songLoopEarlier": "0.1 seconds earlier",
+  "@songLoopEarlier": {
+    "description": "Tooltip of the minus button beside point A or B in the A-B Repeat sheet"
+  },
+  "songLoopLater": "0.1 seconds later",
+  "@songLoopLater": {
+    "description": "Tooltip of the plus button beside point A or B in the A-B Repeat sheet"
+  },
+  "songLoopClear": "Clear",
+  "@songLoopClear": {
+    "description": "Button of the A-B Repeat sheet: removes both points, so the song plays on"
+  },
   "songSource": "Source",
   "@songSource": {
     "description": "Name of the extension a song streams from: a row of the player's menu that changes it, the title of its choices, and a line of Audio Info"

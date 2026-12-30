@@ -51,6 +51,7 @@ class _MusicGapless {
         handler._sourceReady &&
         // The next song must stay silent until Play.
         !handler._sleepAtEndOfSong &&
+        !handler._loop.runs &&
         handler._repeatMode != AudioServiceRepeatMode.one;
   }
 

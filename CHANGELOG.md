@@ -24,6 +24,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **Streaming quality**, one for Wi-Fi and one for mobile data: *Best*, *Standard* or *Data Saver*.
 - **Streamed songs play again without data**: a song that played stays on the device, so it starts at once the next time, even offline. *Settings > Download > Keep Streamed Songs* sets how much space they may take, 1 GB at first, or turns it off.
 - **Another source for a song**: *Source* in the player's "..." menu shows where a streamed song comes from and which others were tried. Choose one of them and the song goes on from there, now and the next time.
+- **A-B Repeat**, in the player's "..." menu: set where a part of a song, episode or book begins and ends while it plays, move either point by a tenth of a second, and it repeats until you clear it or something else plays.
 - **Autoplay goes on online**: after a song that streams it continues with similar songs from the same extensions, and with your *Library* where they know none.
 - When a song does not stream, a message says why, with the button that helps: open the extension, or download the song.
 

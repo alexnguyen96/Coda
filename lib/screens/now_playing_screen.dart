@@ -82,6 +82,7 @@ import 'package:mornye/widgets/mornye_player_layout.dart';
 import 'package:mornye/widgets/player_lyrics_controls.dart';
 import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
+import 'package:mornye/widgets/song_loop_sheet.dart';
 import 'package:mornye/widgets/song_source_sheet.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/widgets/up_next/up_next_page.dart';
@@ -2381,6 +2382,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       case 'gain':
         await showPlaybackGainSheet(context);
         break;
+      case 'loop':
+        await showSongLoopSheet(context);
+        break;
       case 'volume':
         ref
             .read(settingsProvider.notifier)
@@ -2591,6 +2595,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     _MoreRow('equalizer', Icons.equalizer, l10n.equalizerTitle),
     if (tempo case (final title, final value))
       _MoreRow('tempo', Icons.speed, title, subtitle: value),
+    if (canLoop(ref))
+      _MoreRow(
+        'loop',
+        Icons.repeat,
+        l10n.songLoop,
+        subtitle: songLoopSummary(ref.read(playerLoopProvider)),
+      ),
     _MoreRow(
       'gain',
       Icons.trending_up,
@@ -2657,6 +2668,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             ) ??
             playbackGainLabel(l10n, 0),
       ),
+      'loop' => (MenuKind.hostedValue, row.subtitle ?? off),
       'details' => (MenuKind.asks, null),
       _ => (null, null),
     };
