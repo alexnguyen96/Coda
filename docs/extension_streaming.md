@@ -32,8 +32,11 @@ returned Promise is not awaited.
 
 - `trackId` is the extension's own id: the `track_id` that `checkAvailability`
   returned, or the id of a song that came from this extension.
-- `quality` is the id of one of the `qualityOptions`, or `""` without any. A
-  quality the extension does not have selects its closest or first option.
+- `quality` is the id of one of the `qualityOptions`, or `""` without any. List
+  them from the best to the smallest. The app asks for the first one, for `high`
+  (the best lossy one when no option has that id) or for `low` (the smallest
+  lossy one). A quality the extension does not have selects its closest or first
+  option.
 - `options.resolutionTimeoutMs` is the time that is left.
 - `options.preparedContext` holds what `checkAvailability` returned as
   `prepared_context`, and the wanted song as `host_track`.
