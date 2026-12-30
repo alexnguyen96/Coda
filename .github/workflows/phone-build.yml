@@ -210,7 +210,10 @@ jobs:
 
       - name: Run tests
         run: |
-          flutter test --no-pub --total-shards 6 --shard-index $((${{ matrix.shard }} - 1)) \
+          # By file, not by test: some tests count on the ones before them.
+          find test -name '*_test.dart' | sort \
+            | awk 'NR % 6 == ${{ matrix.shard }} - 1' > "$RUNNER_TEMP/files.txt"
+          xargs -a "$RUNNER_TEMP/files.txt" flutter test --no-pub \
             --file-reporter "json:$RUNNER_TEMP/tests.json"
 
       - name: Name the failed tests
