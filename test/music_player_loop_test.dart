@@ -124,6 +124,53 @@ void main() {
     await _until(() => _loop == null);
   });
 
+  group('repeat once', () {
+    AudioServiceRepeatMode mode() => handler.playbackState.value.repeatMode;
+
+    fakeTimeTest('plays the song one more time, then the next', () async {
+      await _play();
+      await handler.repeatOnce();
+      expect(handler.repeatsOnce.value, isTrue);
+      expect(mode(), AudioServiceRepeatMode.one);
+
+      await native.complete('music-player');
+      await _until(() => !handler.repeatsOnce.value);
+      await _until(() => handler.playbackState.value.playing);
+      expect(handler.mediaItem.value?.id, 'one');
+      expect(mode(), AudioServiceRepeatMode.none);
+
+      await native.complete('music-player');
+      await _until(() => handler.mediaItem.value?.id == 'two');
+      expect(mode(), AudioServiceRepeatMode.none);
+    });
+
+    test('ends when another song is chosen', () async {
+      await _play();
+      await handler.repeatOnce();
+      await handler.skipToNext();
+      await _until(() => handler.mediaItem.value?.id == 'two');
+      await _until(() => !handler.repeatsOnce.value);
+      expect(mode(), AudioServiceRepeatMode.none);
+    });
+
+    test('another mode takes its place', () async {
+      await _play();
+      await handler.repeatOnce();
+      await handler.setRepeatMode(AudioServiceRepeatMode.one);
+      expect(handler.repeatsOnce.value, isFalse);
+      expect(mode(), AudioServiceRepeatMode.one);
+      await handler.repeatOnce();
+      await handler.setRepeatMode(AudioServiceRepeatMode.none);
+      expect(handler.repeatsOnce.value, isFalse);
+      expect(mode(), AudioServiceRepeatMode.none);
+    });
+
+    test('is not there without a song', () async {
+      await handler.repeatOnce();
+      expect(handler.repeatsOnce.value, isFalse);
+    });
+  });
+
   test('a station has no part to repeat', () async {
     await handler.setQueueAndPlay(const [
       PlayableMedia(

@@ -857,6 +857,9 @@ class MusicPlayerController {
   Future<void> setRepeatMode(AudioServiceRepeatMode mode) async =>
       remote?.setRepeatMode(mode) ?? _handler?.setRepeatMode(mode);
 
+  /// Plays the song one more time, then goes on. Only for this device.
+  Future<void> repeatOnce() async => _handler?.repeatOnce();
+
   Future<void> playNext(PlayableMedia item) async {
     if (pickTarget case final remote?) {
       await remote.enqueue([item], playNext: true);

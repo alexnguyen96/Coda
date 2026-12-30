@@ -530,6 +530,7 @@ class _UpNextPageState extends ConsumerState<UpNextPage> {
     final locked = ref.watch(settingsProvider.select((s) => s.queueLocked));
     final editable = ref.watch(queueEditableProvider).value ?? true;
     final autoplay = ref.watch(settingsProvider.select((s) => s.autoplay));
+    final once = ref.watch(playerRepeatsOnceProvider);
     final (repeat, speed) = ref.watch(
       playbackStateProvider.select(
         (state) => (
@@ -550,7 +551,7 @@ class _UpNextPageState extends ConsumerState<UpNextPage> {
         queue,
         current,
         songs,
-        (autoplay, repeat, speed, sleepAt, sleepAfterSong, clock24),
+        (autoplay, repeat, once, speed, sleepAt, sleepAfterSong, clock24),
         Localizations.localeOf(context),
       ),
       controls: (playing, loading, locked || !editable),
@@ -578,8 +579,8 @@ class _UpNextPageState extends ConsumerState<UpNextPage> {
         loading: loading,
         fixed: locked || !editable,
         end: switch (repeat) {
-          AudioServiceRepeatMode.one => UpNextEnd.repeatsSong,
-          AudioServiceRepeatMode.none =>
+          AudioServiceRepeatMode.one when !once => UpNextEnd.repeatsSong,
+          AudioServiceRepeatMode.none || AudioServiceRepeatMode.one =>
             autoplay && songs ? UpNextEnd.autoplay : UpNextEnd.stops,
           _ => UpNextEnd.repeats,
         },

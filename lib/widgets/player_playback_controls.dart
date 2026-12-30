@@ -800,20 +800,34 @@ watchPlaybackMode(
           (state) => state.value?.repeatMode ?? AudioServiceRepeatMode.none,
         ),
       );
+      final once = ref.watch(playerRepeatsOnceProvider);
       selected = repeatMode != AudioServiceRepeatMode.none;
-      icon = repeatMode == AudioServiceRepeatMode.one
-          ? Icons.repeat_one
-          : Icons.repeat;
+      icon = switch (repeatMode) {
+        AudioServiceRepeatMode.one when once => Icons.replay_rounded,
+        AudioServiceRepeatMode.one => Icons.repeat_one,
+        _ => Icons.repeat,
+      };
       tooltip = switch (repeatMode) {
+        AudioServiceRepeatMode.one when once =>
+          context.l10n.nowPlayingRepeatOnce,
         AudioServiceRepeatMode.one => context.l10n.nowPlayingRepeatOne,
         AudioServiceRepeatMode.none => context.l10n.nowPlayingRepeatOff,
         _ => context.l10n.nowPlayingRepeatAll,
       };
-      onPressed = () => controller.setRepeatMode(switch (repeatMode) {
-        AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,
-        AudioServiceRepeatMode.all => AudioServiceRepeatMode.one,
-        _ => AudioServiceRepeatMode.none,
-      });
+      onPressed = () {
+        if (repeatMode == AudioServiceRepeatMode.one &&
+            !once &&
+            !isDesktopPlatform &&
+            ref.read(activeRemotePlaybackProvider) == null) {
+          controller.repeatOnce();
+          return;
+        }
+        controller.setRepeatMode(switch (repeatMode) {
+          AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,
+          AudioServiceRepeatMode.all => AudioServiceRepeatMode.one,
+          _ => AudioServiceRepeatMode.none,
+        });
+      };
   }
   return (
     selected: selected,

@@ -234,6 +234,8 @@ class CodaModeButton extends ConsumerWidget {
           ? CodaGlyph.shuffle
           : icon == Icons.repeat_one
           ? CodaGlyph.repeatOne
+          : icon == Icons.replay_rounded
+          ? CodaGlyph.repeatOnce
           : CodaGlyph.repeat,
       selected: selected,
       tooltip: tooltip,

@@ -375,6 +375,8 @@ class MusicPlayerHandler extends BaseAudioHandler
   List<MediaItem>? _originalQueueOrder;
   int _shuffleRequestGeneration = 0;
   AudioServiceRepeatMode _repeatMode = AudioServiceRepeatMode.none;
+  final _repeatsOnce = ValueNotifier(false);
+  String? _onceItem;
   final Random _random = Random();
   final List<int> _playHistory = [];
   final _heard = HeardSongs();
@@ -454,6 +456,29 @@ class MusicPlayerHandler extends BaseAudioHandler
       _loop.setEnd(at ?? await _currentPositionForPersist());
 
   void clearLoop() => _loop.clear();
+
+  /// Whether the song plays only one more time. The mode is "repeat one"
+  /// until then, and off from there on or once another song plays.
+  ValueListenable<bool> get repeatsOnce => _repeatsOnce;
+
+  Future<void> repeatOnce() async {
+    final item = mediaItem.value;
+    if (item == null) return;
+    _onceItem = item.id;
+    _repeatsOnce.value = true;
+    await _setRepeat(AudioServiceRepeatMode.one);
+  }
+
+  void _endRepeatOnce() {
+    if (!_repeatsOnce.value) return;
+    _repeatsOnce.value = false;
+    _repeatMode = AudioServiceRepeatMode.none;
+    _autoplay.updateMode();
+  }
+
+  /// The mode a resumed session starts with.
+  String get _keptRepeat =>
+      _repeatsOnce.value ? AudioServiceRepeatMode.none.name : _repeatMode.name;
 
   /// Goes back to where the player [skipped] a part, which plays then.
   Future<void> undoSkip(SkippedPart skipped) => _skips.undo(skipped);
@@ -807,6 +832,13 @@ class MusicPlayerHandler extends BaseAudioHandler
     );
     _subscriptions.add(mediaItem.listen((_) => _updateHaptics()));
     _subscriptions.add(mediaItem.listen(_loop.itemChanged));
+    _subscriptions.add(
+      mediaItem.listen((item) {
+        if (!_repeatsOnce.value || item?.id == _onceItem) return;
+        _endRepeatOnce();
+        _broadcastState();
+      }),
+    );
     _subscriptions.add(
       playbackState.listen((state) {
         final previous = _lastHapticsPlaybackState;
@@ -2484,7 +2516,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           ? Duration.zero
           : position ?? Duration.zero,
       shuffle: _shuffle,
-      repeatMode: _repeatMode.name,
+      repeatMode: _keptRepeat,
     );
   }
 
@@ -4345,9 +4377,9 @@ class MusicPlayerHandler extends BaseAudioHandler
       _log.i('Song ended with the end-of-song sleep timer; pausing');
     }
     final loop = _loop.runs ? _loop.current.value : null;
-    if ((loop != null || _repeatMode == AudioServiceRepeatMode.one) &&
-        _index >= 0 &&
-        _index < _media.length) {
+    final repeats = _repeatMode == AudioServiceRepeatMode.one;
+    if (loop == null) _endRepeatOnce();
+    if ((loop != null || repeats) && _index >= 0 && _index < _media.length) {
       await _playIndex(
         _index,
         recordHistory: false,
@@ -4756,7 +4788,12 @@ class MusicPlayerHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
+  Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) {
+    _repeatsOnce.value = false;
+    return _setRepeat(repeatMode);
+  }
+
+  Future<void> _setRepeat(AudioServiceRepeatMode repeatMode) async {
     await _cancelTransitions();
     // Group repeat has no meaning for a flat queue; treat it as all.
     _repeatMode = repeatMode == AudioServiceRepeatMode.group

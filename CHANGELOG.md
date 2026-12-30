@@ -29,6 +29,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **Lyrics of streamed songs** come by themselves, in the player, on the lock screen and in the widgets, from the sources in *Settings > Lyrics*.
 - **Reverb**: *Speed and pitch* in the player's "..." menu can put songs in a room or a concert hall, or in one of your own with *Custom*. *Slowed + Reverb* plays them slower, lower and in the hall with one switch. Podcasts and audiobooks stay as they are.
 - **Another source for a song**: *Source* in the player's "..." menu shows where a streamed song comes from and which others were tried. Choose one of them and the song goes on from there, now and the next time.
+- **Repeat once**: the repeat button has one more step after *Repeat one*. The song plays one more time, then the queue goes on.
 - **A-B Repeat**, in the player's "..." menu: set where a part of a song, episode or book begins and ends while it plays, move either point by a tenth of a second, and it repeats until you clear it or something else plays.
 - **Hide a song** you do not want to hear: *Hide Song* in its "..." menu. Albums, playlists, the queue and Autoplay skip it, wherever it comes from, and its row turns pale. Tap it yourself and it still plays. *Settings > Library > Hidden Songs* shows them all and brings any back.
 - **New music from your artists**: a notification when a favorite artist has a new album or single; a tap opens it. Coda looks when it opens and every few hours while it runs. *Settings > General > Notifications and widgets* turns it off.

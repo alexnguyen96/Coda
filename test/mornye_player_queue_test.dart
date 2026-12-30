@@ -25,6 +25,7 @@ class _Player extends MusicPlayerController {
   (int, int)? moved;
   bool? shuffled;
   AudioServiceRepeatMode? repeat;
+  bool once = false;
   final removed = <String>[];
 
   @override
@@ -42,6 +43,8 @@ class _Player extends MusicPlayerController {
   @override
   Future<void> setRepeatMode(AudioServiceRepeatMode mode) async =>
       repeat = mode;
+  @override
+  Future<void> repeatOnce() async => once = true;
 }
 
 class _Settings extends SettingsNotifier {
@@ -115,7 +118,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Autoplay from your Library'), findsNothing);
       await tester.tap(find.byIcon(CupertinoIcons.repeat_1));
-      expect(player.repeat, AudioServiceRepeatMode.none);
+      expect(player.once, isTrue);
+      expect(player.repeat, isNull);
       playback.add(PlaybackState(queueIndex: 1));
       await tester.pumpAndSettle();
       expect(find.text('Autoplay from your Library'), findsOneWidget);

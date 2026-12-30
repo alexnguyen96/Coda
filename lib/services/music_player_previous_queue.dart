@@ -80,7 +80,7 @@ class _PreviousQueue {
       index: index,
       position: handler.playbackState.value.position,
       shuffle: handler._shuffle,
-      repeatMode: handler._repeatMode.name,
+      repeatMode: handler._keptRepeat,
     );
   }
 

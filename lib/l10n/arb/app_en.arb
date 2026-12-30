@@ -10065,6 +10065,10 @@
   "@nowPlayingRepeatAll": {
     "description": "Repeat toggle tooltip when the whole queue repeats"
   },
+  "nowPlayingRepeatOnce": "Repeat once",
+  "@nowPlayingRepeatOnce": {
+    "description": "Repeat toggle tooltip when the current track plays one more time and then the queue goes on"
+  },
   "nowPlayingRepeatOne": "Repeat one",
   "@nowPlayingRepeatOne": {
     "description": "Repeat toggle tooltip when the current track repeats"

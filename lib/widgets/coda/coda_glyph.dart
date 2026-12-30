@@ -6,6 +6,7 @@ enum CodaGlyph {
   shuffle(22, 15),
   repeat(22, 15),
   repeatOne(22, 15),
+  repeatOnce(22, 15),
   autoplay(24, 11),
   mix(22, 15),
   grip(20, 10),
@@ -118,7 +119,7 @@ class _GlyphPainter extends CustomPainter {
             ..lineTo(tip, to);
           head(tip, to);
         }
-      case CodaGlyph.repeat || CodaGlyph.repeatOne:
+      case CodaGlyph.repeat || CodaGlyph.repeatOne || CodaGlyph.repeatOnce:
         path
           ..moveTo(0.8, middle)
           ..lineTo(0.8, 6.4)
@@ -134,6 +135,16 @@ class _GlyphPainter extends CustomPainter {
           path
             ..moveTo(9.9, 6.3)
             ..lineTo(11.4, 5.4)
+            ..lineTo(11.4, 9.7);
+        } else if (glyph == CodaGlyph.repeatOnce) {
+          // "1x": one more time.
+          path
+            ..moveTo(7.2, 6.3)
+            ..lineTo(8.7, 5.4)
+            ..lineTo(8.7, 9.7)
+            ..moveTo(11.4, 6.9)
+            ..lineTo(14.2, 9.7)
+            ..moveTo(14.2, 6.9)
             ..lineTo(11.4, 9.7);
         }
       case CodaGlyph.autoplay:

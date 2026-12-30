@@ -403,6 +403,8 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
               ? CodaGlyph.shuffle
               : action.icon == Icons.repeat_one
               ? CodaGlyph.repeatOne
+              : action.icon == Icons.replay_rounded
+              ? CodaGlyph.repeatOnce
               : CodaGlyph.repeat,
           stateLabel: action.tooltip,
           selected: action.selected,

@@ -93,6 +93,11 @@ final playerLoopProvider = Provider<SongLoop?>(
   (ref) => _handlerValue(ref, (handler) => handler.songLoop, null),
 );
 
+/// Whether the playing song repeats one more time only.
+final playerRepeatsOnceProvider = Provider<bool>(
+  (ref) => _handlerValue(ref, (handler) => handler.repeatsOnce, false),
+);
+
 /// The speed a spoken item plays at: its show's or book's, else the app's.
 final playerSpokenSpeedProvider = Provider<double>(
   (ref) =>
