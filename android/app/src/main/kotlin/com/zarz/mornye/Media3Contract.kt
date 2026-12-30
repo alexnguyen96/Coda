@@ -21,7 +21,12 @@ internal sealed interface Media3SourceKind {
     /** `file://` or `content://`; media3's default data source opens these. */
     data class Local(val uri: String, override val label: String) : Media3SourceKind
 
-    data class Network(val url: String, override val label: String) : Media3SourceKind
+    /** [hls] is a playlist of parts, which only media3's HLS source reads. */
+    data class Network(
+        val url: String,
+        override val label: String,
+        val hls: Boolean = false,
+    ) : Media3SourceKind
 
     companion object {
         private const val PROC_FD = "/proc/self/fd/"
@@ -36,10 +41,13 @@ internal sealed interface Media3SourceKind {
             val scheme = uri.substringBefore("://", "").lowercase()
             return when (scheme) {
                 "file", "content" -> Local(uri, scheme)
-                "http", "https" -> Network(uri, scheme)
+                "http", "https" -> Network(uri, scheme, isPlaylist(uri))
                 else -> null
             }
         }
+
+        private fun isPlaylist(url: String): Boolean =
+            url.substringBefore('#').substringBefore('?').endsWith(".m3u8", ignoreCase = true)
     }
 }
 

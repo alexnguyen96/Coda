@@ -29,6 +29,21 @@ class BuildErrorsTest(unittest.TestCase):
             ["error[E0425]: no value", " --> src/a.rs:3:5", "x"],
         )
 
+    def test_names_the_failed_tests_first(self):
+        shown = report(
+            [
+                "Provider failed: Error: HTTP 500",
+                "test pairing::a ... ok",
+                "test pairing::b ... FAILED",
+                "",
+                "thread 'pairing::b' (7) panicked at tests/server.rs:3:5:",
+                "assertion failed: left == right",
+            ]
+        )
+        self.assertEqual(shown[0], "test pairing::b ... FAILED")
+        self.assertIn("assertion failed: left == right", shown[:3])
+        self.assertNotIn("test pairing::a ... ok", shown[:3])
+
     def test_ends_with_the_last_lines(self):
         shown = report(["old\n"] + [f"line {n}\n" for n in range(40)])
         self.assertNotIn("old", shown)

@@ -18,6 +18,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.FileDescriptorDataSource
 import androidx.media3.datasource.TransferListener
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
@@ -130,7 +131,7 @@ internal fun loadErrorCode(error: IOException): Int = when (error) {
     else -> PlaybackException.ERROR_CODE_IO_UNSPECIFIED
 }
 
-/** Builds progressive media sources for each `uri` form of the contract. */
+/** Builds a media source for each `uri` form of the contract. */
 internal class Media3SourceFactory(context: Context) {
     private val networkExtractors = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
     private val localExtractors = LocalAudioExtractors()
@@ -160,10 +161,17 @@ internal class Media3SourceFactory(context: Context) {
             is Media3SourceKind.File ->
                 Built(progressive(item.setUri(Uri.fromFile(java.io.File(kind.path))), policy), null)
             is Media3SourceKind.Local -> Built(progressive(item.setUri(Uri.parse(kind.uri)), policy), null)
-            is Media3SourceKind.Network ->
-                Built(progressive(item.setUri(Uri.parse(kind.url)), policy, networkExtractors), null)
+            is Media3SourceKind.Network -> {
+                item.setUri(Uri.parse(kind.url))
+                Built(if (kind.hls) hls(item, policy) else progressive(item, policy, networkExtractors), null)
+            }
         }
     }
+
+    private fun hls(item: MediaItem.Builder, policy: LoadErrorHandlingPolicy): MediaSource =
+        HlsMediaSource.Factory(defaultData)
+            .setLoadErrorHandlingPolicy(policy)
+            .createMediaSource(item.build())
 
     private fun progressive(
         item: MediaItem.Builder,

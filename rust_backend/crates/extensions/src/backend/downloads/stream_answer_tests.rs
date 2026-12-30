@@ -270,6 +270,53 @@ fn the_quality_is_one_of_the_extension() {
 }
 
 #[test]
+fn a_general_quality_is_never_lossless_where_there_is_a_smaller_one() {
+    let fixture = Fixture::new(&[
+        (
+            "example.wide",
+            json!({"qualityOptions":[
+                {"id":"flac","kind":"lossless","label":"Lossless"},
+                {"id":"320","kind":"lossy","label":"320"},
+                {"id":"96","kind":"lossy","label":"96"}
+            ]}),
+            MATCHES,
+        ),
+        (
+            "example.named",
+            json!({"qualityOptions":[
+                {"id":"best","kind":"lossy","label":"Best"},
+                {"id":"high","kind":"lossy","label":"High"},
+                {"id":"low","kind":"lossy","label":"Low"},
+                {"id":"tiny","kind":"lossy","label":"Tiny"}
+            ]}),
+            MATCHES,
+        ),
+        (
+            "example.lossless",
+            json!({"qualityOptions":[
+                {"id":"flac","kind":"lossless","label":"Lossless"}
+            ]}),
+            MATCHES,
+        ),
+        ("example.plain", json!({}), MATCHES),
+    ]);
+    for (service, requested, expected) in [
+        ("example.wide", "", "flac"),
+        ("example.wide", "high", "320"),
+        ("example.wide", "low", "96"),
+        ("example.named", "high", "high"),
+        ("example.named", "Low", "low"),
+        ("example.lossless", "high", "flac"),
+        ("example.lossless", "low", "flac"),
+        ("example.plain", "low", ""),
+    ] {
+        let reply = fixture.resolve(json!({"service":service,"quality":requested}));
+        assert_eq!(reply["success"], true, "{reply}");
+        assert_eq!(reply["quality"], expected, "{service} {requested}");
+    }
+}
+
+#[test]
 fn the_extension_learns_what_the_player_needs() {
     let fixture = scripted("{prepared_context:{token:'t'}}");
     let body = "return answer(id,{quality:JSON.stringify(options)});";

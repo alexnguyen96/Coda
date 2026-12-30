@@ -171,7 +171,7 @@ system ended the app meanwhile.
 
 The controls are in Settings > Playback > Last.fm. Only the local built-in
 player is observed, including music a paired device asks it to play. A Link
-remote session and catalog previews do not submit listening history.
+remote session does not submit listening history.
 
 ## Project Boundaries
 
@@ -231,9 +231,8 @@ ones.
 
 No provider or service imports `screens/` or `widgets/`. Among services, only
 the navigation, orientation, music player, and player widget services import
-Flutter's `material.dart` or `widgets.dart`; among providers, the preview
-player, extension, download queue, download queue policy and theme providers
-do.
+Flutter's `material.dart` or `widgets.dart`; among providers, the
+extension, download queue, download queue policy and theme providers do.
 
 ### Rust (`rust_backend/crates/`)
 

@@ -38,6 +38,21 @@ class Media3ContractTest {
     }
 
     @Test
+    fun onlyPlaylistsOnTheNetworkUseTheHlsSource() {
+        val urls = listOf(
+            "http://127.0.0.1:4000/token/song.m3u8" to true,
+            "https://example.com/live/INDEX.M3U8?key=1#t" to true,
+            "https://example.com/a.m4a?next=song.m3u8" to false,
+            "http://127.0.0.1:4000/token/file.m4a" to false,
+        )
+        for ((url, hls) in urls) {
+            val kind = Media3SourceKind.classify(url, false) as Media3SourceKind.Network
+            assertEquals(url, hls, kind.hls)
+        }
+        assertEquals(Media3SourceKind.File("/music/song.m3u8"), Media3SourceKind.classify("/music/song.m3u8", true))
+    }
+
+    @Test
     fun logLabelsNeverCarryThePathOrUrl() {
         val sources = listOf(
             "/proc/self/fd/9" to true,

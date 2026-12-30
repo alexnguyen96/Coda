@@ -22,17 +22,22 @@ PROBLEM = re.compile(
     r"|^FAILURE: |^\* What went wrong:|^> .*(failed|Could not)"
     r"|^Undefined symbols|^\*\* .* FAILED \*\*"
 )
+# A failed test of cargo and of Flutter; passing tests print errors as well.
+FAILED_TEST = re.compile(
+    r"^test .* \.\.\. FAILED$|^thread '.*' .*panicked at |^\d\d:\d\d .*\[E\]$"
+)
 # What names the place of an error or its reason, after the error itself.
 CONTEXT = 3
+TEST_CONTEXT = 12
 
 
-def problems(lines):
+def problems(lines, pattern=PROBLEM, context=CONTEXT):
     """The lines that name a problem with what follows them, each once."""
     lines = [COLOUR.sub("", line).rstrip() for line in lines]
     kept, until = [], -1
     for index, line in enumerate(lines):
-        if PROBLEM.search(line):
-            until = index + CONTEXT
+        if pattern.search(line):
+            until = index + context
         if index <= until and line and line not in kept:
             kept.append(line)
     return kept
@@ -41,7 +46,8 @@ def problems(lines):
 def report(lines):
     lines = list(lines)
     last = [COLOUR.sub("", line).rstrip() for line in lines if line.strip()][-TAIL:]
-    return [*problems(lines), "", "Last lines:", *last]
+    tests = problems(lines, FAILED_TEST, TEST_CONTEXT)
+    return [*tests, *problems(lines), "", "Last lines:", *last]
 
 
 def annotation(lines):

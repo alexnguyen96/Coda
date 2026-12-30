@@ -629,6 +629,22 @@ impl ExtensionManifest {
         else {
             return String::new();
         };
+        // The app's own names, for an extension without them: the options go
+        // from the best to the smallest, and neither name means lossless.
+        if self.find_quality(requested).is_none() {
+            let mut lossy = self.quality_options.iter().filter(|option| {
+                !option.id.trim().is_empty()
+                    && extension_quality_kind(option, Some(self)) == "lossy"
+            });
+            let named = match requested.trim().to_ascii_lowercase().as_str() {
+                "high" => lossy.next(),
+                "low" => lossy.next_back(),
+                _ => None,
+            };
+            if let Some(option) = named {
+                return option.id.trim().to_owned();
+            }
+        }
         let named = QualityOption {
             id: requested.to_owned(),
             ..QualityOption::default()
