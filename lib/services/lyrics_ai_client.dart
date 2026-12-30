@@ -8,8 +8,10 @@ import 'package:http/http.dart' as http;
 import 'package:mornye/services/lyrics_translation_alignment.dart';
 import 'package:mornye/services/platform_bridge.dart';
 
-/// The services AI lyrics translation can call with the user's own key.
+/// The services lyrics translation can call: the public translators of the
+/// web, or a language model with the user's own key.
 enum LyricsAiProvider {
+  web('web'),
   openAi('openai'),
   openRouter('openrouter'),
   aimlApi('aimlapi'),
@@ -27,6 +29,7 @@ enum LyricsAiProvider {
 
   /// Product name shown in settings; brand names are not translated.
   String? get brandName => switch (this) {
+    web => null,
     openAi => 'OpenAI',
     openRouter => 'OpenRouter',
     aimlApi => 'AI/ML API',
@@ -38,6 +41,7 @@ enum LyricsAiProvider {
   /// A model that works well for short translations, or null when the user
   /// must name one (a custom server has no known catalog).
   String? get defaultModel => switch (this) {
+    web => null,
     openAi => 'gpt-6-luna',
     openRouter => 'google/gemini-3.5-flash-lite',
     aimlApi => 'google/gemini-3.5-flash-lite',
@@ -46,8 +50,12 @@ enum LyricsAiProvider {
     custom => null,
   };
 
+  /// Whether a language model answers. Only one takes a key, a prompt and
+  /// the choices of the settings that go into it.
+  bool get usesModel => this != web;
+
   /// Local servers often run without authentication.
-  bool get requiresKey => this != custom;
+  bool get requiresKey => usesModel && this != custom;
 
   bool get openAiCompatible =>
       this == openAi || this == openRouter || this == aimlApi || this == custom;
@@ -381,6 +389,8 @@ LyricsAiRequest buildLyricsTranslationRequest(
             'response_format': {'type': 'json_object'},
         },
       );
+    case LyricsAiProvider.web:
+      throw UnsupportedError('LyricsWebTranslator asks the web translators');
   }
 }
 
@@ -508,6 +518,8 @@ String extractLyricsAiText(LyricsAiProvider provider, Map<String, Object?> j) {
         ].join();
       }
       return content?.toString() ?? '';
+    case LyricsAiProvider.web:
+      throw UnsupportedError('LyricsWebTranslator reads the web translators');
   }
 }
 
@@ -725,7 +737,7 @@ bool _unsupportedParameter(String body) {
           lower.contains('reasoning_effort'));
 }
 
-/// Sends requests for one configured provider. The caller owns [_client]
+/// Sends requests for one configured provider. The caller owns [httpClient]
 /// and closes it to abort a request in flight.
 class LyricsAiClient {
   LyricsAiClient(
@@ -733,11 +745,12 @@ class LyricsAiClient {
     http.Client? client,
     Future<void> Function(Duration)? delay,
     this.timeout = const Duration(seconds: 90),
-  }) : _client = client ?? http.Client(),
+  }) : httpClient = client ?? http.Client(),
        _delay = delay ?? Future<void>.delayed;
 
   final LyricsAiConfig config;
-  final http.Client _client;
+  @protected
+  final http.Client httpClient;
   final Future<void> Function(Duration) _delay;
   final Duration timeout;
   OpenAiStyle? _style;
@@ -745,7 +758,7 @@ class LyricsAiClient {
   static const _rateLimitRetries = 2;
   static const _maxRetryWait = Duration(seconds: 20);
 
-  void close() => _client.close();
+  void close() => httpClient.close();
 
   /// Translates one batch. Missing ids are left out of the result.
   Future<Map<int, LyricsAiLine>> translate(
@@ -786,8 +799,8 @@ class LyricsAiClient {
         openAiStyle: style,
         context: context,
       );
-      final response = await _send(
-        () => _client.post(
+      final response = await send(
+        () => httpClient.post(
           request.uri,
           headers: request.headers,
           body: jsonEncode(request.body),
@@ -828,8 +841,8 @@ class LyricsAiClient {
 
   Future<List<String>> listModels() async {
     final request = buildLyricsModelListRequest(config);
-    final response = await _send(
-      () => _client.get(request.uri, headers: request.headers),
+    final response = await send(
+      () => httpClient.get(request.uri, headers: request.headers),
     );
     final body = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (response.statusCode != 200) {
@@ -843,7 +856,9 @@ class LyricsAiClient {
     return parseLyricsModelList(config.provider, body);
   }
 
-  Future<http.Response> _send(Future<http.Response> Function() call) async {
+  /// Runs one request, with what goes wrong on the way as a typed error.
+  @protected
+  Future<http.Response> send(Future<http.Response> Function() call) async {
     try {
       return await call().timeout(timeout);
     } on TimeoutException {

@@ -11,6 +11,7 @@ import 'package:mornye/services/lyrics_language_guess.dart';
 import 'package:mornye/services/lyrics_sidecar.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
+import 'package:mornye/services/lyrics_web_translator.dart';
 import 'package:mornye/services/playback_metadata.dart';
 import 'package:mornye/services/player_lyrics_persistence.dart';
 import 'package:mornye/services/source_metadata_events.dart';
@@ -155,7 +156,7 @@ class DownloadLyricsTranslator {
     if (target == null) return null;
 
     final romanize = lyricsAiRomanizes(settings, lyrics);
-    final wordSync = settings.lyricsAiWordSync && source.wordSynced;
+    final wordSync = lyricsAiWordSyncs(settings, source);
     final cache = _ref.read(lyricsTranslationCacheProvider);
     final key = lyricsTranslationCacheKey(
       sourceHash: source.hash,
@@ -175,8 +176,9 @@ class DownloadLyricsTranslator {
       try {
         result =
             await LyricsTranslator(
-              LyricsAiClient(
+              lyricsTranslationClient(
                 lyricsAiConfigFor(settings, apiKey: apiKey),
+                language: target.code,
                 client: client,
               ),
             ).translate(

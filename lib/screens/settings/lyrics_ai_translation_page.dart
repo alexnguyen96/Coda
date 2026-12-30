@@ -97,6 +97,8 @@ class _LyricsAiTranslationPageState
         [phone ? short : full, ...more].join(phone ? '\n' : '\n\n');
 
     final custom = provider == LyricsAiProvider.custom;
+    // The translators of the web take a line and a language, nothing else.
+    final usesModel = provider.usesModel;
     final providerRow = SettingsChoiceItem<LyricsAiProvider>(
       icon: Icons.auto_awesome_outlined,
       title: l10n.lyricsAiProvider,
@@ -141,8 +143,12 @@ class _LyricsAiTranslationPageState
         icon: Icons.network_check_outlined,
         title: l10n.lyricsAiTestConnection,
         subtitle: notes(
-          l10n.lyricsAiTestConnectionSubtitle,
-          l10n.lyricsAiTestConnectionSubtitle,
+          usesModel
+              ? l10n.lyricsAiTestConnectionSubtitle
+              : l10n.lyricsAiWebTestSubtitle,
+          usesModel
+              ? l10n.lyricsAiTestConnectionSubtitle
+              : l10n.lyricsAiWebTestSubtitle,
           [?testBlocker],
         ),
         trailing: _testing
@@ -224,10 +230,12 @@ class _LyricsAiTranslationPageState
     final autoTranslateRow = SettingsSwitchItem(
       icon: Icons.bolt_outlined,
       title: l10n.lyricsAiAutoTranslate,
-      subtitle: notes(
-        l10n.lyricsAiAutoTranslateShort,
-        l10n.lyricsAiAutoTranslateSubtitle,
-      ),
+      subtitle: usesModel
+          ? notes(
+              l10n.lyricsAiAutoTranslateShort,
+              l10n.lyricsAiAutoTranslateSubtitle,
+            )
+          : l10n.lyricsAiWebAutoTranslateSubtitle,
       value: settings.lyricsAutoTranslate,
       onChanged: notifier.setLyricsAutoTranslate,
     );
@@ -300,10 +308,12 @@ class _LyricsAiTranslationPageState
       key: const ValueKey('lyrics-ai-translate-downloads'),
       icon: Icons.download_for_offline_outlined,
       title: l10n.lyricsAiTranslateDownloads,
-      subtitle: notes(
-        l10n.lyricsAiTranslateDownloadsShort,
-        l10n.lyricsAiTranslateDownloadsSubtitle,
-      ),
+      subtitle: usesModel
+          ? notes(
+              l10n.lyricsAiTranslateDownloadsShort,
+              l10n.lyricsAiTranslateDownloadsSubtitle,
+            )
+          : l10n.lyricsAiWebDownloadsSubtitle,
       value: settings.lyricsTranslateDownloads,
       onChanged: notifier.setLyricsTranslateDownloads,
       showDivider: false,
@@ -327,10 +337,14 @@ class _LyricsAiTranslationPageState
                   children: [
                     providerRow,
                     SettingsReveal(visible: custom, child: baseUrlRow),
-                    keyRow,
-                    modelRow,
+                    SettingsReveal(visible: usesModel, child: keyRow),
+                    SettingsReveal(visible: usesModel, child: modelRow),
                     testRow,
-                    _NoticeRow(message: l10n.lyricsAiTranslationNoticeShort),
+                    _NoticeRow(
+                      message: usesModel
+                          ? l10n.lyricsAiTranslationNoticeShort
+                          : l10n.lyricsAiWebNoticeShort,
+                    ),
                   ],
                 ),
               ),
@@ -345,15 +359,17 @@ class _LyricsAiTranslationPageState
                     LyricsTranslationPreview(
                       translated: settings.lyricsAutoTranslate,
                       romanized:
-                          settings.lyricsRomanize && settings.lyricsAiRomanize,
-                      synced: settings.lyricsAiWordSync,
+                          usesModel &&
+                          settings.lyricsRomanize &&
+                          settings.lyricsAiRomanize,
+                      synced: usesModel && settings.lyricsAiWordSync,
                     ),
                     autoTranslateRow,
                     targetRow,
                     secondLanguageRow,
-                    modeRow,
-                    instructionRow,
-                    romanizeRow,
+                    SettingsReveal(visible: usesModel, child: modeRow),
+                    SettingsReveal(visible: usesModel, child: instructionRow),
+                    SettingsReveal(visible: usesModel, child: romanizeRow),
                   ],
                 ),
               ),
@@ -367,7 +383,9 @@ class _LyricsAiTranslationPageState
               SliverToBoxAdapter(
                 child: SettingsInfoCard(
                   icon: Icons.privacy_tip_outlined,
-                  message: l10n.lyricsAiTranslationNotice,
+                  message: usesModel
+                      ? l10n.lyricsAiTranslationNotice
+                      : l10n.lyricsAiWebNotice,
                 ),
               ),
               ...settingsSectionSlivers(
@@ -375,8 +393,7 @@ class _LyricsAiTranslationPageState
                 children: [
                   providerRow,
                   if (custom) baseUrlRow,
-                  keyRow,
-                  modelRow,
+                  if (usesModel) ...[keyRow, modelRow],
                   testRow,
                 ],
               ),
@@ -385,10 +402,9 @@ class _LyricsAiTranslationPageState
                 children: [
                   targetRow,
                   secondLanguageRow,
-                  modeRow,
-                  instructionRow,
+                  if (usesModel) ...[modeRow, instructionRow],
                   autoTranslateRow,
-                  romanizeRow,
+                  if (usesModel) romanizeRow,
                   clearRow,
                 ],
               ),
@@ -415,6 +431,7 @@ class _LyricsAiTranslationPageState
         AppChoice(
           provider,
           switch (provider) {
+            LyricsAiProvider.web => Icons.public_outlined,
             LyricsAiProvider.openAi => Icons.chat_bubble_outline,
             LyricsAiProvider.openRouter => Icons.alt_route_outlined,
             LyricsAiProvider.aimlApi => Icons.hub_outlined,
@@ -423,9 +440,11 @@ class _LyricsAiTranslationPageState
             LyricsAiProvider.custom => Icons.dns_outlined,
           },
           lyricsAiProviderName(l10n, provider),
-          subtitle: provider == LyricsAiProvider.custom
-              ? l10n.lyricsAiProviderCustomSubtitle
-              : null,
+          subtitle: switch (provider) {
+            LyricsAiProvider.web => l10n.lyricsAiProviderWebSubtitle,
+            LyricsAiProvider.custom => l10n.lyricsAiProviderCustomSubtitle,
+            _ => null,
+          },
         ),
     ];
   }
@@ -545,7 +564,12 @@ class _LyricsAiTranslationPageState
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.lyricsAiClearCacheConfirm,
-      message: l10n.lyricsAiClearCacheMessage,
+      message:
+          LyricsAiProvider.fromId(
+            ref.read(settingsProvider).lyricsAiProvider,
+          ).usesModel
+          ? l10n.lyricsAiClearCacheMessage
+          : l10n.lyricsAiWebClearCacheMessage,
       confirmLabel: l10n.dialogClear,
       destructive: true,
     );

@@ -8,6 +8,7 @@ import 'package:mornye/services/local_transcription.dart';
 import 'package:mornye/services/lyrics_ai_client.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
+import 'package:mornye/services/lyrics_web_translator.dart';
 import 'package:mornye/services/spoken_transcript.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 
@@ -129,8 +130,9 @@ class TranscriptJobs extends Notifier<TranscriptProgress?> {
     String title,
     LyricsAiConfig config,
   ) => _run(TranscriptTask.translate, title, (token, progress) async {
-    final client = LyricsAiClient(
+    final client = lyricsTranslationClient(
       config,
+      language: request.language.code,
       client: ref.read(lyricsAiHttpClientProvider)(),
     );
     token.onCancel(client.close);

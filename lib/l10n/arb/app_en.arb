@@ -11455,6 +11455,38 @@
   "@lyricsAiProvider": {
     "description": "AI translation setting that picks the AI service"
   },
+  "lyricsAiProviderWeb": "Web Translators",
+  "@lyricsAiProviderWeb": {
+    "description": "Provider choice of lyrics translation: the public translators of Bing, Google and Yandex"
+  },
+  "lyricsAiProviderWebSubtitle": "Bing, Google or Yandex. No key and no account",
+  "@lyricsAiProviderWebSubtitle": {
+    "description": "Under the Web Translators choice"
+  },
+  "lyricsAiWebNotice": "Lyrics you translate are sent to Microsoft Bing, or to Google or Yandex if it does not answer. Your name and your accounts are not. Translations are saved on this device and never change your lyric files.",
+  "@lyricsAiWebNotice": {
+    "description": "Privacy notice at the top of the translation settings page while Web Translators is chosen"
+  },
+  "lyricsAiWebNoticeShort": "Lyrics you translate go to Bing, or to Google or Yandex if it does not answer, without any account.",
+  "@lyricsAiWebNoticeShort": {
+    "description": "Short form of the privacy notice for Web Translators"
+  },
+  "lyricsAiWebTestSubtitle": "Translates one line to see whether a translator answers",
+  "@lyricsAiWebTestSubtitle": {
+    "description": "Subtitle of Test Connection while Web Translators is chosen"
+  },
+  "lyricsAiWebAutoTranslateSubtitle": "Synced lyrics that have no translation, as you open them",
+  "@lyricsAiWebAutoTranslateSubtitle": {
+    "description": "Subtitle of Translate Automatically while Web Translators is chosen"
+  },
+  "lyricsAiWebDownloadsSubtitle": "Saved with each downloaded song, so they show offline",
+  "@lyricsAiWebDownloadsSubtitle": {
+    "description": "Subtitle of Translate Downloads while Web Translators is chosen"
+  },
+  "lyricsAiWebClearCacheMessage": "Songs will need to be translated again.",
+  "@lyricsAiWebClearCacheMessage": {
+    "description": "Message of the dialog that clears saved translations while Web Translators is chosen"
+  },
   "lyricsAiProviderCustom": "Custom Server",
   "@lyricsAiProviderCustom": {
     "description": "AI provider choice for a self-hosted or other OpenAI-compatible server"

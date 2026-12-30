@@ -1568,6 +1568,9 @@ class SettingsSearchCatalog {
                'openrouter',
                'aimlapi',
                'ollama',
+               'bing',
+               'google translate',
+               'yandex',
              ],
            ),
            SettingsSearchEntry(

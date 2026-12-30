@@ -62,7 +62,10 @@ String lyricsAiErrorMessage(AppLocalizations l10n, LyricsAiErrorKind kind) =>
     };
 
 String lyricsAiProviderName(AppLocalizations l10n, LyricsAiProvider provider) =>
-    provider.brandName ?? l10n.lyricsAiProviderCustom;
+    provider.brandName ??
+    (provider.usesModel
+        ? l10n.lyricsAiProviderCustom
+        : l10n.lyricsAiProviderWeb);
 
 /// Picks a target language: rows that apply on tap. [appDefaultLabel] adds
 /// a first row, returned as an empty code, that follows the app language.

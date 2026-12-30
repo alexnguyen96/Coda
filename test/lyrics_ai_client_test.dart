@@ -44,7 +44,9 @@ void main() {
         const items = [
           LyricsAiItem(1, 'Requested line', words: ['Requested', 'line']),
         ];
-        for (final provider in LyricsAiProvider.values) {
+        for (final provider in LyricsAiProvider.values.where(
+          (provider) => provider.usesModel,
+        )) {
           final request = buildLyricsTranslationRequest(
             _config(provider, baseUrl: 'https://example.test/v1'),
             items,

@@ -15,6 +15,7 @@ import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
 import 'package:mornye/services/lyrics_translation_sharing.dart';
 import 'package:mornye/services/lyrics_translation_song_languages.dart';
+import 'package:mornye/services/lyrics_web_translator.dart';
 import 'package:mornye/services/romanization/pinyin.dart';
 import 'package:mornye/services/romanization/text_romanizer.dart';
 import 'package:mornye/services/secure_storage_options.dart';
@@ -78,12 +79,19 @@ final pinyinDataLoaderProvider = Provider<PinyinDataLoader>(
 /// Whether a translation of [lyrics] also asks for romanization: for the
 /// lines offline romanization cannot give, when the settings want both.
 bool lyricsAiRomanizes(AppSettings settings, ParsedLyrics lyrics) =>
+    LyricsAiProvider.fromId(settings.lyricsAiProvider).usesModel &&
     settings.lyricsRomanize &&
     settings.lyricsAiRomanize &&
     linesNeedingAiRomanization(
       lyrics,
       readerScripts: lyricsReaderScriptsFor(settings),
     ).isNotEmpty;
+
+/// Whether a translation of [source] also asks which word belongs to which.
+bool lyricsAiWordSyncs(AppSettings settings, LyricsTranslationSource source) =>
+    LyricsAiProvider.fromId(settings.lyricsAiProvider).usesModel &&
+    settings.lyricsAiWordSync &&
+    source.wordSynced;
 
 /// Creates the HTTP client of one job; tests substitute a mock.
 final lyricsAiHttpClientProvider = Provider<http.Client Function()>(
@@ -111,9 +119,11 @@ LyricsAiConfig lyricsAiConfigFor(AppSettings settings, {String apiKey = ''}) =>
       baseUrl: settings.lyricsAiBaseUrl,
     );
 
-/// Whether requests can be sent: a model, plus a key or a server URL.
+/// Whether requests can be sent: a model, plus a key or a server URL. The
+/// translators of the web need none of them.
 bool lyricsAiReady(AppSettings settings, String apiKey) {
   final config = lyricsAiConfigFor(settings, apiKey: apiKey);
+  if (!config.provider.usesModel) return true;
   if (config.model.isEmpty) return false;
   if (config.provider == LyricsAiProvider.custom) {
     return isValidLyricsAiBaseUrl(config.baseUrl);
@@ -267,7 +277,9 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
     String? language,
   }) {
     final config = lyricsAiConfigFor(settings);
-    if (source.isEmpty || config.model.isEmpty) return null;
+    if (source.isEmpty || (config.provider.usesModel && config.model.isEmpty)) {
+      return null;
+    }
     return lyricsTranslationCacheKey(
       sourceHash: source.hash,
       language: language ?? _targetOf(source, settings).code,
@@ -630,7 +642,7 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
       cancel.throwIfCancelled();
       // An explicit translation can upgrade older line-only cache entries.
       final romanize = lyricsAiRomanizes(settings, lyrics);
-      final wordSync = settings.lyricsAiWordSync && source.wordSynced;
+      final wordSync = lyricsAiWordSyncs(settings, source);
       final timedRomanize =
           wordSync &&
           romanize &&
@@ -658,8 +670,9 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
       client = ref.read(lyricsAiHttpClientProvider)();
       cancel.onCancel(client.close);
       final translator = LyricsTranslator(
-        LyricsAiClient(
+        lyricsTranslationClient(
           lyricsAiConfigFor(settings, apiKey: apiKey),
+          language: target.code,
           client: client,
         ),
       );
@@ -731,7 +744,7 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
   /// cache and in memory, so the player shows it instead of the AI text it
   /// replaces, and shares it with linked devices. The file save itself is
   /// done by the caller through `PlayerMetadataController.saveShownLyrics`;
-  /// without an AI model configured there is no cache key, and the file
+  /// without a model to ask there is no cache key, and the file
   /// alone carries the translation, so this is a no-op then.
   Future<void> saveManualTranslation(
     ParsedLyrics original,
@@ -779,8 +792,9 @@ class LyricsTranslationController extends Notifier<LyricsTranslationState> {
     try {
       final target = lyricsTranslationTargetFor(ref.read(settingsProvider));
       final result =
-          await LyricsAiClient(
+          await lyricsTranslationClient(
             config,
+            language: target.code,
             client: client,
             timeout: const Duration(seconds: 45),
           ).translate(
