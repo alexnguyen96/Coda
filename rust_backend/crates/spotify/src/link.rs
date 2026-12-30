@@ -70,7 +70,7 @@ const SERVER_KEY: [u8; 256] = [
     0xeb, 0x00, 0x06, 0xa2, 0x5a, 0xee, 0xa1, 0x1b, 0x13, 0x87, 0x3c, 0xd7, 0x19, 0xe6, 0x55, 0xbd,
 ];
 
-const PRIME: [u8; 96] = [
+pub(crate) const PRIME: [u8; 96] = [
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc9, 0x0f, 0xda, 0xa2, 0x21, 0x68, 0xc2, 0x34,
     0xc4, 0xc6, 0x62, 0x8b, 0x80, 0xdc, 0x1c, 0xd1, 0x29, 0x02, 0x4e, 0x08, 0x8a, 0x67, 0xcc, 0x74,
     0x02, 0x0b, 0xbe, 0xa6, 0x3b, 0x13, 0x9b, 0x22, 0x51, 0x4a, 0x08, 0x79, 0x8e, 0x34, 0x04, 0xdd,
@@ -101,7 +101,7 @@ fn signed_by_server(message: &[u8], signature: &[u8]) -> bool {
     .is_ok()
 }
 
-fn mac(key: &[u8], parts: &[&[u8]]) -> [u8; 20] {
+pub(crate) fn mac(key: &[u8], parts: &[&[u8]]) -> [u8; 20] {
     let mut mac = Hmac::<Sha1>::new_from_slice(key).expect("HMAC takes any key");
     for part in parts {
         mac.update(part);
@@ -329,10 +329,17 @@ fn plan_in(product: &[u8]) -> String {
         .unwrap_or_default()
 }
 
+/// What signs the account in again without a password.
+pub(crate) struct Stored {
+    pub(crate) kind: u64,
+    pub(crate) data: Vec<u8>,
+}
+
 /// A signed-in account.
 pub(crate) struct Link {
     shared: Arc<Shared>,
     next: AtomicU32,
+    pub(crate) stored: Option<Stored>,
 }
 
 impl Link {
@@ -407,6 +414,10 @@ impl Link {
                     return Ok(Self {
                         shared,
                         next: AtomicU32::new(0),
+                        stored: bytes_at(&payload, &[40]).map(|data| Stored {
+                            kind: number_in(&payload, 30).unwrap_or(1),
+                            data: data.to_vec(),
+                        }),
                     });
                 }
                 packet::LOGIN_FAILED => return Err(login_failure(&payload)),

@@ -2085,6 +2085,7 @@ name = "mornye-spotify"
 version = "0.1.0"
 dependencies = [
  "aes",
+ "base64",
  "ctr",
  "getrandom 0.4.4",
  "hmac 0.13.0",

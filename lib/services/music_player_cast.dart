@@ -14,6 +14,10 @@ class _MusicCast {
 
   bool get active => _appliedDevice != null;
 
+  /// Whether the receiver gets songs by name, so nothing has to be opened
+  /// or looked for here.
+  bool get playsByName => active && (output?.kind.playsByName ?? false);
+
   void initialize() {
     final output = this.output;
     if (output == null) return;
@@ -92,6 +96,12 @@ class _MusicCast {
           )
         : handler._createDeck('music-player');
     _appliedDevice = device;
+    if (handler._player case final CastPlaybackDeck deck) {
+      deck.upcoming = () => [
+        for (final media in handler._prefetch._next(SpotifyConnect.songsAhead))
+          handler._toMediaItem(media),
+      ];
+    }
     handler._listenToPlayer(handler._player);
     // A receiver plays at normal speed and pitch.
     handler._tempoChanged();
@@ -122,7 +132,11 @@ class _MusicCast {
       startPaused: startPaused,
       limit: _MusicFormats._skipLimit,
     );
-    handler._runtime.notifyUnplayableSong(error.format, skipped: skip);
+    handler._runtime.notifyUnplayableSong(
+      error.format,
+      skipped: skip,
+      absent: playsByName,
+    );
     _log.w('The cast device refused ${media.title} (${error.format}): $error');
     if (!skip) return false;
     handler._failures.playNext();

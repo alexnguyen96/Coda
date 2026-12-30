@@ -26,6 +26,8 @@ class _MusicPrefetch {
 
   void onPosition(Duration position) {
     if (position < start || handler._disposed) return;
+    // The receiver fetches them itself.
+    if (handler._cast.playsByName) return;
     final key =
         '${handler._playRequestGeneration}:${handler._sessionQueueRevision}:'
         '${handler._index}:${handler._repeatMode.name}';

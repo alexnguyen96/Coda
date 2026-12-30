@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/music_player_service.dart';
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -21,10 +22,15 @@ import 'package:mornye/widgets/settings_group.dart'
 import 'package:mornye/widgets/sheet_choice_settle.dart';
 
 /// The protocol names of [kinds] (every named kind when null) as one phrase,
-/// such as "Google Cast, AirPlay, DLNA, FCast and BluOS".
-String castKindNames(AppLocalizations l10n, [Set<CastKind>? kinds]) {
+/// such as "Google Cast, AirPlay, DLNA, FCast and BluOS". With [output],
+/// also those only it has.
+String castKindNames(
+  AppLocalizations l10n, [
+  Set<CastKind>? kinds,
+  CastOutput? output,
+]) {
   var names = [
-    for (final kind in CastKind.named)
+    for (final kind in output?.namedAmong(kinds) ?? CastKind.named)
       if (kinds == null || kinds.contains(kind)) kind.label!,
   ];
   if (names.isEmpty) names = [...?kinds?.map((kind) => kind.label).nonNulls];
@@ -68,7 +74,9 @@ class CastDevicePage extends StatelessWidget {
       title: kinds == null || kinds.contains(CastKind.cast)
           ? l10n.audioOutputCast
           : l10n.audioOutputCastOther,
-      subtitle: l10n.audioOutputCastDescription(castKindNames(l10n, kinds)),
+      subtitle: l10n.audioOutputCastDescription(
+        castKindNames(l10n, kinds, output),
+      ),
       child: CastDeviceList(output: output, kinds: kinds),
     );
   }
@@ -224,6 +232,10 @@ class _CastDeviceListState extends State<CastDeviceList>
               when message.contains('AIRPLAY_CODE_REQUIRED') ||
                   message.contains('AIRPLAY_PASSWORD_REQUIRED') =>
             null,
+          _ when message.contains(SpotifyConnect.grouped) =>
+            l10n.audioOutputConnectGrouped(device.name),
+          _ when message.contains(SpotifyConnect.refused) =>
+            l10n.audioOutputConnectRefused(device.name),
           _ when message.contains('AIRPLAY_BUSY') =>
             l10n.audioOutputAirplayBusy(device.name),
           _ => l10n.audioOutputCastConnectFailed(device.name),
@@ -244,7 +256,8 @@ class _CastDeviceListState extends State<CastDeviceList>
   static IconData _icon(CastKind kind, bool connected) => switch (kind) {
     CastKind.airplay ||
     CastKind.dlna ||
-    CastKind.bluos => Icons.speaker_outlined,
+    CastKind.bluos ||
+    CastKind.spotify => Icons.speaker_outlined,
     _ => connected ? Icons.cast_connected : Icons.cast,
   };
 
@@ -320,7 +333,7 @@ class _CastDeviceListState extends State<CastDeviceList>
                         _nothingFound
                             ? l10n.audioOutputCastNothingFound
                             : l10n.audioOutputCastSearching(
-                                castKindNames(l10n, kinds),
+                                castKindNames(l10n, kinds, widget.output),
                               ),
                       ),
                     ),
@@ -409,7 +422,7 @@ class _CastDeviceListState extends State<CastDeviceList>
                     text: _nothingFound
                         ? l10n.audioOutputCastNothingFound
                         : l10n.audioOutputCastSearching(
-                            castKindNames(l10n, widget.kinds),
+                            castKindNames(l10n, widget.kinds, output),
                           ),
                   ),
                 ],

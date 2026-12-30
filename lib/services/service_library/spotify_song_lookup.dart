@@ -1,3 +1,4 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/services/service_library/spotify_songs.dart';
@@ -16,6 +17,19 @@ typedef WantedSong = ({
   String source,
 });
 
+/// What everyone calls the song of the player's [item].
+WantedSong wantedSongOf(MediaItem item) {
+  final tags = item.extras?['displayMetadata'];
+  final isrc = tags is Map ? tags['isrc'] : null;
+  return (
+    title: item.title,
+    artist: item.artist ?? '',
+    isrc: isrc?.toString().trim() ?? '',
+    seconds: item.duration?.inSeconds ?? 0,
+    source: item.extras?['source']?.toString() ?? item.id,
+  );
+}
+
 /// Knows which song at Spotify a song of the player is, for what Spotify
 /// tells about songs.
 class SpotifySongLookup {
@@ -32,6 +46,10 @@ class SpotifySongLookup {
   static const _kept = 300;
 
   final _uris = <String, String?>{};
+
+  /// The address of the [song] at Spotify, null when it does not have it.
+  Future<String?> addressOf(WantedSong song) =>
+      about(song, (_, uri) async => uri);
 
   /// What [read] finds for the [song] at Spotify; null when Spotify does not
   /// have it.

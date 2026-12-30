@@ -18932,6 +18932,42 @@
   "@audioOutputBluosPrimary": {
     "description": "The selected player follows another BluOS player in a group."
   },
+  "audioOutputConnectRefused": "Spotify did not let {device} play. Choosing songs on other devices can take Premium.",
+  "@audioOutputConnectRefused": {
+    "description": "Shown in the device list when a Spotify Connect speaker could not be used; device is its name. Spotify Connect and Premium are names of Spotify's.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "audioOutputConnectGrouped": "{device} plays in a group. Choose the group, or take the speaker out of it first.",
+  "@audioOutputConnectGrouped": {
+    "description": "Shown in the device list when a Spotify Connect speaker follows another speaker and cannot be used by itself; device is its name",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarPlaybackAbsent": "{service} does not have this song",
+  "@snackbarPlaybackAbsent": {
+    "description": "Message when a speaker that fetches songs itself, over Spotify Connect, cannot play the current song because its service lacks it",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "snackbarPlaybackAbsentSkipped": "{service} does not have this song. Playing the next one.",
+  "@snackbarPlaybackAbsentSkipped": {
+    "description": "Message when a speaker that fetches songs itself, over Spotify Connect, skips a song because its service lacks it",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
   "audioOutputBluosSetup": "Set up this player in the BluOS app first.",
   "@audioOutputBluosSetup": {
     "description": "The receiver needs initial setup in its own app before it can play audio."

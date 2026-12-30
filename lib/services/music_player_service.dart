@@ -30,6 +30,7 @@ import 'package:mornye/services/app_icon_service.dart' show AppIconService;
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_library_browser.dart';
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/services/sqlite_helpers.dart' show normalizeLookupText;
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/song_stream.dart';
@@ -44,7 +45,7 @@ import 'package:mornye/services/file_access_check.dart';
 import 'package:mornye/services/avplayer_formats.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart'
-    show CastSongRefused, CastUnsupportedMedia;
+    show CastPlaybackDeck, CastSongRefused, CastUnsupportedMedia;
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/media3_playback_deck.dart'
@@ -3793,7 +3794,10 @@ class MusicPlayerHandler extends BaseAudioHandler
   }) async {
     await _cast.applyOutput();
     if (!_isCurrentPlayRequest(generation, media)) return;
-    if (media.source.startsWith('network://')) {
+    final byName = _cast.playsByName;
+    if (byName) {
+      // Whatever the entry stands for is as good as its name.
+    } else if (media.source.startsWith('network://')) {
       try {
         final copy = await _dependencies.offlineCopy(media.source);
         if (!_isCurrentPlayRequest(generation, media)) return;
@@ -3865,7 +3869,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     // A CUE track plays its part of the sheet's audio file.
     CuePlayback? cue;
     var audio = media;
-    if (isCueVirtualPath(media.source)) {
+    if (isCueVirtualPath(media.source) && !byName) {
       if (_cast.active) {
         if (_pendingQueue != null) {
           if (!await _ensureQueue() ||
@@ -3911,6 +3915,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     if (_dependencies.isAndroid &&
         !media.isNetwork &&
+        !byName &&
         cue == null &&
         playbackLease == null) {
       final requested = media.source;
@@ -3935,7 +3940,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       }
       audio = media;
     }
-    final streamed = _opensThroughGateway(media);
+    final streamed = !byName && _opensThroughGateway(media);
     if (!media.isNetwork && !streamed) {
       unawaited(_recoverEmbeddedArtwork(media, generation));
     }
@@ -3943,14 +3948,19 @@ class MusicPlayerHandler extends BaseAudioHandler
       ..fetchFor(media)
       ..fetchAhead();
 
-    if (playbackLease == null && !streamed) {
+    if (playbackLease == null && !streamed && !byName) {
       await _fetchWholeForUsb(media, generation);
       if (!_isCurrentPlayRequest(generation, media)) return;
     }
     var resolved =
         playbackLease?.path ??
-        (streamed ? await _openStream(media) : await _formats.resolve(audio));
-    var usingLocalSafCopy = audio.isContentUri && playbackLease == null;
+        (byName
+            ? media.source
+            : streamed
+            ? await _openStream(media)
+            : await _formats.resolve(audio));
+    var usingLocalSafCopy =
+        audio.isContentUri && playbackLease == null && !byName;
     if (!_isCurrentPlayRequest(generation, media)) {
       if (playbackLease != null) {
         await PlatformBridge.closeContentUriPlaybackLease(playbackLease.token);
@@ -3988,12 +3998,14 @@ class MusicPlayerHandler extends BaseAudioHandler
       // Set before play() so the track never starts at the wrong loudness;
       // always set (1.0 when disabled/untagged) so a previous track's
       // attenuation can't leak into the next one.
-      var normalizationVolume = await _volumeFor(
-        media,
-        resolved,
-        cacheKey: audio.isContentUri ? audio.source : null,
-        displayName: playbackLease?.displayName,
-      );
+      var normalizationVolume = byName
+          ? 1.0
+          : await _volumeFor(
+              media,
+              resolved,
+              cacheKey: audio.isContentUri ? audio.source : null,
+              displayName: playbackLease?.displayName,
+            );
       if (!_isCurrentPlayRequest(generation, media)) return;
       await _player.configureOutput();
       if (!_isCurrentPlayRequest(generation, media)) return;

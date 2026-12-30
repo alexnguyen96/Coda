@@ -359,6 +359,40 @@ void main() {
     });
   }
 
+  for (final (reason, notice) in [
+    (
+      'SPOTIFY_CONNECT_REFUSED',
+      'Spotify did not let Den play. Choosing songs on other devices can take '
+          'Premium.',
+    ),
+    (
+      'SPOTIFY_CONNECT_GROUPED',
+      'Den plays in a group. Choose the group, or take the speaker out of it '
+          'first.',
+    ),
+    ('SPOTIFY_CONNECT_UNREACHABLE', 'Could not connect to Den'),
+  ]) {
+    testWidgets('a speaker of Spotify offers guidance for $reason', (
+      tester,
+    ) async {
+      output.dispose();
+      output = CastOutput(
+        transport: _FailingConnect(sender, reason: reason),
+        nativePicker: false,
+      );
+      await open(tester, mornye: false, kinds: CastKind.others);
+      sender.devices(const [
+        {'id': 'spotify:a1', 'name': 'Den', 'kind': 'spotify'},
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('Spotify Connect'), findsOneWidget);
+      await tester.tap(find.text('Den'));
+      await tester.pumpAndSettle();
+      expect(find.text(notice), findsOneWidget);
+      expect(output.connected, isFalse);
+    });
+  }
+
   for (final (name, reason, first, again, given) in [
     (
       'code',

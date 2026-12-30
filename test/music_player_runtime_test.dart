@@ -1851,7 +1851,7 @@ void main() {
       events.add({'connected': true, 'deviceId': 'tv', 'host': '192.0.2.10'});
       await settle();
       expect(tv.sources, [songs[0].source, songs[1].source]);
-      expect(notices, [(format: 'FLAC', skipped: true)]);
+      expect(notices, [(format: 'FLAC', skipped: true, absent: false)]);
       expect(handler.playbackState.value.queueIndex, 1);
       expect(handler.playbackState.value.playing, isTrue);
       expect(

@@ -9,6 +9,7 @@
 mod link;
 mod serve;
 mod song;
+mod speaker;
 mod wave;
 mod wire;
 
@@ -21,6 +22,7 @@ use mornye_network::{HttpRequest, NetworkService, NetworkSession};
 use link::Link;
 use serve::{Body, Server};
 use song::Song;
+pub use speaker::SpeakerSignIn;
 use wave::Wave;
 
 /// Why a song does not play.
@@ -150,14 +152,42 @@ impl Spotify {
                 done => return done,
             }
         }
-        *held = None;
-        let link = Arc::new(Link::open(
-            &self.points(check),
-            &request.access,
-            &request.device,
-        )?);
-        *held = Some((request.device.clone(), Arc::clone(&link)));
+        let link = self.sign_in(&mut held, &request.access, &request.device, check)?;
         link.key(&request.track, &request.file, check)
+    }
+
+    /// A new connection as the account, in place of the one `held`.
+    fn sign_in(
+        &self,
+        held: &mut Option<(String, Arc<Link>)>,
+        access: &str,
+        device: &str,
+        check: &dyn Fn() -> Result<(), String>,
+    ) -> Result<Arc<Link>, Failure> {
+        *held = None;
+        let link = Arc::new(Link::open(&self.points(check), access, device)?);
+        *held = Some((device.into(), Arc::clone(&link)));
+        Ok(link)
+    }
+
+    /// What signs a speaker on the local network in to the account `user`,
+    /// which only the speaker with this id and public key can open.
+    pub fn speaker_sign_in(
+        &self,
+        access: &str,
+        device: &str,
+        user: &str,
+        speaker: &str,
+        speaker_key: &str,
+        check: &dyn Fn() -> Result<(), String>,
+    ) -> Result<SpeakerSignIn, Failure> {
+        let mut held = self.link.lock().unwrap_or_else(PoisonError::into_inner);
+        let link = match &*held {
+            Some((name, link)) if name == device && link.is_open() => Arc::clone(link),
+            _ => self.sign_in(&mut held, access, device, check)?,
+        };
+        let stored = link.stored.as_ref().ok_or(Failure::Refused)?;
+        speaker::seal(stored, user, speaker, speaker_key)
     }
 
     /// The access points nearby, asked for once.

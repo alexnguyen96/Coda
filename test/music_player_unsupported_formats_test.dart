@@ -307,8 +307,8 @@ void main() {
     await waitUntil(() => native.resumedSources.isNotEmpty);
 
     expect(p.notices, [
-      (format: 'APE', skipped: true),
-      (format: 'WavPack', skipped: true),
+      (format: 'APE', skipped: true, absent: false),
+      (format: 'WavPack', skipped: true, absent: false),
     ]);
     expect(native.resumedSources, [flac.source]);
     expect(p.handler.playbackState.value.playing, isTrue);
@@ -333,9 +333,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(p.notices, [
-      (format: 'APE', skipped: true),
-      (format: 'DSF', skipped: true),
-      (format: 'WavPack', skipped: false),
+      (format: 'APE', skipped: true, absent: false),
+      (format: 'DSF', skipped: true, absent: false),
+      (format: 'WavPack', skipped: false, absent: false),
     ]);
     expect(p.handler.mediaItem.value?.id, 'three.wv');
     expect(p.handler.playbackState.value.playing, isFalse);
@@ -353,7 +353,7 @@ void main() {
     await p.handler.setQueueAndPlay([ape]);
     await waitUntil(() => p.notices.isNotEmpty);
 
-    expect(p.notices, [(format: 'APE', skipped: false)]);
+    expect(p.notices, [(format: 'APE', skipped: false, absent: false)]);
     expect(
       p.handler.playbackState.value.processingState,
       AudioProcessingState.error,
@@ -835,8 +835,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(p.notices, [
-        (format: 'APE', skipped: true),
-        (format: 'WavPack', skipped: false),
+        (format: 'APE', skipped: true, absent: false),
+        (format: 'WavPack', skipped: false, absent: false),
       ]);
       expect(p.handler.mediaItem.value?.id, 'three.wv');
       expect(native.resumedSources, isEmpty);

@@ -239,7 +239,7 @@ class _AudioOutputButtonState extends State<AudioOutputButton> {
               ),
               subtitle: Text(
                 l10n.audioOutputCastDescription(
-                  castKindNames(l10n, split ? {CastKind.cast} : null),
+                  castKindNames(l10n, split ? {CastKind.cast} : null, output),
                 ),
               ),
               leading: Icon(castLive ? Icons.cast_connected : Icons.cast),
@@ -255,7 +255,7 @@ class _AudioOutputButtonState extends State<AudioOutputButton> {
                 ),
                 subtitle: Text(
                   l10n.audioOutputCastDescription(
-                    castKindNames(l10n, CastKind.others),
+                    castKindNames(l10n, CastKind.others, output),
                   ),
                 ),
                 leading: Icon(

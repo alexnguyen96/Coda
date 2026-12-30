@@ -20,6 +20,7 @@ final class CastOutputPlugin: NSObject, FlutterStreamHandler {
     private var stopped = false
     private var sink: FlutterEventSink?
     private var keepAlive: AVAudioPlayer?
+    private var speakerPlays = false
 
     init(messenger: FlutterBinaryMessenger) {
         methods = FlutterMethodChannel(name: "com.zarz.mornye/cast", binaryMessenger: messenger)
@@ -45,6 +46,14 @@ final class CastOutputPlugin: NSObject, FlutterStreamHandler {
     }
 
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        if call.method == "stayAwake" {
+            // A speaker that fetches its songs itself plays: this app only
+            // follows along, which it also has to go on doing.
+            speakerPlays = ((call.arguments as? [String: Any])?["on"] as? Bool) == true
+            setKeepAlive(speakerPlays)
+            result(nil)
+            return
+        }
         if call.method == "show" {
             // Google's dialog is Android only; Dart draws the device list.
             result(false)
@@ -85,7 +94,7 @@ final class CastOutputPlugin: NSObject, FlutterStreamHandler {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 if event["event"] as? String == "castStatus" {
-                    self.setKeepAlive(payload["connected"] as? Bool == true)
+                    self.setKeepAlive(payload["connected"] as? Bool == true || self.speakerPlays)
                 }
                 self.sink?(payload)
             }

@@ -16,7 +16,9 @@ import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/wire_message.dart';
 import 'package:mornye/services/song_credits.dart';
+import 'package:mornye/services/spotify_connect/connect_cluster.dart';
 
+part 'spotify_connect_calls.dart';
 part 'spotify_library_writer.dart';
 part 'spotify_song_facts.dart';
 part 'spotify_song_files.dart';
@@ -72,6 +74,8 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
     String accept = _json,
     String? type,
     List<int>? body,
+    Map<String, String> headers = const {},
+    int attempts = 4,
   }) async {
     final uri = Uri(
       scheme: 'https',
@@ -82,7 +86,8 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
     http.Request build(String access, String? badge) {
       final request = http.Request(method, uri)
         ..headers['authorization'] = 'Bearer $access'
-        ..headers['accept'] = accept;
+        ..headers['accept'] = accept
+        ..headers.addAll(headers);
       if (badge != null) request.headers['client-token'] = badge;
       if (body != null) {
         request
@@ -94,12 +99,18 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
 
     final access = await _pass.access(_web);
     final badge = await _pass.badge(_web);
-    var response = await _web.send(() => build(access, badge));
+    var response = await _web.send(
+      () => build(access, badge),
+      attempts: attempts,
+    );
     final noBadge = response.headers.containsKey('client-token-error');
     if (response.statusCode == 401 || response.statusCode >= 400 && noBadge) {
       final nextBadge = await _pass.badge(_web, refused: badge);
       final next = await _pass.access(_web, refused: noBadge ? null : access);
-      response = await _web.send(() => build(next, nextBadge));
+      response = await _web.send(
+        () => build(next, nextBadge),
+        attempts: attempts,
+      );
     }
     final status = response.statusCode;
     if (status >= 200 && status < 300) return response;

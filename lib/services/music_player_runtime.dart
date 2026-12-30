@@ -86,7 +86,9 @@ final _log = AppLogger('MusicPlayerRuntime');
 
 /// A song the player could not play because of its [format]; [skipped]
 /// when the next song plays in its place.
-typedef UnplayableSong = ({String format, bool skipped});
+/// A song nothing could play: for its format, or because the service named
+/// [format] does not have it, when [absent].
+typedef UnplayableSong = ({String format, bool skipped, bool absent});
 
 /// A catalog [song] that did not stream and why; [skipped] when the next
 /// song plays in its place, else playback stopped at it with the same error.
@@ -585,8 +587,13 @@ class MusicPlayerRuntime {
   /// Songs whose format this device cannot play, as they fail.
   Stream<UnplayableSong> get unplayableSongs => _unplayableSongs.stream;
 
-  void notifyUnplayableSong(String format, {required bool skipped}) {
-    if (!_disposed) _unplayableSongs.add((format: format, skipped: skipped));
+  void notifyUnplayableSong(
+    String format, {
+    required bool skipped,
+    bool absent = false,
+  }) {
+    if (_disposed) return;
+    _unplayableSongs.add((format: format, skipped: skipped, absent: absent));
   }
 
   /// Titles of songs taken out of the queue because their file is gone.

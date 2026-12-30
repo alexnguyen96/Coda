@@ -7,6 +7,35 @@ import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/playback_deck.dart';
+import 'package:mornye/services/service_library/spotify_song_lookup.dart';
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
+
+/// A receiver that is given the names of songs.
+class _ByName implements CastTransport {
+  // ignore: close_sinks, the test closes it.
+  final sent = StreamController<Object?>.broadcast(sync: true);
+  final loads = <Map<String, Object?>>[];
+  bool missing = false;
+
+  @override
+  Future<Object?> invoke(
+    String method, [
+    Map<String, Object?>? arguments,
+  ]) async {
+    if (method != 'load') return null;
+    if (missing) {
+      throw PlatformException(
+        code: 'CAST_UNAVAILABLE',
+        message: SpotifyConnect.notFound,
+      );
+    }
+    loads.add(arguments!);
+    return null;
+  }
+
+  @override
+  Stream<Object?> events() => sent.stream;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -114,6 +143,76 @@ void main() {
     expect(load!['mime'], 'audio/mpeg');
     expect(load!['title'], 'Episode One');
     expect(load!['duration'], 2400000);
+  });
+
+  test('a receiver with its own way to songs gets no podcast', () async {
+    final speaker = _ByName();
+    output.dispose();
+    output = CastOutput(transport: speaker, nativePicker: false);
+    await output.initialize();
+    speaker.sent.add({'connected': true, 'deviceId': 'den', 'kind': 'spotify'});
+    item = const MediaItem(
+      id: 'episode:0123456789abcdef:fedcba9876543210',
+      title: 'Episode One',
+      extras: {
+        'source': 'https://cdn.example.com/feeds/episode-one.mp3',
+        'kind': 'episode',
+        'collectionId': 'podcast:0123456789abcdef',
+      },
+    );
+    await expectLater(
+      deck().setNetworkSource('https://cdn.example.com/feeds/episode-one.mp3'),
+      throwsA(isA<CastUnsupportedMedia>()),
+    );
+    expect(speaker.loads, isEmpty);
+
+    // The songs behind the one that plays go along up to the next podcast.
+    const song = MediaItem(
+      id: 'one',
+      title: 'One',
+      artist: 'Artist',
+      extras: {
+        'source': '/music/one.flac',
+        'displayMetadata': {'isrc': 'QZAAA2600001'},
+      },
+    );
+    final podcast = item!;
+    item = song;
+    final cast = deck()
+      ..upcoming = () => [
+        const MediaItem(id: 'two', title: 'Two', artist: 'Artist'),
+        podcast,
+        song,
+      ];
+    await cast.setFileSource('/music/one.flac');
+    expect(cast.state, PlaybackDeckState.paused);
+    final loaded = speaker.loads.single;
+    expect(loaded['song'], (
+      title: 'One',
+      artist: 'Artist',
+      isrc: 'QZAAA2600001',
+      seconds: 0,
+      source: '/music/one.flac',
+    ));
+    expect(
+      [for (final next in loaded['next']! as List<WantedSong>) next.title],
+      ['Two'],
+    );
+
+    speaker.missing = true;
+    await expectLater(
+      cast.setFileSource('/music/one.flac'),
+      throwsA(
+        isA<CastSongRefused>().having(
+          (error) => error.format,
+          'format',
+          'Spotify Connect',
+        ),
+      ),
+    );
+    await cast.dispose();
+    decks.clear();
+    await speaker.sent.close();
   });
 
   test('an audiobook file in m4b casts as MP4 audio', () async {

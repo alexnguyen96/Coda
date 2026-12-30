@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/episode_part.dart';
 import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/music_playback_deck.dart'
     show UsbDsdUnavailable;
 import 'package:mornye/services/music_player_runtime.dart'
     show SkippedPart, StreamFailure, UnplayableSong;
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/settings_group.dart' show materialPhoneLayout;
 import 'package:mornye/widgets/stream_failure_notice.dart';
@@ -17,6 +19,11 @@ import 'package:mornye/widgets/stream_failure_notice.dart';
 /// problem as its settings row does, else says the song failed.
 String _playbackErrorText(BuildContext context, String message) {
   final l10n = context.l10n;
+  if (message.contains(SpotifyConnect.refused)) {
+    return l10n.audioOutputConnectRefused(
+      CastOutput.instance.deviceName ?? l10n.audioOutputCastOther,
+    );
+  }
   if (!materialPhoneLayout(context)) {
     return l10n.snackbarCannotOpenFile(context.friendlyError(message));
   }
@@ -125,11 +132,16 @@ class _PlaybackFeedbackState extends ConsumerState<PlaybackFeedback> {
         final l10n = context.l10n;
         final notice = showAppSnackBar(
           context,
-          content: Text(
-            song.skipped
-                ? l10n.snackbarPlaybackFormatUnsupportedSkipped(song.format)
-                : l10n.snackbarPlaybackFormatUnsupported(song.format),
-          ),
+          content: Text(switch ((song.absent, song.skipped)) {
+            (true, true) => l10n.snackbarPlaybackAbsentSkipped(song.format),
+            (true, false) => l10n.snackbarPlaybackAbsent(song.format),
+            (false, true) => l10n.snackbarPlaybackFormatUnsupportedSkipped(
+              song.format,
+            ),
+            (false, false) => l10n.snackbarPlaybackFormatUnsupported(
+              song.format,
+            ),
+          }),
         );
         // A skipped song leaves no error; the next one may report its own.
         _formatNotice = song.skipped ? null : notice;

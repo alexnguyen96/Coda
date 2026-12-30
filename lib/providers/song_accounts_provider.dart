@@ -10,6 +10,7 @@ import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/services/service_library/spotify_lyrics_account.dart';
 import 'package:mornye/services/service_library/spotify_song_lookup.dart';
 import 'package:mornye/services/service_library/spotify_songs.dart';
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/services/streaming/song_account.dart';
 import 'package:mornye/utils/request_pace.dart';
 
@@ -44,6 +45,35 @@ final spotifyLyricsProvider = Provider<SpotifyLyricsAccount>((ref) {
 final spotifySongLookupProvider = Provider<SpotifySongLookup>((ref) {
   final container = ref.container;
   return SpotifySongLookup(<T>(use) => talkToSpotify(container, use));
+});
+
+/// Offers the speakers of the linked Spotify account among the receivers for
+/// as long as it is linked.
+final spotifyConnectProvider = Provider<SpotifyConnect>((ref) {
+  final container = ref.container;
+  final connect = SpotifyConnect.instance;
+  ref
+    ..listen(
+      serviceLibraryProvider(LibraryService.spotify).select(
+        (state) => (
+          linked: state.connected && state.playsSongs && !state.connecting,
+          user: state.user,
+        ),
+      ),
+      (before, now) {
+        connect.use(
+          now.linked
+              ? ConnectAccount(
+                  talk: <T>(use) => talkToSpotify(container, use),
+                  find: ref.read(spotifySongLookupProvider).addressOf,
+                )
+              : null,
+        );
+      },
+      fireImmediately: true,
+    )
+    ..onDispose(() => connect.use(null));
+  return connect;
 });
 
 /// Plays songs with the linked Spotify account.

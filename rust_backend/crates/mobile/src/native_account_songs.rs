@@ -44,6 +44,18 @@ pub(crate) fn execute(
             }));
             Ok(json!({"status": "ready"}))
         }
+        "account_songs_speaker" => {
+            let made = spotify()?.speaker_sign_in(
+                string(request, "access")?,
+                string(request, "device")?,
+                string(request, "user")?,
+                string(request, "speaker")?,
+                string(request, "speaker_key")?,
+                check,
+            );
+            made.map(|made| json!({"blob": made.blob, "key": made.key}))
+                .map_err(|failure| failure.to_string())
+        }
         "account_songs_sign_out" => {
             if let Some(spotify) = SPOTIFY.get() {
                 spotify.sign_out();

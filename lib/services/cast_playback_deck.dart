@@ -5,6 +5,8 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/playback_deck.dart';
+import 'package:mornye/services/service_library/spotify_song_lookup.dart';
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('CastPlaybackDeck');
@@ -37,6 +39,10 @@ class CastPlaybackDeck implements PlaybackDeck {
 
   final CastOutput output;
   final MediaItem? Function() metadata;
+
+  /// The songs after the current one, for a receiver that takes them by
+  /// name and goes on to them by itself.
+  List<MediaItem> Function() upcoming = () => const [];
   final _states = StreamController<PlaybackDeckState>.broadcast(sync: true);
   final _positions = StreamController<Duration>.broadcast(sync: true);
   final _durations = StreamController<Duration>.broadcast(sync: true);
@@ -158,6 +164,7 @@ class CastPlaybackDeck implements PlaybackDeck {
     // A receiver loads a buffered file; an endless station never ends one.
     final kind = mediaKindOf(item);
     if (kind.isLive) throw CastUnsupportedMedia(kind);
+    if (output.kind.playsByName) return _loadByName(token, kind, item);
     final path = Uri.tryParse(source)?.path ?? source;
     final named = item?.extras?['format'] as String?;
     final format = named == null || named.isEmpty ? _extension(path) : named;
@@ -213,6 +220,32 @@ class CastPlaybackDeck implements PlaybackDeck {
       throw CastSongRefused(_format, error);
     }
     if (token != _token || _state == PlaybackDeckState.disposed) return;
+    _position = Duration.zero;
+    _ready = true;
+    _setState(PlaybackDeckState.paused);
+  }
+
+  /// Names the song to a receiver that has its own way to it.
+  Future<void> _loadByName(int token, MediaKind kind, MediaItem? item) async {
+    if (item == null || !kind.isSong) throw CastUnsupportedMedia(kind);
+    _format = output.kind.label ?? '';
+    try {
+      await output.command('load', {
+        'token': token,
+        'song': wantedSongOf(item),
+        'next': [
+          for (final next in upcoming().takeWhile(
+            (next) => mediaKindOf(next).isSong,
+          ))
+            wantedSongOf(next),
+        ],
+      }, CastOutput.loadTimeout);
+    } on PlatformException catch (error) {
+      if (error.message != SpotifyConnect.notFound) rethrow;
+      throw CastSongRefused(_format, error);
+    }
+    if (token != _token || _state == PlaybackDeckState.disposed) return;
+    _duration = item.duration ?? Duration.zero;
     _position = Duration.zero;
     _ready = true;
     _setState(PlaybackDeckState.paused);

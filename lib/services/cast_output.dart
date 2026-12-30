@@ -7,6 +7,8 @@ import 'package:mornye/services/cast_access_store.dart';
 import 'package:mornye/services/cast_bonjour.dart';
 import 'package:mornye/services/cast_feed.dart';
 import 'package:mornye/services/platform_bridge.dart';
+import 'package:mornye/services/spotify_connect/connect_transport.dart';
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 
@@ -21,6 +23,9 @@ enum CastKind {
   bluos('bluos', 'BluOS'),
   roku('roku', 'Roku'),
 
+  /// A speaker of the linked account, which fetches the songs itself.
+  spotify(SpotifyConnect.kind, 'Spotify Connect'),
+
   /// A kind this build does not know; listed without a protocol name.
   other(null, null);
 
@@ -31,9 +36,12 @@ enum CastKind {
   /// The protocol's own name, shown to people as it is.
   final String? label;
 
+  /// Whether a receiver gets songs by name in place of a file or a stream.
+  bool get playsByName => this == spotify;
+
   /// The kinds the app's text names, in this order. The only list to edit
   /// when the sender gains or drops a protocol. On iOS the system's own
-  /// picker has AirPlay.
+  /// picker has AirPlay. [spotify] is only there with an account.
   static List<CastKind> get named => [
     cast,
     if (defaultTargetPlatform != TargetPlatform.iOS) airplay,
@@ -148,16 +156,24 @@ class CastOutput extends ChangeNotifier {
     BluosBonjour? bonjour,
     Future<void> Function(Map<Object?, Object?> wish) feed = feedCast,
     CastAccessStore access = const CastAccessStore(),
-  }) : _transport =
-           transport ??
-           MethodChannelCastTransport(channel: channel, eventStream: events),
+    SpotifyConnect? connect,
+  }) : _transport = _with(
+         connect,
+         transport ??
+             MethodChannelCastTransport(channel: channel, eventStream: events),
+       ),
+       _connect = connect,
        _nativePicker = nativePicker,
        _bonjour = bonjour,
        _access = access,
        _feed = feed;
 
+  static CastTransport _with(SpotifyConnect? connect, CastTransport platform) =>
+      connect == null ? platform : ConnectTransport(platform, connect);
+
   static final instance = CastOutput(
     transport: isDesktopPlatform ? const DesktopCastTransport() : null,
+    connect: SpotifyConnect.instance,
     bonjour: Platform.isIOS ? BluosBonjour() : null,
   );
 
@@ -168,7 +184,18 @@ class CastOutput extends ChangeNotifier {
       _nativePicker ?? defaultTargetPlatform == TargetPlatform.android;
   final bool? _nativePicker;
   final CastTransport _transport;
+  final SpotifyConnect? _connect;
   final BluosBonjour? _bonjour;
+
+  /// The kinds the app's text names while the ones [kinds] are listed, every
+  /// kind when null.
+  List<CastKind> namedAmong(Set<CastKind>? kinds) => [
+    for (final kind in [
+      ...CastKind.named,
+      if (_connect?.offered ?? false) CastKind.spotify,
+    ])
+      if (kinds == null || kinds.contains(kind)) kind,
+  ];
   final CastAccessStore _access;
 
   /// Decodes a song for a receiver that takes sound instead of a file.
@@ -286,7 +313,10 @@ class CastOutput extends ChangeNotifier {
       if (on && kinds != null)
         'kinds': [
           for (final kind in CastKind.values)
-            if (kinds.contains(kind) && kind.wireName != null) kind.wireName,
+            if (kinds.contains(kind) &&
+                kind.wireName != null &&
+                (kind != CastKind.spotify || _connect != null))
+              kind.wireName,
         ],
     });
     if (_disposed || generation != _discoveryGeneration) return;

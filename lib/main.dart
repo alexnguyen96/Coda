@@ -807,6 +807,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
         ref.read(linkSourcePresenceProvider);
       }
       PlatformBridge.beforeLyricsSearch = ref.read(spotifyLyricsProvider).ready;
+      ref.read(spotifyConnectProvider);
       _initializeAppServices();
       _initializeExtensions();
       _initializeDeferredProviders();

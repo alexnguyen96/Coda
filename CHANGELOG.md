@@ -46,8 +46,10 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
   - *Canvas*, the short looping videos, in the player for songs without an animated cover. *Show Canvas* in *Settings > Accounts* turns them off, and none load on mobile data while its quality is *Data Saver*.
   - *Friends*, a shelf on Home with what the people you follow played last. Edit Home moves or hides it.
   - Song credits name the people Spotify knows of too.
+- **Spotify Connect**: play your queue on the speakers, TVs and computers Spotify plays on. While Spotify is linked they show among the devices of the output button, on Android under *Other TVs and speakers*, also a speaker on your Wi-Fi no one has used yet. Coda tells the device which songs to play, so they come from Spotify there: a song it does not have is skipped with a message, and podcasts and radio stay on the phone. Spotify can ask for Premium.
 - **Two more lyrics sources**: *NetEase*, with the time of each word for many songs and strong for Asian music, and *AMLL TTML DB*, lyrics timed by hand by volunteers. Turn them on in *Settings > Lyrics > Lyrics Provider Priority*.
 - **Autoplay goes on online**: after a song that streams it continues with similar songs from the same extensions, and with your *Library* where they know none.
+- **Songs start sooner when a source is slow**: the next extension starts to look while the first one takes its time, and plays if it is ready long before. One you chose for a song is waited for. A source with too many requests rests for a while.
 - When a song does not stream, a message says why, with the button that helps: open the extension, or download the song.
 
 ### Changed
