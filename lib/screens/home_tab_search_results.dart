@@ -1337,6 +1337,8 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
             : _SearchProviderDropdown(
                 onProviderChanged: _onSearchProviderChanged,
               ),
+        // iOS keeps dictation at the end of an empty field.
+        suffixIcon: _voiceSearchButton(plain: true),
         onSubmitted: (_) => _onSearchSubmitted(),
       );
     }
@@ -1389,6 +1391,8 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
                     tooltip: context.l10n.actionPaste,
                   ),
                 ],
+                if (!hasText && _searchFocusNode.hasFocus)
+                  ?_voiceSearchButton(),
                 if (!hasText &&
                     !searchingLibrary &&
                     !_searchFocusNode.hasFocus &&
@@ -1430,6 +1434,38 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
       ),
       onSubmitted: (_) => _onSearchSubmitted(),
     );
+  }
+
+  /// Takes the words to search for from the person's voice, on phones.
+  Widget? _voiceSearchButton({bool plain = false}) {
+    if (isDesktopPlatform) return null;
+    if (!plain) {
+      return AppIconButton(
+        key: const ValueKey('voice-search'),
+        icon: const AppIcon(Icons.record_voice_over_outlined),
+        onPressed: _searchByVoice,
+        tooltip: context.l10n.voiceSearchTooltip,
+      );
+    }
+    return IconButton(
+      key: const ValueKey('voice-search'),
+      tooltip: context.l10n.voiceSearchTooltip,
+      padding: EdgeInsets.zero,
+      constraints: BoxConstraints.tightFor(
+        width: 36,
+        height: CodaSearchField.heightOf(context),
+      ),
+      iconSize: 18,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      icon: const Icon(CupertinoIcons.mic),
+      onPressed: _searchByVoice,
+    );
+  }
+
+  Future<void> _searchByVoice() async {
+    _searchFocusNode.unfocus();
+    final words = await searchByVoice(context, ref);
+    if (mounted && words != null) _searchAgain(words);
   }
 
   /// Identifies a song nearby; searches for it when it is not in Mornye.

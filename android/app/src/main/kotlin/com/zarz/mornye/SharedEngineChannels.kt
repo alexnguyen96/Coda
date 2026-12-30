@@ -28,6 +28,7 @@ internal object SharedEngineChannels {
         engine.plugins.add(LockScreenStatePlugin())
         engine.plugins.add(LyricsAccessibilityPlugin())
         engine.plugins.add(CodeScannerPlugin())
+        engine.plugins.add(VoiceSearchPlugin())
         PlayerWidgetBridge.attach(context, engine)
         AppActionBridge.attach(context, engine)
         OutsideNotices.attach(context, engine)

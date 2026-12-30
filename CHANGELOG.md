@@ -24,6 +24,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **Streaming quality**, one for Wi-Fi and one for mobile data: *Best*, *Standard* or *Data Saver*.
 - **Streamed songs play again without data**: a song that played stays on the device, so it starts at once the next time, even offline. *Settings > Download > Keep Streamed Songs* sets how much space they may take, 1 GB at first, or turns it off.
 - **Load Next Songs**: while a song streams, the next two load whole, so the music goes on in a tunnel or an elevator. *Settings > Download > Load Next Songs* takes up to three, or none, and none load while the quality is *Data Saver*.
+- **Search by voice**: the microphone in the search field takes the name of a song, artist or album from what you say. Your phone's own speech recognition turns it into words.
 - **Reverb**: *Speed and pitch* in the player's "..." menu can put songs in a room or a concert hall, or in one of your own with *Custom*. *Slowed + Reverb* plays them slower, lower and in the hall with one switch. Podcasts and audiobooks stay as they are.
 - **Another source for a song**: *Source* in the player's "..." menu shows where a streamed song comes from and which others were tried. Choose one of them and the song goes on from there, now and the next time.
 - **A-B Repeat**, in the player's "..." menu: set where a part of a song, episode or book begins and ends while it plays, move either point by a tenth of a second, and it repeats until you clear it or something else plays.

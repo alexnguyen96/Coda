@@ -33,6 +33,7 @@ import UniformTypeIdentifiers
     private var castOutput: CastOutputPlugin?
     private var linkHost: LinkHostPlugin?
     private var codeScanner: CodeScannerPlugin?
+    private var voiceSearch: VoiceSearchPlugin?
     private let coreBackend: CoreBackend = createCoreBackend()
     private var pendingSessionGrantEvents: [[String: Any]] = []
 
@@ -276,6 +277,7 @@ import UniformTypeIdentifiers
         castOutput = CastOutputPlugin(messenger: messenger)
         linkHost = LinkHostPlugin(messenger: messenger)
         codeScanner = CodeScannerPlugin(messenger: messenger) { [weak self] in self?.activeWindow }
+        voiceSearch = VoiceSearchPlugin(messenger: messenger)
     }
 
     /// The window of the foreground scene. Under the UIScene lifecycle the

@@ -18447,6 +18447,30 @@
   "@recognizeSearchTooltip": {
     "description": "Tooltip of the microphone button in the search field that opens song identification"
   },
+  "voiceSearchTooltip": "Search by voice",
+  "@voiceSearchTooltip": {
+    "description": "Tooltip of the button in the search field that listens to what the person says and searches for it"
+  },
+  "voiceSearchPrompt": "Say a song, artist or album",
+  "@voiceSearchPrompt": {
+    "description": "Shown while the phone listens for what to search for"
+  },
+  "voiceSearchNothing": "Nothing was heard",
+  "@voiceSearchNothing": {
+    "description": "Message after listening for what to search for without hearing a word"
+  },
+  "voiceSearchUnavailable": "This device has no speech recognition",
+  "@voiceSearchUnavailable": {
+    "description": "Message when search by voice can't start"
+  },
+  "voiceSearchPermission": "Allow the microphone and speech recognition in the system settings to search by voice",
+  "@voiceSearchPermission": {
+    "description": "Message when search by voice may not listen"
+  },
+  "voiceSearchFailed": "Search by voice couldn't start",
+  "@voiceSearchFailed": {
+    "description": "Message when search by voice failed for another reason"
+  },
   "recognizeIdleTitle": "What's playing?",
   "@recognizeIdleTitle": {
     "description": "Headline of the song identification screen before listening starts"

@@ -713,6 +713,8 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
               home._urlController.text.isEmpty &&
               _plainSearchRows(context))
             _FeedSourceButton(onChanged: () => home._feedCover.value = null),
+          if (_active && home._urlController.text.isEmpty)
+            ?home._voiceSearchButton(),
           GlyphSwap(
             value: home._urlController.text.isEmpty,
             child: home._urlController.text.isEmpty

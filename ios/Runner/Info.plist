@@ -110,7 +110,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Scan the code on your computer or another phone to pair it with this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Listen to music playing nearby to identify the song. Only a sound fingerprint leaves your device.</string>
+	<string>Listen to music playing nearby to identify the song, of which only a sound fingerprint leaves your device, and to what you say when you search by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn what you say into the words to search for.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_mornye._tcp</string>
