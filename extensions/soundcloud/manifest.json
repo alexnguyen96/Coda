@@ -1,7 +1,7 @@
 {
   "name": "soundcloud",
   "displayName": "SoundCloud",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Search, browse, stream and download songs, artists, albums and playlists from SoundCloud.",
   "type": ["metadata_provider", "download_provider"],
   "permissions": {

@@ -1,7 +1,7 @@
 {
   "name": "youtube-music",
   "displayName": "YouTube Music",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Search, browse, stream and download songs, albums, artists and playlists from YouTube Music.",
   "type": ["metadata_provider", "download_provider", "lyrics_provider"],
   "permissions": {

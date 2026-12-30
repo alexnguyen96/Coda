@@ -3,16 +3,16 @@
     {
       "id": "youtube-music",
       "name": "YouTube Music",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "file": "youtube-music.mornye-ext",
-      "sha256": "33384af6569535f564a1e1b6d7342858fc778d46d5e1a9cba9dbd0b0e85d49bf"
+      "sha256": "69f6f5d8be2e8f72ac4e98f613ecb9c6cb123a823d21ee4e4e4129c76832f42b"
     },
     {
       "id": "soundcloud",
       "name": "SoundCloud",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "file": "soundcloud.mornye-ext",
-      "sha256": "4967915f30b747159e13b4561b9d68e741e028f739da8cbece3d880f734a3e5a"
+      "sha256": "5af5659acbdc46153e80633309024562433a222c43de3a5e777b4b8fa353f516"
     }
   ]
 }
