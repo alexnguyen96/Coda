@@ -143,7 +143,7 @@ void main() {
         tester,
       ) async {
         SharedPreferences.setMockInitialValues({});
-        tester.view.physicalSize = const Size(412, 1800);
+        tester.view.physicalSize = const Size(412, 2400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         final semantics = tester.ensureSemantics();
