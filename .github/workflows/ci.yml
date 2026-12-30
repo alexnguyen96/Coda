@@ -130,6 +130,9 @@ jobs:
       - name: Test the failed tests script
         run: python3 -m unittest discover -s scripts -p 'test_failed_tests.py'
 
+      - name: Test the build errors script
+        run: python3 -m unittest discover -s scripts -p 'test_build_errors.py'
+
       - name: Test the app version script
         run: python3 -m unittest discover -s scripts -p 'test_app_version.py'
 
