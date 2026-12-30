@@ -28,12 +28,13 @@ pub struct ProviderDownloadRequest {
     pub prepared_context: Option<Map<String, Value>>,
 }
 
-struct Borrowed<'a> {
-    manager: &'a ExtensionManager,
-    entry: Arc<Installed>,
-    runtime: Arc<ExtensionRuntime>,
+/// A worker VM taken from the pool. It returns there when it is healthy.
+pub(super) struct Borrowed<'a> {
+    pub manager: &'a ExtensionManager,
+    pub entry: Arc<Installed>,
+    pub runtime: Arc<ExtensionRuntime>,
     generation: u64,
-    healthy: bool,
+    pub healthy: bool,
 }
 
 impl Drop for Borrowed<'_> {
@@ -212,10 +213,72 @@ impl ExtensionManager {
         lease: Option<Arc<RequestLease>>,
     ) -> Result<Borrowed<'_>, ManagerError> {
         let mut engine = self.download_engine(&entry, lease.as_ref())?;
-        if !self.current(&entry) || !entry.status.read().expect("extension status lock").enabled {
-            return Err(error("extension is disabled or no longer installed"));
-        }
+        self.check_usable(&entry)?;
         let primary = self.ready_with_lease(&entry, &mut engine, true, lease)?;
+        let borrowed = self.borrow_from(&entry, &primary, None)?;
+        drop(engine);
+        Ok(borrowed)
+    }
+
+    /// Like `borrow_download`, but a call that is running in the primary VM
+    /// does not delay it, and `lease` also cancels the loading of a new VM.
+    pub(super) fn borrow_beside(
+        &self,
+        entry: Arc<Installed>,
+        lease: &Arc<RequestLease>,
+    ) -> Result<Borrowed<'_>, ManagerError> {
+        let check = || {
+            self.check()?;
+            lease
+                .check_active()
+                .map_err(|failure| error(failure.to_string()))
+        };
+        let running = || {
+            entry
+                .primary
+                .lock()
+                .expect("extension primary lock")
+                .upgrade()
+                .filter(|primary| !primary.is_closed())
+        };
+        loop {
+            match entry.engine.wait_or(check, Some(lease), running)? {
+                Available::Engine(mut engine) => {
+                    self.check_usable(&entry)?;
+                    let primary =
+                        self.ready_with_lease(&entry, &mut engine, true, Some(lease.clone()))?;
+                    return self.borrow_from(&entry, &primary, Some(lease));
+                }
+                Available::Instead(primary) => {
+                    let _loading = entry.loading.read().expect("extension loading lock");
+                    // Teardown disables the entry before it waits for this lock.
+                    self.check_usable(&entry)?;
+                    if primary.is_closed() {
+                        continue;
+                    }
+                    self.check_gates(&entry)?;
+                    return self.borrow_from(&entry, &primary, Some(lease));
+                }
+            }
+        }
+    }
+
+    fn check_usable(&self, entry: &Arc<Installed>) -> Result<(), ManagerError> {
+        if self.current(entry) && entry.status.read().expect("extension status lock").enabled {
+            Ok(())
+        } else {
+            Err(error("extension is disabled or no longer installed"))
+        }
+    }
+
+    /// The caller holds the engine or the loading lock, either of which keeps
+    /// teardown away until the new VM is registered as active.
+    fn borrow_from(
+        &self,
+        entry: &Arc<Installed>,
+        primary: &ExtensionRuntime,
+        lease: Option<&Arc<RequestLease>>,
+    ) -> Result<Borrowed<'_>, ManagerError> {
         let mut settings = self
             .environment
             .settings(&entry.manifest.name)
@@ -237,14 +300,19 @@ impl ExtensionManager {
                 let runtime = self
                     .environment
                     .load_isolated(
-                        entry.package_source(engine.source.as_ref().expect("initialized source")),
+                        entry.package_source(&primary.shared_source()),
                         self.limits.clone(),
-                        &primary,
+                        primary,
+                        lease.cloned(),
                     )
                     .map_err(error_from_environment)?;
                 if !settings.is_empty()
-                    && let Err(error) =
-                        self.lifecycle(&runtime, "initialize", &json!([settings]).to_string())
+                    && let Err(error) = self.lifecycle_with_lease(
+                        &runtime,
+                        "initialize",
+                        &json!([settings]).to_string(),
+                        lease.cloned(),
+                    )
                 {
                     self.teardown_runtime(&runtime);
                     return Err(error);
@@ -258,10 +326,9 @@ impl ExtensionManager {
             .expect("download pool lock")
             .active
             .push(Arc::clone(&runtime));
-        drop(engine);
         Ok(Borrowed {
             manager: self,
-            entry,
+            entry: Arc::clone(entry),
             runtime,
             generation,
             healthy: false,

@@ -8,14 +8,20 @@ mod container_tests;
 mod matching;
 mod metadata;
 mod paths;
+mod planner;
 mod prepared;
 mod result;
+mod stream;
+#[cfg(test)]
+mod stream_answer_tests;
+#[cfg(test)]
+mod stream_tests;
 #[cfg(test)]
 mod tests;
 
 use super::Backend;
 use crate::download::native_error_response;
-use crate::manager::{ProviderAvailabilityRequest, ProviderDownloadRequest};
+use crate::manager::{ProviderAvailabilityRequest, ProviderDownloadRequest, ProviderKind};
 use crate::manifest::ExtensionManifest;
 use cap_std::fs::OpenOptions;
 use mornye_core::cancellation::RequestLease;
@@ -25,7 +31,7 @@ use mornye_core::tags::{embed_flac_download, extract_cover};
 use mornye_providers::resolver::Check;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::{Arc, mpsc};
@@ -37,10 +43,13 @@ use metadata::{
     select_download_metadata,
 };
 use paths::{album_folder, filename, output_path};
+use planner::{Outcome, Plan, ProviderTask};
 use prepared::preparation_key;
-use result::{asked, compact, failure, stopped, storage_failure, success};
+use result::{compact, failure, stopped, storage_failure, success};
 
 pub(super) type PreparedDownloads = BTreeMap<String, Prepared>;
+
+const LOG_TAG: &str = "DownloadPlanner";
 
 fn uses_download_tickets(manifest: &ExtensionManifest) -> bool {
     manifest
@@ -56,6 +65,46 @@ fn stop_resolution(manifest: &ExtensionManifest, kind: &str) -> bool {
     ) || (uses_download_tickets(manifest) && matches!(kind, "network" | "timeout"))
 }
 
+fn availability_input(
+    manifest: &ExtensionManifest,
+    request: &DownloadRequest,
+) -> ProviderAvailabilityRequest {
+    let id = manifest.name.as_str();
+    let mut track = host_track(request);
+    if id == request.source && id != request.service {
+        // The queued provider_track_id belongs to the selected download provider.
+        track["id"] = preferred_track_id(request, manifest, "").into();
+    }
+    ProviderAvailabilityRequest {
+        isrc: request.isrc.clone(),
+        track_name: request.track_name.clone(),
+        artist_name: request.artist_name.clone(),
+        spotify_id: request.spotify_id.clone(),
+        deezer_id: request.deezer_id.clone(),
+        tidal_id: request.tidal_id.clone(),
+        qobuz_id: request.qobuz_id.clone(),
+        duration_ms: request.duration_ms as isize,
+        item_id: request.item_id.clone(),
+        track: track.as_object().cloned(),
+    }
+}
+
+/// The song as its source extension is asked to complete it.
+fn enrich_input(request: &DownloadRequest) -> Value {
+    let mut input = host_track(request);
+    input["id"] = request.spotify_id.clone().into();
+    for (key, value) in [
+        ("provider_id", &request.source),
+        ("spotify_id", &request.spotify_id),
+        ("tidal_id", &request.tidal_id),
+        ("qobuz_id", &request.qobuz_id),
+        ("deezer_id", &request.deezer_id),
+    ] {
+        input[key] = value.clone().into();
+    }
+    input
+}
+
 pub(super) struct Prepared {
     key: String,
     request: DownloadRequest,
@@ -63,10 +112,62 @@ pub(super) struct Prepared {
     created: Instant,
 }
 
-enum DownloadOutcome {
-    Retry(Value),
-    // Successful downloads and host finalization failures are both terminal.
-    Final(Value),
+struct DownloadTask<'a> {
+    backend: &'a Backend,
+    lease: Arc<RequestLease>,
+    key: String,
+    source_availability: Option<Value>,
+}
+
+impl ProviderTask for DownloadTask<'_> {
+    const KIND: ProviderKind = ProviderKind::Download;
+    const FAILED: &'static str = "Download failed";
+    const NO_PROVIDER: &'static str = "No extension download providers available";
+
+    fn availability(
+        &mut self,
+        request: &mut DownloadRequest,
+        manifest: &ExtensionManifest,
+        direct: bool,
+    ) -> Result<Value, String> {
+        if direct {
+            return Ok(self
+                .source_availability
+                .clone()
+                .unwrap_or_else(|| json!({"available":true})));
+        }
+        let id = &manifest.name;
+        if self
+            .backend
+            .preflight_download(id, self.lease.clone())
+            .map_err(|error| error.to_string())?
+        {
+            return Err(format!(
+                "verification_required: extension '{id}' needs signed-session verification"
+            ));
+        }
+        self.backend
+            .download_availability(manifest, request, self.lease.clone())
+    }
+
+    fn attempt(
+        &mut self,
+        request: &DownloadRequest,
+        manifest: &ExtensionManifest,
+        availability: &Value,
+        _direct: bool,
+    ) -> Result<Outcome, String> {
+        self.backend
+            .download_resolved(request, manifest, availability, self.lease.clone())
+    }
+
+    fn stops_all(&self, kind: &str, message: &str) -> bool {
+        storage_failure(kind, message)
+    }
+
+    fn verification_pending(&mut self, request: &DownloadRequest) {
+        self.backend.cache_prepared(&self.key, request, true);
+    }
 }
 
 impl Backend {
@@ -239,7 +340,7 @@ impl Backend {
             selected = request.source.trim().to_owned();
         }
         let priority = self
-            .download_provider_order(&selected, request.use_fallback)
+            .provider_order(ProviderKind::Download, &selected, request.use_fallback)
             .map_err(|error| error.to_string())?;
 
         if prepared == Some(false)
@@ -271,240 +372,22 @@ impl Backend {
             self.enrich_download_source(&mut request, lease.clone())?;
         }
 
-        let mut last: Option<Value> = None;
-        // A later catalog miss says nothing about a provider that matched
-        // the recording but could not deliver it. Keep its retry information.
-        let mut remember_failure = |response: Value| {
-            let catalog_miss =
-                |value: &Value| matches!(text(value, "error_type"), "unknown" | "not_found");
-            if !catalog_miss(&response) || last.as_ref().is_none_or(catalog_miss) {
-                last = Some(response);
-            }
-        };
-        // A challenge from an optional provider should only interrupt the
-        // queue if none of the remaining providers can supply the recording.
-        let mut pending_verification = None;
-        let mut tried = excluded.clone();
-        let mut attempts = VecDeque::new();
-        if !request.source.is_empty() && selected == request.source {
-            attempts.push_back((request.source.clone(), true));
-        }
-        let mut fallback = Some(priority);
-        loop {
-            if attempts.is_empty() {
-                let Some(priority) = fallback.take() else {
-                    break;
-                };
-                let protected = if selected.is_empty() {
-                    &request.source
-                } else {
-                    &selected
-                };
-                let priority = self.prioritize_healthy_downloads(priority, protected, &selected)?;
-                attempts.extend(priority.into_iter().map(|id| (id, false)));
-            }
-            let Some((id, direct)) = attempts.pop_front() else {
-                break;
-            };
-            check()?;
-            if id.is_empty()
-                || excluded.contains(&id)
-                || (!direct
-                    && id != selected
-                    && !self
-                        .fallback_allowed(&id)
-                        .map_err(|error| error.to_string())?)
-            {
-                continue;
-            }
-            let Ok(manifest) = self.download_manifest(&id) else {
-                continue;
-            };
-            if !manifest.has_type("download_provider") {
-                continue;
-            }
-            // A direct source may also appear in the fallback order. Its
-            // signed operation already consumed the retry budget.
-            if tried.contains(&manifest.name) && uses_download_tickets(&manifest) {
-                continue;
-            }
-            tried.insert(manifest.name.clone());
-            let account_mode = self
-                .account_download_enabled(&id)
-                .map_err(|error| error.to_string())?;
-            let optional = request.use_fallback && id != selected && !account_mode;
-            let availability = if direct {
-                source_availability
-                    .clone()
-                    .unwrap_or_else(|| json!({"available":true}))
-            } else {
-                let available = self.preflight_download(&id, lease.clone()).map_err(|error| error.to_string())
-                    .and_then(|verification| {
-                        if verification { Err(format!("verification_required: extension '{id}' needs signed-session verification")) }
-                        else { self.download_availability(&manifest, &request, lease.clone()) }
-                    });
-                check()?;
-                match available {
-                    Ok(value) => value,
-                    Err(error) => {
-                        let response = failure(&id, &error, "", 0);
-                        if account_mode
-                            || matches!(
-                                text(&response, "error_type"),
-                                "clock_skew" | "rate_limited" | "server_busy"
-                            )
-                        {
-                            return Ok(asked(response, tried.len()));
-                        }
-                        if response["error_type"] == "verification_required" {
-                            let challenge = failure(
-                                &id,
-                                &format!("Download failed: {error}"),
-                                "verification_required",
-                                0,
-                            );
-                            if optional {
-                                pending_verification.get_or_insert(challenge);
-                                continue;
-                            }
-                            self.cache_prepared(&key, &request, true);
-                            return Ok(challenge);
-                        }
-                        remember_failure(response);
-                        continue;
-                    }
-                }
-            };
-            let stop = availability["skip_fallback"] == true || account_mode;
-            if availability["available"] != true {
-                if stop {
-                    return Ok(asked(stopped(&id, &availability, ""), tried.len()));
-                }
-                let reason = text(&availability, "reason").trim();
-                let response = failure(
-                    &id,
-                    if reason.is_empty() {
-                        "No matching track available from this provider"
-                    } else {
-                        reason
-                    },
-                    "",
-                    availability["retry_after_seconds"]
-                        .as_i64()
-                        .unwrap_or_default(),
-                );
-                if optional && response["error_type"] == "verification_required" {
-                    pending_verification.get_or_insert(response);
-                } else {
-                    remember_failure(response);
-                }
-                continue;
-            }
-            let track_id = if id == request.source {
-                preferred_track_id(&request, &manifest, text(&availability, "track_id"))
-            } else {
-                text(&availability, "track_id").to_owned()
-            };
-            let mut attempt = request.clone();
-            attempt.download_provider = id.clone();
-            attempt.provider_track_id = track_id;
-            if !direct {
-                attempt.output_ext.clear();
-            }
-            let outcome =
-                self.download_resolved(&attempt, &manifest, &availability, lease.clone())?;
-            check()?;
-            let response = match outcome {
-                DownloadOutcome::Final(mut response) => {
-                    // A platform may only learn the duration after decoding.
-                    // Resume with the same fallback policy and no repeated attempts.
-                    if response["success"] == true
-                        && response["already_exists"] != true
-                        && request.use_fallback
-                        && !stop
-                        && !(direct && manifest.stops_provider_fallback())
-                        && (attempts.iter().any(|(id, _)| !tried.contains(id))
-                            || fallback
-                                .as_ref()
-                                .is_some_and(|ids| ids.iter().any(|id| !tried.contains(id))))
-                    {
-                        response["duration_retry_exclude"] = json!(tried);
-                    }
-                    return Ok(response);
-                }
-                DownloadOutcome::Retry(response) => response,
-            };
-            let message = text(&response, "error");
-            let kind = text(&response, "error_type");
-            let retry = response["retry_after_seconds"].as_i64().unwrap_or_default();
-            if stop_resolution(&manifest, kind) {
-                return Ok(asked(response, tried.len()));
-            }
-            if account_mode
-                || self
-                    .account_download_enabled(&id)
-                    .map_err(|error| error.to_string())?
-            {
-                return Ok(asked(
-                    failure(&id, &format!("Download failed: {message}"), kind, retry),
-                    tried.len(),
-                ));
-            }
-            if kind == "verification_required" {
-                let challenge = failure(&id, &format!("Download failed: {message}"), kind, retry);
-                if optional && !stop {
-                    pending_verification.get_or_insert(challenge);
-                    continue;
-                }
-                self.cache_prepared(&key, &request, true);
-                return Ok(challenge);
-            }
-            if storage_failure(kind, message) {
-                return Ok(failure(
-                    &id,
-                    &format!("Download failed: {message}"),
-                    "permission",
-                    retry,
-                ));
-            }
-            if stop {
-                return Ok(asked(stopped(&id, &availability, message), tried.len()));
-            }
-            if direct && manifest.stops_provider_fallback() {
-                return Ok(asked(
-                    failure(&id, &format!("Download failed: {message}"), kind, retry),
-                    tried.len(),
-                ));
-            }
-            remember_failure(response);
-        }
-        check()?;
-        if let Some(challenge) = pending_verification {
-            self.cache_prepared(&key, &request, true);
-            return Ok(asked(challenge, tried.len()));
-        }
-        Ok(match last {
-            Some(mut last) => {
-                if tried.len() > 1 {
-                    last["error"] = format!(
-                        "All providers failed. {} reported {}",
-                        text(&last, "service"),
-                        text(&last, "error")
-                    )
-                    .into();
-                }
-                if last["error_type"] == "unknown" {
-                    last["error_type"] = "not_found".into();
-                }
-                asked(last, tried.len())
-            }
-            None => failure(
-                "",
-                "No extension download providers available",
-                "not_found",
-                0,
-            ),
-        })
+        let direct = !request.source.is_empty() && selected == request.source;
+        self.run_plan(
+            Plan {
+                request,
+                selected,
+                priority,
+                direct,
+            },
+            &mut DownloadTask {
+                backend: self,
+                lease: lease.clone(),
+                key,
+                source_availability,
+            },
+            &lease,
+        )
     }
 
     /// A preflight challenge can be satisfied without consulting optional
@@ -569,7 +452,7 @@ impl Backend {
         let outcome = self.download_resolved(&attempt, &manifest, &availability, lease.clone())?;
         lease.check_active().map_err(|error| error.to_string())?;
         let response = match outcome {
-            DownloadOutcome::Final(mut response) => {
+            Outcome::Final(mut response) => {
                 if response["success"] == true
                     && response["already_exists"] != true
                     && request.use_fallback
@@ -582,7 +465,7 @@ impl Backend {
                 }
                 return Ok(Some(response));
             }
-            DownloadOutcome::Retry(response) => response,
+            Outcome::Retry(response) => response,
         };
         let message = text(&response, "error");
         let kind = text(&response, "error_type");
@@ -612,22 +495,32 @@ impl Backend {
         Ok(None)
     }
 
+    /// The extension whose quality list the requested quality comes from.
+    fn quality_source(&self, request: &DownloadRequest) -> Option<ExtensionManifest> {
+        [&request.service, &request.source]
+            .into_iter()
+            .filter_map(|id| self.download_manifest(id.trim()).ok())
+            .find(|manifest| manifest.find_quality(request.quality.trim()).is_some())
+    }
+
     fn download_resolved(
         &self,
         request: &DownloadRequest,
         manifest: &ExtensionManifest,
         availability: &Value,
         lease: Arc<RequestLease>,
-    ) -> Result<DownloadOutcome, String> {
-        let source = [&request.service, &request.source]
-            .into_iter()
-            .filter_map(|id| self.download_manifest(id.trim()).ok())
-            .find(|manifest| manifest.find_quality(request.quality.trim()).is_some());
+    ) -> Result<Outcome, String> {
+        let source = self.quality_source(request);
         let quality = match manifest.resolve_download_quality(&request.quality, source.as_ref()) {
             Ok(quality) => quality,
             Err(error) => {
-                self.log_provider_failure(&request.download_provider, "quality selection", &error);
-                return Ok(DownloadOutcome::Retry(failure(
+                self.log_provider_failure(
+                    LOG_TAG,
+                    &request.download_provider,
+                    "quality selection",
+                    &error,
+                );
+                return Ok(Outcome::Retry(failure(
                     &request.download_provider,
                     &error,
                     "quality_unavailable",
@@ -638,8 +531,9 @@ impl Backend {
         let mut attempt = request.clone();
         attempt.quality = quality;
         let outcome = self.download_attempt(&attempt, manifest, availability, lease)?;
-        if let DownloadOutcome::Retry(response) = &outcome {
+        if let Outcome::Retry(response) = &outcome {
             self.log_provider_failure(
+                LOG_TAG,
                 &request.download_provider,
                 "download",
                 text(response, "error"),
@@ -655,38 +549,22 @@ impl Backend {
         lease: Arc<RequestLease>,
     ) -> Result<Value, String> {
         let id = manifest.name.as_str();
-        let mut track = host_track(request);
-        if id == request.source && id != request.service {
-            // The queued provider_track_id belongs to the selected download provider.
-            track["id"] = preferred_track_id(request, manifest, "").into();
-        }
-        let input = ProviderAvailabilityRequest {
-            isrc: request.isrc.clone(),
-            track_name: request.track_name.clone(),
-            artist_name: request.artist_name.clone(),
-            spotify_id: request.spotify_id.clone(),
-            deezer_id: request.deezer_id.clone(),
-            tidal_id: request.tidal_id.clone(),
-            qobuz_id: request.qobuz_id.clone(),
-            duration_ms: request.duration_ms as isize,
-            item_id: request.item_id.clone(),
-            track: track.as_object().cloned(),
-        };
+        let input = availability_input(manifest, request);
         let result = self
             .check_availability_with_lease(id, input, 30_000, Some(lease))
             .map_err(|error| error.to_string())
             .and_then(|raw| serde_json::from_str::<Value>(&raw).map_err(|error| error.to_string()));
         match &result {
             Ok(value) if value["available"] != true => {
-                self.log_provider_failure(id, "availability", text(value, "reason"));
+                self.log_provider_failure(LOG_TAG, id, "availability", text(value, "reason"));
             }
-            Err(error) => self.log_provider_failure(id, "availability", error),
+            Err(error) => self.log_provider_failure(LOG_TAG, id, "availability", error),
             _ => {}
         }
         result
     }
 
-    fn log_provider_failure(&self, id: &str, stage: &str, reason: &str) {
+    fn log_provider_failure(&self, tag: &str, id: &str, stage: &str, reason: &str) {
         let reason = if reason.trim().is_empty() {
             "no reason supplied"
         } else {
@@ -694,7 +572,7 @@ impl Backend {
         };
         let _ = self.environment().log_buffer().add(
             "WARN",
-            "DownloadPlanner",
+            tag,
             &format!("Provider {id} failed during {stage}: {reason}"),
         );
     }
@@ -711,20 +589,9 @@ impl Backend {
             .download_manifest(&request.source)
             .is_ok_and(|manifest| manifest.has_type("metadata_provider"))
         {
-            let mut input = host_track(request);
-            input["id"] = request.spotify_id.clone().into();
-            for (key, value) in [
-                ("provider_id", &request.source),
-                ("spotify_id", &request.spotify_id),
-                ("tidal_id", &request.tidal_id),
-                ("qobuz_id", &request.qobuz_id),
-                ("deezer_id", &request.deezer_id),
-            ] {
-                input[key] = value.clone().into();
-            }
             let result = self.enrich_track_with_lease(
                 &request.source,
-                &input.to_string(),
+                &enrich_input(request).to_string(),
                 &request.item_id,
                 30_000,
                 Some(lease.clone()),
@@ -767,7 +634,7 @@ impl Backend {
         manifest: &ExtensionManifest,
         availability: &Value,
         lease: Arc<RequestLease>,
-    ) -> Result<DownloadOutcome, String> {
+    ) -> Result<Outcome, String> {
         let check = || {
             self.check()
                 .and_then(|()| lease.check_active().map_err(|error| error.to_string()))
@@ -831,7 +698,7 @@ impl Backend {
                 .as_object_mut()
                 .unwrap()
                 .remove("skip_metadata_enrichment");
-            return Ok(DownloadOutcome::Final(response));
+            return Ok(Outcome::Final(response));
         }
         // Give the extension its own temporary directory. A mismatched track,
         // failed provider or cancellation can never overwrite an old library file.
@@ -891,7 +758,7 @@ impl Backend {
         let mut result: Value = match response {
             Ok(raw) => serde_json::from_str(&raw).map_err(|error| error.to_string())?,
             Err(error) => {
-                return Ok(DownloadOutcome::Retry(failure(
+                return Ok(Outcome::Retry(failure(
                     &manifest.name,
                     &error.to_string(),
                     "",
@@ -922,7 +789,7 @@ impl Backend {
             } else {
                 kind
             };
-            return Ok(DownloadOutcome::Retry(failure(
+            return Ok(Outcome::Retry(failure(
                 &manifest.name,
                 message,
                 kind,
@@ -935,7 +802,7 @@ impl Backend {
                 .as_ref()
                 .is_some_and(|matching| matching.custom_matching);
         if !matches_track(request, &result, skip_names) {
-            return Ok(DownloadOutcome::Retry(failure(
+            return Ok(Outcome::Retry(failure(
                 &manifest.name,
                 &format!("provider {} returned a different track", manifest.name),
                 "not_found",
@@ -955,7 +822,7 @@ impl Backend {
             && !returned_path.starts_with(temporary.path())
             && !returned_path.starts_with(provider_directory)
         {
-            return Ok(DownloadOutcome::Retry(failure(
+            return Ok(Outcome::Retry(failure(
                 &manifest.name,
                 "provider output is outside its download staging directory",
                 "file_error",
@@ -966,7 +833,7 @@ impl Backend {
             .metadata()
             .is_ok_and(|metadata| metadata.is_file() && metadata.len() > 0)
         {
-            return Ok(DownloadOutcome::Retry(failure(
+            return Ok(Outcome::Retry(failure(
                 &manifest.name,
                 "provider returned no audio file",
                 "file_error",
@@ -988,14 +855,14 @@ impl Backend {
         )?;
         if already_exists {
             return success(request, &result, &returned, true, manifest, &check)
-                .map(DownloadOutcome::Final);
+                .map(Outcome::Final);
         }
         let expected = request.duration_ms / 1000;
         if expected > 0
             && let Some(actual) = result["actual_duration"].as_i64()
             && expected.abs_diff(actual) > 10
         {
-            return Ok(DownloadOutcome::Retry(failure(
+            return Ok(Outcome::Retry(failure(
                 &manifest.name,
                 &format!("Audio duration mismatch: expected {expected}s, received {actual}s"),
                 "not_found",
@@ -1006,7 +873,7 @@ impl Backend {
         if text(&response, "actual_extension") == ".flac" && container != "flac" {
             // Unrecognized bytes behind a FLAC label, such as an error page,
             // cannot take FLAC tags. Another provider may return real audio.
-            return Ok(DownloadOutcome::Retry(failure(
+            return Ok(Outcome::Retry(failure(
                 &manifest.name,
                 &format!(
                     "provider {} returned a file that is not FLAC audio",
@@ -1046,7 +913,7 @@ impl Backend {
         };
         let publish_new = final_path != path || provisional_flac;
         if publish_new && destination.metadata().is_ok() {
-            return Ok(DownloadOutcome::Final(failure(
+            return Ok(Outcome::Final(failure(
                 &manifest.name,
                 &format!("resolve album folder: open {final_path}: file exists"),
                 "file_error",
@@ -1130,7 +997,7 @@ impl Backend {
                 } else {
                     format!("resolve album folder: {error}")
                 };
-                return Ok(DownloadOutcome::Final(failure(
+                return Ok(Outcome::Final(failure(
                     &manifest.name,
                     &message,
                     "file_error",
@@ -1160,7 +1027,7 @@ impl Backend {
                 )
                 .map_err(|error| error.to_string())?;
         }
-        Ok(DownloadOutcome::Final(response))
+        Ok(Outcome::Final(response))
     }
 
     fn enrich_download_extended(

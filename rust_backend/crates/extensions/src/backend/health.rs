@@ -1,7 +1,7 @@
 //! Health snapshots share the installed manager's revision and HTTP transport.
 
 use super::Backend;
-use crate::manager::ExtensionManager;
+use crate::manager::{ExtensionManager, ProviderKind};
 use crate::manifest::{ExtensionManifest, HealthCheck};
 use mornye_core::app_version::AppVersion;
 use mornye_network::{
@@ -404,10 +404,10 @@ impl Backend {
                 || !self
                     .fallback_allowed(id)
                     .map_err(|error| error.to_string())?
-                || !self
-                    .download_manifest(id)
-                    .is_ok_and(|manifest| manifest.has_type("download_provider"))
-            {
+                || !self.download_manifest(id).is_ok_and(|manifest| {
+                    ProviderKind::Download.offered_by(&manifest)
+                        || ProviderKind::Stream.offered_by(&manifest)
+                }) {
                 "unknown".into()
             } else {
                 self.health.fallback_status(&self.manager, id)

@@ -68,7 +68,7 @@ impl ExtensionManager {
         self.lifecycle_with_lease(runtime, method, arguments, None)
     }
 
-    fn lifecycle_with_lease(
+    pub(super) fn lifecycle_with_lease(
         &self,
         runtime: &ExtensionRuntime,
         method: &str,
@@ -99,6 +99,7 @@ impl ExtensionManager {
     }
 
     pub(super) fn teardown(&self, entry: &Installed, engine: &mut Engine) {
+        let _loading = entry.loading.write().expect("extension loading lock");
         let mut pool = entry.downloads.lock().expect("download pool lock");
         self.invalidate_download_pool(&mut pool);
         for runtime in pool.active.drain(..) {
@@ -124,6 +125,18 @@ impl ExtensionManager {
         status.error = failure.to_string();
     }
 
+    /// Go rechecks gates even when a VM already exists. A version change
+    /// disables an incompatible provider on its next managed call.
+    pub(super) fn check_gates(&self, entry: &Installed) -> Result<(), ManagerError> {
+        let version = self
+            .environment
+            .get_app_version()
+            .map_err(error_from_environment)?;
+        validate_gates(&entry.manifest, &version, &SUPPORTED_RUNTIME_FEATURES)
+            .map_err(error)
+            .inspect_err(|failure| self.failed(entry, failure))
+    }
+
     pub(super) fn ready(
         &self,
         entry: &Installed,
@@ -140,15 +153,7 @@ impl ExtensionManager {
         settings: bool,
         lease: Option<Arc<RequestLease>>,
     ) -> Result<Arc<ExtensionRuntime>, ManagerError> {
-        // Go rechecks gates even when a VM already exists. A version change
-        // disables an incompatible provider on its next managed call.
-        let version = self
-            .environment
-            .get_app_version()
-            .map_err(error_from_environment)?;
-        validate_gates(&entry.manifest, &version, &SUPPORTED_RUNTIME_FEATURES)
-            .map_err(error)
-            .inspect_err(|failure| self.failed(entry, failure))?;
+        self.check_gates(entry)?;
         if engine
             .runtime
             .as_ref()
@@ -194,6 +199,9 @@ impl ExtensionManager {
                 return Err(error);
             }
             engine.initialized = true;
+        }
+        if engine.initialized {
+            *entry.primary.lock().expect("extension primary lock") = Arc::downgrade(&runtime);
         }
         entry
             .status

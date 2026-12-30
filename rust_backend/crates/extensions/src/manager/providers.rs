@@ -4,6 +4,23 @@ use super::*;
 use mornye_core::matching::lowercase;
 use std::collections::BTreeSet;
 
+/// What an extension is asked for. The saved order and the providers allowed
+/// as a fallback apply to both.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ProviderKind {
+    Download,
+    Stream,
+}
+
+impl ProviderKind {
+    pub(crate) fn offered_by(self, manifest: &ExtensionManifest) -> bool {
+        match self {
+            Self::Download => manifest.has_type("download_provider"),
+            Self::Stream => manifest.has_capability("streaming"),
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Priorities {
     download: Vec<String>,
@@ -142,8 +159,9 @@ impl ExtensionManager {
         Ok(json!({"download":priorities.download,"metadata":priorities.metadata,"fallback":priorities.fallback}).to_string())
     }
 
-    pub(crate) fn download_provider_order(
+    pub(crate) fn provider_order(
         &self,
+        kind: ProviderKind,
         selected: &str,
         use_fallback: bool,
     ) -> Result<Vec<String>, ManagerError> {
@@ -152,9 +170,12 @@ impl ExtensionManager {
         }
         // The saved order can lag installation or activation. Keep unranked
         // providers in the manager's stable order after the ranked providers.
-        let mut providers = self.provider_ids("download_provider")?;
+        let mut providers = self.enabled_ids(|manifest| kind.offered_by(manifest))?;
+        let downloads = self.provider_ids("download_provider")?;
         let priorities = self.priorities.lock().expect("provider priority lock");
-        providers.retain(|id| id == selected || priorities.allows_fallback(id));
+        providers.retain(|id| {
+            id == selected || priorities.allows_fallback(id) || !downloads.contains(id)
+        });
         providers.sort_by_key(|id| {
             let rank = priorities.download.iter().position(|entry| entry == id);
             (id != selected, rank.unwrap_or(usize::MAX))
@@ -165,13 +186,20 @@ impl ExtensionManager {
         Ok(providers)
     }
 
+    /// The saved list names download extensions. It cannot rule out one that
+    /// only streams, because the app never offers to add it.
     pub fn fallback_allowed(&self, id: &str) -> Result<bool, ManagerError> {
         self.check()?;
-        Ok(self
+        let listed = self
             .priorities
             .lock()
             .expect("provider priority lock")
-            .allows_fallback(id))
+            .allows_fallback(id);
+        Ok(listed
+            || self.get(id).is_ok_and(|entry| {
+                ProviderKind::Stream.offered_by(&entry.manifest)
+                    && !ProviderKind::Download.offered_by(&entry.manifest)
+            }))
     }
 
     pub fn find_url_handler(&self, url: &str) -> Result<Option<String>, ManagerError> {
@@ -267,31 +295,32 @@ impl ExtensionManager {
     ) -> Result<Value, ManagerError> {
         let entry = self.get(id)?;
         let manifest = &entry.manifest;
-        let requirement =
-            match method {
-                "getTrack" | "getAlbum" | "getPlaylist" | "getArtist" | "getConcert"
-                | "searchTracks" | "enrichTrack" => (!manifest.has_type("metadata_provider"))
-                    .then_some("is not a metadata provider"),
-                "checkAvailability" => (!manifest.has_type("download_provider"))
-                    .then_some("is not a download provider"),
-                "fetchLyrics" => {
-                    (!manifest.has_type("lyrics_provider")).then_some("is not a lyrics provider")
-                }
-                "customSearch" => (!manifest
-                    .search_behavior
-                    .as_ref()
-                    .is_some_and(|config| config.enabled))
-                .then_some("does not support custom search"),
-                "handleUrl" => (!manifest
-                    .url_handler
-                    .as_ref()
-                    .is_some_and(|config| config.enabled && !config.patterns.is_empty()))
-                .then_some("does not support URL handling"),
-                "getHomeFeed" => None,
-                "getRelatedTracks" => (!manifest.has_capability("relatedTracks"))
-                    .then_some("does not suggest related tracks"),
-                _ => return Err(error(format!("unsupported provider method: {method}"))),
-            };
+        let requirement = match method {
+            "getTrack" | "getAlbum" | "getPlaylist" | "getArtist" | "getConcert"
+            | "searchTracks" | "enrichTrack" => {
+                (!manifest.has_type("metadata_provider")).then_some("is not a metadata provider")
+            }
+            "checkAvailability" => (!ProviderKind::Download.offered_by(manifest)
+                && !ProviderKind::Stream.offered_by(manifest))
+            .then_some("is not a download provider"),
+            "fetchLyrics" => {
+                (!manifest.has_type("lyrics_provider")).then_some("is not a lyrics provider")
+            }
+            "customSearch" => (!manifest
+                .search_behavior
+                .as_ref()
+                .is_some_and(|config| config.enabled))
+            .then_some("does not support custom search"),
+            "handleUrl" => (!manifest
+                .url_handler
+                .as_ref()
+                .is_some_and(|config| config.enabled && !config.patterns.is_empty()))
+            .then_some("does not support URL handling"),
+            "getHomeFeed" => None,
+            "getRelatedTracks" => (!manifest.has_capability("relatedTracks"))
+                .then_some("does not suggest related tracks"),
+            _ => return Err(error(format!("unsupported provider method: {method}"))),
+        };
         if let Some(requirement) = requirement {
             return Err(error(format!("extension '{id}' {requirement}")));
         }
@@ -312,144 +341,158 @@ impl ExtensionManager {
                     self.failed(&entry, failure);
                 }
             })?;
-        let mut arguments: Vec<Value> = serde_json::from_str(arguments)
-            .map_err(|failure| cause("invalid provider arguments", failure))?;
-        if method == "customSearch" {
-            if arguments.len() < 2 {
-                arguments.resize(2, Value::Null);
-            }
-            if arguments[1].is_null() {
-                arguments[1] = json!({});
-            }
-        }
-        if method == "checkAvailability" {
-            runtime.take_verification_url();
-        }
-        let response = runtime
-            .call_provider_operation(
-                method,
-                &json!(arguments).to_string(),
-                lease,
-                timeout_ms,
-                item_id.into(),
-            )
-            .map_err(|failure| match failure {
-                ExtensionError::Timeout => error(format!(
-                    "{method} timeout: extension took too long to respond"
-                )),
-                ExtensionError::Cancelled(cause) => error(cause.to_string()),
-                _ if method == "checkAvailability"
-                    && !runtime.take_verification_url().is_empty() =>
-                {
-                    cause("checkAvailability failed", verification_error(id))
-                }
-                other => cause(&format!("{method} failed"), other),
-            })?;
-        let mut response: Value =
-            serde_json::from_str(&response).map_err(|e| error(e.to_string()))?;
-        if let Some(message) = response.get("parseError").and_then(Value::as_str) {
-            if method == "getHomeFeed" {
-                return Err(error(format!("failed to marshal result: {message}")));
-            }
-            let kind = match method {
-                "searchTracks" | "customSearch" => "search result",
-                "getRelatedTracks" => "related tracks",
-                "getAlbum" => "album",
-                "getPlaylist" => "playlist",
-                "getArtist" => "artist",
-                "getConcert" => "concert",
-                "handleUrl" => "URL handle result",
-                "fetchLyrics" => "lyrics result",
-                "checkAvailability" => "availability result",
-                _ => "track",
-            };
-            return Err(error(format!("failed to parse {kind}: {message}")));
-        }
-        let mut value = response["value"].take();
-        if method == "checkAvailability" && (value.is_null() || value["available"] != true) {
-            if !runtime.take_verification_url().is_empty() {
-                return Err(verification_error(id));
-            }
-            if value.is_null() {
-                return Ok(json!({"available":false,"reason":"not implemented"}));
-            }
-        }
-        if value.is_null() {
-            return if method == "customSearch" || method == "getRelatedTracks" {
-                Ok(json!([]))
-            } else if method == "handleUrl" {
-                Err(error("handleUrl returned null - URL not recognized"))
-            } else {
-                Err(error(format!("{method} returned null")))
-            };
-        }
-        match method {
-            "getTrack" => stamp(&mut value, id),
-            "getAlbum" | "getPlaylist" => stamp_album(&mut value, id),
-            "searchTracks" => stamp_tracks(&mut value["tracks"], id),
-            "customSearch" | "getRelatedTracks" => stamp_tracks(&mut value, id),
-            "getArtist" => {
-                // Go stamps releases here; albums/top tracks keep their supplied
-                // provider fields until URL handling performs recursive stamping.
-                stamp(&mut value, id);
-                if let Some(releases) = value.get_mut("releases").and_then(Value::as_array_mut) {
-                    for release in releases {
-                        stamp_album(release, id);
-                    }
-                }
-            }
-            "handleUrl" => {
-                if let Some(track) = value.get_mut("track") {
-                    stamp(track, id);
-                }
-                if let Some(tracks) = value.get_mut("tracks") {
-                    stamp_tracks(tracks, id);
-                }
-                if let Some(album) = value.get_mut("album") {
-                    stamp_album(album, id);
-                }
-                if let Some(artist) = value.get_mut("artist") {
-                    stamp(artist, id);
-                    for key in ["albums", "releases"] {
-                        if let Some(albums) = artist.get_mut(key).and_then(Value::as_array_mut) {
-                            for album in albums {
-                                stamp_album(album, id);
-                            }
-                        }
-                    }
-                    if let Some(tracks) = artist.get_mut("top_tracks") {
-                        stamp_tracks(tracks, id);
-                    }
-                }
-            }
-            "fetchLyrics" => {
-                value["source"] = format!("Extension: {id}").into();
-                if value["provider"] == "" {
-                    value["provider"] = manifest.display_name.clone().into();
-                }
-                if value["lines"].as_array().is_some_and(Vec::is_empty) {
-                    let plain = value["plainLyrics"].as_str().unwrap_or("").to_owned();
-                    value["lines"] = Value::Null;
-                    if !plain.is_empty() && value["instrumental"] != true {
-                        value["syncType"] = "UNSYNCED".into();
-                        let lines: Vec<_> = plain
-                            .split('\n')
-                            .filter(|line| !line.trim().is_empty())
-                            .map(|line| json!({"startTimeMs":0,"words":line,"endTimeMs":0}))
-                            .collect();
-                        if !lines.is_empty() {
-                            value["lines"] = lines.into();
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-        Ok(value)
+        run_provider_method(
+            manifest, &runtime, method, arguments, lease, timeout_ms, item_id,
+        )
     }
 }
 
-fn verification_error(id: &str) -> ManagerError {
+/// Calls one provider method in `runtime` and completes its typed result. The
+/// caller has checked that the extension offers the method.
+pub(super) fn run_provider_method(
+    manifest: &ExtensionManifest,
+    runtime: &ExtensionRuntime,
+    method: &str,
+    arguments: &str,
+    lease: Option<Arc<RequestLease>>,
+    timeout_ms: u64,
+    item_id: &str,
+) -> Result<Value, ManagerError> {
+    let id = manifest.name.as_str();
+    let mut arguments: Vec<Value> = serde_json::from_str(arguments)
+        .map_err(|failure| cause("invalid provider arguments", failure))?;
+    if method == "customSearch" {
+        if arguments.len() < 2 {
+            arguments.resize(2, Value::Null);
+        }
+        if arguments[1].is_null() {
+            arguments[1] = json!({});
+        }
+    }
+    if method == "checkAvailability" {
+        runtime.take_verification_url();
+    }
+    let response = runtime
+        .call_provider_operation(
+            method,
+            &json!(arguments).to_string(),
+            lease,
+            timeout_ms,
+            item_id.into(),
+        )
+        .map_err(|failure| match failure {
+            ExtensionError::Timeout => error(format!(
+                "{method} timeout: extension took too long to respond"
+            )),
+            ExtensionError::Cancelled(cause) => error(cause.to_string()),
+            _ if method == "checkAvailability" && !runtime.take_verification_url().is_empty() => {
+                cause("checkAvailability failed", verification_error(id))
+            }
+            other => cause(&format!("{method} failed"), other),
+        })?;
+    let mut response: Value = serde_json::from_str(&response).map_err(|e| error(e.to_string()))?;
+    if let Some(message) = response.get("parseError").and_then(Value::as_str) {
+        if method == "getHomeFeed" {
+            return Err(error(format!("failed to marshal result: {message}")));
+        }
+        let kind = match method {
+            "searchTracks" | "customSearch" => "search result",
+            "getRelatedTracks" => "related tracks",
+            "getAlbum" => "album",
+            "getPlaylist" => "playlist",
+            "getArtist" => "artist",
+            "getConcert" => "concert",
+            "handleUrl" => "URL handle result",
+            "fetchLyrics" => "lyrics result",
+            "checkAvailability" => "availability result",
+            _ => "track",
+        };
+        return Err(error(format!("failed to parse {kind}: {message}")));
+    }
+    let mut value = response["value"].take();
+    if method == "checkAvailability" && (value.is_null() || value["available"] != true) {
+        if !runtime.take_verification_url().is_empty() {
+            return Err(verification_error(id));
+        }
+        if value.is_null() {
+            return Ok(json!({"available":false,"reason":"not implemented"}));
+        }
+    }
+    if value.is_null() {
+        return if method == "customSearch" || method == "getRelatedTracks" {
+            Ok(json!([]))
+        } else if method == "handleUrl" {
+            Err(error("handleUrl returned null - URL not recognized"))
+        } else {
+            Err(error(format!("{method} returned null")))
+        };
+    }
+    match method {
+        "getTrack" => stamp(&mut value, id),
+        "getAlbum" | "getPlaylist" => stamp_album(&mut value, id),
+        "searchTracks" => stamp_tracks(&mut value["tracks"], id),
+        "customSearch" | "getRelatedTracks" => stamp_tracks(&mut value, id),
+        "getArtist" => {
+            // Go stamps releases here; albums/top tracks keep their supplied
+            // provider fields until URL handling performs recursive stamping.
+            stamp(&mut value, id);
+            if let Some(releases) = value.get_mut("releases").and_then(Value::as_array_mut) {
+                for release in releases {
+                    stamp_album(release, id);
+                }
+            }
+        }
+        "handleUrl" => {
+            if let Some(track) = value.get_mut("track") {
+                stamp(track, id);
+            }
+            if let Some(tracks) = value.get_mut("tracks") {
+                stamp_tracks(tracks, id);
+            }
+            if let Some(album) = value.get_mut("album") {
+                stamp_album(album, id);
+            }
+            if let Some(artist) = value.get_mut("artist") {
+                stamp(artist, id);
+                for key in ["albums", "releases"] {
+                    if let Some(albums) = artist.get_mut(key).and_then(Value::as_array_mut) {
+                        for album in albums {
+                            stamp_album(album, id);
+                        }
+                    }
+                }
+                if let Some(tracks) = artist.get_mut("top_tracks") {
+                    stamp_tracks(tracks, id);
+                }
+            }
+        }
+        "fetchLyrics" => {
+            value["source"] = format!("Extension: {id}").into();
+            if value["provider"] == "" {
+                value["provider"] = manifest.display_name.clone().into();
+            }
+            if value["lines"].as_array().is_some_and(Vec::is_empty) {
+                let plain = value["plainLyrics"].as_str().unwrap_or("").to_owned();
+                value["lines"] = Value::Null;
+                if !plain.is_empty() && value["instrumental"] != true {
+                    value["syncType"] = "UNSYNCED".into();
+                    let lines: Vec<_> = plain
+                        .split('\n')
+                        .filter(|line| !line.trim().is_empty())
+                        .map(|line| json!({"startTimeMs":0,"words":line,"endTimeMs":0}))
+                        .collect();
+                    if !lines.is_empty() {
+                        value["lines"] = lines.into();
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(value)
+}
+
+pub(super) fn verification_error(id: &str) -> ManagerError {
     error(format!(
         "verification_required: extension '{id}' needs signed-session verification"
     ))

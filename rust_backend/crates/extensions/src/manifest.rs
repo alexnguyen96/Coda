@@ -613,6 +613,43 @@ impl ExtensionManifest {
         ))
     }
 
+    /// The quality option a stream asks for. An id that names no known option
+    /// and no kind of audio selects the first one, because a song that plays
+    /// in another quality is better than one that does not play.
+    pub(crate) fn resolve_stream_quality(
+        &self,
+        requested: &str,
+        source: Option<&ExtensionManifest>,
+    ) -> String {
+        let Some(first) = self
+            .quality_options
+            .iter()
+            .map(|option| option.id.trim())
+            .find(|id| !id.is_empty())
+        else {
+            return String::new();
+        };
+        let named = QualityOption {
+            id: requested.to_owned(),
+            ..QualityOption::default()
+        };
+        let known = self.find_quality(requested).is_some()
+            || source.is_some_and(|manifest| manifest.find_quality(requested).is_some())
+            || !extension_quality_kind(&named, None).is_empty();
+        if !known {
+            return first.to_owned();
+        }
+        self.resolve_download_quality(requested, source)
+            .unwrap_or_else(|_| first.to_owned())
+    }
+
+    pub(crate) fn stream_timeout_ms(&self) -> u64 {
+        self.capabilities
+            .get("streamResolutionTimeoutSeconds")
+            .and_then(Value::as_u64)
+            .map_or(30_000, |seconds| seconds.clamp(1, 120) * 1000)
+    }
+
     pub fn has_type(&self, kind: &str) -> bool {
         self.types.iter().any(|value| value == kind)
     }

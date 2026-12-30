@@ -40,6 +40,7 @@ pub(crate) static SUPPORTED_RUNTIME_FEATURES: LazyLock<BTreeMap<String, isize>> 
             ("accountDownloadMode", 1),
             ("directMedia", 1),
             ("deferredPreview", 1),
+            ("streamResolve", 1),
         ]
         .into_iter()
         .map(|(name, version)| (name.to_owned(), version))
@@ -324,13 +325,14 @@ impl ExtensionEnvironment {
         package: PackageSource<'_>,
         limits: RuntimeLimits,
         primary: &ExtensionRuntime,
+        lease: Option<Arc<mornye_core::cancellation::RequestLease>>,
     ) -> Result<Arc<ExtensionRuntime>, EnvironmentError> {
         self.load_internal(
             package,
             limits,
             LoadMode::Register,
             Some(primary),
-            None,
+            lease,
             None,
         )
     }
@@ -763,6 +765,25 @@ pub fn compare_versions(first: &str, second: &str) -> Comparison {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stream_only_extensions_require_this_app_build() {
+        let manifest = ExtensionManifest::parse(
+            &serde_json::json!({
+                "name":"generic-stream","version":"1.0.0","description":"Generic fixture",
+                "type":["metadata_provider"],"capabilities":{"streaming":true},
+                "requiredRuntimeFeatures":["streamResolve"]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        assert!(validate_gates(&manifest, "1", &SUPPORTED_RUNTIME_FEATURES).is_ok());
+        assert!(
+            validate_gates(&manifest, "1", &BTreeMap::new())
+                .unwrap_err()
+                .contains("streamResolve")
+        );
+    }
 
     #[test]
     fn deferred_preview_extensions_require_this_app_build() {

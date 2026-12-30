@@ -2,6 +2,7 @@
 
 use super::{Engine, ManagerError, error};
 use mornye_core::cancellation::RequestLease;
+use std::convert::Infallible;
 use std::ops::{Deref, DerefMut};
 use std::sync::{Arc, LockResult, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::thread::{self, Thread};
@@ -19,6 +20,12 @@ pub(super) struct EngineLock {
     waiters: Waiters,
     #[cfg(test)]
     pub(super) attempts: std::sync::atomic::AtomicUsize,
+}
+
+/// What ended a wait: the free engine, or something the caller can use instead.
+pub(super) enum Available<'a, T> {
+    Engine(EngineGuard<'a>),
+    Instead(T),
 }
 
 pub(super) struct EngineGuard<'a> {
@@ -40,9 +47,29 @@ impl EngineLock {
         check: impl Fn() -> Result<(), ManagerError>,
         lease: Option<&Arc<RequestLease>>,
     ) -> Result<EngineGuard<'_>, ManagerError> {
-        check()?;
-        if let Some(guard) = self.try_guard()? {
-            return Ok(guard);
+        match self.wait_or(check, lease, || None::<Infallible>)? {
+            Available::Engine(guard) => Ok(guard),
+            Available::Instead(never) => match never {},
+        }
+    }
+
+    /// Like `wait`, but also ends as soon as `instead` offers a way to work
+    /// without the engine. A free engine is always preferred.
+    pub(super) fn wait_or<T>(
+        &self,
+        check: impl Fn() -> Result<(), ManagerError>,
+        lease: Option<&Arc<RequestLease>>,
+        instead: impl Fn() -> Option<T>,
+    ) -> Result<Available<'_, T>, ManagerError> {
+        let ready = || {
+            check()?;
+            if let Some(guard) = self.try_guard()? {
+                return Ok(Some(Available::Engine(guard)));
+            }
+            Ok(instead().map(Available::Instead))
+        };
+        if let Some(available) = ready()? {
+            return Ok(available);
         }
         let current = Arc::new(thread::current());
         let _waiting = Waiting::new(&self.waiters, &current);
@@ -52,9 +79,8 @@ impl EngineLock {
         // Subscribed before this recheck, so a release in between leaves
         // an unpark token and the park below returns at once.
         loop {
-            check()?;
-            if let Some(guard) = self.try_guard()? {
-                return Ok(guard);
+            if let Some(available) = ready()? {
+                return Ok(available);
             }
             thread::park_timeout(CLOSE_CHECK);
         }

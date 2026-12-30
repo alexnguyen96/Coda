@@ -264,6 +264,16 @@
             ["requires_container_conversion","b","requiresContainerConversion"]], []));
         return result;
     }
+    function stream(value) {
+        const headers = first(object(value), ["headers"]);
+        if (!empty(headers) && !helpers.isMap(headers)) throw Error("headers must be an object");
+        return fields(value, [
+            ["url","s"],["protocol","s"],["headers","M"],["mime_type","s","mimeType"],["container","s"],
+            ["codec","s","audio_codec","audioCodec"],["bitrate","i"],["sample_rate","i","sampleRate"],
+            ["bit_depth","i","bitDepth"],["duration_ms","i","durationMs"],["expires_at","l","expiresAt"],
+            ["range_bytes","i","rangeBytes"],["title","s"],["artist","s"],["album","s"],["isrc","s"],["quality","s"]
+        ], ["url"]);
+    }
     function url(value) {
         const result = fields(value, [["type","s"],["id","s"],["name","s"],["cover_url","s","coverUrl"],
             ["header_image","s","headerImage"],["header_video","s","headerVideo"]], ["type"]);
@@ -310,8 +320,9 @@
         searchTracks: search, customSearch: value => array(value, track), handleUrl: url,
         getRelatedTracks: value => array(value, track),
         checkAvailability: value => fields(value, [["available","b"],["reason","s"],["track_id","s","trackId"],
-            ["skip_fallback","b","skipFallback"],["prepared_context","m","preparedContext"]], ["available"]),
-        download, fetchLyrics: lyrics,
+            ["skip_fallback","b","skipFallback"],["prepared_context","m","preparedContext"],
+            ["title","s"],["artist","s"],["album","s"],["isrc","s"],["duration_ms","i","durationMs"]], ["available"]),
+        download, resolveStream: stream, fetchLyrics: lyrics,
         postProcessV2: value => fields(value, [["success","b"],["new_file_path","s","newFilePath"],
             ["new_file_uri","s","newFileUri"],["error","s"],["bit_depth","i","bitDepth"],["sample_rate","i","sampleRate"]], ["success"])
     };

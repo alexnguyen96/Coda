@@ -279,6 +279,7 @@ fn manager_and_isolated_vm_share_one_retained_source_allocation() {
             entry.package_source(retained),
             RuntimeLimits::default(),
             &primary,
+            None,
         )
         .unwrap();
     assert!(Arc::ptr_eq(retained, &isolated.shared_source()));

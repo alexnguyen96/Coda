@@ -70,6 +70,8 @@ impl ExtensionManager {
             compiled: Mutex::default(),
             engine: EngineLock::default(),
             downloads: Mutex::default(),
+            primary: Mutex::default(),
+            loading: RwLock::default(),
         })
     }
 

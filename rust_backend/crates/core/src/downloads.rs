@@ -71,6 +71,12 @@ pub struct DownloadRequest {
     pub quality_variant: String,
     pub songlink_region: String,
     pub network_concurrency_limit: i64,
+    /// Containers the player opens, best first. Only a stream request has them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream_containers: Option<Vec<String>>,
+    /// The last address was refused, so the provider must not answer from a cache.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stream_force_refresh: bool,
 }
 
 crate::json::lenient_deserialize!(DownloadRequest {
@@ -98,6 +104,7 @@ crate::json::lenient_deserialize!(DownloadRequest {
     "requires_container_conversion" => requires_container_conversion,
     "allow_quality_variant" => allow_quality_variant, "quality_variant" => quality_variant,
     "songlink_region" => songlink_region, "network_concurrency_limit" => network_concurrency_limit,
+    "stream_containers" => stream_containers, "stream_force_refresh" => stream_force_refresh,
 });
 
 impl DownloadRequest {
@@ -186,6 +193,21 @@ impl Drop for DownloadState {
 #[cfg(test)]
 mod action_tests {
     use super::*;
+
+    #[test]
+    fn stream_fields_are_optional_and_survive_a_metadata_round_trip() {
+        let request = DownloadRequest::parse(
+            r#"{"stream_containers":["m4a","mp3"],"stream_force_refresh":true}"#,
+        )
+        .unwrap();
+        let copy: DownloadRequest =
+            serde_json::from_value(serde_json::to_value(&request).unwrap()).unwrap();
+        assert_eq!(copy.stream_containers.unwrap(), ["m4a", "mp3"]);
+        assert!(copy.stream_force_refresh);
+        let plain = serde_json::to_value(DownloadRequest::parse("{}").unwrap()).unwrap();
+        assert!(plain.get("stream_containers").is_none());
+        assert!(plain.get("stream_force_refresh").is_none());
+    }
 
     #[test]
     fn download_action_is_internal_and_survives_an_in_process_retry() {

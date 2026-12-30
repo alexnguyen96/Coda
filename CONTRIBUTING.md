@@ -281,6 +281,7 @@ Kotlin files in the Android folders above.
 | --- | --- | --- | --- |
 | Search and URL import | `providers/track_provider.dart` (`TrackNotifier`), `controllers/home_search_logic.dart` | `extensions/src/backend/provider_metadata.rs`, `mobile/src/metadata.rs` | `RustCoreBackendApplication.kt`, `CoreBackend.swift` |
 | Download | `providers/download_queue_provider.dart` and its `download_queue_provider_*.dart` parts, `services/download_request_payload.dart` | `extensions/src/backend/downloads.rs`, `mobile/src/manager.rs` | `DownloadService.kt`, `SafDownloadHandler.kt`, `NativeDownloadFinalizer.kt` |
+| Streaming address of a song | `PlatformBridge.resolveStreamByStrategy` | `extensions/src/backend/downloads/stream.rs`, `extensions/src/manager/workers.rs`, `mobile/src/metadata.rs` | `RustCoreBackendApplication.kt`, `CoreBackend.swift` |
 | Queue persistence and history | `services/download_queue_persistence.dart`, `providers/download_history_provider.dart`, `services/history_database.dart`, `services/history_schema.dart` | none | `NativeHistoryStore.kt`, `NativeFinalizerHistory.kt`, `DownloadServiceSnapshot.kt` |
 | Local library scan | `providers/local_library_provider.dart` and its `local_library_provider_*.dart` parts, `services/library_database.dart` | `extensions/src/backend/library/scan.rs`, `mobile/src/tags.rs`, `mobile/src/native_library.rs` | `MainActivityLibraryScanCalls.kt`; SAF trees in `MainActivitySafScan.kt` and the `Saf*.kt` files |
 | Playback and queue | `providers/playback_provider.dart`, `providers/music_player_provider.dart`, `services/music_player_service.dart` (automix and autoplay parts), `services/music_player_runtime.dart`, `services/music_playback_deck.dart` | AutoMix analysis: `core/src/native_audio_analysis.rs` via `mobile/src/data_jobs.rs` | `UsbBitPerfectPlugin.kt`; forks in `third_party/audio_service`, `third_party/audioplayers_android`, `third_party/audioplayers_darwin` |
@@ -471,6 +472,9 @@ in `handleDownloadByStrategy`; iOS in `CoreBackend.swift`.
   checks (see [Project Boundaries](#project-boundaries)).
 - Treat existing host functions and manifest fields as a contract with
   installed extensions; add new ones rather than changing them.
+- Contracts of single features are in `docs/`:
+  [concerts](docs/artist_concerts.md) and
+  [streaming](docs/extension_streaming.md).
 - Tests: `rust_backend/crates/extensions/src/runtime/tests.rs`,
   `rust_backend/crates/extensions/src/manager/tests.rs`,
   `rust_backend/crates/extensions/tests/`, and the `test/extension_*_test.dart`

@@ -487,3 +487,35 @@ fn interrupted_worker_is_closed_before_publishing_its_reply() {
         "interrupted worker published before closing"
     );
 }
+
+/// Extensions that run a site's own player code depend on both.
+#[test]
+fn extensions_can_evaluate_code_they_fetched() {
+    let runtime = ExtensionRuntime::load(
+        "registerExtension({
+            evaluate(source,value){
+                const shared = 'kept in the caller';
+                return [eval(source),new Function('value','return value.split(\"\").reverse().join(\"\")')(value)];
+            }
+        });",
+        "{}",
+        RuntimeLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        runtime
+            .call(
+                "evaluate",
+                r#"["var add=(a,b)=>a+b;shared+':'+add(40,2)","abc"]"#,
+                None,
+                1000
+            )
+            .unwrap(),
+        r#"["kept in the caller:42","cba"]"#
+    );
+    // Code that never ends is stopped like any other.
+    assert_eq!(
+        runtime.call("evaluate", r#"["while(true){}",""]"#, None, 100),
+        Err(ExtensionError::Timeout)
+    );
+}

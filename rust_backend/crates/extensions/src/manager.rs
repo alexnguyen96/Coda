@@ -10,11 +10,14 @@ mod postprocess;
 mod providers;
 #[cfg(test)]
 mod tests;
+mod workers;
 
 pub use downloads::ProviderDownloadRequest;
 pub(crate) use downloads::is_audio_extension;
 pub use metadata::ProviderAvailabilityRequest;
 pub use postprocess::PostProcessInput;
+pub(crate) use providers::ProviderKind;
+pub(crate) use workers::{StreamFailure, Worker};
 
 use crate::environment::{
     ExtensionEnvironment, SUPPORTED_RUNTIME_FEATURES, compare_versions, validate_gates,
@@ -23,7 +26,7 @@ use crate::manifest::ExtensionManifest;
 use crate::package::{ExtensionPackage, is_package_path};
 use crate::runtime::{CompiledSource, LoadMode, lifecycle_result};
 use crate::{ExtensionError, ExtensionRuntime, RuntimeLimits};
-use engine::{EngineGuard, EngineLock};
+use engine::{Available, EngineGuard, EngineLock};
 use mornye_core::cancellation::RequestLease;
 use mornye_core::fs::{DirBuilderPortableExt, OpenOptionsPortableExt};
 use serde_json::{Map, Value, json};
@@ -33,7 +36,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
@@ -70,6 +73,12 @@ struct Installed {
     // Pool maintenance must not wait for a primary VM running post-processing.
     // Code needing both locks takes engine before downloads.
     downloads: Mutex<downloads::Pool>,
+    // The initialized primary VM, for workers that must not wait for the call
+    // which is keeping the engine busy. A retired VM is found closed.
+    primary: Mutex<Weak<ExtensionRuntime>>,
+    // Held shared while a worker VM loads without the engine, so that teardown
+    // cannot miss one. Code needing both takes this before downloads.
+    loading: RwLock<()>,
 }
 
 impl Installed {

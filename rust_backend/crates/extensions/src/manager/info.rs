@@ -83,6 +83,8 @@ impl ExtensionManager {
             compiled: Mutex::default(),
             engine: EngineLock::default(),
             downloads: Mutex::default(),
+            primary: Mutex::default(),
+            loading: RwLock::default(),
         });
         match settings {
             Err(error) => self.failed(&entry, &error_from_environment(error)),
@@ -125,6 +127,13 @@ impl ExtensionManager {
     }
 
     pub fn provider_ids(&self, kind: &str) -> Result<Vec<String>, ManagerError> {
+        self.enabled_ids(|manifest| manifest.has_type(kind))
+    }
+
+    pub(crate) fn enabled_ids(
+        &self,
+        offers: impl Fn(&ExtensionManifest) -> bool,
+    ) -> Result<Vec<String>, ManagerError> {
         self.check()?;
         Ok(self
             .entries
@@ -133,7 +142,7 @@ impl ExtensionManager {
             .values()
             .filter(|entry| {
                 let status = entry.status.read().expect("extension status lock");
-                entry.manifest.has_type(kind) && status.enabled && status.error.is_empty()
+                offers(&entry.manifest) && status.enabled && status.error.is_empty()
             })
             .map(|entry| entry.manifest.name.clone())
             .collect())

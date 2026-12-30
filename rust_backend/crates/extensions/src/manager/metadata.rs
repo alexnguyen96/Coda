@@ -21,6 +21,17 @@ pub struct ProviderAvailabilityRequest {
     pub track: Option<Map<String, Value>>,
 }
 
+impl ProviderAvailabilityRequest {
+    pub(super) fn into_arguments(self) -> String {
+        let mut options = json!({"spotify_id":self.spotify_id,"deezer_id":self.deezer_id,
+            "tidal_id":self.tidal_id,"qobuz_id":self.qobuz_id,"duration_ms":self.duration_ms});
+        if let Some(track) = self.track.filter(|track| !track.is_empty()) {
+            options["track"] = track.into();
+        }
+        json!([self.isrc, self.track_name, self.artist_name, options]).to_string()
+    }
+}
+
 impl ExtensionManager {
     fn item_lease(&self, id: &str) -> Result<Option<Arc<RequestLease>>, ManagerError> {
         if id.is_empty() {
@@ -41,24 +52,14 @@ impl ExtensionManager {
         timeout_ms: u64,
         lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ManagerError> {
-        let mut options = json!({"spotify_id":request.spotify_id,"deezer_id":request.deezer_id,
-            "tidal_id":request.tidal_id,"qobuz_id":request.qobuz_id,"duration_ms":request.duration_ms});
-        if let Some(track) = request.track.filter(|track| !track.is_empty()) {
-            options["track"] = track.into();
-        }
+        let item_id = request.item_id.clone();
         self.provider_operation(
             id,
             "checkAvailability",
-            &json!([
-                request.isrc,
-                request.track_name,
-                request.artist_name,
-                options
-            ])
-            .to_string(),
+            &request.into_arguments(),
             lease,
             timeout_ms,
-            &request.item_id,
+            &item_id,
         )
     }
 
@@ -419,7 +420,7 @@ fn dedup_key(track: &Value) -> String {
 // Native inputs use the canonical Go metadata JSON schema, not the aliases
 // accepted when reading extension JavaScript results. Every input field is
 // present, including zero values omitted from serialized metadata results.
-fn track_input(text: &str) -> Result<(Value, Value), ManagerError> {
+pub(super) fn track_input(text: &str) -> Result<(Value, Value), ManagerError> {
     let value: Value = serde_json::from_str(text).map_err(|e| cause("invalid track", e))?;
     if value.is_null() {
         return Ok((Value::Null, json!({})));
