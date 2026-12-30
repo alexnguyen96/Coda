@@ -20,6 +20,10 @@ pub const BUILTIN_PROVIDERS: &[&str] = &[
     "lyricsplus",
     "lrcred",
     "betterlyrics",
+    // Not "netease": saved orders may still hold that ID of a source that is
+    // gone, which was never this one.
+    "netease_music",
+    "amll",
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -127,6 +131,18 @@ pub fn available_providers() -> Vec<AvailableProvider> {
             "BetterLyrics",
             false,
             "Word-by-word Apple Music lyrics for popular songs",
+        ),
+        (
+            "netease_music",
+            "NetEase",
+            false,
+            "Word-by-word lyrics from NetEase Cloud Music",
+        ),
+        (
+            "amll",
+            "AMLL TTML DB",
+            false,
+            "Word-by-word lyrics timed by hand",
         ),
     ]
     .into_iter()

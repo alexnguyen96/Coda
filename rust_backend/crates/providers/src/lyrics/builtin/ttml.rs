@@ -131,7 +131,7 @@ impl BuiltinLyricsClient {
         self.ttml(&payload.ttml, "BetterLyrics", request)
     }
 
-    fn ttml(
+    pub(super) fn ttml(
         &self,
         raw: &str,
         source: &str,

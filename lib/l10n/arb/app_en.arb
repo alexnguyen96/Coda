@@ -7445,6 +7445,14 @@
   "@lyricsProviderBetterLyricsDesc": {
     "description": "Description for BetterLyrics provider, which only answers songs it has already cached"
   },
+  "lyricsProviderNetEaseDesc": "Word-by-word and line-synced lyrics, strongest for Asian music",
+  "@lyricsProviderNetEaseDesc": {
+    "description": "Description for the NetEase Cloud Music lyrics provider"
+  },
+  "lyricsProviderAmllDesc": "Word-by-word lyrics timed by hand, for a few thousand songs",
+  "@lyricsProviderAmllDesc": {
+    "description": "Description for the AMLL TTML DB lyrics provider, a free database made by volunteers"
+  },
   "lyricsProviderExtensionDesc": "Extension provider",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"

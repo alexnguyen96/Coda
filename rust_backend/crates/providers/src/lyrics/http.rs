@@ -28,6 +28,8 @@ pub struct Request<'a> {
     /// statuses return immediately without reading a potentially stalled body.
     pub allowed: &'static [u16],
     pub unavailable_errors: bool,
+    /// Sends no cookie of an earlier answer, and follows no redirect.
+    pub isolated: bool,
 }
 
 impl<'a> Request<'a> {
@@ -40,6 +42,7 @@ impl<'a> Request<'a> {
             max_bytes: 16 << 20,
             allowed: &[200],
             unavailable_errors: false,
+            isolated: false,
         }
     }
 }
@@ -102,8 +105,12 @@ impl LyricsHttp {
         self.session
             .validate_url(url.as_str())
             .map_err(LyricsError::Other)?;
-        let mut stream = self
-            .session
+        let isolated = request
+            .isolated
+            .then(|| self.session.without_redirects(None));
+        let mut stream = isolated
+            .as_ref()
+            .unwrap_or(&self.session)
             .open_stream(
                 HttpRequest {
                     url: url.into(),

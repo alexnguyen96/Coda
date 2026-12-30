@@ -61,7 +61,9 @@ impl BuiltinLyricsClient {
             "apple_music" => self.paxsenix(request, check),
             "mornye_lyrics" | "spotiflac_lyrics" => self.zarz_lrc_lyrics(request, check),
             "lyricsplus" => self.lyrics_plus(request, "", check),
-            "qqmusic" | "kugou" | "genius" => self.direct(provider, request, check, false),
+            "qqmusic" | "kugou" | "genius" | "netease_music" | "amll" => {
+                self.direct(provider, request, check, false)
+            }
             "lrcred" => self.lrc_red(request, check),
             "betterlyrics" => self.better_lyrics(request, check),
             _ => Err(LyricsError::Other(format!("unknown provider: {provider}"))),
@@ -81,7 +83,10 @@ impl LyricsFetcher for BuiltinLyricsClient {
             // A primary-artist or simplified-title retry can select a solo take.
             return self.fetch_once(provider, request, check);
         }
-        if matches!(provider, "qqmusic" | "kugou" | "genius") {
+        if matches!(
+            provider,
+            "qqmusic" | "kugou" | "genius" | "netease_music" | "amll"
+        ) {
             return self.direct(provider, request, check, true);
         }
         let primary = matching::primary_artist(&request.artist);

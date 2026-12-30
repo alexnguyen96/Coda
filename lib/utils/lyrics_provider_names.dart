@@ -9,6 +9,8 @@ const builtInLyricsProviderNames = <String, String>{
   'lyricsplus': 'LyricsPlus',
   'lrcred': 'lrc.red',
   'betterlyrics': 'BetterLyrics',
+  'netease_music': 'NetEase',
+  'amll': 'AMLL TTML DB',
 };
 
 /// A lyrics provider's name for display. [extensionNames] maps

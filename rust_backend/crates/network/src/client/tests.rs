@@ -25,12 +25,13 @@ fn direct_media_keeps_manifest_permissions_and_https_requirement() {
 }
 
 #[test]
-fn direct_media_does_not_send_metadata_cookies_or_follow_redirects() {
+fn direct_media_and_isolated_requests_send_no_cookies_and_follow_no_redirects() {
     use std::io::{Read, Write};
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = std::thread::spawn(move || {
         for response in [
+            "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
             "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
             "HTTP/1.1 302 Found\r\nLocation: /unexpected\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
         ] {
@@ -77,6 +78,8 @@ fn direct_media_does_not_send_metadata_cookies_or_follow_redirects() {
     let request =
         || serde_json::from_value(serde_json::json!({"url":format!("{base}/media")})).unwrap();
     assert_eq!(media.request(request(), || Ok(())).unwrap().body, b"ok");
+    let isolated = original.without_redirects(None);
+    assert_eq!(isolated.request(request(), || Ok(())).unwrap().body, b"ok");
     assert!(
         media
             .request(request(), || Ok(()))

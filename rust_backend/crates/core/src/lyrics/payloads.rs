@@ -8,7 +8,9 @@ use serde_json::value::RawValue;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
+mod netease;
 mod ttml;
+pub use netease::netease_lyrics;
 pub use ttml::ttml_lyrics;
 
 #[derive(Clone, Debug, Default, Serialize)]

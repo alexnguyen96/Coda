@@ -1,6 +1,8 @@
-//! Built-in lyrics providers that query their services directly (QQ Music, Kugou, Genius).
+//! Built-in lyrics providers that query their services directly (QQ Music,
+//! Kugou, NetEase, Genius).
 
 mod catalog;
+mod netease;
 
 use super::*;
 use crate::lyrics::http;
@@ -49,6 +51,8 @@ impl BuiltinLyricsClient {
             "qqmusic" => self.qqmusic(&search, check),
             "kugou" => self.kugou(&search, check),
             "genius" => self.genius(&search, check),
+            "netease_music" => self.netease(&search, check),
+            "amll" => self.amll(&search, check),
             _ => unreachable!(),
         }
     }

@@ -27,15 +27,17 @@ pub fn ttml_lyrics(
     let text = format_apple_payload(&payload, "TTML lyrics", multi_person, word_timing)?;
     let mut lyrics = LyricsResponse::from_text(&text, provider, source);
     if lyrics.sync_type == "LINE_SYNCED" {
-        let romanization = supplement(root, &keys, "transliteration", |lang| {
+        let mut romanization = supplement(root, &keys, "transliteration", |lang| {
             lang.split('-')
                 .any(|part| part.eq_ignore_ascii_case("Latn"))
         });
-        let translation = supplement(root, &keys, "translation", |lang| {
-            lang.split('-')
-                .next()
-                .is_some_and(|part| part.eq_ignore_ascii_case("en"))
-        });
+        if romanization.is_empty() {
+            romanization = inline(root, "x-roman", |_| true);
+        }
+        let mut translation = supplement(root, &keys, "translation", is_english);
+        if translation.is_empty() {
+            translation = inline(root, "x-translation", is_english);
+        }
         for line in lyrics.lines.iter_mut().flatten() {
             if let Some(text) = romanization.get(&line.start_time_ms) {
                 line.romanization = Some(text.clone());
@@ -46,6 +48,38 @@ pub fn ttml_lyrics(
         }
     }
     Ok(lyrics)
+}
+
+fn is_english(lang: &str) -> bool {
+    lang.split('-')
+        .next()
+        .is_some_and(|part| part.eq_ignore_ascii_case("en"))
+}
+
+/// The romanization or translation some documents write inside each line, as
+/// a span of its own `role`, keyed by the start of the line.
+fn inline(
+    root: Node<'_, '_>,
+    role: &str,
+    accepts_language: impl Fn(&str) -> bool,
+) -> BTreeMap<i64, String> {
+    root.descendants()
+        .filter(|node| node.is_element() && node.tag_name().name() == "p")
+        .filter_map(|line| {
+            let start = clock(line.attribute("begin"))?;
+            // Those of a backing vocal belong to its own group.
+            let span = line.children().find(|node| {
+                node.attribute((META_NS, "role")) == Some(role)
+                    && accepts_language(node.attribute((XML_NS, "lang")).unwrap_or_default())
+            })?;
+            let text: String = span
+                .descendants()
+                .filter_map(|node| node.text().filter(|_| node.is_text()))
+                .collect();
+            let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            (!text.is_empty()).then_some((start, text))
+        })
+        .collect()
 }
 
 fn payload(root: Node<'_, '_>, keys: &mut HashMap<String, i64>) -> ApplePayload {
@@ -162,7 +196,7 @@ fn collect(
     }
 }
 
-fn push(target: &mut Vec<PaxDetail>, text: &str, begin: Option<i64>, end: Option<i64>) {
+pub(super) fn push(target: &mut Vec<PaxDetail>, text: &str, begin: Option<i64>, end: Option<i64>) {
     if text.starts_with(char::is_whitespace)
         && let Some(previous) = target.last_mut()
     {
@@ -330,6 +364,18 @@ mod tests {
         assert_eq!(first.words, "오빤 강남 스타일");
         assert_eq!(first.translation.as_deref(), Some("Oppa is Gangnam style"));
         assert_eq!(first.romanization.as_deref(), Some("oppan gangnam"));
+        assert_eq!(result.lines()[1].translation, None);
+    }
+
+    #[test]
+    fn romanization_and_translation_inside_a_line() {
+        let body = r#"<body><div xmlns=""><p begin="1.000" end="2.000" itunes:key="L1"><span begin="1.000" end="1.500">遥</span><span begin="1.500" end="2.000">か</span><span ttm:role="x-translation" xml:lang="zh-CN">遥远</span><span ttm:role="x-translation" xml:lang="en">Far away</span><span ttm:role="x-roman">ha ru ka</span></p><p begin="3.000" end="4.000"><span begin="3.000" end="4.000">に</span><span ttm:role="x-translation" xml:lang="zh-CN">在</span></p></div></body>"#;
+        let result = lyrics(body, false, false);
+        let line = &result.lines()[0];
+        assert_eq!(line.words, "遥か");
+        assert_eq!(line.romanization.as_deref(), Some("ha ru ka"));
+        assert_eq!(line.translation.as_deref(), Some("Far away"));
+        assert_eq!(result.lines()[1].words, "に");
         assert_eq!(result.lines()[1].translation, None);
     }
 

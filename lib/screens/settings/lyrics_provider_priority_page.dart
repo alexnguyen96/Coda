@@ -35,6 +35,8 @@ class _LyricsProviderPriorityPageState
     'lyricsplus',
     'lrcred',
     'betterlyrics',
+    'netease_music',
+    'amll',
   ];
 
   late List<String> _enabledProviders;
@@ -267,6 +269,18 @@ class _LyricsProviderPriorityPageState
           name: 'BetterLyrics',
           description: context.l10n.lyricsProviderBetterLyricsDesc,
           icon: Icons.local_fire_department_outlined,
+        );
+      case 'netease_music':
+        return _LyricsProviderInfo(
+          name: 'NetEase',
+          description: context.l10n.lyricsProviderNetEaseDesc,
+          icon: Icons.cloud_outlined,
+        );
+      case 'amll':
+        return _LyricsProviderInfo(
+          name: 'AMLL TTML DB',
+          description: context.l10n.lyricsProviderAmllDesc,
+          icon: Icons.edit_outlined,
         );
       default:
         return _LyricsProviderInfo(
