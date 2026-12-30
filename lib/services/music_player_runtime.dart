@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/episode_part.dart';
+import 'package:mornye/models/reverb.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/alsa_output_devices.dart';
@@ -686,6 +687,7 @@ class MusicPlayerRuntime {
     if (natural == _naturalPitch) return;
     _naturalPitch = natural;
     playbackPitch.value = _pitchFor(_settings);
+    playbackReverb.value = _reverbFor(_settings);
   }
 
   PlaybackPitch _pitchFor(AppSettings settings) {
@@ -696,6 +698,10 @@ class MusicPlayerRuntime {
       followsRate: !(own?.keepPitch ?? settings.playbackKeepPitch),
     );
   }
+
+  /// Voices stay dry, and a computer has no such effect.
+  ReverbRoom? _reverbFor(AppSettings settings) =>
+      _naturalPitch || isDesktopPlatform ? null : settings.reverbRoom;
 
   /// The settings [configure] was given last, before [_override].
   AppSettings? _requested;
@@ -732,6 +738,7 @@ class MusicPlayerRuntime {
     playbackWindowsDolbyLoudness.value = settings.windowsDolbyLoudness;
     playbackSpeed.value = _speedFor(settings);
     playbackPitch.value = _pitchFor(settings);
+    playbackReverb.value = _reverbFor(settings);
     configureLockScreenLyrics(
       enabled: settings.lockScreenLyrics,
       preference: settings.lockScreenLyricsPreference,

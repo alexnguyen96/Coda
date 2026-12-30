@@ -63,16 +63,22 @@ import xyz.luan.audioplayers.player.PlaybackEqualizer
 internal fun media3AudioRenderers(
     context: Context,
     parametric: ParametricEqualizerDsp,
+    reverb: ReverbDsp,
     clock: Media3PositionClock,
     tuning: Media3Tuning = Media3Tuning(),
     skipSilence: () -> Boolean,
 ) = RenderersFactory { handler, _, audioListener, _, _ ->
+    // The equalizer first, then the room around what it made.
     fun sink() = ParametricEqualizerSink(
-        DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(true)
-            .setEnableAudioOutputPlaybackParameters(true)
-            .setAudioTrackBufferSizeProvider(cappedSpeedBufferSize(tuning))
-            .build(),
+        ParametricEqualizerSink(
+            DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(true)
+                .setEnableAudioOutputPlaybackParameters(true)
+                .setAudioTrackBufferSizeProvider(cappedSpeedBufferSize(tuning))
+                .build(),
+            reverb,
+            "Reverb",
+        ),
         parametric,
     )
     val softwareSink = object : ForwardingAudioSink(sink()) {
@@ -282,6 +288,7 @@ internal class Media3Player(
 
     /** The parametric filters, which the platform equalizer cannot hold. */
     private val parametric = ParametricEqualizerDsp()
+    private val reverb = ReverbDsp()
     private var released = false
 
     /** Read by the renderer on media3's playback thread. */
@@ -297,7 +304,7 @@ internal class Media3Player(
     private var positionSetAtMs = 0L
 
     init {
-        exo = ExoPlayer.Builder(appContext, media3AudioRenderers(appContext, parametric, positionClock, tuning) { skipSilence })
+        exo = ExoPlayer.Builder(appContext, media3AudioRenderers(appContext, parametric, reverb, positionClock, tuning) { skipSilence })
             .setLooper(looper)
             // The app owns focus (audio_session) and becoming-noisy handling.
             .setAudioAttributes(media3AudioAttributes(spatialAudio), false)
@@ -472,6 +479,16 @@ internal class Media3Player(
                     result.success(null)
                 } catch (error: Exception) {
                     result.error(Media3Errors.EQUALIZER, error.message ?: "Equalizer failed", null)
+                }
+            }
+            "setReverb" -> {
+                val configuration = call.argument<Map<String, Any?>>("configuration")
+                    ?: return invalid(result, "configuration is required")
+                try {
+                    reverb.configure(configuration)
+                    result.success(null)
+                } catch (error: IllegalStateException) {
+                    invalid(result, error.message ?: "Invalid reverb")
                 }
             }
             else -> result.notImplemented()

@@ -524,7 +524,9 @@ class MusicPlayerHandler extends BaseAudioHandler
     // prepared on; it prepares again on the new one.
     final engineChanged =
         previous.media3Engine != settings.media3Engine ||
-        previous.windowsDolbyEngine != settings.windowsDolbyEngine;
+        previous.windowsDolbyEngine != settings.windowsDolbyEngine ||
+        (_dependencies.isAndroid &&
+            (previous.reverbRoom == null) != (settings.reverbRoom == null));
     if (previous.autoMix != settings.autoMix ||
         previous.autoMixOptions != settings.autoMixOptions ||
         outputChanged ||
@@ -549,6 +551,9 @@ class MusicPlayerHandler extends BaseAudioHandler
         previous.playbackKeepPitch != settings.playbackKeepPitch ||
         previous.playbackPitch != settings.playbackPitch) {
       _dropMismatchedTransitions();
+    }
+    if (previous.reverbRoom == null && settings.reverbRoom != null) {
+      unawaited(_reopenForReverb());
     }
     final wasDirect = previous.usbBitPerfect && previous.usbDirect;
     final direct = settings.usbBitPerfect && settings.usbDirect;
@@ -4552,8 +4557,24 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// Opens the current song again where it stands, as after another source
   /// was chosen for it. Only a song that streams has one.
   Future<void> reloadSong() async {
-    final media = _current;
-    if (_disposed || media == null || !media.isStreamed) return;
+    if (_current?.isStreamed ?? false) await _reopenSong();
+  }
+
+  /// Android's platform player has no reverb: a song on it moves to media3,
+  /// which every later one loads on. Turning the reverb off moves nothing.
+  Future<void> _reopenForReverb() async {
+    if (_dependencies.isAndroid &&
+        _sourceReady &&
+        _currentKind.isSong &&
+        playbackTempoSupport.value != PlaybackTempoSupport.none &&
+        _activeDeck is AudioplayersPlaybackDeck &&
+        Media3PlaybackDeck.isAvailable) {
+      await _reopenSong();
+    }
+  }
+
+  Future<void> _reopenSong() async {
+    if (_disposed || _current == null) return;
     final position = playbackState.value.position;
     if (_userPaused) {
       // A paused song stays silent; Play opens it.

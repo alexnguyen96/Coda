@@ -93,6 +93,22 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   playbackPitch: json['playbackPitch'] == null
       ? 0
       : playbackPitchFromJson(json['playbackPitch']),
+  reverb:
+      $enumDecodeNullable(
+        _$ReverbPresetEnumMap,
+        json['reverb'],
+        unknownValue: ReverbPreset.off,
+      ) ??
+      ReverbPreset.off,
+  reverbMix: json['reverbMix'] == null
+      ? 0.3
+      : reverbMixFromJson(json['reverbMix']),
+  reverbSize: json['reverbSize'] == null
+      ? 0.6
+      : reverbSizeFromJson(json['reverbSize']),
+  reverbDamping: json['reverbDamping'] == null
+      ? 0.5
+      : reverbDampingFromJson(json['reverbDamping']),
   skipBackSeconds: json['skipBackSeconds'] == null
       ? 15
       : skipBackSecondsFromJson(json['skipBackSeconds']),
@@ -453,6 +469,10 @@ Map<String, dynamic> _$AppSettingsToJson(
   'playbackSpeed': instance.playbackSpeed,
   'playbackKeepPitch': instance.playbackKeepPitch,
   'playbackPitch': instance.playbackPitch,
+  'reverb': _$ReverbPresetEnumMap[instance.reverb]!,
+  'reverbMix': instance.reverbMix,
+  'reverbSize': instance.reverbSize,
+  'reverbDamping': instance.reverbDamping,
   'skipBackSeconds': instance.skipBackSeconds,
   'skipForwardSeconds': instance.skipForwardSeconds,
   'resumeRewind': instance.resumeRewind,
@@ -660,6 +680,13 @@ const _$AutoMixMatchingEnumMap = {
   AutoMixMatching.standard: 'standard',
   AutoMixMatching.more: 'more',
   AutoMixMatching.most: 'most',
+};
+
+const _$ReverbPresetEnumMap = {
+  ReverbPreset.off: 'off',
+  ReverbPreset.room: 'room',
+  ReverbPreset.hall: 'hall',
+  ReverbPreset.custom: 'custom',
 };
 
 const _$LibraryArtistGroupingEnumMap = {

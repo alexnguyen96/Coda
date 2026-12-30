@@ -636,6 +636,50 @@
   "@playbackTempoRemembered": {
     "description": "Spoken and tooltip label of the speed and pitch label in the player while the playing song keeps its own speed and pitch"
   },
+  "reverbTitle": "Reverb",
+  "@reverbTitle": {
+    "description": "Title of the choice of a room songs play in, and the part of the speed and pitch summary that says one is on"
+  },
+  "reverbOff": "Off",
+  "@reverbOff": {
+    "description": "Reverb choice: songs play as recorded"
+  },
+  "reverbRoom": "Room",
+  "@reverbRoom": {
+    "description": "Reverb choice: a small room"
+  },
+  "reverbHall": "Hall",
+  "@reverbHall": {
+    "description": "Reverb choice: a large concert hall"
+  },
+  "reverbCustom": "Custom",
+  "@reverbCustom": {
+    "description": "Reverb choice: the listener's own room, set with the sliders below"
+  },
+  "reverbMix": "Amount",
+  "@reverbMix": {
+    "description": "Slider: how much of the room is heard"
+  },
+  "reverbSize": "Room size",
+  "@reverbSize": {
+    "description": "Slider: how large the reverb's room is"
+  },
+  "reverbDamping": "Softness",
+  "@reverbDamping": {
+    "description": "Slider: how much treble the walls of the reverb's room take away"
+  },
+  "reverbSlowed": "Slowed + Reverb",
+  "@reverbSlowed": {
+    "description": "Switch that plays songs slower, lower and in a large hall, a popular kind of remix"
+  },
+  "reverbSlowedDescription": "Plays songs slower and lower, in a large hall",
+  "@reverbSlowedDescription": {
+    "description": "Under the Slowed + Reverb switch"
+  },
+  "reverbRefused": "This song can't play with reverb on this phone.",
+  "@reverbRefused": {
+    "description": "Under the reverb choice while the playing song has no reverb, because it is protected or streams in parts"
+  },
   "playbackBpmSong": "This song is {bpm} BPM",
   "@playbackBpmSong": {
     "description": "Tempo row of the Speed and pitch sheet: the playing song's own beats a minute",

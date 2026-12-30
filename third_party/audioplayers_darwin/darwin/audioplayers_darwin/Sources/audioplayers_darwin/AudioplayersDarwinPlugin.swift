@@ -254,6 +254,18 @@ public class AudioplayersDarwinPlugin: NSObject, FlutterPlugin {
         result(FlutterError(code: "DarwinAudioError", message: "Pitch shift is unavailable for this source", details: detail))
         return
       }
+    } else if method == "setReverb" {
+      guard let configuration = args["configuration"] as? [String: Any] else {
+        result(FlutterError(code: "DarwinAudioError", message: "Missing reverb configuration", details: nil))
+        return
+      }
+      do { try await player.setReverb(Reverb.parse(configuration)) }
+      catch {
+        let detail: String
+        if case AudioPlayerError.error(let message) = error { detail = message } else { detail = "\(error)" }
+        result(FlutterError(code: "DarwinAudioError", message: "Reverb is unavailable for this source", details: detail))
+        return
+      }
     } else if method == "setNextPlayer" {
       let nextId = args["nextPlayerId"] as? String
       player.next = nextId.flatMap { self.getPlayer(playerId: $0) }

@@ -7770,7 +7770,10 @@ void main() {
       final open = openSurfaces();
       for (final (row, page) in [
         (l10n.nowPlayingSleepTimer, find.text('15 min')),
-        (l10n.playbackTempoTitle, find.byType(PlaybackTempoControls)),
+        (
+          l10n.playbackTempoTitle,
+          find.byKey(const ValueKey('playback-speed-slider')),
+        ),
         (l10n.nowPlayingDetails, find.text(l10n.trackMetadata)),
         (l10n.trackMetadataShare, find.text(l10n.shareSongName)),
       ]) {

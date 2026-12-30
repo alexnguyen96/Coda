@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mornye/models/reverb.dart';
 import 'package:mornye/services/channel_playback_deck.dart';
 import 'package:mornye/services/dolby_audio_file.dart';
 import 'package:mornye/services/music_playback_deck.dart';
@@ -76,6 +77,7 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
     playbackOutputTuning.addListener(_outputTuningChanged);
     playbackSpeed.addListener(_parametersChanged);
     playbackPitch.addListener(_parametersChanged);
+    playbackReverb.addListener(_reverbChanged);
   }
 
   static const _channel = MethodChannel('com.zarz.mornye/media3_player');
@@ -117,6 +119,10 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
   /// The native player starts at normal speed and pitch; only a change from
   /// that is sent.
   ({double speed, double pitch})? _parametersSent = (speed: 1, pitch: 1);
+
+  /// The native player starts without a room; only a change from that is
+  /// sent.
+  ReverbRoom? _reverbSent;
   Timer? _equalizerTimer;
   Future<void> _equalizerWrite = Future.value();
 
@@ -144,6 +150,7 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
     // Before the first source, whose output takes the format and buffer.
     await _sendOutputTuning();
     await _sendParameters();
+    await _sendReverb();
   }
 
   ({double speed, double pitch}) get _parameters {
@@ -180,6 +187,25 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
       _log.w('Speed and pitch unavailable: ${error.code}');
     } on MissingPluginException {
       // An older native player: normal speed and pitch stay.
+    }
+  }
+
+  void _reverbChanged() => _whenCreated(_sendReverb);
+
+  Future<void> _sendReverb() async {
+    final room = playbackReverb.value;
+    if (room == _reverbSent) return;
+    _reverbSent = room;
+    try {
+      await _channel.invokeMethod<void>('setReverb', {
+        'playerId': playerId,
+        'configuration': ReverbRoom.toNative(room),
+      });
+    } on PlatformException catch (error) {
+      _reverbSent = null;
+      _log.w('Reverb unavailable: ${error.code}');
+    } on MissingPluginException {
+      // An older native player: songs play as recorded.
     }
   }
 
@@ -507,6 +533,7 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
     playbackOutputTuning.removeListener(_outputTuningChanged);
     playbackSpeed.removeListener(_parametersChanged);
     playbackPitch.removeListener(_parametersChanged);
+    playbackReverb.removeListener(_reverbChanged);
     _equalizerTimer?.cancel();
     reportEqualizerError(playerId, null);
     _next = null;
@@ -515,8 +542,9 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
 }
 
 /// Android's music deck: audioplayers, or media3 while
-/// [playbackMedia3Engine] is on. ALAC and Dolby audio also take media3 for
-/// its bundled decoder. Live stations take media3 either way: the
+/// [playbackMedia3Engine] is on or songs play in a room ([playbackReverb]),
+/// which only media3 has. ALAC and Dolby audio also take media3 for its
+/// bundled decoder. Live stations take media3 either way: the
 /// platform player never finishes preparing a live AAC stream, whose bitrate
 /// it cannot tell. So do catalog songs that stream in HLS parts: the
 /// platform player opens no fragmented MP4 ones. Sources for the native USB
@@ -561,7 +589,7 @@ class Media3EngineDeck extends SwitchingPlaybackDeck {
       _softwareDecoderSources[source] = true;
       return;
     }
-    if (playbackMedia3Engine.value || source.needsNativeOutput) return;
+    if (_media3Wanted || source.needsNativeOutput) return;
     _softwareDecoderSources[source] = source.network
         ? (format == 'm4a' ||
               media3StreamFormat(source.location, unknownCodec: format == null))
@@ -577,9 +605,12 @@ class Media3EngineDeck extends SwitchingPlaybackDeck {
   @override
   bool get routesEachSource => true;
 
+  static bool get _media3Wanted =>
+      playbackMedia3Engine.value || playbackReverb.value != null;
+
   @override
   bool wantsAlternate(DeckSource? source) =>
-      (playbackMedia3Engine.value ||
+      (_media3Wanted ||
           (source != null &&
               ((_softwareDecoderSources[source] ?? false) ||
                   StreamRelay.isLiveAddress(source.location) ||

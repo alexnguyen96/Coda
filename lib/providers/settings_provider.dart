@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mornye/models/episode_part.dart';
+import 'package:mornye/models/reverb.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/album_track_time.dart';
 import 'package:mornye/models/home_layout.dart';
@@ -813,6 +814,29 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setPlaybackPitch(double semitones) =>
       _commit(state.copyWith(playbackPitch: playbackPitchFromJson(semitones)));
 
+  void setReverb(ReverbPreset preset) =>
+      _commit(state.copyWith(reverb: preset));
+
+  /// The listener's own room, which plays from now on.
+  void setReverbRoom(ReverbRoom room) => _commit(
+    state.copyWith(
+      reverb: ReverbPreset.custom,
+      reverbMix: reverbMixFromJson(room.mix),
+      reverbSize: reverbSizeFromJson(room.size),
+      reverbDamping: reverbDampingFromJson(room.damping),
+    ),
+  );
+
+  /// Slower and lower in a large hall, or everything as recorded.
+  void setSlowedReverb(bool enabled) => _commit(
+    state.copyWith(
+      playbackSpeed: enabled ? slowedReverbSpeed : 1,
+      playbackKeepPitch: !enabled,
+      playbackPitch: 0,
+      reverb: enabled ? ReverbPreset.hall : ReverbPreset.off,
+    ),
+  );
+
   void setSkipBackSeconds(int seconds) => _commit(
     state.copyWith(skipBackSeconds: skipBackSecondsFromJson(seconds)),
   );
@@ -887,7 +911,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
   );
 
   void resetPlaybackTempo() => _commit(
-    state.copyWith(playbackSpeed: 1, playbackKeepPitch: true, playbackPitch: 0),
+    state.copyWith(
+      playbackSpeed: 1,
+      playbackKeepPitch: true,
+      playbackPitch: 0,
+      reverb: ReverbPreset.off,
+    ),
   );
 
   void setDiscordRichPresenceEnabled(bool enabled) =>

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/reverb.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -18,6 +19,7 @@ import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
 import 'package:mornye/widgets/playback_bpm_controls.dart';
+import 'package:mornye/widgets/playback_reverb_controls.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/widgets/player_timeline_pill.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -76,12 +78,14 @@ String? playbackTempoSummary(
   required double speed,
   required bool keepPitch,
   required double pitch,
+  bool reverb = false,
 }) {
   final parts = [
     if (speed != 1) playbackSpeedLabel(l10n, speed),
     if (!keepPitch) l10n.playbackTempoPitchFollows,
     if (pitch != 0)
       l10n.playbackTempoSemitones(pitch.abs(), playbackPitchLabel(l10n, pitch)),
+    if (reverb) l10n.reverbTitle,
   ];
   return parts.isEmpty ? null : parts.join(', ');
 }
@@ -95,6 +99,10 @@ String? playbackTempoSettingsSummary(
   PlaybackTempoSupport support = PlaybackTempoSupport.full,
   SongTempo? own,
 }) {
+  final reverb =
+      settings.reverbRoom != null &&
+      !isDesktopPlatform &&
+      support != PlaybackTempoSupport.none;
   final tempo = own ?? SongTempo.of(settings);
   final (speed, keepPitch, pitch) = _appliedTempo((
     tempo.speed,
@@ -106,6 +114,7 @@ String? playbackTempoSettingsSummary(
     speed: speed,
     keepPitch: keepPitch,
     pitch: pitch,
+    reverb: reverb,
   );
 }
 
@@ -308,6 +317,25 @@ class _PlaybackTempoControlsState extends ConsumerState<PlaybackTempoControls> {
       );
     }
 
+    final reverb = ref.watch(settingsProvider.select((s) => s.reverb));
+    // The reverb is one for every song, also where the song keeps its tempo.
+    void setSlowed(bool value) {
+      setState(() {
+        _speedDraft = null;
+        _pitchDraft = null;
+      });
+      if (own == null) {
+        notifier.setSlowedReverb(value);
+        return;
+      }
+      controller.setSongTempo(
+        value
+            ? const SongTempo(speed: slowedReverbSpeed, keepPitch: false)
+            : const SongTempo(),
+      );
+      notifier.setReverb(value ? ReverbPreset.hall : ReverbPreset.off);
+    }
+
     void reset() {
       setState(() {
         _speedDraft = null;
@@ -315,6 +343,7 @@ class _PlaybackTempoControlsState extends ConsumerState<PlaybackTempoControls> {
       });
       if (own != null) {
         controller.setSongTempo(const SongTempo());
+        notifier.setReverb(ReverbPreset.off);
       } else {
         notifier.resetPlaybackTempo();
       }
@@ -338,7 +367,10 @@ class _PlaybackTempoControlsState extends ConsumerState<PlaybackTempoControls> {
             playbackSpeedLabel(l10n, appSpeed),
           )
         : l10n.playbackTempoRememberSongDescription;
-    final canReset = speedEnabled && !_isDefaultTempo(speed, keepPitch, pitch);
+    final canReset =
+        speedEnabled &&
+        (!_isDefaultTempo(speed, keepPitch, pitch) ||
+            (reverb != ReverbPreset.off && !isDesktopPlatform));
     final bpmControls = songScope
         ? PlaybackBpmControls(
             speed: speed,
@@ -608,6 +640,18 @@ class _PlaybackTempoControlsState extends ConsumerState<PlaybackTempoControls> {
               ),
             ],
           ),
+          if (!isDesktopPlatform) ...[
+            SizedBox(height: tokens.gapSm),
+            PlaybackReverbControls(
+              enabled: speedEnabled,
+              slowed:
+                  speed == slowedReverbSpeed &&
+                  !keepPitch &&
+                  pitch == 0 &&
+                  reverb == ReverbPreset.hall,
+              onSlowed: setSlowed,
+            ),
+          ],
           Padding(
             padding: EdgeInsetsDirectional.fromSTEB(
               tokens.gapXl,
@@ -631,7 +675,8 @@ class _PlaybackTempoControlsState extends ConsumerState<PlaybackTempoControls> {
   }
 }
 
-/// The speed and pitch in Now Playing while either differs from normal, or
+/// The speed and pitch in Now Playing while either differs from normal, the
+/// song plays with reverb, or
 /// the song keeps its own (marked with a pin), beside the audio format and
 /// in Material's compact player; a tap opens [showPlaybackTempoSheet].
 class PlaybackTempoBadge extends ConsumerWidget {
@@ -645,6 +690,10 @@ class PlaybackTempoBadge extends ConsumerWidget {
     final tempo = own == null
         ? ref.watch(_tempoSettings)
         : (own.speed, own.keepPitch, own.pitch);
+    final reverb =
+        ref.watch(settingsProvider.select((s) => s.reverbRoom != null)) &&
+        !isDesktopPlatform &&
+        ref.watch(playerMediaKindProvider).isSong;
     // Shows only what the current output applies (none while casting).
     return ValueListenableBuilder(
       valueListenable: playbackTempoSupport,
@@ -652,6 +701,7 @@ class PlaybackTempoBadge extends ConsumerWidget {
         context,
         _appliedTempo(tempo, support),
         remembered: own != null && support != PlaybackTempoSupport.none,
+        reverb: reverb && support != PlaybackTempoSupport.none,
       ),
     );
   }
@@ -660,16 +710,19 @@ class PlaybackTempoBadge extends ConsumerWidget {
     BuildContext context,
     (double, bool, double) tempo, {
     required bool remembered,
+    required bool reverb,
   }) {
     final (speed, keepPitch, pitch) = tempo;
-    if (speed == 1 && pitch == 0 && !remembered) {
+    if (speed == 1 && pitch == 0 && !remembered && !reverb) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
     final text = [
       // A song kept at normal speed still names its speed.
-      if (speed != 1 || pitch == 0) playbackSpeedLabel(l10n, speed),
+      if (speed != 1 || (pitch == 0 && !reverb))
+        playbackSpeedLabel(l10n, speed),
       if (pitch != 0) playbackPitchLabel(l10n, pitch),
+      if (reverb) l10n.reverbTitle,
     ].join(' · ');
     final label = [
       l10n.playbackTempoTitle,
@@ -679,6 +732,7 @@ class PlaybackTempoBadge extends ConsumerWidget {
         speed: speed,
         keepPitch: keepPitch,
         pitch: pitch,
+        reverb: reverb,
       ),
     ].join(', ');
     // Styled like the audio format label beside it.

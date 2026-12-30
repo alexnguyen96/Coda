@@ -1,9 +1,10 @@
 import AVFoundation
 import MediaToolbox
 
-/// The item's audio tap: the equalizer, then the pitch shift.
+/// The item's audio tap: the equalizer, the reverb, then the pitch shift.
 final class EqualizerAudioTap {
   let dsp = EqualizerDSP()
+  let reverb = Reverb()
   let pitch = PitchShifter()
   private var format = AudioStreamBasicDescription()
   private var frame = [Double](repeating: 0, count: 8)
@@ -37,13 +38,16 @@ final class EqualizerAudioTap {
         let processor = Unmanaged<EqualizerAudioTap>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
         processor.format = format.pointee
         processor.dsp.prepare(sampleRate: format.pointee.mSampleRate)
+        processor.reverb.prepare(
+          sampleRate: format.pointee.mSampleRate, channels: Int(format.pointee.mChannelsPerFrame))
         processor.pitch.prepare(
           sampleRate: format.pointee.mSampleRate, channels: Int(format.pointee.mChannelsPerFrame),
           maxFrames: Int(maxFrames))
       },
       unprepare: { tap in
-        Unmanaged<EqualizerAudioTap>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
-          .pitch.unprepare()
+        let processor = Unmanaged<EqualizerAudioTap>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
+        processor.reverb.unprepare()
+        processor.pitch.unprepare()
       },
       process: { tap, count, _, buffers, framesOut, flagsOut in
         guard MTAudioProcessingTapGetSourceAudio(tap, count, buffers, flagsOut, nil, framesOut) == noErr else {
@@ -51,8 +55,12 @@ final class EqualizerAudioTap {
           return
         }
         let processor = Unmanaged<EqualizerAudioTap>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
-        // After a discontinuity the shifted audio must not continue from before it.
-        if flagsOut.pointee & kMTAudioProcessingTapFlag_StartOfStream != 0 { processor.pitch.reset() }
+        // After a discontinuity the room and the shifted audio must not
+        // continue from before it.
+        if flagsOut.pointee & kMTAudioProcessingTapFlag_StartOfStream != 0 {
+          processor.reverb.reset()
+          processor.pitch.reset()
+        }
         processor.process(buffers, frames: Int(framesOut.pointee))
       })
     var tap: MTAudioProcessingTap?
@@ -72,16 +80,17 @@ final class EqualizerAudioTap {
     // Adopts a new EQ plan without waiting; while one is being written the
     // active filters keep running instead of passing dry audio.
     let equalize = dsp.beginRenderBlock()
+    let room = reverb.begin()
     let shift = pitch.begin()
     let channels = Int(format.mChannelsPerFrame)
-    guard equalize || shift, channels > 0, channels <= 8,
+    guard equalize || room || shift, channels > 0, channels <= 8,
       format.mFormatID == kAudioFormatLinearPCM else { return }
     let floating = format.mFormatFlags & kAudioFormatFlagIsFloat != 0
     let bits = Int(format.mBitsPerChannel)
     guard (floating && (bits == 32 || bits == 64)) || (!floating && (bits == 16 || bits == 32)) else { return }
     let buffers = UnsafeMutableAudioBufferListPointer(list)
     for buffer in buffers where buffer.mData == nil { return }
-    if equalize && !shift && floating && bits == 32 && buffers.count == channels {
+    if equalize && !room && !shift && floating && bits == 32 && buffers.count == channels {
       var allMonoBuffers = true
       for buffer in buffers where Int(buffer.mNumberChannels) != 1 {
         allMonoBuffers = false
@@ -118,6 +127,7 @@ final class EqualizerAudioTap {
       for index in start..<(start + count) {
         load(buffers, index: index, floating: floating, bits: bits)
         if equalize { dsp.processFrame(&frame, channels: channels) }
+        if room { reverb.processFrame(&frame) }
         if shift {
           for channel in 0..<channels { pitch.block[channel][index - start] = Float(frame[channel]) }
         } else {

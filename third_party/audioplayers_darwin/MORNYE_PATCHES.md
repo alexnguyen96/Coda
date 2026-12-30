@@ -127,6 +127,22 @@ per player. A missing value returns a `DarwinAudioError`. A player starts at
   AVFoundation did not set that flag after a seek on macOS, so after a seek
   the old position plays for the latency before the new one.
 
+### Reverb
+
+A `setReverb` method (argument `configuration`: `enabled`, and `mix`, `size`
+and `damping` from 0 to 1) keeps a room per player. A missing or invalid
+value returns a `DarwinAudioError`. A player starts without one.
+
+- Reverb.swift (new) is a Freeverb of the app's own (the public domain
+  tunings), inside the item's tap between the equalizer and the pitch shift.
+  Its buffers are allocated when the tap is prepared; the process callback
+  neither allocates nor waits for a lock. It handles mono and stereo and
+  leaves surround mixes alone. `Reverb.kt` in the app's Android sources is
+  the same effect for the media3 player: keep both in step.
+- The tap is attached while the reverb is on, also for every later source,
+  as for the pitch shift. Protected audio and `.m3u8` fail with "Reverb is
+  unavailable for this source".
+
 ### Rate changes keep the clock
 
 Upstream sets `player.rate`. On macOS that holds the item's clock while
@@ -197,6 +213,17 @@ swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/PitchShifter.swift
   tests/PitchShifterTests.swift -o /tmp/pitch_shifter_tests && /tmp/pitch_shifter_tests
 ```
 
+`tests/ReverbTests.swift` checks the reverb the same way: off is exact, the
+tail's length at 44.1 to 192 kHz and by room size, the ceiling, that changes
+do not click, and that the room leaves after it was turned off. It needs no
+Apple framework, so it also runs with Swift on Linux:
+
+```bash
+cd third_party/audioplayers_darwin
+swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{Reverb,AudioPlayerError}.swift \
+  tests/ReverbTests.swift -o /tmp/reverb_tests && /tmp/reverb_tests
+```
+
 `tests/PitchPlaybackTests.swift` plays generated sine files (muted) through
 the production wrapper and a real AVPlayer, and measures the shifter's
 output: `setPitch` while paused attaches the tap without playing, a change
@@ -208,7 +235,7 @@ a minute:
 
 ```bash
 cd third_party/audioplayers_darwin
-swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter}.swift \
+swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter,Reverb}.swift \
   tests/PitchPlaybackTests.swift -o /tmp/pitch_playback_tests
 /tmp/pitch_playback_tests
 ```
@@ -221,7 +248,7 @@ precisely indexed reference, with and without a MIME override:
 
 ```bash
 cd third_party/audioplayers_darwin
-swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter}.swift \
+swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter,Reverb}.swift \
   tests/AccurateSeekTests.swift -o /tmp/accurate_seek_tests
 /tmp/accurate_seek_tests /path/to/variable-bitrate.flac
 ```
@@ -239,7 +266,7 @@ about 20 seconds:
 
 ```bash
 cd third_party/audioplayers_darwin
-swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter}.swift \
+swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter,Reverb}.swift \
   tests/RateChangeTests.swift -o /tmp/rate_change_tests
 /tmp/rate_change_tests
 ```
@@ -251,7 +278,7 @@ It does not need an external music fixture:
 
 ```bash
 cd third_party/audioplayers_darwin
-swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter}.swift \
+swiftc darwin/audioplayers_darwin/Sources/audioplayers_darwin/{WrappedMediaPlayer,Utils,AudioPlayerError,EqualizerAudioTap,EqualizerDSP,PitchShifter,Reverb}.swift \
   tests/SourceLifecycleTests.swift -o /tmp/source_lifecycle_tests
 /tmp/source_lifecycle_tests
 ```
@@ -293,8 +320,10 @@ Compared against the pub.dev 6.5.0 package in the local pub cache:
 - `darwin/audioplayers_darwin/Sources/audioplayers_darwin/EqualizerAudioTap.swift` (new)
 - `darwin/audioplayers_darwin/Sources/audioplayers_darwin/EqualizerDSP.swift` (new)
 - `darwin/audioplayers_darwin/Sources/audioplayers_darwin/PitchShifter.swift` (new)
+- `darwin/audioplayers_darwin/Sources/audioplayers_darwin/Reverb.swift` (new)
 - `tests/EqualizerDSPTests.swift` (new)
 - `tests/PitchShifterTests.swift` (new)
+- `tests/ReverbTests.swift` (new)
 - `tests/PitchPlaybackTests.swift` (new)
 - `tests/AccurateSeekTests.swift` (new)
 - `tests/SourceLifecycleTests.swift` (new)
@@ -308,8 +337,8 @@ Compared against the pub.dev 6.5.0 package in the local pub cache:
 2. Record the local patch:
    `diff -ru ~/.pub-cache/hosted/pub.dev/audioplayers_darwin-6.5.0 third_party/audioplayers_darwin`.
 3. Replace the sources with the new upstream files and re-apply each patch
-   above. Keep the `setEqualizer` and `setPitch` arguments in step with the
+   above. Keep the `setEqualizer`, `setPitch` and `setReverb` arguments in step with the
    Android fork and with `lib/services/music_playback_deck.dart` in the app.
-4. Run the DSP, pitch shifter and pitch playback tests above, then test the
+4. Run the DSP, pitch shifter, reverb and pitch playback tests above, then test the
    equalizer, speed and pitch, source changes and AirPlay audio on a device.
 5. Run `flutter pub get` and `(cd ios && pod install)`, then update this file.

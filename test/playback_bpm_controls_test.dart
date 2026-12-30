@@ -215,6 +215,8 @@ void main() {
     expect(find.text('This song can play from 60 to 240 BPM'), findsOneWidget);
 
     // Another speed, such as Reset's, takes the note away.
+    await tester.ensureVisible(find.text('Reset'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
     expect(_shown(tester), '120');

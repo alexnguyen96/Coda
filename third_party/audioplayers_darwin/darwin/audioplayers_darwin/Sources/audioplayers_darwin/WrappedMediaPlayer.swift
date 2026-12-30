@@ -40,8 +40,8 @@ enum ReleaseMode: String {
   private var equalizer = EqualizerAudioTap()
   private var equalizerConfiguration: [String: Any] = [:]
   /// The current item carries `equalizer`'s tap. It stays attached (and
-  /// passes audio through) when neither the equalizer nor a pitch shift
-  /// needs it any more; the next item gets one only when needed.
+  /// passes audio through) when neither the equalizer, the reverb nor a
+  /// pitch shift needs it any more; the next item gets one only when needed.
   private var tapAttached = false
   private var tapAttaching: (item: AVPlayerItem, task: Task<Void, Error>)?
 
@@ -69,8 +69,20 @@ enum ReleaseMode: String {
     }
   }
 
-  /// Attaches the tap to the current item once, also when the equalizer and
-  /// the pitch shift ask for it at the same time.
+  /// The room around the song, nil without one. Applies to the current item
+  /// and every new one.
+  private var reverb: Reverb.Settings?
+
+  func setReverb(_ settings: Reverb.Settings?) async throws {
+    reverb = settings
+    equalizer.reverb.configure(settings)
+    if settings != nil {
+      try await attachTap(feature: "Reverb")
+    }
+  }
+
+  /// Attaches the tap to the current item once, also when several effects
+  /// ask for it at the same time.
   private func attachTap(feature: String) async throws {
     guard !tapAttached, let item = player.currentItem else { return }
     if let pending = tapAttaching, pending.item === item {
@@ -168,19 +180,22 @@ enum ReleaseMode: String {
       // or format storage with the next item.
       equalizer = EqualizerAudioTap()
       equalizer.dsp.configure(equalizerConfiguration)
+      equalizer.reverb.configure(reverb)
       equalizer.pitch.setSemitones(semitones)
       tapAttached = false
       tapAttaching = nil
       // Need to observe item status immediately after creating:
       try await setUpPlayerItemStatusObservation(playerItem)
       guard player.currentItem === playerItem else { throw CancellationError() }
-      // The app sends the shift once; every later source keeps it. The
-      // equalizer is attached by the app's setEqualizer after the source.
-      if semitones != 0 {
+      // The app sends the shift and the reverb once; every later source
+      // keeps them. The equalizer is attached by the app's setEqualizer
+      // after the source.
+      if semitones != 0 || reverb != nil {
+        let feature = semitones != 0 ? "Pitch shift" : "Reverb"
         do {
-          try await attachTap(feature: "Pitch shift")
+          try await attachTap(feature: feature)
         } catch {
-          eventHandler.onLog(message: "Pitch shift unavailable for this source: \(error)")
+          eventHandler.onLog(message: "\(feature) unavailable for this source: \(error)")
         }
         guard player.currentItem === playerItem else { throw CancellationError() }
       }

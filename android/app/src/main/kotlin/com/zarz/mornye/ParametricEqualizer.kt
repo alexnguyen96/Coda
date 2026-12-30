@@ -124,7 +124,7 @@ internal data class ParametricFilter(
  *
  * The player thread publishes a plan. The playback thread owns the filter state.
  */
-internal class ParametricEqualizerDsp {
+internal class ParametricEqualizerDsp : PcmStage {
     private class Plan(val inputGain: Double, val filters: List<ParametricFilter>, val peaksOnly: Boolean = false)
 
     @Volatile
@@ -148,7 +148,7 @@ internal class ParametricEqualizerDsp {
     private var peakRelease = 0.0
     private var frameSamples = DoubleArray(0)
 
-    val active: Boolean get() = plan != null
+    override val active: Boolean get() = plan != null
 
     /** Prepare decoded PCM first. Return only the work left for the session effect. */
     fun configure(data: Map<String, Any?>): EqualizerSettings? {
@@ -189,7 +189,7 @@ internal class ParametricEqualizerDsp {
         plan = if (current != null && current.inputGain < 1.0) Plan(current.inputGain, emptyList()) else null
     }
 
-    fun prepare(sampleRate: Int, channelCount: Int) {
+    override fun prepare(sampleRate: Int, channelCount: Int) {
         rate = sampleRate.toDouble()
         channels = channelCount
         peakRelease = if (rate > 0) 1.0 - exp(-1.0 / (rate * 0.060)) else 0.0
@@ -197,7 +197,7 @@ internal class ParametricEqualizerDsp {
     }
 
     /** A seek breaks continuity. Start with the current preset, even mid-ramp. */
-    fun reset() {
+    override fun reset() {
         built = null
         peakGain = 1.0
     }
@@ -296,12 +296,7 @@ internal class ParametricEqualizerDsp {
         peakGain = level
     }
 
-    /**
-     * Writes the processed frames of [input] to [output], which has room
-     * for them. Returns false, with nothing read, when the equalizer is off
-     * or cannot read [encoding].
-     */
-    fun process(input: ByteBuffer, output: ByteBuffer, encoding: Int): Boolean {
+    override fun process(input: ByteBuffer, output: ByteBuffer, encoding: Int): Boolean {
         val current = plan ?: return false
         val width = when (encoding) {
             C.ENCODING_PCM_16BIT -> 2
@@ -422,7 +417,7 @@ internal class ParametricEqualizerWrite {
     var filtered: Boolean? = null
         private set
 
-    fun bufferFor(input: ByteBuffer, dsp: ParametricEqualizerDsp, encoding: Int): ByteBuffer {
+    fun bufferFor(input: ByteBuffer, dsp: PcmStage, encoding: Int): ByteBuffer {
         val borrowed = input.isReadOnly
         if (source !== input) {
             val filter = dsp.active && input.hasRemaining()
@@ -432,7 +427,7 @@ internal class ParametricEqualizerWrite {
         return if (borrowed || filtered == true) owned else input
     }
 
-    private fun fillBuffer(input: ByteBuffer, dsp: ParametricEqualizerDsp, encoding: Int, filter: Boolean): Boolean? {
+    private fun fillBuffer(input: ByteBuffer, dsp: PcmStage, encoding: Int, filter: Boolean): Boolean? {
         if (owned.capacity() < input.remaining()) {
             owned = ByteBuffer.allocateDirect(input.remaining())
         }
@@ -469,7 +464,8 @@ internal class ParametricEqualizerWrite {
 }
 
 /**
- * Runs [dsp] over the PCM on its way into [sink]. It sits in front of the
+ * Runs [dsp], the parametric equalizer or another [PcmStage] called [name]
+ * in the log, over the PCM on its way into [sink]. It sits in front of the
  * sink, not in its processor chain, which `DefaultAudioSink` skips for the
  * float PCM of high resolution songs.
  *
@@ -479,7 +475,8 @@ internal class ParametricEqualizerWrite {
 @OptIn(UnstableApi::class)
 internal class ParametricEqualizerSink(
     sink: AudioSink,
-    private val dsp: ParametricEqualizerDsp,
+    private val dsp: PcmStage,
+    private val name: String = "Parametric equalizer",
 ) : ForwardingAudioSink(sink) {
     private var encoding = C.ENCODING_INVALID
 
@@ -502,7 +499,7 @@ internal class ParametricEqualizerSink(
         if (played != playing) {
             playing = played
             if (played != null) {
-                Log.i(TAG, "Parametric equalizer ${if (played) "plays" else "cannot play"} PCM encoding $encoding")
+                Log.i(TAG, "$name ${if (played) "plays" else "cannot play"} PCM encoding $encoding")
             }
         }
         return write.forward(buffer, output) { super.handleBuffer(it, presentationTimeUs, encodedAccessUnitCount) }

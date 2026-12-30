@@ -680,6 +680,10 @@ class SettingsSearchCatalog {
                'faster',
                'slower',
                'nightcore',
+               'reverb',
+               'slowed',
+               'echo',
+               'hall',
              ],
            ),
            SettingsSearchEntry(

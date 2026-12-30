@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:mornye/models/output_tuning.dart';
+import 'package:mornye/models/reverb.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 
 enum PlaybackDeckState { stopped, playing, paused, completed, disposed }
@@ -115,6 +116,16 @@ class PlaybackPitch {
 
 /// Applied by every deck that can change pitch, at once, also mid-song.
 final playbackPitch = ValueNotifier<PlaybackPitch>(PlaybackPitch.none);
+
+/// Phones: the room songs play in, from the `reverb` settings; null plays
+/// them as recorded. media3 decks and the Darwin fork apply a change at
+/// once, also mid-song. Android's platform player has no such effect, so
+/// songs load on media3 while there is one.
+final playbackReverb = ValueNotifier<ReverbRoom?>(null);
+
+/// True while the song playing refused [playbackReverb], as protected audio
+/// and streams in parts do on iPhone.
+final playbackReverbRefused = ValueNotifier<bool>(false);
 
 /// What the output playing now can do with [playbackSpeed] and
 /// [playbackPitch]. The music player keeps it current for the deck that

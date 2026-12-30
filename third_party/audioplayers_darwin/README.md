@@ -15,9 +15,11 @@ A `setPitch` method shifts the pitch by semitones in the same tap (after the
 EQ, duration kept, with about 90 ms of latency while shifted) and chooses
 whether the pitch follows the playback rate (varispeed) or stays (spectral,
 the default), on the current and later items.
+A `setReverb` method puts the current and later items in a room (amount, size
+and softness), in the same tap between the EQ and the pitch shift.
 
 The graphic EQ curve is approximate across output engines: Android uses
 DynamicsProcessing; Darwin uses cascaded RBJ peaking biquads. Preset gains and
 dynamics controls are portable, but their exact frequency response differs.
 HLS/DRM sources that do not allow AVAudioMix are unsupported and report an
-error, for the EQ and for a pitch shift.
+error, for the EQ, a pitch shift and the reverb.

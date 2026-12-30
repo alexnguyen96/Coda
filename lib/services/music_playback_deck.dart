@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mornye/models/reverb.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/services/direct_usb_handover.dart';
@@ -267,6 +268,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     bool? equalizerAvailable,
     bool? spatialAudioAvailable,
     bool? pitchAvailable,
+    bool? reverbAvailable,
   }) : _ordinary = AudioPlayer(playerId: playerId),
        // The Darwin fork's tap is shared source, so macOS has it as well.
        // isDesktopPlatform keeps host-run tests on the mobile default.
@@ -292,12 +294,16 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
            (Platform.isAndroid ||
                Platform.isIOS ||
                (isDesktopPlatform && Platform.isMacOS)),
+       _reverbAvailable =
+           reverbAvailable ??
+           (Platform.isIOS || (isDesktopPlatform && Platform.isMacOS)),
        _nativeAvailable = nativeAvailable ?? Platform.isAndroid {
     playbackEqualizer.addListener(_equalizerChanged);
     playbackMixGainChanges.addListener(_outputVolumeChanged);
     playbackSpatialAudio.addListener(_spatialAudioChanged);
     playbackSpeed.addListener(_speedChanged);
     playbackPitch.addListener(_pitchChanged);
+    playbackReverb.addListener(_reverbChanged);
     _subscriptions.addAll([
       _ordinary.onPlayerStateChanged.listen((value) {
         if (!_direct) _states.add(_deckState(value));
@@ -603,6 +609,40 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     if (failed == _pitchFailed) return;
     _pitchFailed = failed;
     if (!_direct) notifyPlaybackTempoSupportChanged();
+  }
+
+  final bool _reverbAvailable;
+
+  /// The Darwin fork starts a player without a room; only a change from that
+  /// is sent, and again for each source, which may refuse it.
+  ReverbRoom? _reverbSent;
+  bool _reverbFailed = false;
+  Future<void> _reverbWrite = Future.value();
+
+  void _reverbChanged() {
+    _reverbWrite = _reverbWrite.then((_) => _syncReverb());
+  }
+
+  Future<void> _syncReverb() async {
+    if (!_reverbAvailable || _disposed) return;
+    final room = playbackReverb.value;
+    if (room == _reverbSent && !_reverbFailed) return;
+    try {
+      await _ordinary.getDuration();
+      if (_disposed) return;
+      await _effects
+          .invokeMethod<void>('setReverb', {
+            'playerId': _ordinary.playerId,
+            'configuration': ReverbRoom.toNative(room),
+          })
+          .timeout(const Duration(seconds: 3));
+      _reverbSent = room;
+      _reverbFailed = false;
+    } catch (error) {
+      _log.w('Reverb unavailable for this source: $error');
+      _reverbFailed = room != null;
+    }
+    if (!_disposed) playbackReverbRefused.value = _reverbFailed;
   }
 
   /// The rate [setPlaybackRate] gave, before [playbackSpeed].
@@ -941,6 +981,9 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     }
     _pitchChanged();
     await _pitchWrite;
+    if (playbackReverb.value != null) _reverbSent = null;
+    _reverbChanged();
+    await _reverbWrite;
   }
 
   /// Reconcile the display with the current native session without reopening it.
@@ -1262,6 +1305,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     playbackSpatialAudio.removeListener(_spatialAudioChanged);
     playbackSpeed.removeListener(_speedChanged);
     playbackPitch.removeListener(_pitchChanged);
+    playbackReverb.removeListener(_reverbChanged);
     _equalizerTimer?.cancel();
     reportEqualizerError(_ordinary.playerId, null);
     await stop();

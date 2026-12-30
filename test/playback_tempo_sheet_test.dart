@@ -69,7 +69,12 @@ AppSlider _slider(WidgetTester tester, Key key) =>
     tester.widget<AppSlider>(find.byKey(key));
 
 SettingsSwitchItem _keepPitch(WidgetTester tester) =>
-    tester.widget<SettingsSwitchItem>(find.byType(SettingsSwitchItem));
+    tester.widget<SettingsSwitchItem>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SettingsSwitchItem && widget.title == 'Keep pitch',
+      ),
+    );
 
 /// [text] in a slider's value header.
 Finder _value(String text) => find.descendant(

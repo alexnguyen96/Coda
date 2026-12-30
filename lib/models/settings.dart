@@ -10,6 +10,7 @@ import 'package:mornye/models/lock_player_look.dart';
 import 'package:mornye/models/metadata_separators.dart';
 import 'package:mornye/models/output_tuning.dart';
 import 'package:mornye/models/outside_look.dart';
+import 'package:mornye/models/reverb.dart';
 import 'package:mornye/utils/artist_utils.dart';
 
 part 'settings.g.dart';
@@ -193,6 +194,18 @@ int skipBackSecondsFromJson(Object? value) => _skipSeconds(value, 15);
 int skipForwardSecondsFromJson(Object? value) => _skipSeconds(value, 30);
 
 /// The pitch shift in whole semitones, the steps a key changes by.
+/// A reverb value from 0 to 1, in hundredths.
+double _reverbPart(Object? value, double fallback) =>
+    value is num && value.isFinite
+    ? (value.toDouble().clamp(0.0, 1.0) * 100).roundToDouble() / 100
+    : fallback;
+
+double reverbMixFromJson(Object? value) => _reverbPart(value, 0.3);
+
+double reverbSizeFromJson(Object? value) => _reverbPart(value, 0.6);
+
+double reverbDampingFromJson(Object? value) => _reverbPart(value, 0.5);
+
 double playbackPitchFromJson(Object? value) => value is num && value.isFinite
     ? value.toDouble().roundToDouble().clamp(
         -maxPlaybackPitch,
@@ -377,6 +390,18 @@ class AppSettings {
   /// -[maxPlaybackPitch] to [maxPlaybackPitch]; 0 is the original key.
   @JsonKey(fromJson: playbackPitchFromJson)
   final double playbackPitch;
+
+  /// The room songs play in on phones; episodes and books stay dry.
+  @JsonKey(unknownEnumValue: ReverbPreset.off)
+  final ReverbPreset reverb;
+
+  /// The room of [ReverbPreset.custom], each part from 0 to 1.
+  @JsonKey(fromJson: reverbMixFromJson)
+  final double reverbMix;
+  @JsonKey(fromJson: reverbSizeFromJson)
+  final double reverbSize;
+  @JsonKey(fromJson: reverbDampingFromJson)
+  final double reverbDamping;
 
   /// Seconds the back button of an episode or audiobook jumps.
   @JsonKey(fromJson: skipBackSecondsFromJson)
@@ -939,6 +964,10 @@ class AppSettings {
     this.playbackSpeed = 1,
     this.playbackKeepPitch = true,
     this.playbackPitch = 0,
+    this.reverb = ReverbPreset.off,
+    this.reverbMix = 0.3,
+    this.reverbSize = 0.6,
+    this.reverbDamping = 0.5,
     this.skipBackSeconds = 15,
     this.skipForwardSeconds = 30,
     this.resumeRewind = true,
@@ -1212,6 +1241,10 @@ class AppSettings {
     double? playbackSpeed,
     bool? playbackKeepPitch,
     double? playbackPitch,
+    ReverbPreset? reverb,
+    double? reverbMix,
+    double? reverbSize,
+    double? reverbDamping,
     int? skipBackSeconds,
     int? skipForwardSeconds,
     bool? resumeRewind,
@@ -1454,6 +1487,10 @@ class AppSettings {
       playbackSpeed: playbackSpeed ?? this.playbackSpeed,
       playbackKeepPitch: playbackKeepPitch ?? this.playbackKeepPitch,
       playbackPitch: playbackPitch ?? this.playbackPitch,
+      reverb: reverb ?? this.reverb,
+      reverbMix: reverbMix ?? this.reverbMix,
+      reverbSize: reverbSize ?? this.reverbSize,
+      reverbDamping: reverbDamping ?? this.reverbDamping,
       skipBackSeconds: skipBackSeconds ?? this.skipBackSeconds,
       skipForwardSeconds: skipForwardSeconds ?? this.skipForwardSeconds,
       resumeRewind: resumeRewind ?? this.resumeRewind,
@@ -1749,4 +1786,19 @@ class AppSettings {
     // a backup opened by one keeps Always.
     'playOnHeadphonesConnected': headphoneResume == 'always',
   };
+}
+
+extension ReverbSettings on AppSettings {
+  /// The room of [AppSettings.reverb], or null while songs play as recorded.
+  ReverbRoom? get reverbRoom => switch (reverb) {
+    ReverbPreset.off => null,
+    ReverbPreset.room => ReverbRoom.small,
+    ReverbPreset.hall => ReverbRoom.hall,
+    ReverbPreset.custom when reverbMix == 0 => null,
+    ReverbPreset.custom => ownReverbRoom,
+  };
+
+  /// The listener's own room, also while another plays.
+  ReverbRoom get ownReverbRoom =>
+      ReverbRoom(mix: reverbMix, size: reverbSize, damping: reverbDamping);
 }
