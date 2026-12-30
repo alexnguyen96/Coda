@@ -41,6 +41,7 @@ import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_kit_playback_deck.dart';
 import 'package:mornye/services/media_skips.dart';
+import 'package:mornye/services/song_picture_in_picture.dart';
 import 'package:mornye/services/windows_media_playback_deck.dart';
 import 'package:mornye/services/windows_dolby_loudness.dart';
 import 'package:mornye/services/media_library_browser.dart';
@@ -750,6 +751,7 @@ class MusicPlayerRuntime {
       inWidget: settings.lockScreenLyricsInWidget,
     );
     LockPlayerService.instance.configure(settings);
+    SongPictureInPicture.instance.configure(settings);
     _songAnalysis?.configure(settings);
     _suggestionOutcomes?.enabled = _learns(settings);
     _handler?.applySettings(previous);
@@ -973,6 +975,7 @@ class MusicPlayerRuntime {
         handler,
         isLoved: (item) => _notification.isLoved(item),
       );
+      SongPictureInPicture.instance.bind(handler);
       // Desktop presence goes through the Rust IPC client instead of the SDK.
       if (dependencies.isAndroid || dependencies.isIOS || isDesktopPlatform) {
         DiscordPresenceService.instance.bind(handler);

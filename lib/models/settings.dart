@@ -423,6 +423,9 @@ class AppSettings {
   /// Post a notification when a followed show has a new episode.
   final bool podcastNewEpisodeNotice;
 
+  /// Show the playing song in a small window when the app is left.
+  final bool pictureInPicture;
+
   /// Download new episodes of followed shows as they appear.
   final bool podcastAutoDownload;
 
@@ -974,6 +977,7 @@ class AppSettings {
     this.showRadioTab = true,
     this.podcastAutoRefresh = true,
     this.podcastNewEpisodeNotice = false,
+    this.pictureInPicture = false,
     this.podcastAutoDownload = false,
     this.podcastRemovePlayedDownloads = true,
     this.podcastSkip = false,
@@ -1251,6 +1255,7 @@ class AppSettings {
     bool? showRadioTab,
     bool? podcastAutoRefresh,
     bool? podcastNewEpisodeNotice,
+    bool? pictureInPicture,
     bool? podcastAutoDownload,
     bool? podcastRemovePlayedDownloads,
     bool? podcastSkip,
@@ -1498,6 +1503,7 @@ class AppSettings {
       podcastAutoRefresh: podcastAutoRefresh ?? this.podcastAutoRefresh,
       podcastNewEpisodeNotice:
           podcastNewEpisodeNotice ?? this.podcastNewEpisodeNotice,
+      pictureInPicture: pictureInPicture ?? this.pictureInPicture,
       podcastAutoDownload: podcastAutoDownload ?? this.podcastAutoDownload,
       podcastRemovePlayedDownloads:
           podcastRemovePlayedDownloads ?? this.podcastRemovePlayedDownloads,

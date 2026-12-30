@@ -101,6 +101,13 @@ void main() {
       expect(tester.takeException(), isNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+    testWidgets('a song can go on in a small window ($style)', (tester) async {
+      final container = await _pump(tester, mornye: mornye);
+      expect(container.read(settingsProvider).pictureInPicture, isFalse);
+      await _tap(tester, 'Picture in picture');
+      expect(container.read(settingsProvider).pictureInPicture, isTrue);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
     testWidgets('new episodes ask for the permission first ($style)', (
       tester,
     ) async {
@@ -181,6 +188,7 @@ void main() {
     await _pump(tester);
     expect(find.text('New versions of Coda'), findsNothing);
     expect(find.text('Widgets'), findsNothing);
+    expect(find.text('Picture in picture'), findsNothing);
     expect(find.text('In the Dynamic Island'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
@@ -197,6 +205,7 @@ void main() {
     await _pump(tester, settings: const AppSettings(playerMode: 'external'));
     expect(find.text('New episodes'), findsNothing);
     expect(find.text('Customize player widget'), findsNothing);
+    expect(find.text('Picture in picture'), findsNothing);
     expect(find.text('Customize downloads widget'), findsOneWidget);
     final l10n = AppLocalizations.of(
       tester.element(find.byType(OutsideSettingsPage)),

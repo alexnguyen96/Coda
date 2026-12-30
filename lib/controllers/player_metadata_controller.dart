@@ -10,6 +10,7 @@ import 'package:mornye/services/playback_metadata.dart';
 import 'package:mornye/services/player_lyrics_persistence.dart';
 import 'package:mornye/services/saf_siblings.dart';
 import 'package:mornye/services/source_metadata_events.dart';
+import 'package:mornye/services/streamed_lyrics.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/utils/int_utils.dart';
@@ -63,7 +64,14 @@ class PlayerLyricsEdit {
   final bool inLrcFile;
 }
 
-Future<String> _fetchOnlineLyrics(MediaItem item) async {
+final _streamedLyrics = StreamedLyrics(_searchOnlineLyrics);
+
+Future<String> _fetchOnlineLyrics(MediaItem item) =>
+    isStreamSource(item.extras?['source']?.toString())
+    ? _streamedLyrics.of(item)
+    : _searchOnlineLyrics(item);
+
+Future<String> _searchOnlineLyrics(MediaItem item) async {
   final result = await PlatformBridge.getLyricsLRCWithSource(
     '',
     item.title,
@@ -271,6 +279,19 @@ class PlayerMetadataController extends ChangeNotifier {
       _savingLyricsSources.remove(source);
     }
     if (!_disposed && generation == _generation) notifyListeners();
+  }
+
+  /// A catalog song that streams brings no lyrics, so they are looked for
+  /// once, without being asked.
+  void _searchForStreamed(String source) {
+    if (!isStreamSource(source) ||
+        _lyricsRaw.isNotEmpty ||
+        _onlineSearchMissed ||
+        _onlineSearchFailed ||
+        _onlineInstrumental) {
+      return;
+    }
+    unawaited(searchOnline());
   }
 
   PlayerLyricsEdit? beginLyricsEdit() {
@@ -511,6 +532,7 @@ class PlayerMetadataController extends ChangeNotifier {
       }
       final pending = _replaceMetadata(_fallback);
       if (pending != null) await pending;
+      if (key == _requestKey) _searchForStreamed(source);
       return;
     }
     final path = _metadataPath(source, resolvedSource);

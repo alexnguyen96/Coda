@@ -1279,7 +1279,11 @@ class SettingsSearchCatalog {
        ],
        outside = _forPlayer(
          builtInPlayer,
-         {l10n.settingsPodcastNotice, l10n.appearancePlayerWidget},
+         {
+           l10n.settingsPodcastNotice,
+           l10n.appearancePlayerWidget,
+           l10n.outsidePictureInPicture,
+         },
          [
            SettingsSearchEntry(
              icon: Icons.interests_outlined,
@@ -1337,6 +1341,12 @@ class SettingsSearchCatalog {
              ),
            if (defaultTargetPlatform == TargetPlatform.android &&
                !isAndroidTv) ...[
+             SettingsSearchEntry(
+               icon: Icons.picture_in_picture_alt_outlined,
+               title: l10n.outsidePictureInPicture,
+               subtitle: l10n.outsidePictureInPictureSubtitle,
+               keywords: const ['pip', 'floating', 'small window', 'lyrics'],
+             ),
              SettingsSearchEntry(
                icon: Icons.widgets_outlined,
                title: l10n.appearancePlayerWidget,

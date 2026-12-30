@@ -21419,6 +21419,18 @@
   "@outsideCountPercent": {
     "description": "Choice of that setting: how much is downloaded, in percent"
   },
+  "outsideSmallWindow": "Small window",
+  "@outsideSmallWindow": {
+    "description": "Settings section about the small window over other apps (picture in picture)"
+  },
+  "outsidePictureInPicture": "Picture in picture",
+  "@outsidePictureInPicture": {
+    "description": "Setting: Android's small window over other apps. Use the name Android has for it in this language"
+  },
+  "outsidePictureInPictureSubtitle": "Leave Coda while a song plays, and a small window goes on with its cover and lyrics",
+  "@outsidePictureInPictureSubtitle": {
+    "description": "Description of the picture in picture setting"
+  },
   "outsideNotices": "Notify me about",
   "@outsideNotices": {
     "description": "Heading over switches such as Finished downloads and New versions"

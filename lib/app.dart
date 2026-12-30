@@ -60,6 +60,7 @@ import 'package:mornye/widgets/mornye_glass_preparation.dart';
 import 'package:mornye/widgets/opening/app_opening.dart';
 import 'package:mornye/widgets/paper_gray.dart';
 import 'package:mornye/widgets/playback_feedback.dart';
+import 'package:mornye/widgets/song_picture_in_picture_host.dart';
 import 'package:mornye/widgets/theme_reveal.dart';
 import 'package:mornye/widgets/tv_navigation.dart';
 
@@ -319,12 +320,16 @@ Widget buildAppContent(
       ),
     );
   }
+  Widget app = _AppMediaQuery(child: appContent);
+  if (defaultTargetPlatform == TargetPlatform.android && !isAndroidTv) {
+    app = SongPictureInPictureHost(child: app);
+  }
   return Consumer(
     builder: (context, ref, child) => PaperGray(
       on: ref.watch(themeProvider.select((theme) => theme.paperMode)),
       child: child!,
     ),
-    child: _AppMaterialMotion(child: _AppMediaQuery(child: appContent)),
+    child: _AppMaterialMotion(child: app),
   );
 }
 
