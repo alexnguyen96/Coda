@@ -53,6 +53,8 @@ use prepared::preparation_key;
 use result::{compact, failure, stopped, storage_failure, success};
 
 pub(super) use race::Rests;
+#[cfg(test)]
+pub(super) use stream_tests::Fixture;
 
 pub(super) type PreparedDownloads = BTreeMap<String, Prepared>;
 

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoTextField;
+import 'package:mornye/controllers/extension_surface_actions.dart';
+import 'package:mornye/models/extension_block.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -174,6 +176,22 @@ class _InstalledExtensionPageState
                 extension.serviceHealth.length,
               )
             : null,
+      ),
+      _CapabilityItem(
+        icon: Icons.dashboard_customize_outlined,
+        title: context.l10n.extensionAddsToApp,
+        enabled:
+            extension.hasPage || ExtensionSurface.values.any(extension.addsTo),
+      ),
+      _CapabilityItem(
+        icon: Icons.graphic_eq,
+        title: context.l10n.extensionFollowsPlayback,
+        enabled: extension.followsPlayback,
+      ),
+      _CapabilityItem(
+        icon: Icons.login,
+        title: context.l10n.extensionSignsInOnWebsites,
+        enabled: extension.signsInOnWebsites,
         showDivider: false,
       ),
     ];
@@ -347,6 +365,20 @@ class _InstalledExtensionPageState
                   ),
                 ),
               ),
+
+              if (offersExtensionPage(ref, extension))
+                SliverToBoxAdapter(
+                  child: SettingsGroup(
+                    children: [
+                      SettingsItem(
+                        icon: Icons.web_asset,
+                        title: context.l10n.extensionOpenPage,
+                        showDivider: false,
+                        onTap: () => openExtensionPage(context, extension),
+                      ),
+                    ],
+                  ),
+                ),
 
               if (extension.settings.isNotEmpty) ...[
                 SliverToBoxAdapter(

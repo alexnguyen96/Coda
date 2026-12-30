@@ -412,7 +412,7 @@ class _PermissionItem extends StatelessWidget {
   }
 }
 
-class _SettingItem extends StatefulWidget {
+class _SettingItem extends ConsumerStatefulWidget {
   final ExtensionSetting setting;
   final dynamic value;
   final bool showDivider;
@@ -433,10 +433,10 @@ class _SettingItem extends StatefulWidget {
   });
 
   @override
-  State<_SettingItem> createState() => _SettingItemState();
+  ConsumerState<_SettingItem> createState() => _SettingItemState();
 }
 
-class _SettingItemState extends State<_SettingItem> {
+class _SettingItemState extends ConsumerState<_SettingItem> {
   bool _isLoading = false;
 
   @override
@@ -604,6 +604,7 @@ class _SettingItemState extends State<_SettingItem> {
               );
             }
           }
+          if (context.mounted) await _applyReply(context, payload);
           final message = payload['message'] as String?;
           if (message != null && message.isNotEmpty && context.mounted) {
             showAppSnackBar(context, content: Text(message));
@@ -622,6 +623,28 @@ class _SettingItemState extends State<_SettingItem> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  /// An action can do what a tap on a block can. Its message is said here.
+  Future<void> _applyReply(
+    BuildContext context,
+    Map<String, dynamic> payload,
+  ) async {
+    final extension = ref
+        .read(extensionProvider)
+        .extensions
+        .where((extension) => extension.id == widget.extensionId)
+        .firstOrNull;
+    if (extension == null) return;
+    await applyExtensionReply(
+      context,
+      ref,
+      extension,
+      ExtensionReply.parse({
+        ...payload,
+        'message': null,
+      }, extensionId: extension.id),
+    );
   }
 
   void _showEditDialog(BuildContext context) {

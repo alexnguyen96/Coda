@@ -509,6 +509,16 @@ impl ExtensionManifest {
         self.capabilities.get(name) == Some(&Value::Bool(true))
     }
 
+    /// Whether this extension adds blocks to the page named `surface`.
+    pub(crate) fn offers_surface(&self, surface: Option<&str>) -> bool {
+        surface.is_some_and(|surface| {
+            self.capabilities
+                .get("surfaces")
+                .and_then(Value::as_array)
+                .is_some_and(|offered| offered.iter().any(|name| name == surface))
+        })
+    }
+
     /// Hosts the user entered in `grantsNetwork` settings. An unset value falls
     /// back to the setting's default; anything that is not an http(s) URL is ignored.
     pub fn network_grants(&self, settings: &Map<String, Value>) -> Vec<GrantedOrigin> {

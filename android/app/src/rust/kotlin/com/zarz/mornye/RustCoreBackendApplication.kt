@@ -26,7 +26,7 @@ internal fun RustCoreBackend.dispatchApplication(method: String, arguments: Any?
             return null
         }
         "customSearchWithExtension", "getExtensionHomeFeed", "getExtensionRelatedTracks",
-        "getExtensionMusicVideo", "resolveStreamByStrategy" -> {
+        "getExtensionMusicVideo", "askExtensionSurface", "resolveStreamByStrategy" -> {
             val (current, lease) = acquireRequest(string("request_id"))
             return lease.use {
                 try {
@@ -37,6 +37,8 @@ internal fun RustCoreBackend.dispatchApplication(method: String, arguments: Any?
                             current.getExtensionRelatedTracksJson(string("extension_id"), string("seeds"), string("options"), it)
                         "getExtensionMusicVideo" ->
                             current.getExtensionMusicVideoJson(string("extension_id"), string("track"), string("options"), it)
+                        "askExtensionSurface" ->
+                            current.askExtensionSurfaceJson(string("extension_id"), string("hook"), string("arguments"), it)
                         "resolveStreamByStrategy" -> current.resolveStreamByStrategyJson(string("request"), it)
                         else -> current.getExtensionHomeFeedJson(string("extension_id"), string("options"), it)
                     }

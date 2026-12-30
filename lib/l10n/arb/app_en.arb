@@ -22258,6 +22258,56 @@
   "@searchClearSearchesMessage": {
     "description": "Search tab: question before all recent searches are removed"
   },
+  "extensionAddsToApp": "Adds to Pages and Menus",
+  "@extensionAddsToApp": {
+    "description": "Capability of an extension: it shows something on the app's pages or in its menus"
+  },
+  "extensionFollowsPlayback": "Follows What You Play",
+  "@extensionFollowsPlayback": {
+    "description": "Capability of an extension: it is told which songs play"
+  },
+  "extensionSignsInOnWebsites": "Signs In on Websites",
+  "@extensionSignsInOnWebsites": {
+    "description": "Capability of an extension: it can open a website to sign in on"
+  },
+  "extensionBlocksFrom": "From {name}",
+  "@extensionBlocksFrom": {
+    "description": "Heading over what an installed extension adds to a page",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionMenu": "Extensions",
+  "@extensionMenu": {
+    "description": "Menu row that opens what the installed extensions offer for a song or collection, and the title of that sheet"
+  },
+  "extensionMenuEmpty": "Your extensions have nothing for this.",
+  "@extensionMenuEmpty": {
+    "description": "Shown in the extensions sheet of a song or collection when no extension offers anything"
+  },
+  "extensionOpenPage": "Open its page",
+  "@extensionOpenPage": {
+    "description": "Row on the settings page of an extension that opens the page the extension brings along"
+  },
+  "extensionPageFailed": "This page could not be shown.",
+  "@extensionPageFailed": {
+    "description": "Shown when the page an extension brings along cannot be shown"
+  },
+  "extensionSignInAbout": "{name} opened this website. Sign in only if you know the site.",
+  "@extensionSignInAbout": {
+    "description": "Line over a website an extension opened to sign in on",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSectionAboutExtensionBlocks": "Cards, songs and buttons your extensions add to Home",
+  "@homeSectionAboutExtensionBlocks": {
+    "description": "Edit Home line that explains the section with what extensions add"
+  },
   "homeSourceExtensions": "Extensions",
   "@homeSourceExtensions": {
     "description": "Tag on a Home section whose content is found by the installed extensions"

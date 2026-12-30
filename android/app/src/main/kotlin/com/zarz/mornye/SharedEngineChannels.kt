@@ -30,6 +30,7 @@ internal object SharedEngineChannels {
         engine.plugins.add(CodeScannerPlugin())
         engine.plugins.add(VoiceSearchPlugin())
         engine.plugins.add(PictureInPicturePlugin())
+        engine.plugins.add(ExtensionWebViewsPlugin())
         PlayerWidgetBridge.attach(context, engine)
         AppActionBridge.attach(context, engine)
         OutsideNotices.attach(context, engine)

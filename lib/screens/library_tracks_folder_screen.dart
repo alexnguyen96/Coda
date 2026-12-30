@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
@@ -1959,6 +1960,12 @@ class _TracksFolderPageState extends ConsumerState<_TracksFolderPage>
         if (isPlaylistMode) ?linkTrackTransferAction(context, ref, tracks),
         if (_keptCollection(playlist) case final collection?)
           ?linkKeepAction(context, ref, collection),
+        if (isPlaylistMode)
+          ?extensionMenuAction(
+            context,
+            ref,
+            extensionSubject(kind: 'playlist', name: title),
+          ),
       ],
       if (linkTransfers) desktopLinkTransferTrackActions(context, ref, tracks),
       [

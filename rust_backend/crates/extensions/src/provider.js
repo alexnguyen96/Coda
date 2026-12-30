@@ -12,6 +12,7 @@
     const setType = Set;
     const mapEach = Map.prototype.forEach;
     const setEach = Set.prototype.forEach;
+    const setHas = Set.prototype.has;
     const stringValue = String.prototype.valueOf;
     const numberValue = Number.prototype.valueOf;
     const booleanValue = Boolean.prototype.valueOf;
@@ -334,6 +335,9 @@
         postProcessV2: value => fields(value, [["success","b"],["new_file_path","s","newFilePath"],
             ["new_file_uri","s","newFileUri"],["error","s"],["bit_depth","i","bitDepth"],["sample_rate","i","sampleRate"]], ["success"])
     };
+    // Data the app reads itself. It stays the JSON the extension makes of it.
+    const plain = new setType(["getHomeFeed", "getBlocks", "onBlockTap", "onPlaybackEvent", "getPage", "onPageMessage", "onSignIn"]);
+    const isPlain = method => apply(setHas, plain, [method]);
     function invoke(method, args) {
         const extension = globalThis.extension;
         if (empty(extension)) return null;
@@ -402,7 +406,7 @@
         },
         parse(method, value) {
             if (empty(value)) return "{\"value\":null}";
-            if (method === "getHomeFeed") {
+            if (isPlain(method)) {
                 // The Go export marshals goja.Value directly: JSON.stringify,
                 // including toJSON/undefined semantics, without awaiting Promises.
                 try { return "{\"value\":" + (stringify(value) || "null") + "}"; }

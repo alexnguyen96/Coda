@@ -100,6 +100,7 @@ String homeSectionName(
   HomeSection.newEpisodes => l10n.homeSectionNewEpisodes,
   HomeSection.stations => l10n.homeSectionStations,
   HomeSection.friends => l10n.friends,
+  HomeSection.extensionBlocks => l10n.extensionMenu,
   HomeSection.quickPlay => l10n.homeQuickPlay,
   HomeSection.shortcuts => l10n.homeShortcuts,
   HomeSection.pins => l10n.homePinned,
@@ -142,6 +143,7 @@ String homeSectionAbout(
   HomeSection.newEpisodes => l10n.homeSectionAboutNewEpisodes,
   HomeSection.stations => l10n.homeSectionAboutStations,
   HomeSection.friends => l10n.homeSectionAboutFriends,
+  HomeSection.extensionBlocks => l10n.homeSectionAboutExtensionBlocks,
   HomeSection.quickPlay => l10n.homeSectionAboutQuickPlay,
   HomeSection.shortcuts =>
     pinsApart
@@ -196,6 +198,7 @@ IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
       HomeSection.newEpisodes => Icons.podcasts,
       HomeSection.stations => Icons.radio_outlined,
       HomeSection.friends => Icons.people_outline,
+      HomeSection.extensionBlocks => Icons.extension_outlined,
       HomeSection.quickPlay => Icons.grid_view,
       HomeSection.shortcuts => Icons.apps,
       HomeSection.pins => Icons.push_pin_outlined,

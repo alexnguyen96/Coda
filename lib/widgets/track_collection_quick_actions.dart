@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/theme/corners.dart';
@@ -416,6 +417,7 @@ List<List<ContextMenuAction>> trackOptionMenuGroups(
       ),
       hideSongMenuAction(context, ref, _hideable(track)),
       songCreditsMenuAction(context, creditedTrack(track)),
+      ?extensionMenuAction(context, ref, extensionSubjectOf(track)),
     ],
     [
       ContextMenuAction(
@@ -661,6 +663,12 @@ class _TrackOptionsSheet extends ConsumerWidget {
               label: l10n.songCredits,
               onPressed: () => _showCredits(context),
             ),
+            if (extensionMenuOffered(ref, extensionSubjectOf(track)))
+              MornyeMenuAction(
+                icon: Icons.extension_outlined,
+                label: l10n.extensionMenu,
+                onPressed: () => _showExtensions(context),
+              ),
           ],
           [
             MornyeMenuAction(
@@ -800,6 +808,13 @@ class _TrackOptionsSheet extends ConsumerWidget {
           showChevron: false,
           onTap: () => _showCredits(context),
         ),
+        if (extensionMenuOffered(ref, extensionSubjectOf(track)))
+          SettingsItem(
+            icon: Icons.extension_outlined,
+            title: context.l10n.extensionMenu,
+            showChevron: false,
+            onTap: () => _showExtensions(context),
+          ),
       ],
       [
         SettingsItem(
@@ -1031,6 +1046,12 @@ class _TrackOptionsSheet extends ConsumerWidget {
     final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.pop(context);
     unawaited(showSongCredits(root, creditedTrack(track)));
+  }
+
+  void _showExtensions(BuildContext context) {
+    final root = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    unawaited(showExtensionMenu(root, extensionSubjectOf(track)));
   }
 
   void _copyText(BuildContext context, String text) {

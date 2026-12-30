@@ -210,6 +210,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                             albums,
                           ),
                         ),
+                      ?_extensionsAction(),
                     ],
                   ],
                 ),
@@ -474,6 +475,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                             onSelected: () =>
                                 enterSelectionMode(albums.first.id),
                           ),
+                        ?_extensionsAction(),
                       ],
                     ],
                   ),
@@ -482,6 +484,17 @@ extension _ArtistScreenSections on _ArtistScreenState {
             ],
     );
   }
+
+  ContextMenuAction? _extensionsAction() => extensionMenuAction(
+    context,
+    ref,
+    extensionSubject(
+      kind: 'artist',
+      name: widget.artistName,
+      id: widget.artistId,
+      providerId: widget.extensionId ?? '',
+    ),
+  );
 
   /// The albums above the songs, newest first.
   Widget _buildAlbumCarousel(BuildContext context, List<ArtistAlbum> albums) {

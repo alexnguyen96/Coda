@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/controllers/local_track_batch_actions.dart';
 import 'package:mornye/controllers/track_redownload.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/services/link/link_protocol.dart'
     show isLinkPhoneSourceId;
 import 'package:mornye/services/local_track_redownload_service.dart';
@@ -324,6 +325,12 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
         songCreditsMenuAction(
           context,
           creditedTrack(items.single.toTrack()),
+          onDone: onDone,
+        ),
+        ?extensionMenuAction(
+          context,
+          ref,
+          extensionSubjectOf(items.single.toTrack()),
           onDone: onDone,
         ),
       ],

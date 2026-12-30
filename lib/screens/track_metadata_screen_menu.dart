@@ -12,6 +12,14 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
   ) {
     final canEditFile = _fileExists && !_isNetworkItem;
     final showPlayer = ref.read(playerUiEnabledProvider);
+    final subject = extensionSubject(
+      kind: 'track',
+      name: trackName,
+      artists: artistName,
+      album: albumName,
+      isrc: isrc ?? '',
+      seconds: duration ?? 0,
+    );
     final localItem = _localLibraryItem;
     final downloadItem = _downloadItem;
     final linkTransfers = linkTransfersAvailable(ref);
@@ -195,6 +203,14 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
           composer: composer ?? '',
         )),
       ),
+      if (extensionMenuOffered(ref, subject))
+        _MetadataOption(
+          icon: Icons.extension_outlined,
+          label: l10n.extensionMenu,
+          group: _MenuGroup.go,
+          kind: MenuKind.asks,
+          onTap: () => showExtensionMenu(screenContext, subject),
+        ),
       _MetadataOption(
         icon: Icons.copy_outlined,
         label: l10n.trackCopyFilePath,

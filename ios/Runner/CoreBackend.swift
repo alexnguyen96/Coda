@@ -713,7 +713,8 @@ final class RustCoreBackend: CoreBackend {
             defer { ownerLock.unlock() }
             try requestRegistryLocked().cancel(id: string("request_id"))
             return nil
-        case "customSearchWithExtension", "getExtensionHomeFeed", "getExtensionRelatedTracks", "getExtensionMusicVideo", "resolveStreamByStrategy":
+        case "customSearchWithExtension", "getExtensionHomeFeed", "getExtensionRelatedTracks", "getExtensionMusicVideo", "askExtensionSurface",
+             "resolveStreamByStrategy":
             let (current, lease) = try acquireRequest(string("request_id"))
             defer { lease.release() }
             if method == "customSearchWithExtension" {
@@ -724,6 +725,9 @@ final class RustCoreBackend: CoreBackend {
             }
             if method == "getExtensionMusicVideo" {
                 return try current.getExtensionMusicVideoJson(extensionId: string("extension_id"), trackJson: string("track"), optionsJson: string("options"), lease: lease)
+            }
+            if method == "askExtensionSurface" {
+                return try current.askExtensionSurfaceJson(extensionId: string("extension_id"), hook: string("hook"), argumentsJson: string("arguments"), lease: lease)
             }
             if method == "resolveStreamByStrategy" {
                 return try current.resolveStreamByStrategyJson(requestJson: string("request"), lease: lease)

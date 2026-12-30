@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/corners.dart';

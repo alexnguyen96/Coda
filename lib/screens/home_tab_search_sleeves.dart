@@ -867,7 +867,11 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
       for (final filter in behavior.filters)
         if (filter.id != 'all') (filter.id, home._searchFilterLabel(filter)),
     ];
-    if (chips.isEmpty && _entries.length < 2) return null;
+    final query = home._activeSearchInput ?? '';
+    final extended =
+        query.trim().isNotEmpty &&
+        ref.watch(extensionsAddingProvider(ExtensionSurface.search)).isNotEmpty;
+    if (chips.isEmpty && _entries.length < 2 && !extended) return null;
     return Row(
       key: _chipsKey,
       children: [
@@ -896,6 +900,13 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
             ),
           ),
         ),
+        if (extended)
+          AppIconButton(
+            icon: const Icon(Icons.extension_outlined),
+            tooltip: context.l10n.extensionMenu,
+            onPressed: () =>
+                unawaited(showExtensionSearch(home.context, query)),
+          ),
         if (_entries.length > 1)
           AppIconButton(
             icon: const Icon(Icons.sort),

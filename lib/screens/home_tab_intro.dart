@@ -675,6 +675,10 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
       final friends = reads(HomeSection.friends) && !offline
           ? shelf(loads, friendListensProvider) ?? const <FriendListen>[]
           : const <FriendListen>[];
+      final hasExtensionBlocks =
+          reads(HomeSection.extensionBlocks) &&
+          !offline &&
+          ref.watch(extensionsOnHomeProvider);
       void showFriends() =>
           pushPage<void>(context, (_) => const FriendsScreen());
       final readsUnfinished = reads(HomeSection.unfinished);
@@ -856,6 +860,10 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
                 for (final friend in friends)
                   _homeFriendCover(context, ref, friend),
               ],
+            ),
+          if (hasExtensionBlocks)
+            HomeSection.extensionBlocks: const ExtensionBlocks(
+              surface: ExtensionSurface.home,
             ),
           if (readsUnfinished && _HomeUnfinishedSection.hasContent(ref))
             HomeSection.unfinished: _HomeUnfinishedSection(
@@ -1057,6 +1065,10 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
               friends: friends,
               inset: mornye ? inset + 8 : inset,
             ),
+          ),
+        if (hasExtensionBlocks)
+          HomeSection.extensionBlocks: const ExtensionBlocks(
+            surface: ExtensionSurface.home,
           ),
         if (readsUnfinished && _HomeUnfinishedSection.hasContent(ref))
           HomeSection.unfinished: _HomeUnfinishedSection(
@@ -1538,6 +1550,7 @@ const _homeStandingSections = {
   HomeSection.newEpisodes,
   HomeSection.stations,
   HomeSection.friends,
+  HomeSection.extensionBlocks,
 };
 
 /// Whether Home had music when it last stood complete.

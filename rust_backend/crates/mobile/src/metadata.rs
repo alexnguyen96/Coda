@@ -73,6 +73,25 @@ impl ExtensionManager {
             .map_err(ExtensionManagerError::Operation)
     }
 
+    /// What an extension adds to a page of the app, or how it takes a tap, a
+    /// playback event or a message of its own page; `null` for nothing.
+    pub fn ask_extension_surface_json(
+        &self,
+        extension_id: String,
+        hook: String,
+        arguments_json: String,
+        lease: Option<Arc<RequestLease>>,
+    ) -> Result<String, ExtensionManagerError> {
+        self.inner
+            .ask_extension_surface_json(
+                &extension_id,
+                &hook,
+                &arguments_json,
+                lease.map(|lease| Arc::clone(&lease.inner)),
+            )
+            .map_err(ExtensionManagerError::Operation)
+    }
+
     /// Finds the address a song streams from. A song that no extension can
     /// play, or a cancelled lease, is a JSON reply with `success` false.
     pub fn resolve_stream_by_strategy_json(

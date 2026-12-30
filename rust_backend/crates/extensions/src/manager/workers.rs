@@ -97,6 +97,42 @@ impl Worker<'_> {
         self.provider_method("getMusicVideo", arguments, timeout_ms, lease)
     }
 
+    /// The answer of a method that adds something to the app's own pages, as
+    /// the JSON the extension made of it.
+    pub(crate) fn surface(
+        &mut self,
+        method: &str,
+        arguments: &str,
+        timeout_ms: u64,
+        lease: &Arc<RequestLease>,
+    ) -> Result<String, ManagerError> {
+        self.0.healthy = false;
+        let response = self
+            .0
+            .runtime
+            .call_provider_operation(
+                method,
+                arguments,
+                Some(Arc::clone(lease)),
+                timeout_ms.max(1),
+                String::new(),
+            )
+            .map_err(|failure| match failure {
+                ExtensionError::Timeout => error(format!(
+                    "{method} timeout: extension took too long to respond"
+                )),
+                ExtensionError::Cancelled(cause) => error(cause.to_string()),
+                other => cause(&format!("{method} failed"), other),
+            })?;
+        let response: Value =
+            serde_json::from_str(&response).map_err(|failure| error(failure.to_string()))?;
+        self.0.healthy = true;
+        if let Some(message) = response.get("parseError").and_then(Value::as_str) {
+            return Err(error(format!("failed to read {method}: {message}")));
+        }
+        Ok(response["value"].to_string())
+    }
+
     fn provider_method(
         &mut self,
         method: &str,

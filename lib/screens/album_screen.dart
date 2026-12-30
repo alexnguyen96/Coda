@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/library_save.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/saved_albums_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -733,6 +734,17 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       kind: MenuKind.asks,
       onSelected: () => _showShareSheet(context, tracks, artistName),
     );
+    ContextMenuAction? extensions() => extensionMenuAction(
+      context,
+      ref,
+      extensionSubject(
+        kind: 'album',
+        name: albumName,
+        id: widget.albumId,
+        providerId: _albumSource ?? '',
+        artists: _albumArtists(tracks, artistName),
+      ),
+    );
     final actions = isSelectionMode
         ? null
         : CollectionHeaderActions(
@@ -869,6 +881,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                       service: _recommendedDownloadService(),
                     ),
                     openInOtherServices(),
+                    ?extensions(),
                   ],
                 )
               else
@@ -900,6 +913,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                           ?onDesktop,
                           ?_transferAlbum(tracks, artistName),
                           openInOtherServices(),
+                          ?extensions(),
                         ],
                       ),
                     );

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/models/extension_block.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/song_credits_provider.dart';
 import 'package:mornye/services/playback_metadata.dart';
 import 'package:mornye/services/song_credits.dart';
@@ -154,6 +156,16 @@ class _SongCreditsList extends ConsumerWidget {
               ),
             ),
         ],
+        ExtensionBlocks(
+          surface: ExtensionSurface.song,
+          about: extensionSubject(
+            kind: 'track',
+            name: song.title,
+            artists: song.artist,
+            isrc: song.isrc,
+            seconds: song.seconds,
+          ),
+        ),
       ],
     );
   }

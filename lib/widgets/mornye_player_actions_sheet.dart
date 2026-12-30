@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_clip_provider.dart';
@@ -294,6 +295,17 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
               context.l10n.songCredits,
               CupertinoIcons.person_2,
             ),
+            if (extensionMenuOffered(
+              ref,
+              extensionSubjectOfPlaying(mediaItem),
+              playing: true,
+            ))
+              _action(
+                context,
+                'extensions',
+                context.l10n.extensionMenu,
+                Icons.extension_outlined,
+              ),
             if (mediaItem.artUri != null && !context.isCoda)
               _action(
                 context,

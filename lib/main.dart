@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:mornye/controllers/extension_playback_host.dart';
 import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/services/audio_file_open_service.dart';
 import 'package:audio_service/audio_service.dart' show AudioService;
@@ -808,6 +809,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       }
       PlatformBridge.beforeLyricsSearch = ref.read(spotifyLyricsProvider).ready;
       ref.read(spotifyConnectProvider);
+      ref.listenManual(extensionPlaybackHostProvider, (_, _) {});
       _initializeAppServices();
       _initializeExtensions();
       _initializeDeferredProviders();

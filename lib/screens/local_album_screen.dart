@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -433,6 +434,17 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
             hasMotion: hasMotion,
           ),
           albumGapMenuActions(context, ref, _gap),
+          [
+            ?extensionMenuAction(
+              context,
+              ref,
+              extensionSubject(
+                kind: 'album',
+                name: widget.albumName,
+                artists: widget.artistName,
+              ),
+            ),
+          ],
           ?transfers,
         ],
       ),

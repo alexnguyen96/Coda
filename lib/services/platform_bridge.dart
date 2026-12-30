@@ -2734,6 +2734,23 @@ class PlatformBridge {
     return _decodeNullableMapResultAsync(result, 'getExtensionMusicVideo');
   }
 
+  /// Asks an extension what it adds to the app: `hook` is `blocks`, `tap`,
+  /// `playback`, `page` or `message`, and [arguments] are those of its method.
+  /// The answer is decoded JSON, null for nothing.
+  static Future<Object?> askExtensionSurface(
+    String extensionId,
+    String hook,
+    List<Object?> arguments,
+  ) async {
+    final result = await _channel.invokeMethod('askExtensionSurface', {
+      'extension_id': extensionId,
+      'hook': hook,
+      'arguments': jsonEncode(arguments),
+      'request_id': _nextExtensionRequestId('surface', extensionId),
+    });
+    return result is String ? jsonDecode(result) : result;
+  }
+
   static Future<Map<String, dynamic>?> handleURLWithExtension(
     String url,
   ) async {

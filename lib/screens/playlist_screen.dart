@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/catalog_track_selection.dart';
 import 'package:mornye/controllers/library_save.dart';
 import 'package:mornye/controllers/track_history_snapshot.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/device_transfer_sheet.dart';
@@ -537,6 +538,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                 service: _recommendedDownloadService(),
                 playlistName: _playlistName,
               ),
+              ?_extensions(),
             ],
           )
         else
@@ -565,7 +567,11 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                   find: _findable
                       ? collectionFindAction(context, _openFind)
                       : null,
-                  otherActions: () => [?onDesktop, ?_transferPlaylist()],
+                  otherActions: () => [
+                    ?onDesktop,
+                    ?_transferPlaylist(),
+                    ?_extensions(),
+                  ],
                 ),
               );
             },
@@ -586,6 +592,17 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     title: _playlistName,
     id: 'catalog-playlist:${widget.metadataProviderId}:${widget.playlistId ?? _playlistName}',
   ));
+
+  ContextMenuAction? _extensions() => extensionMenuAction(
+    context,
+    ref,
+    extensionSubject(
+      kind: 'playlist',
+      name: _playlistName,
+      id: _savedId.id,
+      providerId: _savedId.source ?? '',
+    ),
+  );
 
   void _sharePlaylist(BuildContext button) =>
       sharePlaylist(button, name: _playlistName, tracks: _tracks);

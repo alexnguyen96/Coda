@@ -10,6 +10,9 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/found_song.dart';
 import 'package:mornye/models/friend_listen.dart';
+import 'package:mornye/models/extension_block.dart';
+import 'package:mornye/providers/extension_surfaces_provider.dart';
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/friend_listens_provider.dart';
 import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/screens/friends_screen.dart';
@@ -2044,37 +2047,48 @@ class _HomeTabState extends ConsumerState<HomeTab>
             error != null ||
             hasActiveSearchSurface;
 
-        return SliverMainAxisGroup(
-          slivers: coverLayout
-              ? _buildWideSearchResults(
-                  searchFilters: ref.watch(_searchFiltersProvider),
-                  tracks: tracks,
-                  isLoading: isLoading,
-                  error: error,
-                  colorScheme: colorScheme,
-                  hasResults: hasResults,
-                  showEmptySearchResult: showEmptySearchResult,
-                  showLocalLibraryIndicator: showLocalLibraryIndicator,
-                )
-              : _buildSearchResults(
-                  tracks: tracks,
-                  isLoading: isLoading,
-                  error: error,
-                  colorScheme: colorScheme,
-                  hasResults: hasResults,
-                  showEmptySearchResult: showEmptySearchResult,
-                  searchExtensionId: ref.watch(
-                    trackProvider.select((s) => s.searchExtensionId),
-                  ),
-                  showLocalLibraryIndicator: showLocalLibraryIndicator,
-                  thumbnailSizesByExtensionId: _getThumbnailSizesByExtensionId(
-                    ref.watch(extensionProvider.select((s) => s.extensions)),
-                  ),
-                  toolsBesideFilters: wide,
-                  filters: _codaLook(context)
-                      ? ref.watch(_searchFiltersProvider)
-                      : null,
+        final results = coverLayout
+            ? _buildWideSearchResults(
+                searchFilters: ref.watch(_searchFiltersProvider),
+                tracks: tracks,
+                isLoading: isLoading,
+                error: error,
+                colorScheme: colorScheme,
+                hasResults: hasResults,
+                showEmptySearchResult: showEmptySearchResult,
+                showLocalLibraryIndicator: showLocalLibraryIndicator,
+              )
+            : _buildSearchResults(
+                tracks: tracks,
+                isLoading: isLoading,
+                error: error,
+                colorScheme: colorScheme,
+                hasResults: hasResults,
+                showEmptySearchResult: showEmptySearchResult,
+                searchExtensionId: ref.watch(
+                  trackProvider.select((s) => s.searchExtensionId),
                 ),
+                showLocalLibraryIndicator: showLocalLibraryIndicator,
+                thumbnailSizesByExtensionId: _getThumbnailSizesByExtensionId(
+                  ref.watch(extensionProvider.select((s) => s.extensions)),
+                ),
+                toolsBesideFilters: wide,
+                filters: _codaLook(context)
+                    ? ref.watch(_searchFiltersProvider)
+                    : null,
+              );
+        final query = _activeSearchInput ?? '';
+        return SliverMainAxisGroup(
+          slivers: [
+            ...results,
+            if (query.trim().isNotEmpty && !isLoading)
+              SliverToBoxAdapter(
+                child: ExtensionBlocks(
+                  surface: ExtensionSurface.search,
+                  about: extensionSearch(query),
+                ),
+              ),
+          ],
         );
       },
     );

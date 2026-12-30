@@ -18,6 +18,7 @@
 		D11A4E000000000000000001 /* LinkHostPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A4E000000000000000002 /* LinkHostPlugin.swift */; };
 		C0DE5CA90000000000000001 /* CodeScannerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5CA90000000000000002 /* CodeScannerPlugin.swift */; };
 		C0DE501C0000000000000001 /* VoiceSearchPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE501C0000000000000002 /* VoiceSearchPlugin.swift */; };
+		C0DEEB1E0000000000000001 /* ExtensionWebViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DEEB1E0000000000000002 /* ExtensionWebViews.swift */; };
 		A0D100000000000000000001 /* AudioOutputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000002 /* AudioOutputView.swift */; };
 		A0D100000000000000000003 /* MusicHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000004 /* MusicHaptics.swift */; };
 		F59500000000000000000011 /* PlayerWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59500000000000000000001 /* PlayerWidgetState.swift */; };
@@ -121,6 +122,7 @@
 		D11A4E000000000000000002 /* LinkHostPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkHostPlugin.swift; sourceTree = "<group>"; };
 		C0DE5CA90000000000000002 /* CodeScannerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeScannerPlugin.swift; sourceTree = "<group>"; };
 		C0DE501C0000000000000002 /* VoiceSearchPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSearchPlugin.swift; sourceTree = "<group>"; };
+		C0DEEB1E0000000000000002 /* ExtensionWebViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionWebViews.swift; sourceTree = "<group>"; };
 		A0D100000000000000000002 /* AudioOutputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutputView.swift; sourceTree = "<group>"; };
 		A0D100000000000000000004 /* MusicHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicHaptics.swift; sourceTree = "<group>"; };
 		F59500000000000000000009 /* PlayerWidget.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = PlayerWidget.xcconfig; sourceTree = "<group>"; };
@@ -309,6 +311,7 @@
 				D11A4E000000000000000002 /* LinkHostPlugin.swift */,
 				C0DE5CA90000000000000002 /* CodeScannerPlugin.swift */,
 				C0DE501C0000000000000002 /* VoiceSearchPlugin.swift */,
+				C0DEEB1E0000000000000002 /* ExtensionWebViews.swift */,
 				F59500000000000000000007 /* Runner.entitlements */,
 				C03400000000000000000002 /* CoreBackend.swift */,
 				D08A594730CF000100000002 /* DownloadProgressSubscription.swift */,
@@ -605,6 +608,7 @@
 				D11A4E000000000000000001 /* LinkHostPlugin.swift in Sources */,
 				C0DE5CA90000000000000001 /* CodeScannerPlugin.swift in Sources */,
 				C0DE501C0000000000000001 /* VoiceSearchPlugin.swift in Sources */,
+				C0DEEB1E0000000000000001 /* ExtensionWebViews.swift in Sources */,
 				C03400000000000000000001 /* CoreBackend.swift in Sources */,
 				D08A594730CF000100000001 /* DownloadProgressSubscription.swift in Sources */,
 				A11CE0012F00000000000001 /* ExtensionCallbackParser.swift in Sources */,

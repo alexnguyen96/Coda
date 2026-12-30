@@ -5,7 +5,7 @@ use super::*;
 use crate::RuntimeLimits;
 use mornye_core::cancellation::{CancellationDomain, CancellationRegistry};
 
-pub(super) struct Fixture {
+pub(in crate::backend) struct Fixture {
     pub backend: Backend,
     _directory: tempfile::TempDir,
 }

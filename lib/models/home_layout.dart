@@ -60,6 +60,9 @@ enum HomeSection {
   /// What the people the listener follows at a linked service played last.
   friends,
 
+  /// What the installed extensions add.
+  extensionBlocks,
+
   /// Loose ends of the collection: wishlist, albums with gaps and the like.
   unfinished,
   recommended,
@@ -84,7 +87,7 @@ enum HomeSection {
   HomeSource get source => switch (this) {
     _ when lastfm != null => HomeSource.lastfm,
     // Found by asking the installed extensions.
-    recommended || newReleases => HomeSource.extensions,
+    recommended || newReleases || extensionBlocks => HomeSource.extensions,
     friends => HomeSource.friends,
     _ => HomeSource.mornye,
   };

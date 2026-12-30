@@ -13,6 +13,7 @@ import 'package:mornye/controllers/player_track_navigation.dart';
 import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart' show playerCoverFadeStart;
+import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
@@ -2393,6 +2394,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           playingSongToCredit(mediaItem, tags: _trackMetadata.metadata),
         );
         break;
+      case 'extensions':
+        await showExtensionMenu(
+          context,
+          extensionSubjectOfPlaying(mediaItem),
+          playing: true,
+        );
+        break;
       case 'details':
         await showPlayerDetailsSheet(
           context,
@@ -2504,6 +2512,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       [
         _MoreRow('details', Icons.info_outline, l10n.nowPlayingDetails),
         _MoreRow('credits', Icons.groups_outlined, l10n.songCredits),
+        if (extensionMenuOffered(
+          ref,
+          extensionSubjectOfPlaying(mediaItem),
+          playing: true,
+        ))
+          _MoreRow('extensions', Icons.extension_outlined, l10n.extensionMenu),
         if (mediaItem.artUri != null)
           _MoreRow('viewCover', Icons.image_outlined, l10n.coverViewerOpen),
         if (!widget.embedded && ref.read(songClipAvailableProvider)) ...[
@@ -2748,7 +2762,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             playbackGainLabel(l10n, 0),
       ),
       'loop' => (MenuKind.hostedValue, row.subtitle ?? off),
-      'details' || 'credits' || 'meaning' => (MenuKind.asks, null),
+      'details' ||
+      'credits' ||
+      'extensions' ||
+      'meaning' => (MenuKind.asks, null),
       _ => (null, null),
     };
     return ContextMenuAction(

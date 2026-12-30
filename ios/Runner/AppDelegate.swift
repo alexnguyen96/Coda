@@ -278,6 +278,10 @@ import UniformTypeIdentifiers
         linkHost = LinkHostPlugin(messenger: messenger)
         codeScanner = CodeScannerPlugin(messenger: messenger) { [weak self] in self?.activeWindow }
         voiceSearch = VoiceSearchPlugin(messenger: messenger)
+        registry.registrar(forPlugin: "ExtensionWebViews")?.register(
+            ExtensionWebViewFactory(messenger: messenger),
+            withId: ExtensionWebViewFactory.viewType
+        )
     }
 
     /// The window of the foreground scene. Under the UIScene lifecycle the

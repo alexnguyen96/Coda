@@ -10,6 +10,7 @@ mod musicbrainz;
 mod provider_metadata;
 mod reenrich;
 mod share;
+mod surfaces;
 mod tags;
 
 pub use cover::{LIBRARY_COVER_REGENERATE_MARKER, library_cover_is_current, library_cover_stem};
