@@ -1359,6 +1359,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
     state.copyWith(streamQualityMobile: streamQualityMobileFromJson(quality)),
   );
 
+  void setStreamedSongsKept(int gigabytes) => _commit(
+    state.copyWith(streamedSongsKept: streamedSongsKeptFromJson(gigabytes)),
+  );
+
   void setLibrarySongTap(String mode) => _commit(
     state.copyWith(
       librarySongTap: mode == AppSettings.librarySongTapPlay

@@ -161,6 +161,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(settings().streamQualityMobile, AppSettings.streamQualityBest);
+    await tester.tap(find.text('5 GB').first);
+    await tester.pumpAndSettle();
+    expect(settings().streamedSongsKept, 5);
 
     container.read(settingsProvider.notifier).setPlayerMode('external');
     await tester.pumpAndSettle();

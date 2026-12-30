@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/music_player_runtime.dart';
@@ -5,6 +7,7 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/icy.dart';
 import 'package:mornye/services/streaming/open_http.dart';
+import 'package:mornye/services/streaming/song_copies.dart';
 import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/services/streaming/song_stream_resolver.dart';
 import 'package:mornye/services/streaming/stream_playlist.dart';
@@ -78,17 +81,20 @@ class RelayStreamGateway implements SongStreamGateway {
     StreamRelay? relay,
     StreamResolver? resolver,
     SongStreamResolver? songs,
-  }) : this._(http ?? OpenHttp(), relay, resolver, songs);
+    SongCopies? copies,
+  }) : this._(http ?? OpenHttp(), relay, resolver, songs, copies);
 
   RelayStreamGateway._(
     OpenHttp http,
     StreamRelay? relay,
     StreamResolver? resolver,
     SongStreamResolver? songs,
+    SongCopies? copies,
   ) : _http = http,
       _relay = relay ?? StreamRelay(http: http),
       _resolver = resolver ?? StreamResolver(http: http),
-      songs = songs ?? SongStreamResolver.instance;
+      songs = songs ?? SongStreamResolver.instance,
+      copies = copies ?? SongCopies.instance;
 
   static RelayStreamGateway? _installed;
 
@@ -108,6 +114,9 @@ class RelayStreamGateway implements SongStreamGateway {
   /// Finds where catalog songs stream from.
   final SongStreamResolver songs;
 
+  /// The songs kept since they streamed.
+  final SongCopies copies;
+
   /// The songs the player waits for, not those found ahead of time.
   static const _player = Object();
 
@@ -117,15 +126,7 @@ class RelayStreamGateway implements SongStreamGateway {
   /// engine gets the address as it is (through the relay for http).
   @override
   Future<String> open(PlayableMedia media) async {
-    if (media.isStreamed) {
-      final stream = await songs.resolve(media, owner: _player);
-      final url = await _relay.openSong(
-        media.id,
-        stream,
-        renew: (refused) => songs.renew(media, refused),
-      );
-      return url.toString();
-    }
+    if (media.isStreamed) return (await _openSong(media)).toString();
     final url = _webUrl(media.source);
     if (url == null) return media.source;
     switch (media.kind) {
@@ -151,6 +152,42 @@ class RelayStreamGateway implements SongStreamGateway {
     }
   }
 
+  Future<Uri> _openSong(PlayableMedia media) async {
+    final plan = await _planFor(media);
+    if (plan != null) {
+      final copy = await copies.find(media.source, plan: plan);
+      if (copy != null) return _relay.openCopy(media.id, copy);
+    }
+    final SongStream stream;
+    try {
+      stream = await songs.resolve(media, owner: _player);
+    } on SongStreamException catch (error) {
+      if (error.failure == SongStreamFailure.cancelled) rethrow;
+      final copy = await copies.find(media.source);
+      if (copy == null) rethrow;
+      return _relay.openCopy(media.id, copy);
+    }
+    return _relay.openSong(
+      media.id,
+      stream,
+      renew: (refused) => songs.renew(media, refused),
+      keep: plan == null
+          ? null
+          : copies.write(media.source, stream, plan.quality),
+    );
+  }
+
+  /// How [media] is asked for; null while no copies are kept, or when it
+  /// cannot be asked for.
+  Future<SongStreamPlan?> _planFor(PlayableMedia media) async {
+    if (copies.maxBytes <= 0) return null;
+    try {
+      return await songs.plan(media);
+    } on SongStreamException {
+      return null;
+    }
+  }
+
   @override
   Future<void> close(String mediaId) => _relay.close(mediaId);
 
@@ -160,8 +197,32 @@ class RelayStreamGateway implements SongStreamGateway {
   @override
   set casting(bool value) => songs.casting = value;
 
+  int _ahead = 0;
+
   @override
-  void prepareAhead(List<PlayableMedia> songs) => this.songs.prepare(songs);
+  void prepareAhead(List<PlayableMedia> songs) {
+    final asked = ++_ahead;
+    if (songs.any((song) => copies.holds(song.source))) {
+      unawaited(_prepareMissing(songs, () => asked == _ahead));
+    } else {
+      this.songs.prepare(songs);
+    }
+  }
+
+  /// Looks up those of [songs] no copy plays for.
+  Future<void> _prepareMissing(
+    List<PlayableMedia> songs,
+    bool Function() current,
+  ) async {
+    final missing = <PlayableMedia>[];
+    for (final song in songs) {
+      final plan = await _planFor(song);
+      if (plan == null || await copies.find(song.source, plan: plan) == null) {
+        missing.add(song);
+      }
+    }
+    if (current()) this.songs.prepare(missing);
+  }
 
   @override
   void abandon({String? keep}) => songs.release(
@@ -175,6 +236,10 @@ class RelayStreamGateway implements SongStreamGateway {
 
   @override
   void reject(String address) {
+    if (_relay.copyAt(address) case final copy?) {
+      unawaited(copies.remove(copy.source));
+    }
+    if (_relay.isCopy(address)) return;
     if (_relay.songAt(address) case final stream?) songs.reject(stream);
   }
 

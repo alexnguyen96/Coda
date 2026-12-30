@@ -103,6 +103,12 @@ String streamQualityMobileFromJson(Object? value) =>
     ? value! as String
     : AppSettings.streamQualityStandard;
 
+/// How many GB of streamed songs are kept to play again; none for zero.
+const streamedSongsKeptChoices = [0, 1, 2, 5];
+
+int streamedSongsKeptFromJson(Object? value) =>
+    streamedSongsKeptChoices.contains(value) ? value! as int : 1;
+
 /// Volume levels, in percent, above which the volume bar can ask first.
 const loudVolumeLevels = [60, 70, 80, 90];
 
@@ -574,6 +580,10 @@ class AppSettings {
   final String streamQualityWifi;
   @JsonKey(fromJson: streamQualityMobileFromJson)
   final String streamQualityMobile;
+
+  /// One of [streamedSongsKeptChoices].
+  @JsonKey(fromJson: streamedSongsKeptFromJson)
+  final int streamedSongsKept;
   final bool askQualityBeforeDownload;
   final bool enableLogging;
   final bool useExtensionProviders;
@@ -971,6 +981,7 @@ class AppSettings {
     this.songTapMode = AppSettings.songTapStream,
     this.streamQualityWifi = AppSettings.streamQualityBest,
     this.streamQualityMobile = AppSettings.streamQualityStandard,
+    this.streamedSongsKept = 1,
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
     this.useExtensionProviders = true,
@@ -1239,6 +1250,7 @@ class AppSettings {
     String? songTapMode,
     String? streamQualityWifi,
     String? streamQualityMobile,
+    int? streamedSongsKept,
     bool? askQualityBeforeDownload,
     bool? enableLogging,
     bool? useExtensionProviders,
@@ -1497,6 +1509,7 @@ class AppSettings {
       songTapMode: songTapMode ?? this.songTapMode,
       streamQualityWifi: streamQualityWifi ?? this.streamQualityWifi,
       streamQualityMobile: streamQualityMobile ?? this.streamQualityMobile,
+      streamedSongsKept: streamedSongsKept ?? this.streamedSongsKept,
       askQualityBeforeDownload:
           askQualityBeforeDownload ?? this.askQualityBeforeDownload,
       enableLogging: enableLogging ?? this.enableLogging,

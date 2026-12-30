@@ -220,6 +220,9 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   streamQualityMobile: json['streamQualityMobile'] == null
       ? AppSettings.streamQualityStandard
       : streamQualityMobileFromJson(json['streamQualityMobile']),
+  streamedSongsKept: json['streamedSongsKept'] == null
+      ? 1
+      : streamedSongsKeptFromJson(json['streamedSongsKept']),
   askQualityBeforeDownload: json['askQualityBeforeDownload'] as bool? ?? true,
   enableLogging: json['enableLogging'] as bool? ?? false,
   useExtensionProviders: json['useExtensionProviders'] as bool? ?? true,
@@ -521,6 +524,7 @@ Map<String, dynamic> _$AppSettingsToJson(
   'songTapMode': instance.songTapMode,
   'streamQualityWifi': instance.streamQualityWifi,
   'streamQualityMobile': instance.streamQualityMobile,
+  'streamedSongsKept': instance.streamedSongsKept,
   'askQualityBeforeDownload': instance.askQualityBeforeDownload,
   'enableLogging': instance.enableLogging,
   'useExtensionProviders': instance.useExtensionProviders,

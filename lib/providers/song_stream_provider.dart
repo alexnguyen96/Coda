@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_source_provider.dart';
 import 'package:mornye/services/network_stream_quality.dart';
+import 'package:mornye/services/streaming/song_copies.dart';
 import 'package:mornye/services/streaming/song_stream_resolver.dart';
 
 /// Finds where catalog songs stream from, with the app's extensions and
@@ -19,6 +22,12 @@ final songStreamsProvider = Provider<SongStreamResolver>((ref) {
         extensions: container.read(extensionProvider),
       );
     }),
+  );
+  ref.listen(
+    settingsProvider.select((settings) => settings.streamedSongsKept),
+    (_, gigabytes) =>
+        unawaited(SongCopies.instance.resize(gigabytes * 1024 * 1024 * 1024)),
+    fireImmediately: true,
   );
   // Read for each song, as the connection changes while a list plays.
   SongStreamResolver.instance.choose = (media) async {

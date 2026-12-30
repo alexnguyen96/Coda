@@ -22,6 +22,10 @@ typedef SongStreamContext = ({AppSettings settings, ExtensionState extensions});
 /// the order of downloads decides.
 typedef SongStreamChoice = ({String quality, String? provider});
 
+/// The quality a song is asked for in, and the extensions, the first asked
+/// first.
+typedef SongStreamPlan = ({String quality, List<String> providers});
+
 /// Finds where songs stream from: one question per song however many ask,
 /// answers kept while they work, and a source that just failed asked last.
 class SongStreamResolver {
@@ -152,7 +156,20 @@ class SongStreamResolver {
     }
   }
 
-  Future<(SongStreamRequest, String)> _request(
+  /// How [media] is asked for now, whatever failed lately. Throws
+  /// [SongStreamException] when no extension streams.
+  Future<SongStreamPlan> plan(PlayableMedia media) async {
+    final (build, choice) = await _builder(media);
+    return (quality: choice.quality, providers: _usual(build).providers);
+  }
+
+  /// The request in the usual order. Kept answers belong to it, whatever
+  /// rests now.
+  static SongStreamRequest _usual(_Build build) =>
+      build(const {}) ??
+      (throw const SongStreamException(SongStreamFailure.noProvider));
+
+  Future<(_Build, SongStreamChoice)> _builder(
     PlayableMedia media, {
     String? only,
     String? quality,
@@ -168,21 +185,28 @@ class SongStreamResolver {
     final choice = quality != null
         ? (quality: quality, provider: only)
         : await choose(media);
-    SongStreamRequest? build(Set<String> resting) => SongStreamRequest.of(
-      media,
-      settings: settings,
-      extensions: extensions,
-      containers: songStreamContainers(isIOS: isIOS, casting: casting),
-      quality: choice.quality,
-      provider: choice.provider,
-      only: only != null,
-      resting: resting,
+    return (
+      (Set<String> resting) => SongStreamRequest.of(
+        media,
+        settings: settings,
+        extensions: extensions,
+        containers: songStreamContainers(isIOS: isIOS, casting: casting),
+        quality: choice.quality,
+        provider: choice.provider,
+        only: only != null,
+        resting: resting,
+      ),
+      choice,
     );
-    // Kept answers belong to the usual order, whatever rests now.
-    final usual = build(const {});
-    if (usual == null) {
-      throw const SongStreamException(SongStreamFailure.noProvider);
-    }
+  }
+
+  Future<(SongStreamRequest, String)> _request(
+    PlayableMedia media, {
+    String? only,
+    String? quality,
+  }) async {
+    final (build, choice) = await _builder(media, only: only, quality: quality);
+    final usual = _usual(build);
     final key = [
       media.source,
       choice.quality,
@@ -416,6 +440,8 @@ class SongStreamResolver {
     }
   }
 }
+
+typedef _Build = SongStreamRequest? Function(Set<String> resting);
 
 /// Someone waiting for the address of [media].
 class _Lookup {

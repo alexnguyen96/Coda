@@ -19,19 +19,30 @@ extension SongStreamRelay on StreamRelay {
   /// Starts a session for [stream] and returns the URL an engine opens. Two
   /// sessions of one song run side by side, as when it is queued again after
   /// itself; [StreamRelay.close] ends each by its URL. [renew] finds the
-  /// song's address again.
+  /// song's address again. What is read also goes to [keep].
   Future<Uri> openSong(
     String mediaId,
     SongStream stream, {
     required SongStreamRenewal renew,
-  }) {
-    final session = _SongSession(
+    SongCopyWriter? keep,
+  }) => _openSong(
+    _SongSession(mediaId, StreamRelay._token(), stream, renew, this)
+      ..keep = keep,
+  );
+
+  /// Starts a session for a song kept whole.
+  Future<Uri> openCopy(String mediaId, SongCopy copy) => _openSong(
+    _SongSession(
       mediaId,
       StreamRelay._token(),
-      stream,
-      renew,
+      copy.stream,
+      (_) => throw const SongStreamException(SongStreamFailure.notFound),
       this,
-    );
+    ).._copy = copy,
+  );
+
+  Future<Uri> _openSong(_SongSession session) {
+    final stream = session.stream;
     if (stream.isHls) session.parts.register(stream.url, true);
     _sessions[session.token] = session;
     return _local(
@@ -51,11 +62,18 @@ extension SongStreamRelay on StreamRelay {
   /// What the session at [url] reads now.
   SongStream? songAt(String url) => _songAt(url)?.stream;
 
+  /// The copy the session at [url] reads from, or made.
+  SongCopy? copyAt(String url) => _songAt(url)?.copy;
+
+  /// Whether the session at [url] never asked a host.
+  bool isCopy(String url) => _songAt(url)?._copy != null;
+
   Future<void> _serveSong(
     HttpRequest request,
     _SongSession session,
     List<String> segments,
   ) async {
+    if (session.copy case final copy?) return _serveCopy(request, copy);
     if (!session.stream.isHls) return _serveRemote(request, _SongFile(session));
     final name = segments.length < 2 ? '' : segments[1];
     final id = name == StreamRelay._songPlaylistName
@@ -83,6 +101,46 @@ extension SongStreamRelay on StreamRelay {
         await out.close();
       } catch (_) {}
     }
+  }
+
+  static Future<void> _serveCopy(HttpRequest request, SongCopy copy) async {
+    final out = request.response;
+    try {
+      final file = await copy.file.open();
+      await file.close();
+    } on FileSystemException {
+      // The system cleared it; opening the song again streams it.
+      return StreamRelay._refuse(out, HttpStatus.notFound);
+    }
+    final last = copy.size - 1;
+    final range = _ByteRange.parse(
+      request.headers.value(HttpHeaders.rangeHeader),
+    );
+    var from = range?.start ?? 0;
+    if (from < 0) from = max(0, copy.size + from);
+    if (from > last) {
+      out.headers.set(HttpHeaders.contentRangeHeader, 'bytes */${copy.size}');
+      return StreamRelay._refuse(out, HttpStatus.requestedRangeNotSatisfiable);
+    }
+    final to = min(range?.end ?? last, last);
+    if (range != null) {
+      out.statusCode = HttpStatus.partialContent;
+      out.headers.set(
+        HttpHeaders.contentRangeHeader,
+        'bytes $from-$to/${copy.size}',
+      );
+    }
+    out.headers
+      ..set(HttpHeaders.acceptRangesHeader, 'bytes')
+      ..set(
+        HttpHeaders.contentTypeHeader,
+        copy.stream.contentType ?? 'application/octet-stream',
+      );
+    out.contentLength = to - from + 1;
+    if (request.method != 'HEAD') {
+      await out.addStream(copy.file.openRead(from, to + 1));
+    }
+    await out.close();
   }
 
   /// Reads playlist [id], with the address found again when it is refused.
@@ -251,6 +309,7 @@ extension SongStreamRelay on StreamRelay {
             continue;
           }
           if (!await StreamRelay._send(target, pipe, bytes)) return;
+          await remote.keep(at, bytes);
           at += bytes.length;
           steady += bytes.length;
           if (steady >= steadyBytes) failures = 0;
@@ -456,6 +515,9 @@ abstract class _SongRemote {
   int? get total;
   set total(int? value);
 
+  /// Takes [bytes] read from [at] on for a copy.
+  Future<void> keep(int at, List<int> bytes) => Future.value();
+
   /// Whether a file of [length] bytes is still the one served so far.
   /// Another one cannot go on where that stopped.
   bool accepts(int? length) {
@@ -484,6 +546,10 @@ class _SongFile extends _SongRemote {
 
   @override
   set total(int? value) => session.total = value;
+
+  @override
+  Future<void> keep(int at, List<int> bytes) =>
+      session.keep?.add(at, bytes, total) ?? Future.value();
 }
 
 class _SongPart extends _SongRemote {
@@ -516,6 +582,13 @@ class _SongSession extends _Session {
   int? total;
   bool closed = false;
   Future<bool>? _renewing;
+
+  /// Makes a copy of what is read.
+  SongCopyWriter? keep;
+  SongCopy? _copy;
+
+  /// The whole song, once it is on this device.
+  SongCopy? get copy => _copy ?? keep?.copy;
 
   /// The addresses of an HLS song, and the numbers each playlist an engine
   /// has read lists.
@@ -592,5 +665,6 @@ class _SongSession extends _Session {
   void close() {
     closed = true;
     super.close();
+    unawaited(keep?.close());
   }
 }

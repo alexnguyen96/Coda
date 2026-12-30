@@ -527,6 +527,33 @@ class _SongTapRow extends StatelessWidget {
   }
 }
 
+/// How much of what streamed stays on the device to play again.
+class _StreamedSongsKeptRow extends StatelessWidget {
+  const _StreamedSongsKeptRow({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SettingsSegmentedRow(
+      icon: Icons.offline_bolt_outlined,
+      title: l10n.streamedSongsKept,
+      description: l10n.streamedSongsKeptDescription,
+      labels: {
+        for (final choice in streamedSongsKeptChoices)
+          '$choice': choice == 0 ? l10n.streamedSongsKeptOff : '$choice GB',
+      },
+      selected: '$selected',
+      onChanged: (choice) => onChanged(int.parse(choice)),
+    );
+  }
+}
+
 /// How good songs stream over one kind of connection.
 class _StreamQualityRow extends StatelessWidget {
   const _StreamQualityRow({

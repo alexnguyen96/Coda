@@ -1624,6 +1624,12 @@ class SettingsSearchCatalog {
              title: l10n.streamQualityMobile,
              keywords: const ['streaming quality', 'data saver', 'cellular'],
            ),
+           SettingsSearchEntry(
+             icon: Icons.offline_bolt_outlined,
+             title: l10n.streamedSongsKept,
+             subtitle: l10n.streamedSongsKeptDescription,
+             keywords: const ['stream cache', 'offline', 'storage'],
+           ),
          ],
          SettingsSearchEntry(
            icon: Icons.extension_outlined,

@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart' show AppSettings;
+import 'package:mornye/models/settings.dart'
+    show AppSettings, streamedSongsKeptChoices;
 import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/utils/audio_conversion_utils.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -329,6 +330,10 @@ class _DownloadSettingsPageState extends ConsumerState<DownloadSettingsPage> {
           title: context.l10n.streamQualityMobile,
           selected: settings.streamQualityMobile,
           onChanged: _notifier.setStreamQualityMobile,
+        ),
+        _StreamedSongsKeptRow(
+          selected: settings.streamedSongsKept,
+          onChanged: _notifier.setStreamedSongsKept,
         ),
       ],
     );
