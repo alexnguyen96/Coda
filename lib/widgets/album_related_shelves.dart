@@ -6,6 +6,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/album_related_provider.dart';
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/track_provider.dart' show ArtistAlbum;
 import 'package:mornye/routes/card_entrance.dart';
 import 'package:mornye/routes/mornye_zoom_route.dart';
@@ -228,12 +229,9 @@ class LibraryAlbumRelatedShelves extends ConsumerWidget {
               );
     final playlists = opening && !ref.read(libraryCollectionsProvider.exists)
         ? const <UserPlaylistCollection>[]
-        : playlistsWithTracks(
-            ref.watch(
-              libraryCollectionsProvider.select((state) => state.playlists),
-            ),
-            {for (final track in tracks) trackCollectionKey(track)},
-          );
+        : playlistsWithTracks(ref.watch(shownPlaylistsProvider), {
+            for (final track in tracks) trackCollectionKey(track),
+          });
     final genre = mostCommonGenre(genres) ?? '';
     final byGenre = genre.isEmpty
         ? null

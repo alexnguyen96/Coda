@@ -392,6 +392,26 @@ class LibraryCollectionsState {
 
   bool get hasPlaylistTracks => _allPlaylistTrackKeys.isNotEmpty;
 
+  /// The same Library with the playlists called [ids] left out of its list.
+  /// They are still found by their id.
+  LibraryCollectionsState withoutPlaylists(Set<String> ids) => ids.isEmpty
+      ? this
+      : LibraryCollectionsState(
+          wishlist: wishlist,
+          loved: loved,
+          playlists: [
+            for (final playlist in playlists)
+              if (!ids.contains(playlist.id)) playlist,
+          ],
+          favoriteArtists: favoriteArtists,
+          isLoaded: isLoaded,
+          wishlistKeys: _wishlistKeys,
+          lovedKeys: _lovedKeys,
+          favoriteArtistKeys: _favoriteArtistKeys,
+          playlistsById: _playlistsById,
+          allPlaylistTrackKeys: _allPlaylistTrackKeys,
+        );
+
   LibraryCollectionsState copyWith({
     List<CollectionTrackEntry>? wishlist,
     List<CollectionTrackEntry>? loved,

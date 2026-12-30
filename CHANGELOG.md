@@ -19,6 +19,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **YouTube Music and SoundCloud are included** on Android and iOS: search them, open their albums, artists and playlists, and stream or download from them, without an account. They are extensions like the others: turn them off, reorder them or remove them in *Settings > Extensions*, where a removed one can be installed again.
 - **Streaming or Download**: *Listening Mode*, first in *Settings > Download*, chooses what a tap does. *Streaming* is on from the start. With *Download* a tap downloads the song, and the play button beside it streams it and goes on with the list.
 - **Add to Library**: keep an online album or playlist without downloading it. Then every song has a download button, and the button at the top downloads all of them. Saved albums have their own shelf under *Library > Albums*, playlists are among your own, and backups hold both.
+- **Albums, artists and playlists you keep at both Spotify and Apple Music show once** in the Library. Albums and artists show with Apple Music. For playlists a switch over *Library > Playlists* chooses whose version you see, Apple Music at first, and the same switch on a playlist's page chooses for that one alone. Nothing changes at the services, and each one's own page still lists all it has.
 - **Streaming quality**, one for Wi-Fi and one for mobile data: *Best*, *Standard* or *Data Saver*.
 - When a song does not stream, a message says why, with the button that helps: open the extension, or download the song.
 

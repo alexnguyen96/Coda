@@ -15,6 +15,7 @@ import 'package:mornye/controllers/clickable_metadata.dart'
     show ClickableArtistName;
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/download_item.dart';
+import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/album_gap_fill_provider.dart';
@@ -782,6 +783,43 @@ void main() {
         }),
       );
     }
+
+    testWidgets(
+      'a playlist of two services shows once, from the one chosen '
+      '(desktop: $desktop)',
+      (tester) async {
+        UserPlaylistCollection playlist(LibraryService service, int songs) =>
+            UserPlaylistCollection(
+              id: service.localPlaylistId('mix'),
+              name: 'Example mix',
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+              tracks: const [],
+              tracksLoaded: false,
+              trackKeys: {for (var i = 0; i < songs; i++) '${service.name}:$i'},
+            );
+        await pumpLibrary(
+          tester,
+          desktop: desktop,
+          librarySection: 'playlists',
+          playlists: [
+            playlist(LibraryService.spotify, 7),
+            playlist(LibraryService.appleMusic, 8),
+          ],
+        );
+        await tester.pumpAndSettle();
+        final l10n = l10nOf(tester);
+        expect(find.text('Example mix'), findsOneWidget);
+        expect(find.text(l10n.collectionPlaylistTracks(8)), findsOneWidget);
+        await tester.tap(find.text('Spotify'));
+        await tester.pumpAndSettle();
+        expect(find.text('Example mix'), findsOneWidget);
+        expect(find.text(l10n.collectionPlaylistTracks(7)), findsOneWidget);
+      },
+      variant: TargetPlatformVariant({
+        desktop ? TargetPlatform.windows : TargetPlatform.android,
+      }),
+    );
 
     testWidgets('a wide Material page joins its tools beside the named order, '
         'in one row with the pages (desktop: $desktop)', (tester) async {

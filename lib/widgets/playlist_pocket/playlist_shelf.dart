@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -213,9 +214,7 @@ class _PlaylistShelfState<T extends Object>
   Widget build(BuildContext context) {
     if (!_up && _height.isDismissed) return const SizedBox.shrink();
     final songs = ref.watch(playlistPocketSongsProvider);
-    final playlists = ref.watch(
-      libraryCollectionsProvider.select((state) => state.playlists),
-    );
+    final playlists = ref.watch(shownPlaylistsProvider);
     if (_order == null && !songs.isLoading) {
       _order = [
         for (final playlist in lastUsedFirst(

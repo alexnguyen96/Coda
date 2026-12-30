@@ -1,5 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/radio_provider.dart';
@@ -80,10 +81,12 @@ bool _isWebLink(Uri uri) =>
     (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty;
 
 /// Notes stations and episodes a media browser (a car) starts in the app's
-/// radio and podcast state while the app shell runs. Returns the undo.
+/// radio and podcast state while the app shell runs, and has it leave out the
+/// playlists the Library does. Returns the undo.
 void Function() noteBrowserStarts(WidgetRef ref) {
   final browser = ref.read(musicPlayerRuntimeProvider).browser;
   browser
+    ..hiddenPlaylists = (() => ref.read(hiddenPlaylistsProvider))
     ..onStation = (station) async {
       ref.read(radioProvider.notifier).noteStation(station);
     }
@@ -96,6 +99,7 @@ void Function() noteBrowserStarts(WidgetRef ref) {
     };
   return () {
     browser
+      ..hiddenPlaylists = (() => const {})
       ..onStation = null
       ..onEpisode = null;
   };

@@ -4,6 +4,7 @@ import 'dart:math' as math show exp, max;
 import 'dart:math' show Random;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:audio_service/audio_service.dart' show MediaItem;
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/screens/saved_albums_screen.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/love_controls.dart';
@@ -19,6 +20,7 @@ import 'package:mornye/widgets/app_choice_chip.dart';
 import 'package:mornye/widgets/app_content_card.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/widgets/error_card.dart';
+import 'package:mornye/widgets/playlist_source_switch.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/shared_axis_page_switch.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
@@ -1460,7 +1462,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
     // LibraryCollectionsState doesn't implement == so watching without
     // selector rebuilds on every provider notification.
     ref.watch(
-      libraryCollectionsProvider.select(
+      shownCollectionsProvider.select(
         (s) => (
           s.wishlistCount,
           s.lovedCount,
@@ -1471,7 +1473,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
         ),
       ),
     );
-    final collectionState = ref.read(libraryCollectionsProvider);
+    final collectionState = ref.read(shownCollectionsProvider);
     final historyViewMode = ref.watch(
       settingsProvider.select((s) => s.historyViewMode),
     );

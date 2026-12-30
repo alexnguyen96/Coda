@@ -1,12 +1,15 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/service_view_provider.dart';
 import 'package:mornye/screens/album_screen.dart';
+import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/screens/service_library_screen.dart';
 import 'package:mornye/screens/service_section_screen.dart';
@@ -55,6 +58,25 @@ final _library = ServiceLibrary(
     ),
   ],
   artists: const [ServiceArtist(id: 'spotify:artist:1', name: 'Ann')],
+);
+
+/// What the other service has: one album and artist more, and a playlist of
+/// the same name.
+final _appleLibrary = ServiceLibrary(
+  syncedAt: DateTime(2026, 12, 28, 14, 5),
+  playlists: _library.playlists,
+  albums: const [
+    ServiceAlbum(id: 'apple-music:album:1', name: 'Red', artist: 'Bob'),
+    ServiceAlbum(
+      id: 'apple-music:album:2',
+      name: 'Blue - Single',
+      artist: 'Ann & Bob',
+    ),
+  ],
+  artists: const [
+    ServiceArtist(id: 'apple-music:artist:1', name: 'Bob'),
+    ServiceArtist(id: 'apple-music:artist:2', name: 'ANN'),
+  ],
 );
 
 class _Account extends ServiceLibraryNotifier {
@@ -139,6 +161,7 @@ void main() {
     String? cover,
     Size size = codaPhone,
     bool paper = false,
+    bool twins = false,
   }) async {
     _Account account(LibraryService service) => _Account(
       service,
@@ -146,7 +169,7 @@ void main() {
           ? ServiceLibraryState(
               loaded: true,
               user: 'ann@home',
-              library: _library,
+              library: twins && service == _apple ? _appleLibrary : _library,
               problem: problem,
               syncing: syncing != null,
               step: syncing?.$1 ?? ServiceStep.playlists,
@@ -171,8 +194,29 @@ void main() {
             coverImagePath: cover,
             createdAt: DateTime(2026),
             updatedAt: DateTime(2026),
-            tracks: const [],
+            tracks: [
+              if (twins)
+                CollectionTrackEntry(
+                  key: 'spotify:1',
+                  track: _song,
+                  addedAt: DateTime(2026),
+                ),
+            ],
           ),
+          if (twins)
+            UserPlaylistCollection(
+              id: _apple.localPlaylistId('here'),
+              name: 'Here',
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+              tracks: [
+                CollectionTrackEntry(
+                  key: 'apple:1',
+                  track: _song.copyWith(id: 'apple:1', name: 'Apple Song'),
+                  addedAt: DateTime(2026),
+                ),
+              ],
+            ),
         ],
       ),
       overrides: [
@@ -534,15 +578,102 @@ void main() {
     expect(spotify.calls, ['refresh']);
 
     await tester.pumpWidget(const SizedBox());
-    await pump(tester, library(MornyeLibraryPage.albums));
-    expect(find.text('FROM SPOTIFY'), findsOneWidget);
-    expect(find.text('Blue'), findsNWidgets(2));
+    await pump(tester, library(MornyeLibraryPage.albums), twins: true);
+    // The one album of the second is among those of the first.
+    expect(find.text('FROM APPLE MUSIC'), findsOneWidget);
+    expect(find.text('FROM SPOTIFY'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await pump(tester, library(MornyeLibraryPage.overview), connected: false);
     expect(find.text('Spotify'), findsNothing);
     expect(find.text('Apple Music'), findsNothing);
   });
+
+  testWidgets('what two services have shows once, and at each of them whole', (
+    tester,
+  ) async {
+    Widget library(MornyeLibraryPage page) => Scaffold(
+      body: MornyeLibraryScreen(page: page, onOpenSection: (_) {}),
+    );
+    await pump(tester, library(MornyeLibraryPage.albums), twins: true);
+    expect(find.text('Red'), findsOneWidget);
+    expect(find.text('Blue - Single'), findsOneWidget);
+    expect(find.text('Blue'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, library(MornyeLibraryPage.artists), twins: true);
+    expect(find.text('ANN'), findsOneWidget);
+    expect(find.text('Ann'), findsNothing);
+
+    // The page of all from the Library says where the rest is.
+    await tester.pumpWidget(const SizedBox());
+    await pump(
+      tester,
+      const ServiceSectionScreen(
+        service: _spotify,
+        section: ServiceSection.albums,
+        distinct: true,
+      ),
+      twins: true,
+    );
+    expect(find.text('Blue'), findsNothing);
+    expect(find.text('1 more is also in Apple Music'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(
+      tester,
+      const ServiceSectionScreen(
+        service: _spotify,
+        section: ServiceSection.albums,
+      ),
+      twins: true,
+    );
+    expect(find.text('Blue'), findsOneWidget);
+    expect(find.textContaining('also in'), findsNothing);
+  });
+
+  testWidgets(
+    'the page of a playlist two services have switches between them',
+    (tester) async {
+      await pump(
+        tester,
+        LibraryTracksFolderScreen(
+          mode: LibraryTracksFolderMode.playlist,
+          playlistId: _apple.localPlaylistId('here'),
+        ),
+        twins: true,
+      );
+      expect(find.text('Apple Song'), findsOneWidget);
+      final control = tester.widget<CodaSegmentedControl>(
+        find.byType(CodaSegmentedControl),
+      );
+      expect(control.labels, ['Apple Music', 'Spotify']);
+      expect(control.selectedIndex, 0);
+
+      await tester.tap(find.text('Spotify').first);
+      await settleCoda(tester);
+      expect(find.text('First Song'), findsOneWidget);
+      expect(find.text('Apple Song'), findsNothing);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryTracksFolderScreen)),
+      );
+      // The Library lists that version from then on.
+      expect(container.read(hiddenPlaylistsProvider), {
+        _apple.localPlaylistId('here'),
+      });
+
+      // One that a single service has shows no switch.
+      await tester.pumpWidget(const SizedBox());
+      await pump(
+        tester,
+        LibraryTracksFolderScreen(
+          mode: LibraryTracksFolderMode.playlist,
+          playlistId: _spotify.localPlaylistId('here'),
+        ),
+      );
+      expect(find.byType(CodaSegmentedControl), findsNothing);
+    },
+  );
 
   testWidgets('an album of a service opens again without its songs at hand', (
     tester,

@@ -7,6 +7,7 @@ import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/download_queue_provider.dart'
     show downloadQueueProvider;
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
@@ -232,7 +233,7 @@ class SystemSearchSync {
         (_, _) => _schedule(),
       ),
       _ref.listenManual(
-        libraryCollectionsProvider.select(
+        shownCollectionsProvider.select(
           (state) => (state.isLoaded, _playlistStamp(_playlists(state))),
         ),
         (_, _) => _schedule(),
@@ -278,7 +279,7 @@ class SystemSearchSync {
   Future<void> _run() async {
     if (_disposed) return;
     final includeLocal = _ref.read(settingsProvider).localLibraryEnabled;
-    final collections = _ref.read(libraryCollectionsProvider);
+    final collections = _ref.read(shownCollectionsProvider);
     // A scan ends with a change of its own, and a run of downloads would
     // have the whole Library read for each song; the rest is a matter of
     // moments.

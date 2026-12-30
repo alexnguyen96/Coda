@@ -23,6 +23,15 @@ enum LibraryService {
   /// The id of the Library's own playlist that follows playlist [id]. Always
   /// the same one, so a sync that broke off never makes a second.
   String localPlaylistId(String id) => 'pl_${name}_$id';
+
+  /// The service that the Library's own playlist [localId] follows, or null
+  /// when it is the person's own.
+  static LibraryService? ofPlaylist(String localId) => values
+      .where((service) => localId.startsWith(service.localPlaylistId('')))
+      .firstOrNull;
+
+  /// Whose version of a thing shows where several have it, the first first.
+  static const preferred = [appleMusic, spotify];
 }
 
 /// What a sync is reading.

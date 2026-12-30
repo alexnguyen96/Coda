@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -252,9 +253,15 @@ class _PlaylistPickerSheetContentState
 
   @override
   Widget build(BuildContext context) {
-    final playlistSummariesValue = ref.watch(
-      libraryPlaylistPickerSummariesProvider(_summaryRequest),
-    );
+    final hidden = ref.watch(hiddenPlaylistsProvider);
+    final playlistSummariesValue = ref
+        .watch(libraryPlaylistPickerSummariesProvider(_summaryRequest))
+        .whenData(
+          (playlists) => [
+            for (final playlist in playlists)
+              if (!hidden.contains(playlist.id)) playlist,
+          ],
+        );
 
     final String subtitle;
     if (widget.tracks.length == 1) {

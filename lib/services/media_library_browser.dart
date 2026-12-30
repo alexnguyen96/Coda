@@ -172,6 +172,18 @@ class MediaLibraryBrowser {
   /// destination does.
   final bool Function() showsSpoken;
 
+  /// The playlists that only show in another version. The app shell sets it.
+  Set<String> Function() hiddenPlaylists = () => const {};
+
+  Future<List<({String id, String name, int trackCount, String? coverUrl})>>
+  _playlists() async {
+    final hidden = hiddenPlaylists();
+    return [
+      for (final playlist in await collections.loadPlaylistSummaries())
+        if (playlist.trackCount > 0 && !hidden.contains(playlist.id)) playlist,
+    ];
+  }
+
   /// Notes a station a browser item starts, as the Radio page does. The app
   /// shell sets it; without one the station goes into the recent stations
   /// directly.
@@ -541,8 +553,7 @@ class MediaLibraryBrowser {
   Future<List<MediaItem>> _playlistItems() async => [
     if (LoveControls.shown)
       MediaItem(id: lovedId, title: strings().collectionLoved, playable: false),
-    for (final playlist in await collections.loadPlaylistSummaries())
-      if (playlist.trackCount > 0) _playlistItem(playlist),
+    for (final playlist in await _playlists()) _playlistItem(playlist),
   ];
 
   /// Songs that play in the built-in player: those with a file or a CUE
@@ -715,8 +726,8 @@ class MediaLibraryBrowser {
   _searchPlaylists(String query) async {
     final search = LibrarySearchQuery(query);
     return [
-      for (final playlist in await collections.loadPlaylistSummaries())
-        if (playlist.trackCount > 0 && search.matches(playlist.name)) playlist,
+      for (final playlist in await _playlists())
+        if (search.matches(playlist.name)) playlist,
     ];
   }
 
