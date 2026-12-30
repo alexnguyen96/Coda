@@ -306,6 +306,12 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
               context.l10n.lyricsShareTitle,
               CupertinoIcons.quote_bubble,
             ),
+            _action(
+              context,
+              'meaning',
+              context.l10n.songMeaning,
+              CupertinoIcons.lightbulb,
+            ),
             if (sendToDesktop case final name?)
               _action(
                 context,

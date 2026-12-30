@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:mornye/services/podcasts/podcast_directory.dart';
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/isrc_utils.dart';
+import 'package:mornye/utils/song_titles.dart';
 import 'package:mornye/utils/ttl_cache.dart';
 
 /// What somebody did for a song, in the order it is told.
@@ -136,18 +137,18 @@ class SongCreditsFinder {
   }
 
   Future<List<_Recording>> _byName(CreditedSong song) async {
-    final title = _plainTitle(song.title);
+    final title = plainSongTitle(song.title);
     final artist = splitArtistNames(song.artist).firstOrNull ?? '';
     if (title.isEmpty || artist.isEmpty) return const [];
     final data = await _get('recording', {
       'query': 'recording:${_quoted(title)} AND artist:${_quoted(artist)}',
       'limit': '25',
     });
-    final wanted = _words(title);
+    final wanted = nameWords(title);
     return _fitting(
       [
         for (final row in _maps(data?['recordings']))
-          if (_words(_plainTitle('${row['title'] ?? ''}')) == wanted) row,
+          if (nameWords(plainSongTitle('${row['title'] ?? ''}')) == wanted) row,
       ],
       song.seconds,
       byName: true,
@@ -298,28 +299,6 @@ class SongCreditsFinder {
   static final _quote = RegExp(r'(["\\])');
   static String _quoted(String text) =>
       '"${text.replaceAllMapped(_quote, (match) => '\\${match[1]}')}"';
-
-  static final _parted = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
-  static String _words(String text) =>
-      text.toLowerCase().replaceAll(_parted, ' ').trim();
-
-  static final _guests = RegExp(
-    r'\s*[(\[]\s*(?:feat|ft|featuring|with)\b[^)\]]*[)\]]'
-    r'|\s+(?:feat|ft|featuring)\b.*$',
-    caseSensitive: false,
-  );
-  static final _edition = RegExp(
-    r'\s*[(\[][^)\]]*\bremaster(?:ed)?\b[^)\]]*[)\]]'
-    r'|\s+-\s+[^-]*\bremaster(?:ed)?\b.*$',
-    caseSensitive: false,
-  );
-
-  /// [title] without its guests and the year of its remaster, which
-  /// MusicBrainz does not keep in it.
-  static String _plainTitle(String title) {
-    final plain = title.replaceAll(_guests, '').replaceAll(_edition, '').trim();
-    return plain.isEmpty ? title.trim() : plain;
-  }
 }
 
 typedef _Recording = ({String id, bool noted, int apart, int releases});

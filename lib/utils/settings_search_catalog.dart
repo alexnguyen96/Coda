@@ -1453,6 +1453,7 @@ class SettingsSearchCatalog {
            l10n.lyricsPlayerPreviewTranslation,
            l10n.lyricsRomanize,
            l10n.lyricsRomanizedMainLine,
+           l10n.geniusKeyTitle,
          },
          [
            SettingsSearchEntry(
@@ -1577,6 +1578,17 @@ class SettingsSearchCatalog {
                'bing',
                'google translate',
                'yandex',
+             ],
+           ),
+           SettingsSearchEntry(
+             icon: Icons.lightbulb_outline,
+             title: l10n.geniusKeyTitle,
+             keywords: const [
+               'song meaning',
+               'annotations',
+               'explain lyrics',
+               'access token',
+               'api key',
              ],
            ),
            SettingsSearchEntry(

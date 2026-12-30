@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:mornye/providers/lyrics_output_offset_provider.dart';
 import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_meaning_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/screens/settings/lyrics_ai_translation_page.dart';
 import 'package:mornye/screens/settings/lyrics_provider_priority_page.dart';
@@ -30,6 +33,7 @@ import 'package:mornye/widgets/settings_page_frame.dart';
 import 'package:mornye/widgets/settings_reveal_group.dart';
 import 'package:mornye/widgets/slider_hold.dart' show SliderHoldScope;
 import 'package:mornye/widgets/slider_value_header.dart';
+import 'package:mornye/widgets/song_meaning_sheet.dart';
 
 /// A part of the lyrics settings that Material shows by itself.
 enum LyricsSettingsSection { reading, language, sources }
@@ -42,6 +46,7 @@ LyricsSettingsSection lyricsSectionFor(AppLocalizations l10n, String label) {
         l10n.lyricsRomanize: language,
         l10n.lyricsRomanizedMainLine: language,
         l10n.lyricsAiTranslation: language,
+        l10n.geniusKeyTitle: language,
         l10n.optionsEmbedLyrics: sources,
         l10n.lyricsMode: sources,
         l10n.lyricsProvidersTitle: sources,
@@ -164,6 +169,7 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
           _romanizedMainLineRow(),
         ],
         _aiTranslationRow(),
+        if (settings.usesBuiltInPlayer) _geniusRow(),
         _embedLyricsRow(),
         if (savesLyrics) ...[
           _lyricsModeRow(),
@@ -278,7 +284,13 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
         ),
       ),
     SliverToBoxAdapter(
-      child: SettingsGroup(connected: true, children: [_aiTranslationRow()]),
+      child: SettingsGroup(
+        connected: true,
+        children: [
+          _aiTranslationRow(),
+          if (settings.usesBuiltInPlayer) _geniusRow(),
+        ],
+      ),
     ),
   ];
 
@@ -507,6 +519,16 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
         : context.l10n.lyricsAiTranslationOff,
     onTap: () =>
         pushPage<void>(context, (_) => const LyricsAiTranslationPage()),
+  );
+
+  Widget _geniusRow() => SettingsItem(
+    key: const ValueKey('genius-key'),
+    icon: Icons.lightbulb_outline,
+    title: context.l10n.geniusKeyTitle,
+    subtitle: (ref.watch(geniusKeyProvider).value ?? '').isEmpty
+        ? context.l10n.geniusKeyOff
+        : context.l10n.geniusKeyOn,
+    onTap: () => unawaited(editGeniusKey(context, ref)),
   );
 
   Widget _embedLyricsRow() {

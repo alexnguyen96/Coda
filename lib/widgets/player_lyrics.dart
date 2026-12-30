@@ -30,6 +30,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
+import 'package:mornye/services/genius.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/material_motion.dart';
@@ -180,6 +181,9 @@ class SyncedLyricsView extends ConsumerStatefulWidget {
   /// Long-pressing a sung line starts sharing it.
   final ValueChanged<LyricLine>? onLongPressLine;
 
+  /// What its lines mean; one with a note gets a small mark.
+  final SongMeaning? meaning;
+
   /// The song's [songLyricsOffsetKey], whose own timing offset is added to
   /// the app-wide one. Empty for none.
   final String songKey;
@@ -195,6 +199,7 @@ class SyncedLyricsView extends ConsumerStatefulWidget {
     required this.showTranslation,
     this.animateWords = true,
     this.onLongPressLine,
+    this.meaning,
     this.songKey = '',
   });
 
@@ -558,6 +563,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
         oldWidget.showPronunciation != widget.showPronunciation ||
         oldWidget.showTranslation != widget.showTranslation ||
         oldWidget.seekPreview != widget.seekPreview ||
+        oldWidget.meaning != widget.meaning ||
         (oldWidget.onLongPressLine == null) !=
             (widget.onLongPressLine == null) ||
         oldWidget.credits?.writers != widget.credits?.writers ||
@@ -1798,6 +1804,18 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.topStart,
                   child: SizedBox(width: layoutWidth, child: content),
+                );
+              }
+
+              if (widget.meaning?.noteFor(line.text) != null) {
+                content = CustomPaint(
+                  foregroundPainter: _LyricNoteMark(
+                    color: color,
+                    right:
+                        (textAlign == TextAlign.end) ==
+                        (lineDirection == TextDirection.ltr),
+                  ),
+                  child: content,
                 );
               }
 

@@ -19,6 +19,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
+import 'package:mornye/providers/song_meaning_provider.dart';
 import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/routes/player_morph.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
@@ -85,6 +86,7 @@ import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
 import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/song_loop_sheet.dart';
+import 'package:mornye/widgets/song_meaning_sheet.dart';
 import 'package:mornye/widgets/song_source_sheet.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/widgets/up_next/up_next_page.dart';
@@ -1947,8 +1949,26 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     options: showOptions && isActive && !_landscape
         ? _autoHidingLyricsControls(_lyricsOptionsButton(colorScheme))
         : null,
-    onShareLyrics: _shareLyrics,
+    onShareLyrics: _holdLyrics,
   );
+
+  /// A held line tells what it means, or is shared where nobody has said.
+  Future<void> _holdLyrics([LyricLine? line]) async {
+    final item = ref.read(currentMediaItemProvider).value;
+    final note = item == null || line == null
+        ? null
+        : ref
+              .read(songMeaningProvider(namedSong(item)))
+              .value
+              ?.noteFor(line.text);
+    if (note == null) return _shareLyrics(line);
+    await showSongMeaning(
+      context,
+      namedSong(item!),
+      note: note,
+      onShare: () => unawaited(_shareLyrics(line)),
+    );
+  }
 
   Future<void> _shareLyrics([LyricLine? line]) async {
     if (_sharingLyrics) return;
@@ -2361,6 +2381,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           playingSongToHide(mediaItem),
         );
         break;
+      case 'meaning':
+        await showSongMeaning(context, namedSong(mediaItem));
+        break;
       case 'credits':
         await showSongCredits(
           context,
@@ -2479,6 +2502,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           Icons.format_quote_outlined,
           l10n.lyricsShareTitle,
         ),
+        _MoreRow('meaning', Icons.lightbulb_outline, l10n.songMeaning),
       ],
       [
         // Each acts at once and opens nothing: no page arrow.
@@ -2699,7 +2723,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             playbackGainLabel(l10n, 0),
       ),
       'loop' => (MenuKind.hostedValue, row.subtitle ?? off),
-      'details' || 'credits' => (MenuKind.asks, null),
+      'details' || 'credits' || 'meaning' => (MenuKind.asks, null),
       _ => (null, null),
     };
     return ContextMenuAction(

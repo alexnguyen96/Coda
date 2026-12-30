@@ -8,6 +8,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
+import 'package:mornye/providers/song_meaning_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -299,17 +300,24 @@ class PlayerLyricsSection extends ConsumerWidget {
   ) {
     final above = LyricsRoomAbove.heightOf(context);
     if (metadata.lyrics.synced) {
-      final view = SyncedLyricsView(
-        lyrics: lyrics,
-        seekPreview: seekPreview,
-        credits: _lyricsCredits(),
-        colorScheme: colorScheme,
-        isActive: isActive,
-        animateWords: animateWords,
-        showPronunciation: visibility.$1,
-        showTranslation: visibility.$2,
-        onLongPressLine: onShareLyrics,
-        songKey: songLyricsOffsetKeyOf(metadata.item),
+      final item = metadata.item;
+      final view = Consumer(
+        builder: (context, ref, _) => SyncedLyricsView(
+          lyrics: lyrics,
+          seekPreview: seekPreview,
+          credits: _lyricsCredits(),
+          colorScheme: colorScheme,
+          isActive: isActive,
+          animateWords: animateWords,
+          showPronunciation: visibility.$1,
+          showTranslation: visibility.$2,
+          onLongPressLine: onShareLyrics,
+          // Asked for while the lyrics are on show.
+          meaning: isActive && item != null
+              ? ref.watch(songMeaningProvider(namedSong(item))).value
+              : null,
+          songKey: songLyricsOffsetKeyOf(item),
+        ),
       );
       return LayoutBuilder(
         builder: (context, constraints) => Stack(

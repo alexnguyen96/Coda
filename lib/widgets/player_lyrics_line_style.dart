@@ -183,3 +183,29 @@ Widget _withLyricSupplements(
     aligned: true,
   );
 }
+
+/// A short bar under the start of a line that has a note. It takes no room,
+/// so lines keep their places when the notes arrive.
+class _LyricNoteMark extends CustomPainter {
+  const _LyricNoteMark({required this.color, required this.right});
+
+  final Color color;
+  final bool right;
+
+  static const _size = Size(22, 2.5);
+  static const _below = 3.0;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Offset(right ? size.width - _size.width : 0, size.height + _below) &
+          _size,
+      Radius.circular(_size.height / 2),
+    ),
+    Paint()..color = color.withValues(alpha: color.a * 0.6),
+  );
+
+  @override
+  bool shouldRepaint(_LyricNoteMark old) =>
+      old.color != color || old.right != right;
+}
