@@ -4427,6 +4427,38 @@
   "@streamOffline": { "description": "Message when a song cannot stream because the device has no connection", "placeholders": { "title": { "type": "String" } } },
   "streamFailed": "“{title}” could not be streamed.",
   "@streamFailed": { "description": "Message when a song did not stream for a reason that is not known", "placeholders": { "title": { "type": "String" } } },
+  "songSource": "Source",
+  "@songSource": {
+    "description": "Name of the extension a song streams from: a row of the player's menu that changes it, the title of its choices, and a line of Audio Info"
+  },
+  "songSourceAutomatic": "Automatic",
+  "@songSourceAutomatic": {
+    "description": "Choice of the source of one song: the first extension that has it"
+  },
+  "songSourceAutomaticDescription": "The first source that has the song",
+  "@songSourceAutomaticDescription": {
+    "description": "Explains the Automatic choice of a song's source"
+  },
+  "songSourcePlaying": "Playing now",
+  "@songSourcePlaying": {
+    "description": "Under the extension a song streams from now, in the choices of its source"
+  },
+  "streamReasonNotFound": "Does not have this song",
+  "@streamReasonNotFound": {
+    "description": "Under an extension that was asked for a song: it was not found there"
+  },
+  "streamReasonAccount": "Asks you to sign in",
+  "@streamReasonAccount": {
+    "description": "Under an extension that was asked for a song: it needs an account or a check first"
+  },
+  "streamReasonBusy": "Is limiting requests",
+  "@streamReasonBusy": {
+    "description": "Under an extension that was asked for a song: it answers no more requests for a while"
+  },
+  "streamReasonFailed": "Did not answer",
+  "@streamReasonFailed": {
+    "description": "Under an extension that was asked for a song: it failed in another way"
+  },
   "streamSkipped": "Playing the next song.",
   "@streamSkipped": { "description": "Follows the reason a song did not stream when the player went on to the next one" },
   "downloadAskBeforeDownload": "Ask Before Download",
@@ -13293,7 +13325,7 @@
   "queueAutoplay": "Autoplay",
   "queueAutoMix": "AutoMix",
   "autoplayFromLibrary": "Autoplay from your Library",
-  "autoplayDescription": "Continue with related songs from your Library when the queue ends.",
+  "autoplayDescription": "Continue with related songs when the queue ends: from your Library, or online after a song that streams.",
   "autoplayPersonalization": "Personalized autoplay",
   "autoplayPersonalizationDescription": "Learn from songs you listen to and skip, privately on this device. Turning this off stops preference learning. Song analysis and repeat prevention still work.",
   "autoplayRandomness": "Autoplay randomness",

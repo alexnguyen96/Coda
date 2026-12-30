@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/link/link_source_names.dart';
 import 'package:mornye/services/network_storage_service.dart';
+import 'package:mornye/widgets/song_source_sheet.dart';
 
 final _sourceNameProvider = FutureProvider.family<String?, String>((
   ref,
@@ -33,8 +34,11 @@ class PlaybackSourceLabel extends ConsumerWidget {
   final TextStyle? style;
   final EdgeInsetsGeometry padding;
 
-  /// The line for [item], or null for a song without a network source.
+  /// The line for [item], or null for a song that only has its file.
   static String? describe(BuildContext context, WidgetRef ref, MediaItem item) {
+    if (playingStream(item) case final stream?) {
+      return context.l10n.offlineStreaming(stream.providerName);
+    }
     final source = item.extras?['source']?.toString() ?? '';
     final origin = item.extras?['originSource']?.toString();
     final network = source.startsWith('network://') ? source : origin;

@@ -22,6 +22,7 @@ import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/providers/saved_albums_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
+import 'package:mornye/providers/song_source_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/services/auto_backup.dart';
@@ -124,6 +125,7 @@ Future<Map<String, dynamic>> exportChoicesBackup({
         CollectionTrackSorts.prefsKey,
         PlaylistOrderNotifier.prefsKey,
         PlaylistSourceNotifier.prefsKey,
+        SongSourcesNotifier.prefsKey,
       ],
       if (listening) PodcastEpisodeSorts.prefsKey,
     ])
@@ -210,6 +212,8 @@ Future<void> restoreChoicesBackup(
     SongBpmStore.backupKey: SongBpmStore.instance.restoreFromBackup,
     PlaylistSourceNotifier.prefsKey: (saved) =>
         read(playlistSourceProvider.notifier).restoreFromBackup(saved),
+    SongSourcesNotifier.prefsKey: (saved) =>
+        read(songSourcesProvider.notifier).restoreFromBackup(saved),
     SavedAlbumsStore.backupKey: (saved) =>
         read(savedAlbumsProvider.notifier).restoreFromBackup(saved),
     PodcastEpisodeSorts.prefsKey: (saved) =>

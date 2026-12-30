@@ -129,6 +129,66 @@ void main() {
     expect(queued('example.off', true, null), 'example.backup');
   });
 
+  test('a wish for lossless gives way where no source has it', () {
+    const high = QualityOption(id: 'high', label: 'High', kind: 'lossy');
+    const low = QualityOption(id: 'low', label: 'Low', kind: 'lossy');
+    const flac = QualityOption(id: 'best', label: 'Best', kind: 'lossless');
+    String? quality(
+      List<List<QualityOption>> sources, {
+      String saved = 'LOSSLESS',
+    }) =>
+        ExtensionState(
+              extensions: [
+                for (final (index, options) in sources.indexed)
+                  _extension(
+                    'example.$index',
+                    download: true,
+                  ).copyWith(qualityOptions: options),
+              ],
+            )
+            .queuedDownloadSelection(
+              'example.0',
+              autoFallback: true,
+              fallbackIds: null,
+              savedQuality: saved,
+            )
+            ?.quality;
+    expect(
+      quality([
+        [high, low],
+      ]),
+      'high',
+    );
+    expect(
+      quality([
+        [high, low],
+        [high, low],
+      ]),
+      'high',
+    );
+    expect(
+      quality([
+        [high, low],
+      ], saved: 'low'),
+      'low',
+    );
+    // Another source can still have it.
+    expect(
+      quality([
+        [high, low],
+        [flac, low],
+      ]),
+      'LOSSLESS',
+    );
+    expect(
+      quality([
+        [high, low],
+        [],
+      ]),
+      'LOSSLESS',
+    );
+  });
+
   test('single quality replaces only the implicit queue preference', () {
     const only = QualityOption(id: 'best', label: 'Best audio');
     final provider = _extension(

@@ -10,6 +10,7 @@ import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/audio_route_info.dart';
 import 'package:mornye/services/link/link_source_names.dart';
@@ -18,6 +19,7 @@ import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_equalizer.dart';
+import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/services/usb_output.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/corners.dart';
@@ -37,6 +39,7 @@ import 'package:mornye/widgets/hires_check_card.dart';
 import 'package:mornye/widgets/motion/glyph_swap.dart';
 import 'package:mornye/widgets/playback_source_label.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/song_source_sheet.dart';
 
 /// Technical details of the playing track, from the file through the
 /// processing chain to the output device. [linkSources] names the Mornye
@@ -275,6 +278,17 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
         stream: _stream,
         usb: usbAudioStatus.value,
         equalizer: playbackEqualizer.value,
+        streams: switch (widget.metadata.item) {
+          final item? => playingStream(item),
+          null => null,
+        },
+        nameOf: (extension) => streamProviderName(
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(extensionProvider).extensions,
+          extension,
+        ),
         processing: musicPlayerRuntime.handler?.processing,
         settings: musicPlayerRuntime.settings,
         exclusiveStatus: playbackExclusiveStatus.value,
@@ -694,7 +708,9 @@ class _AudioFacts {
     required this.settings,
     required this.exclusiveStatus,
     required this.softwareVolume,
+    required this.nameOf,
     this.linkDevice,
+    this.streams,
   });
 
   final AppLocalizations l10n;
@@ -713,6 +729,12 @@ class _AudioFacts {
 
   /// The paired computer or phone the network song plays from.
   final String? linkDevice;
+
+  /// Where the song streams from, and the sources that did not have it.
+  final SongStreamInfo? streams;
+
+  /// The shown name of an extension.
+  final String Function(String extension) nameOf;
 
   late final String format = (metadata['format'] ?? '').toString().trim();
   late final String codec = (metadata['audio_codec'] ?? '').toString().trim();
@@ -786,6 +808,18 @@ class _AudioFacts {
         ),
       if (_location case final location?)
         _Fact(l10n.audioInfoLocation, location),
+      if (streams case final streams?)
+        _Fact(
+          l10n.songSource,
+          streams.providerName,
+          detail: streams.attempts.isEmpty
+              ? null
+              : [
+                  for (final attempt in streams.attempts)
+                    '${nameOf(attempt.provider)}: '
+                        '${streamAttemptReason(l10n, attempt)}',
+                ].join('\n'),
+        ),
     ];
   }
 

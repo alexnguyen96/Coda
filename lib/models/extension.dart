@@ -612,12 +612,16 @@ class QualityOption {
   final String id;
   final String label;
   final String? description;
+
+  /// lossless, lossy or spatial; empty when the extension does not say.
+  final String kind;
   final int settingsCount;
 
   const QualityOption({
     required this.id,
     required this.label,
     this.description,
+    this.kind = '',
     this.settingsCount = 0,
   });
 
@@ -626,6 +630,7 @@ class QualityOption {
       id: json['id'] as String? ?? '',
       label: json['label'] as String? ?? '',
       description: json['description'] as String?,
+      kind: (json['kind'] as String? ?? '').trim().toLowerCase(),
       settingsCount: (json['settings'] as List<dynamic>?)?.length ?? 0,
     );
   }
@@ -732,6 +737,24 @@ class ExtensionState {
   String? activeDownloadService(String requested) =>
       _matchingProvider(requested, downloadProviders())?.id;
 
+  /// The best option of [provider] while every one of [providers] has lossy
+  /// audio only and none knows [saved]: a wish for lossless, which the app
+  /// starts with, could then only fail.
+  static String? _bestLossy(
+    Extension provider,
+    List<Extension> providers,
+    String saved,
+  ) {
+    final lossy = providers.every(
+      (ext) =>
+          ext.qualityOptions.isNotEmpty &&
+          ext.qualityOptions.every(
+            (option) => option.kind == 'lossy' && option.id != saved,
+          ),
+    );
+    return lossy ? provider.qualityOptions.first.id.trim() : null;
+  }
+
   /// A saved quality can belong to a previous provider. Use the selected
   /// provider's sole option for an implicit pick, but never let an automatic
   /// fallback change the requested quality before the backend checks it.
@@ -754,6 +777,7 @@ class ExtensionState {
     final quality = [
       qualityOverride?.trim(),
       active?.qualityOptions.singleOrNull?.id.trim(),
+      _bestLossy(provider, providers, savedQuality),
     ].nonNulls.where((id) => id.isNotEmpty && id != 'DEFAULT').firstOrNull;
     return (service: provider.id, quality: quality ?? savedQuality);
   }

@@ -21,6 +21,8 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **Add to Library**: keep an online album or playlist without downloading it. Then every song has a download button, and the button at the top downloads all of them. Saved albums have their own shelf under *Library > Albums*, playlists are among your own, and backups hold both.
 - **Albums, artists and playlists you keep at both Spotify and Apple Music show once** in the Library. Albums and artists show with Apple Music. For playlists a switch over *Library > Playlists* chooses whose version you see, Apple Music at first, and the same switch on a playlist's page chooses for that one alone. Nothing changes at the services, and each one's own page still lists all it has.
 - **Streaming quality**, one for Wi-Fi and one for mobile data: *Best*, *Standard* or *Data Saver*.
+- **Another source for a song**: *Source* in the player's "..." menu shows where a streamed song comes from and which others were tried. Choose one of them and the song goes on from there, now and the next time.
+- **Autoplay goes on online**: after a song that streams it continues with similar songs from the same extensions, and with your *Library* where they know none.
 - When a song does not stream, a message says why, with the button that helps: open the extension, or download the song.
 
 ### Changed

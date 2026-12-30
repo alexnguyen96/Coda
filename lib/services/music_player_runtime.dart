@@ -455,6 +455,10 @@ class MusicPlayerRuntime {
   }) : _settings = settings;
 
   final PlaybackDependencies dependencies;
+
+  /// Finds online songs like one that streams, for Autoplay to go on with.
+  /// The app sets it.
+  Future<List<PlayableMedia>> Function(PlayableMedia song)? similarSongs;
   LastfmService? _lastfm, _librefm;
   ListenBrainzService? _listenBrainz;
   LastfmService get lastfm => _lastfm ??= LastfmService();

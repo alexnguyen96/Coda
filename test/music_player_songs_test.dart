@@ -140,8 +140,10 @@ void main() {
   late MusicPlayerHandler handler;
   late List<StreamFailure> failures;
   late Map<String, String> downloads;
+  late List<PlayableMedia> library;
 
   setUp(() {
+    library = const [];
     time = VirtualTime();
     autoMixStopwatch = time.stopwatch;
     addTearDown(() => autoMixStopwatch = Stopwatch.new);
@@ -170,7 +172,7 @@ void main() {
       handler = MusicPlayerHandler(
         runtime: runtime,
         autoMixAnalyzer: FakeAutoMixAnalyzer(),
-        autoplayLibraryLoader: (_) async => const [],
+        autoplayLibraryLoader: (_) async => library,
       );
     });
   });
@@ -230,6 +232,31 @@ void main() {
       'the end of the first stream',
     );
     expect(gateway.closed, isNot(contains(_Gateway.address('Two'))));
+  });
+
+  playerTest('another source of a song goes on where it stands', () async {
+    await handler.setQueueAndPlay([_song('One'), _song('Two')]);
+    await until(() => plays(_Gateway.address('One')), 'the first source');
+    await handler.seek(const Duration(seconds: 20));
+    await handler.reloadSong();
+    await until(() => plays(_Gateway.address('One', 2)), 'the second source');
+    expect(title(), 'One');
+    expect(
+      handler.playbackState.value.position,
+      greaterThanOrEqualTo(const Duration(seconds: 20)),
+    );
+
+    // A paused song only takes it once it plays again.
+    await handler.pause();
+    await handler.reloadSong();
+    await settle();
+    expect(native.playing, isNot(contains('music-player')));
+    await handler.play();
+    await until(() => plays(_Gateway.address('One', 3)), 'the third source');
+    expect(
+      handler.playbackState.value.position,
+      greaterThanOrEqualTo(const Duration(seconds: 20)),
+    );
   });
 
   playerTest('the same song twice in a row opens twice', () async {
@@ -413,5 +440,57 @@ void main() {
     await until(() => plays(_Gateway.address('One')), 'the stream');
     expect(handler.mediaItem.value!.extras!['source'], _song('One').source);
     expect(handler.mediaItem.value!.extras!['originSource'], isNull);
+  });
+
+  group('Autoplay', () {
+    setUp(() {
+      library = [_file('Owned')];
+      runtime.configure(runtime.settings.copyWith(autoplay: true));
+    });
+
+    List<String> queued() => [
+      for (final item in handler.queue.value) item.title,
+    ];
+
+    playerTest('goes on online after a song that streams', () async {
+      final asked = <String>[];
+      runtime.similarSongs = (song) async {
+        asked.add(song.title);
+        return [_song('Similar')];
+      };
+      await handler.setQueueAndPlay([_song('One')]);
+      await until(() => queued().length > 1, 'a next song');
+      expect(asked, ['One']);
+      expect(queued(), ['One', 'Similar']);
+      await handler.skipToNext();
+      await until(() => plays(_Gateway.address('Similar')), 'the next song');
+    });
+
+    for (final (name, similar) in [
+      ('none is found', (PlayableMedia _) async => <PlayableMedia>[]),
+      (
+        'the search fails',
+        (PlayableMedia _) async => throw const SocketException('offline'),
+      ),
+    ]) {
+      playerTest('goes on with the Library when $name', () async {
+        runtime.similarSongs = similar;
+        await handler.setQueueAndPlay([_song('One')]);
+        await until(() => queued().length > 1, 'a next song');
+        expect(queued(), ['One', 'Owned']);
+      });
+    }
+
+    playerTest('stays in the Library after a file', () async {
+      final folder = Directory.systemTemp.createTempSync('song-autoplay-');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final file = File('${folder.path}/file.flac')..writeAsBytesSync([1]);
+      runtime.similarSongs = (_) async => [_song('Similar')];
+      await handler.setQueueAndPlay([
+        PlayableMedia(id: 'file', source: file.path, title: 'File', artist: ''),
+      ]);
+      await until(() => queued().length > 1, 'a next song');
+      expect(queued(), ['File', 'Owned']);
+    });
   });
 }

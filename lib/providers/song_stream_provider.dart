@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_source_provider.dart';
 import 'package:mornye/services/network_stream_quality.dart';
 import 'package:mornye/services/streaming/song_stream_resolver.dart';
 
@@ -20,7 +21,7 @@ final songStreamsProvider = Provider<SongStreamResolver>((ref) {
     }),
   );
   // Read for each song, as the connection changes while a list plays.
-  SongStreamResolver.instance.choose = (_) async {
+  SongStreamResolver.instance.choose = (media) async {
     final settings = container.read(settingsProvider);
     return (
       quality: streamQualityId(
@@ -28,7 +29,9 @@ final songStreamsProvider = Provider<SongStreamResolver>((ref) {
             ? settings.streamQualityMobile
             : settings.streamQualityWifi,
       ),
-      provider: null,
+      provider: await container
+          .read(songSourcesProvider.notifier)
+          .chosenFor(media.source),
     );
   };
   return SongStreamResolver.instance;

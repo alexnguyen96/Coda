@@ -14,6 +14,7 @@ import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/services/network_offline_saver.dart';
+import 'package:mornye/widgets/song_source_sheet.dart';
 
 /// Navigation for the title/artist, separate from playback and file actions.
 class MornyePlayerNavigationMenu extends StatelessWidget {
@@ -209,6 +210,7 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
     final kind = mediaKindOf(mediaItem);
     if (!kind.isSong) return _kindMenu(context, ref, kind);
     final loved = watchPlayerItemLoved(ref, mediaItem);
+    final stream = playingStream(mediaItem);
     return _MornyePlayerMenuSurface(
       child: MornyeContextMenu(
         header: codaPlayerMenuHeader(context, mediaItem),
@@ -306,6 +308,22 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
                 context.l10n.offlineSave,
                 CupertinoIcons.arrow_down_circle,
               ),
+            if (stream != null) ...[
+              _action(
+                context,
+                'download',
+                context.l10n.dialogDownload,
+                CupertinoIcons.arrow_down_circle,
+              ),
+              if (canChangeSongSource(ref))
+                _action(
+                  context,
+                  'songSource',
+                  context.l10n.songSource,
+                  CupertinoIcons.dot_radiowaves_left_right,
+                  subtitle: stream.providerName,
+                ),
+            ],
           ],
           [
             _action(
@@ -341,12 +359,14 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
                 CupertinoIcons.moon_zzz,
                 subtitle: sleepTimerSubtitle,
               ),
-            _action(
-              context,
-              'external',
-              context.l10n.nowPlayingOpenInExternalPlayer,
-              CupertinoIcons.arrow_up_right_square,
-            ),
+            // Another app has no file to open.
+            if (stream == null)
+              _action(
+                context,
+                'external',
+                context.l10n.nowPlayingOpenInExternalPlayer,
+                CupertinoIcons.arrow_up_right_square,
+              ),
           ],
         ],
       ),

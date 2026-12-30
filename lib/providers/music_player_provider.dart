@@ -8,6 +8,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/similar_songs_provider.dart';
 import 'package:mornye/providers/song_stream_provider.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/history_row_mapper.dart';
@@ -24,7 +25,7 @@ export 'package:mornye/services/playable_media.dart'
 final musicPlayerRuntimeProvider = Provider<MusicPlayerRuntime>((ref) {
   // Its queue can hold songs that stream.
   ref.watch(songStreamsProvider);
-  return musicPlayerRuntime;
+  return musicPlayerRuntime..similarSongs = ref.watch(similarSongsProvider);
 });
 
 /// The device that plays in this one's place, or null while this one plays.
@@ -771,6 +772,11 @@ class MusicPlayerController {
   /// or book; null returns it to the app's speed.
   Future<void> setCollectionSpeed(double? speed) async =>
       _handler?.setCollectionSpeed(speed);
+
+  /// Looks up again where the current song streams from, and goes on there.
+  Future<void> reloadSong() async {
+    if (remote == null) await _handler?.reloadSong();
+  }
 
   /// Plays the current song at [tempo] and keeps it for that song; null
   /// returns it to the app's speed and pitch.

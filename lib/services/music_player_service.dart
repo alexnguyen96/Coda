@@ -4466,6 +4466,21 @@ class MusicPlayerHandler extends BaseAudioHandler
     });
   }
 
+  /// Opens the current song again where it stands, as after another source
+  /// was chosen for it. Only a song that streams has one.
+  Future<void> reloadSong() async {
+    final media = _current;
+    if (_disposed || media == null || !media.isStreamed) return;
+    final position = playbackState.value.position;
+    if (_userPaused) {
+      // A paused song stays silent; Play opens it.
+      _sourceReady = false;
+      _pendingRestorePosition = position;
+      return;
+    }
+    await _playIndex(_index, recordHistory: false, startPosition: position);
+  }
+
   /// Some phones resume the player after a call without it moving, while a
   /// fresh load plays, as a skip does. The song reloads where it stood.
   Future<void> _reloadIfStalled(int generation) async {

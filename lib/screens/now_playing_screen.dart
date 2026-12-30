@@ -27,6 +27,7 @@ import 'package:mornye/services/link/features/link_save_offline.dart'
     show LinkOfflineSong;
 import 'package:mornye/providers/equalizer_provider.dart';
 import 'package:mornye/screens/lyrics_share_screen.dart';
+import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -81,6 +82,8 @@ import 'package:mornye/widgets/mornye_player_layout.dart';
 import 'package:mornye/widgets/player_lyrics_controls.dart';
 import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
+import 'package:mornye/widgets/song_source_sheet.dart';
+import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/widgets/up_next/up_next_page.dart';
 import 'package:mornye/widgets/up_next/up_next_stage.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -2383,6 +2386,14 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             .read(settingsProvider.notifier)
             .setPlayerShowVolume(!ref.read(settingsProvider).playerShowVolume);
         break;
+      case 'download':
+        if (catalogTrackOf(mediaItem) case final track?) {
+          await downloadSingleTrack(context, ref, track);
+        }
+        break;
+      case 'songSource':
+        await showSongSourceSheet(context, ref, mediaItem);
+        break;
       case 'external':
         await _openExternally(source);
         break;
@@ -2404,6 +2415,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     required bool volumeShown,
   }) {
     final l10n = sheetContext.l10n;
+    final stream = playingStream(mediaItem);
     return [
       [
         // Both act at once or open a sheet: no page arrow.
@@ -2457,6 +2469,21 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             l10n.offlineSave,
             arrow: false,
           ),
+        if (stream != null) ...[
+          _MoreRow(
+            'download',
+            Icons.download_outlined,
+            l10n.dialogDownload,
+            arrow: false,
+          ),
+          if (canChangeSongSource(ref))
+            _MoreRow(
+              'songSource',
+              Icons.podcasts,
+              l10n.songSource,
+              subtitle: stream.providerName,
+            ),
+        ],
       ],
       _playbackMoreRows(
         l10n,
@@ -2464,18 +2491,20 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         tempo: (l10n.playbackTempoTitle, tempoSubtitle),
         volumeShown: volumeShown,
       ),
-      [
-        _MoreRow(
-          'external',
-          Icons.open_in_new,
-          l10n.nowPlayingOpenInExternalPlayer,
-          trailing: AppIcon(
+      // Another app has no file to open of a song that streams.
+      if (stream == null)
+        [
+          _MoreRow(
+            'external',
             Icons.open_in_new,
-            size: 18,
-            color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+            l10n.nowPlayingOpenInExternalPlayer,
+            trailing: AppIcon(
+              Icons.open_in_new,
+              size: 18,
+              color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
     ];
   }
 

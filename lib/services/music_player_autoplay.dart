@@ -647,11 +647,26 @@ class _MusicAutoplay {
     return [?sound, ?taste];
   }
 
+  /// What can follow [song]. One that streams goes on with songs found
+  /// online, and with the Library while there are none.
+  Future<List<PlayableMedia>> _candidates(PlayableMedia song) async {
+    final similar = handler._runtime.similarSongs;
+    if (song.isStreamed && similar != null) {
+      try {
+        final found = await similar(song);
+        if (found.isNotEmpty) return found;
+      } catch (error) {
+        _log.w('Found no songs online for Autoplay: $error');
+      }
+    }
+    return loadLibrary(song);
+  }
+
   Future<void> _fill(PlayableMedia seed, int generation) async {
     try {
       final tail = handler._media.last;
       await history.load();
-      final candidates = await loadLibrary(tail.kind.isSong ? tail : seed);
+      final candidates = await _candidates(tail.kind.isSong ? tail : seed);
       final signals = await _loadSignals(candidates);
       if (!enabled ||
           handler._disposed ||
@@ -759,7 +774,7 @@ class _MusicAutoplay {
         handler._persistSession(position: handler.playbackState.value.position),
       );
     } catch (error) {
-      _log.w('Could not prepare Library Autoplay: $error');
+      _log.w('Could not prepare Autoplay: $error');
     }
   }
 }
