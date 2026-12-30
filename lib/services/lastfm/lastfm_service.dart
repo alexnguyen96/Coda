@@ -94,6 +94,35 @@ class LastfmService extends Scrobbler<LastfmSession> {
     notify();
   }
 
+  /// The account for another phone of the same person, with the API account
+  /// it is tied to; null when nobody is signed in.
+  Future<Map<String, dynamic>?> exportAccount() async {
+    final account = await exportSession((session) => session.toJson());
+    if (account != null && _ownKeys) {
+      account['keys'] = {
+        'key': _api.credentials.apiKey,
+        'secret': _api.credentials.apiSecret,
+      };
+    }
+    return account;
+  }
+
+  /// Signs in with what [exportAccount] gave on another phone. Throws
+  /// [FormatException] when it is something else.
+  Future<void> importAccount(Map<String, dynamic> json) async {
+    final session = LastfmSession.fromJson(_map(json['session']));
+    if (json['keys'] case {
+      'key': final String key,
+      'secret': final String secret,
+    } when takesKeys) {
+      await useKeys(LastfmCredentials(apiKey: key, apiSecret: secret));
+    }
+    if (configured) await importSession(session, json);
+  }
+
+  static Map<String, dynamic> _map(Object? json) =>
+      json is Map<String, dynamic> ? json : const {};
+
   @override
   Future<void> readPendingConnection() async {
     try {

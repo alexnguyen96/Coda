@@ -43,6 +43,7 @@ import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/file_access.dart';
+import 'package:mornye/widgets/handover/handover_flow.dart';
 import 'package:mornye/widgets/scroll_edge_fade.dart';
 import 'package:mornye/utils/logger.dart';
 
@@ -364,14 +365,25 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   /// permissions still come from the steps after this one.
   Future<void> _restoreBackup() async {
     if (_isLoading) return;
-    final restored = await pickAndRestoreBackup(
-      context,
-      ref,
-      firstSetup: true,
-      onBusy: (busy) {
-        if (mounted) setState(() => _isLoading = _restoringBackup = busy);
-      },
-    );
+    final fromPhone = isDesktopPlatform ? false : await _askRestoreSource();
+    if (fromPhone == null || !mounted) return;
+    void onBusy(bool busy) {
+      if (mounted) setState(() => _isLoading = _restoringBackup = busy);
+    }
+
+    final restored = fromPhone
+        ? await receiveFromAnotherPhone(
+            context,
+            ref,
+            firstSetup: true,
+            onBusy: onBusy,
+          )
+        : await pickAndRestoreBackup(
+            context,
+            ref,
+            firstSetup: true,
+            onBusy: onBusy,
+          );
     if (!mounted) return;
     setState(() {
       // The backup's language applies from here on.
@@ -379,6 +391,36 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       _backupRestored = _backupRestored || restored;
     });
     if (restored) await _saveProgress();
+  }
+
+  /// Whether what is restored comes from another phone rather than a file;
+  /// null when the sheet is dismissed.
+  Future<bool?> _askRestoreSource() {
+    final l10n = context.l10n;
+    return showAppBottomSheet<bool>(
+      context: context,
+      useRootNavigator: true,
+      title: l10n.setupRestoreBackup,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppSheetOption(
+            key: const ValueKey('setup-restore-phone'),
+            leading: const AppIcon(Icons.qr_code_2),
+            title: Text(l10n.handoverReceiveTitle),
+            subtitle: Text(l10n.handoverReceiveSubtitle),
+            onTap: () => Navigator.pop(context, true),
+          ),
+          AppSheetOption(
+            key: const ValueKey('setup-restore-file'),
+            leading: const AppIcon(Icons.folder_outlined),
+            title: Text(l10n.setupRestoreFromFile),
+            onTap: () => Navigator.pop(context, false),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
   }
 
   Future<void> _restoreSelectedFolder() => _folderRecovery ??=

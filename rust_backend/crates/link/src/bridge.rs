@@ -12,6 +12,7 @@
 //! starting and stopping the server builds and shuts down its own runtime.
 
 use crate::compare;
+use crate::handover;
 use crate::pair_client::PairClient;
 use crate::{Host, HostError, LinkConfig, LinkServer, Tuning};
 use futures_util::future::BoxFuture;
@@ -54,7 +55,7 @@ impl BridgeError {
     }
 }
 
-type BridgeResult = Result<Value, BridgeError>;
+pub(crate) type BridgeResult = Result<Value, BridgeError>;
 
 /// A started server's summary and why mDNS advertising is off, if it is.
 pub struct Started {
@@ -179,6 +180,9 @@ impl AppBridge {
             "linkPairVerify" => self.pair_verify(args),
             "linkPairCommit" => pair_commit(args),
             "linkPairCode" => pair_code(args),
+            "linkHandoverKeys" => handover::keys(),
+            "linkHandoverSeal" => handover::seal(args),
+            "linkHandoverOpen" => handover::open(args),
             _ => Err(BridgeError::Invalid(format!("Unknown method: {method}"))),
         }
     }
@@ -546,7 +550,7 @@ fn strings(value: &Value) -> Option<Vec<String>> {
         .collect()
 }
 
-fn required<'a>(args: &'a Value, key: &str) -> Result<&'a str, BridgeError> {
+pub(crate) fn required<'a>(args: &'a Value, key: &str) -> Result<&'a str, BridgeError> {
     text(args, key)
         .filter(|value| !value.is_empty())
         .ok_or_else(|| BridgeError::Invalid(format!("{key} is required")))

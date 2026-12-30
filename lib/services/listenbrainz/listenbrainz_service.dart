@@ -31,6 +31,23 @@ class ListenBrainzService extends Scrobbler<ListenBrainzAccount> {
 
   String? get server => session?.server;
 
+  /// The account for another phone of the same person; null when nobody is
+  /// signed in.
+  Future<Map<String, dynamic>?> exportAccount() =>
+      exportSession((account) => account.toJson());
+
+  /// Signs in with what [exportAccount] gave on another phone. Throws
+  /// [FormatException] when it is something else.
+  Future<void> importAccount(Map<String, dynamic> json) async {
+    final account = json['session'];
+    await importSession(
+      ListenBrainzAccount.fromJson(
+        account is Map<String, dynamic> ? account : const {},
+      ),
+      json,
+    );
+  }
+
   /// Checks [token] with [server] (empty for ListenBrainz itself) and signs
   /// in when it is accepted.
   Future<void> connect(String token, {String server = ''}) async {

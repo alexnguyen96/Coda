@@ -734,6 +734,7 @@ dependencies = [
  "rand_core 0.6.4",
  "rustc_version",
  "subtle",
+ "zeroize",
 ]
 
 [[package]]
@@ -1969,8 +1970,10 @@ dependencies = [
 name = "mornye-link"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "base64",
  "bytes",
+ "curve25519-dalek",
  "futures-util",
  "getrandom 0.4.4",
  "hkdf 0.13.0",

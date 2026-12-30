@@ -7696,6 +7696,142 @@
   "@backupImportSectionDescription": {
     "description": "Description for the restore action"
   },
+  "handoverSectionTitle": "Another phone",
+  "@handoverSectionTitle": {
+    "description": "Section title on the Backup & Restore page over the rows that move everything between two phones"
+  },
+  "handoverSendTitle": "Send to another phone",
+  "@handoverSendTitle": {
+    "description": "Row and dialog title: move settings, library and sign-ins from this phone to another one"
+  },
+  "handoverSendSubtitle": "Settings, library, extensions and sign-ins",
+  "@handoverSendSubtitle": {
+    "description": "Under the row that sends everything to another phone"
+  },
+  "handoverReceiveTitle": "Receive from another phone",
+  "@handoverReceiveTitle": {
+    "description": "Row and dialog title: take over settings, library and sign-ins from another phone"
+  },
+  "handoverReceiveSubtitle": "Shows a code for your other phone to scan",
+  "@handoverReceiveSubtitle": {
+    "description": "Under the row that receives everything from another phone"
+  },
+  "handoverReceiveHint": "On your other phone, open {place} in Coda's settings, choose “{action}” and scan this code. Both phones have to be on the same network.",
+  "@handoverReceiveHint": {
+    "description": "Over the QR code that another phone scans to send everything here",
+    "placeholders": {
+      "place": {
+        "type": "String",
+        "example": "Backup & Restore"
+      },
+      "action": {
+        "type": "String",
+        "example": "Send to another phone"
+      }
+    }
+  },
+  "handoverReceiving": "Receiving…",
+  "@handoverReceiving": {
+    "description": "Progress while another phone sends everything here"
+  },
+  "handoverOffline": "Connect this phone to Wi-Fi, then try again.",
+  "@handoverOffline": {
+    "description": "Shown instead of the code when the phone is on no local network"
+  },
+  "handoverExpired": "The code has expired. Try again to get a new one.",
+  "@handoverExpired": {
+    "description": "Shown instead of the code after ten minutes"
+  },
+  "handoverScanHint": "Point the camera at the code on your other phone",
+  "@handoverScanHint": {
+    "description": "Shown on the scanner page"
+  },
+  "handoverScanPermission": "Coda may not use the camera. Allow it in the system settings.",
+  "@handoverScanPermission": {
+    "description": "Shown when the camera permission was refused"
+  },
+  "handoverScanFailed": "The scanner did not open. Try again.",
+  "@handoverScanFailed": {
+    "description": "Shown when the camera or the system's code scanner could not start"
+  },
+  "handoverScanUnknown": "This is another kind of code. Choose “{action}” on your other phone to get the right one.",
+  "@handoverScanUnknown": {
+    "description": "Shown when a scanned code is not one that receives from another phone",
+    "placeholders": {
+      "action": {
+        "type": "String",
+        "example": "Receive from another phone"
+      }
+    }
+  },
+  "handoverConfirmTitle": "Send everything to this phone?",
+  "@handoverConfirmTitle": {
+    "description": "Title of the question after scanning the other phone's code; 'this phone' is the scanned one"
+  },
+  "handoverConfirmMessage": "Your settings, library, playlists, extensions and sign-ins go to the phone whose code you scanned, encrypted, over your local network. It can use your accounts from then on, so only send to a phone that is yours.\n\nDownloaded songs stay here. Some services may ask you to sign in again on this phone.",
+  "@handoverConfirmMessage": {
+    "description": "Message of the question before everything is sent to another phone"
+  },
+  "handoverConfirmButton": "Send",
+  "@handoverConfirmButton": {
+    "description": "Button that sends everything to the scanned phone"
+  },
+  "handoverLooking": "Looking for the other phone…",
+  "@handoverLooking": {
+    "description": "Progress while the scanned phone is being reached"
+  },
+  "handoverPreparing": "Getting everything ready…",
+  "@handoverPreparing": {
+    "description": "Progress while settings, library and sign-ins are being collected"
+  },
+  "handoverSending": "Sending…",
+  "@handoverSending": {
+    "description": "Progress while everything is sent to the other phone"
+  },
+  "handoverSent": "Sent. Finish on your other phone.",
+  "@handoverSent": {
+    "description": "Shown when everything arrived at the other phone, which now asks whether to restore it"
+  },
+  "handoverNotFound": "The other phone could not be reached. Leave its code open and connect both phones to the same network.",
+  "@handoverNotFound": {
+    "description": "Shown when no address of the scanned code answers"
+  },
+  "handoverNotTaken": "The other phone did not get everything. Get a new code on it and try again.",
+  "@handoverNotTaken": {
+    "description": "Shown when sending broke off or the other phone refused"
+  },
+  "handoverTooLarge": "Your library is too large to send this way. Create a backup file instead.",
+  "@handoverTooLarge": {
+    "description": "Shown when the collected data is over the limit of a transfer"
+  },
+  "handoverContentsAccounts": "Sign-ins: {names}",
+  "@handoverContentsAccounts": {
+    "description": "Row in the list of what is restored: the accounts that come from the other phone",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Spotify, Last.fm"
+      }
+    }
+  },
+  "handoverContentsKeys": "{count, plural, =1{1 key for another service} other{{count} keys for other services}}",
+  "@handoverContentsKeys": {
+    "description": "Row in the list of what is restored: API keys that come from the other phone",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "handoverAccountsPartlyFailed": "Some sign-ins could not be moved. Sign in to them again on this phone.",
+  "@handoverAccountsPartlyFailed": {
+    "description": "Shown after restoring from another phone when an account did not work"
+  },
+  "setupRestoreFromFile": "From a file",
+  "@setupRestoreFromFile": {
+    "description": "Choice under Restore a backup in the first setup, beside receiving from another phone"
+  },
   "backupImportButton": "Choose backup file",
   "@backupImportButton": {
     "description": "Button to pick a backup file to restore"

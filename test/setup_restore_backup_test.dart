@@ -97,6 +97,12 @@ void main() {
 
         await tester.tap(find.text('Restore a backup'));
         await settle();
+        if (!desktop) {
+          // A phone can also take over from another one.
+          expect(find.text('Receive from another phone'), findsOneWidget);
+          await tester.tap(find.text('From a file'));
+          await settle();
+        }
         expect(find.textContaining('is put on this device'), findsOneWidget);
         expect(find.text('App settings'), findsOneWidget);
         await tester.tap(find.text('Restore'));

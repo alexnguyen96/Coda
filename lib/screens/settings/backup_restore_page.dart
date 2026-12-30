@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/services/code_scanner.dart';
 import 'package:mornye/widgets/backup_restore_flow.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/services/file_export.dart';
@@ -18,6 +19,7 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/file_access.dart' show isContentUri;
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:mornye/widgets/handover/handover_flow.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_page_frame.dart';
 import 'package:mornye/widgets/settings_reveal_group.dart';
@@ -148,6 +150,42 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
     );
   }
 
+  Future<void> _receive() async {
+    if (_isBusy) return;
+    await receiveFromAnotherPhone(
+      context,
+      ref,
+      onBusy: (busy) {
+        if (mounted) setState(() => _isImporting = busy);
+      },
+    );
+  }
+
+  /// Between two phones. Without a scanner this phone can only receive.
+  List<Widget> _phoneRows() {
+    if (isDesktopPlatform) return const [];
+    final l10n = context.l10n;
+    final canScan = ref.watch(codeScannerAvailableProvider).value ?? false;
+    return [
+      if (canScan)
+        SettingsItem(
+          key: const ValueKey('handover-send'),
+          icon: Icons.qr_code_scanner,
+          title: l10n.handoverSendTitle,
+          subtitle: l10n.handoverSendSubtitle,
+          onTap: _isBusy ? null : () => sendToAnotherPhone(context, ref),
+        ),
+      SettingsItem(
+        key: const ValueKey('handover-receive'),
+        icon: Icons.qr_code_2,
+        title: l10n.handoverReceiveTitle,
+        subtitle: l10n.handoverReceiveSubtitle,
+        onTap: _isBusy ? null : _receive,
+        showDivider: false,
+      ),
+    ];
+  }
+
   /// Asks for the automatic backup folder; true once one is saved.
   Future<bool> _pickAutoBackupFolder() async {
     final l10n = context.l10n;
@@ -241,6 +279,11 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                   title: l10n.backupImportSectionTitle,
                   children: [_restoreRow()],
                 ),
+                if (_phoneRows() case final rows when rows.isNotEmpty)
+                  ...settingsSectionSlivers(
+                    title: l10n.handoverSectionTitle,
+                    children: rows,
+                  ),
                 ...settingsSectionSlivers(
                   title: l10n.backupAutoSectionTitle,
                   children: [
@@ -275,6 +318,12 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
           ],
         ),
       ),
+      if (_phoneRows() case final rows when rows.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: SettingsSectionHeader(title: l10n.handoverSectionTitle),
+        ),
+        SliverToBoxAdapter(child: SettingsGroup(children: rows)),
+      ],
       SliverToBoxAdapter(
         child: SettingsSectionHeader(title: l10n.backupContentsTitle),
       ),

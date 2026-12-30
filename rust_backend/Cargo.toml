@@ -36,6 +36,8 @@ hmac = "0.13"
 # Mornye Link pairing. 0.4 is the newest release of spake2 that is not a
 # preview; it brings its own older sha2 and hkdf.
 spake2 = "=0.4.0"
+# Moving to another phone. The release spake2 brings.
+curve25519-dalek = "4.1"
 # AirPlay 2 pairing. Both came with other crates before.
 ring = "0.17"
 num-bigint = "0.4"

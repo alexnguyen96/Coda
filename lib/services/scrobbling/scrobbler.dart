@@ -291,6 +291,37 @@ abstract class Scrobbler<S extends ScrobbleAccount> extends ChangeNotifier {
     return true;
   }
 
+  /// The account and its switches for another phone of the same person, null
+  /// when nobody is signed in. [encode] writes the session.
+  @protected
+  Future<Map<String, dynamic>?> exportSession(
+    Map<String, String> Function(S session) encode,
+  ) async {
+    await initialize();
+    final session = _session;
+    return session == null
+        ? null
+        : {
+            'session': encode(session),
+            'enabled': _enabled,
+            'nowPlaying': _nowPlaying,
+          };
+  }
+
+  /// Signs in with what [exportSession] gave on another phone. An account
+  /// signed in here before is signed out, with the listens it still had.
+  @protected
+  Future<void> importSession(S session, Map<String, dynamic> json) async {
+    await initialize();
+    if (_closed || !_initialized) return;
+    if (connected && username != session.username) await disconnect();
+    if (!await adoptSession(session, nextGeneration())) return;
+    _problem = null;
+    if (json['nowPlaying'] == false) await setNowPlaying(false);
+    if (json['enabled'] == false) await setEnabled(false);
+    notify();
+  }
+
   Future<void> disconnect() async {
     await initialize();
     if (_closed || !_initialized) return;

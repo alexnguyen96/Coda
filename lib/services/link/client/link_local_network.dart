@@ -28,6 +28,28 @@ Future<List<LinkAdapter>> _adapters() async => [
     (name: it.name, addresses: it.addresses),
 ];
 
+/// The IPv4 addresses other devices on a local network reach this phone at,
+/// Wi-Fi before the network the phone shares.
+Future<List<String>> linkLanHosts({
+  Future<List<LinkAdapter>> Function()? interfaces,
+}) async {
+  final adapters = [
+    for (final it in await (interfaces ?? _adapters)())
+      if (_localAdapter.hasMatch(it.name)) it,
+  ];
+  final wifi = RegExp(r'^(?:wlan|wifi|en)', caseSensitive: false);
+  return [
+    for (final first in [true, false])
+      for (final it in adapters)
+        if (wifi.hasMatch(it.name) == first)
+          for (final ip in it.addresses)
+            if (ip.type == InternetAddressType.IPv4 &&
+                !ip.isLinkLocal &&
+                linkLanIpAddress(ip))
+              ip.address,
+  ];
+}
+
 /// A link can exist without internet access, or alongside cellular data.
 /// Enumerating our own interfaces sends no packets and needs no peer list.
 Future<bool> linkOnLocalNetwork({

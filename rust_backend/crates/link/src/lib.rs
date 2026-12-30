@@ -19,6 +19,7 @@ pub mod types;
 mod api;
 mod auth;
 mod files;
+mod handover;
 mod mdns;
 mod pair_client;
 mod pair_requests;

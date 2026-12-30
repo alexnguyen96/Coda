@@ -22,6 +22,14 @@ import 'package:mornye/widgets/sheet_pages.dart';
 
 final _log = AppLogger('BackupRestore');
 
+/// What comes with a backup but is in no backup file, such as the sign-ins
+/// from another phone: how to list it and how to put it in place. [restore]
+/// returns whether all of it worked.
+typedef BackupExtra = ({
+  List<({IconData icon, String label})> contents,
+  Future<bool> Function() restore,
+});
+
 /// Lets the person pick a backup file, shows what is in it and restores it.
 /// Returns whether all of it was restored; messages come up as snack bars.
 ///
@@ -62,6 +70,31 @@ Future<bool> pickAndRestoreBackup(
     messenger.showSnackBar(SnackBar(content: Text(l10n.backupInvalidFile)));
     return false;
   }
+  if (!context.mounted) {
+    await bundle.cleanup();
+    return false;
+  }
+  return restoreBackupBundle(
+    context,
+    ref,
+    bundle,
+    onBusy: onBusy,
+    firstSetup: firstSetup,
+  );
+}
+
+/// The second half of [pickAndRestoreBackup], for a [bundle] that has been
+/// read. [extra] is listed and restored with it.
+Future<bool> restoreBackupBundle(
+  BuildContext context,
+  WidgetRef ref,
+  BackupBundle bundle, {
+  required ValueChanged<bool> onBusy,
+  bool firstSetup = false,
+  BackupExtra? extra,
+}) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
 
   // For example a backup of extensions made while none were installed.
   if (!bundle.hasSettings &&
@@ -70,7 +103,8 @@ Future<bool> pickAndRestoreBackup(
       !bundle.hasCollections &&
       !bundle.hasExtensions &&
       !bundle.hasListening &&
-      !bundle.hasLearning) {
+      !bundle.hasLearning &&
+      (extra == null || extra.contents.isEmpty)) {
     await bundle.cleanup();
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.backupNothingToRestore)),
@@ -78,14 +112,15 @@ Future<bool> pickAndRestoreBackup(
     return false;
   }
 
-  if (!context.mounted) {
-    await bundle.cleanup();
-    return false;
-  }
   // A backup with downloads asks how to treat the current ones.
   final historyMode = bundle.hasHistory && !firstSetup
       ? await _confirmWithHistoryMode(context, bundle)
-      : await _confirmRestore(context, bundle, firstSetup: firstSetup)
+      : await _confirmRestore(
+          context,
+          bundle,
+          firstSetup: firstSetup,
+          extra: extra,
+        )
       ? HistoryRestoreMode.merge
       : null;
   if (historyMode == null || !context.mounted) {
@@ -113,7 +148,7 @@ Future<bool> pickAndRestoreBackup(
       await ref
           .read(downloadHistoryProvider.notifier)
           .restoreFromBackupOperation(
-            () => BackupService.restoreHistory(bundle!, mode: historyMode),
+            () => BackupService.restoreHistory(bundle, mode: historyMode),
           );
       replacedAny = true;
     }
@@ -140,11 +175,19 @@ Future<bool> pickAndRestoreBackup(
           .restoreFromBackup(bundle.extensions);
     }
 
+    // Last, so that extensions and settings the sign-ins go with are there.
+    var allSignedIn = true;
+    if (extra != null) {
+      allSignedIn = await extra.restore();
+      replacedAny = true;
+    }
+
     final failedExtensions = extResult?.failed ?? 0;
     final message = [
       if (!firstSetup) ...[l10n.backupRestored, l10n.backupRestoreRestartHint],
       if (failedExtensions > 0)
         l10n.backupExtensionsRestoreFailed(failedExtensions),
+      if (!allSignedIn) l10n.handoverAccountsPartlyFailed,
     ];
     if (message.isNotEmpty) {
       messenger.showSnackBar(
@@ -249,6 +292,7 @@ Future<bool> _confirmRestore(
   BuildContext context,
   BackupBundle bundle, {
   required bool firstSetup,
+  BackupExtra? extra,
 }) {
   final l10n = context.l10n;
   return showAppConfirmDialog(
@@ -258,7 +302,12 @@ Future<bool> _confirmRestore(
     // On a device that is in use, restoring can replace what is there.
     cancelIsDefault: !firstSetup,
     destructive: !firstSetup,
-    content: _restoreContents(l10n, bundle, firstSetup: firstSetup),
+    content: _restoreContents(
+      l10n,
+      bundle,
+      firstSetup: firstSetup,
+      extra: extra,
+    ),
   );
 }
 
@@ -267,6 +316,7 @@ Widget _restoreContents(
   AppLocalizations l10n,
   BackupBundle bundle, {
   required bool firstSetup,
+  BackupExtra? extra,
 }) => Column(
   mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,6 +393,9 @@ Widget _restoreContents(
         icon: Icons.auto_awesome_outlined,
         label: l10n.backupSelectLearning,
       ),
+    if (extra != null)
+      for (final row in extra.contents)
+        _ContentRow(icon: row.icon, label: row.label),
   ],
 );
 
