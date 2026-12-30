@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart'
         visibleForTesting;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
+import 'package:mornye/services/media_skips.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:audio_session/audio_session.dart'
     show
@@ -106,6 +107,7 @@ part 'music_player_formats.dart';
 part 'music_player_failures.dart';
 part 'music_player_gapless.dart';
 part 'music_player_loop.dart';
+part 'music_player_skips.dart';
 part 'music_player_prefetch.dart';
 part 'music_player_previous_queue.dart';
 part 'music_player_songs.dart';
@@ -267,6 +269,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   late final _MusicAutoMix _autoMix;
   late final _MusicGapless _gapless = _MusicGapless(this);
   late final _MusicLoop _loop = _MusicLoop(this);
+  late final _MusicSkips _skips = _MusicSkips(this);
   late final _MusicPrefetch _prefetch = _MusicPrefetch(this);
   late final _MusicFormats _formats = _MusicFormats(this);
   late final _MusicFailures _failures = _MusicFailures(this);
@@ -451,6 +454,9 @@ class MusicPlayerHandler extends BaseAudioHandler
       _loop.setEnd(at ?? await _currentPositionForPersist());
 
   void clearLoop() => _loop.clear();
+
+  /// Goes back to where the player [skipped] a part, which plays then.
+  Future<void> undoSkip(SkippedPart skipped) => _skips.undo(skipped);
 
   /// The chapters of the current item, in order; empty for most items.
   ValueListenable<List<MediaChapter>> get currentChapters => _currentChapters;
@@ -1932,6 +1938,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           !_autoMix.wantsPosition(estimate) &&
           !_gapless.wantsPosition(estimate) &&
           !_loop.wantsPosition(estimate) &&
+          !_skips.wantsPosition(estimate) &&
           !_autoplay.wouldFill) {
         return false;
       }
@@ -1950,6 +1957,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     _prefetch.onPosition(position);
     _gapless.onPosition(position);
     _loop.onPosition(position);
+    _skips.onPosition(position);
     unawaited(_autoplay.fill());
     _checkChapterSleep(position);
     if (_restoringSession ||

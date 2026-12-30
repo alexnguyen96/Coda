@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/episode_part.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/sponsor_skip_provider.dart';
 import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
 import 'package:mornye/screens/podcasts/podcasts_screen.dart';
 import 'package:mornye/screens/radio_tab.dart';
+import 'package:mornye/screens/settings/accounts_page.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/podcasts/podcast_folder.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
@@ -21,6 +24,7 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_page_frame.dart';
+import 'package:mornye/widgets/settings_reveal_group.dart';
 
 /// Whether this platform can save episodes to a folder the listener picks.
 bool get podcastFolderSupported =>
@@ -115,6 +119,76 @@ class PodcastsSettingsPage extends ConsumerWidget {
       }
     }
     pushPage<void>(context, builder);
+  }
+
+  /// The parts of episodes the player jumps over. Who marked them, and what
+  /// they are told, stands where it is turned on.
+  List<Widget> _skipSlivers(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final on = settings.podcastSkip;
+    final known = !on || ref.watch(episodePartsKnownProvider);
+    SettingsReveal part(EpisodePart part, String title, IconData icon) =>
+        SettingsReveal(
+          visible: on,
+          child: SettingsSwitchItem(
+            icon: icon,
+            title: title,
+            value: settings.podcastSkippedParts.contains(part.name),
+            onChanged: (skipped) =>
+                notifier.setPodcastPartSkipped(part, skipped: skipped),
+          ),
+        );
+    return [
+      SliverToBoxAdapter(
+        child: SettingsSectionHeader(title: l10n.podcastSkipSection),
+      ),
+      SliverToBoxAdapter(
+        child: SettingsRevealGroup(
+          children: [
+            SettingsSwitchItem(
+              icon: Icons.fast_forward_outlined,
+              title: l10n.podcastSkip,
+              subtitle: l10n.podcastSkipSubtitle,
+              value: on,
+              onChanged: notifier.setPodcastSkip,
+            ),
+            SettingsReveal(
+              visible: !known,
+              label: l10n.podcastSkipConnect,
+              child: SettingsItem(
+                icon: Icons.person_add_alt,
+                title: l10n.podcastSkipConnect,
+                subtitle: l10n.podcastSkipConnectSubtitle,
+                onTap: () =>
+                    pushPage<void>(context, (_) => const AccountsPage()),
+              ),
+            ),
+            part(
+              EpisodePart.sponsor,
+              l10n.podcastSkipSponsors,
+              Icons.campaign_outlined,
+            ),
+            part(
+              EpisodePart.selfPromotion,
+              l10n.podcastSkipSelfPromotion,
+              Icons.storefront_outlined,
+            ),
+            part(
+              EpisodePart.introOutro,
+              l10n.podcastSkipIntros,
+              Icons.first_page,
+            ),
+            part(
+              EpisodePart.reminder,
+              l10n.podcastSkipReminders,
+              Icons.thumb_up_outlined,
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
   @override
@@ -214,6 +288,7 @@ class PodcastsSettingsPage extends ConsumerWidget {
             ),
           ],
         ),
+        ..._skipSlivers(context, ref),
         ...settingsSectionSlivers(
           title: l10n.libraryAudiobooks,
           children: [

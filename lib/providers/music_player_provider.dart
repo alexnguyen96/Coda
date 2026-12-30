@@ -10,12 +10,14 @@ import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/similar_songs_provider.dart';
 import 'package:mornye/providers/song_stream_provider.dart';
+import 'package:mornye/providers/sponsor_skip_provider.dart';
 import 'package:mornye/services/hidden_songs.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/history_row_mapper.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_media_identity.dart';
 import 'package:mornye/services/library_mixes.dart' show LibraryMixKind;
+import 'package:mornye/services/media_skips.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/remote_playback.dart';
 import 'package:mornye/utils/artist_utils.dart';
@@ -26,6 +28,11 @@ export 'package:mornye/services/playable_media.dart'
 final musicPlayerRuntimeProvider = Provider<MusicPlayerRuntime>((ref) {
   // Its queue can hold songs that stream.
   ref.watch(songStreamsProvider);
+  ref.listen(
+    episodeSkipsProvider,
+    (_, loader) => MediaSkips.instance.loader = loader,
+    fireImmediately: true,
+  );
   return musicPlayerRuntime..similarSongs = ref.watch(similarSongsProvider);
 });
 

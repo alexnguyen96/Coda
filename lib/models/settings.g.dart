@@ -106,6 +106,10 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   podcastAutoDownload: json['podcastAutoDownload'] as bool? ?? false,
   podcastRemovePlayedDownloads:
       json['podcastRemovePlayedDownloads'] as bool? ?? true,
+  podcastSkip: json['podcastSkip'] as bool? ?? false,
+  podcastSkippedParts: json['podcastSkippedParts'] == null
+      ? const ['sponsor']
+      : podcastSkippedPartsFromJson(json['podcastSkippedParts']),
   podcastFolder: json['podcastFolder'] as String? ?? '',
   podcastFolderLabel: json['podcastFolderLabel'] as String? ?? '',
   autoBackupEnabled: json['autoBackupEnabled'] as bool? ?? false,
@@ -457,6 +461,8 @@ Map<String, dynamic> _$AppSettingsToJson(
   'podcastNewEpisodeNotice': instance.podcastNewEpisodeNotice,
   'podcastAutoDownload': instance.podcastAutoDownload,
   'podcastRemovePlayedDownloads': instance.podcastRemovePlayedDownloads,
+  'podcastSkip': instance.podcastSkip,
+  'podcastSkippedParts': instance.podcastSkippedParts,
   'podcastFolder': instance.podcastFolder,
   'podcastFolderLabel': instance.podcastFolderLabel,
   'autoBackupEnabled': instance.autoBackupEnabled,

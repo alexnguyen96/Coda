@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:mornye/models/episode_part.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/album_track_time.dart';
 import 'package:mornye/models/home_layout.dart';
@@ -837,6 +838,22 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setPodcastRemovePlayedDownloads(bool enabled) =>
       _commit(state.copyWith(podcastRemovePlayedDownloads: enabled));
+
+  void setPodcastSkip(bool enabled) =>
+      _commit(state.copyWith(podcastSkip: enabled));
+
+  void setPodcastPartSkipped(EpisodePart part, {required bool skipped}) =>
+      _commit(
+        state.copyWith(
+          podcastSkippedParts: [
+            for (final other in EpisodePart.values)
+              if (other == part
+                  ? skipped
+                  : state.podcastSkippedParts.contains(other.name))
+                other.name,
+          ],
+        ),
+      );
 
   /// Saves new episode downloads to [folder]; empty returns them to the
   /// app's own folder.

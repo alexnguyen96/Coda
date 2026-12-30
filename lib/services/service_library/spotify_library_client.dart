@@ -9,6 +9,7 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
+import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/wire_message.dart';
 
@@ -20,7 +21,7 @@ part 'spotify_song_files.dart';
 /// Spotify documents none of this. The addresses and messages are those that
 /// librespot (https://github.com/librespot-org/librespot) and Spotifly
 /// (https://github.com/ralph/Spotifly) have written down.
-class SpotifyLibraryClient implements ServiceClient {
+class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
   SpotifyLibraryClient(this._pass, {ServiceHttp? web, DateTime Function()? now})
     : _web = web ?? ServiceHttp(),
       _now = now ?? DateTime.now;
@@ -649,6 +650,30 @@ class SpotifyLibraryClient implements ServiceClient {
               when uri.startsWith('spotify:track:'))
             uri.split('?').first,
     ].take(10).toList();
+  }
+
+  /// Spotify's own apps look for episodes where this client cannot; the
+  /// public interface takes the same sign-in.
+  @override
+  Future<String?> findEpisode({
+    required String title,
+    required String show,
+    required Duration length,
+  }) async {
+    final access = await _pass.access(_web);
+    final response = await _web.send(
+      () =>
+          http.Request('GET', spotifyEpisodeSearch(title, show))
+            ..headers['authorization'] = 'Bearer $access',
+    );
+    if (response.statusCode != 200) {
+      throw ServiceException(ServiceProblem.unexpected, response.statusCode);
+    }
+    return spotifyEpisodeIn(
+      ServiceHttp.json(response),
+      title: title,
+      length: length,
+    );
   }
 
   @override

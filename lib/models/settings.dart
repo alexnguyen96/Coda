@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:json_annotation/json_annotation.dart';
 import 'package:mornye/models/album_track_time.dart';
 import 'package:mornye/models/automix_options.dart';
+import 'package:mornye/models/episode_part.dart';
 import 'package:mornye/models/home_layout.dart';
 import 'package:mornye/models/library_artist_grouping.dart';
 import 'package:mornye/models/library_layout.dart';
@@ -120,6 +121,15 @@ List<String> streamingServicesFromJson(Object? value) => [
     for (final name in value)
       if (name is String) name,
 ];
+
+/// The names of the kinds of parts skipped in episodes ([EpisodePart]);
+/// sponsors alone before anyone chose.
+List<String> podcastSkippedPartsFromJson(Object? value) => value is! List
+    ? const ['sponsor']
+    : [
+        for (final part in EpisodePart.values)
+          if (value.contains(part.name)) part.name,
+      ];
 
 /// Volume levels, in percent, above which the volume bar can ask first.
 const loudVolumeLevels = [60, 70, 80, 90];
@@ -392,6 +402,11 @@ class AppSettings {
   final bool podcastAutoDownload;
 
   final bool podcastRemovePlayedDownloads;
+
+  /// Whether the player jumps over [podcastSkippedParts] of episodes.
+  final bool podcastSkip;
+  @JsonKey(fromJson: podcastSkippedPartsFromJson)
+  final List<String> podcastSkippedParts;
 
   /// Where finished episode downloads go: empty keeps them in the app's own
   /// folder, else a folder path or an Android storage tree URI.
@@ -932,6 +947,8 @@ class AppSettings {
     this.podcastNewEpisodeNotice = false,
     this.podcastAutoDownload = false,
     this.podcastRemovePlayedDownloads = true,
+    this.podcastSkip = false,
+    this.podcastSkippedParts = const ['sponsor'],
     this.podcastFolder = '',
     this.podcastFolderLabel = '',
     this.autoBackupEnabled = false,
@@ -1203,6 +1220,8 @@ class AppSettings {
     bool? podcastNewEpisodeNotice,
     bool? podcastAutoDownload,
     bool? podcastRemovePlayedDownloads,
+    bool? podcastSkip,
+    List<String>? podcastSkippedParts,
     String? podcastFolder,
     String? podcastFolderLabel,
     bool? autoBackupEnabled,
@@ -1445,6 +1464,8 @@ class AppSettings {
       podcastAutoDownload: podcastAutoDownload ?? this.podcastAutoDownload,
       podcastRemovePlayedDownloads:
           podcastRemovePlayedDownloads ?? this.podcastRemovePlayedDownloads,
+      podcastSkip: podcastSkip ?? this.podcastSkip,
+      podcastSkippedParts: podcastSkippedParts ?? this.podcastSkippedParts,
       podcastFolder: podcastFolder ?? this.podcastFolder,
       podcastFolderLabel: podcastFolderLabel ?? this.podcastFolderLabel,
       autoBackupEnabled: autoBackupEnabled ?? this.autoBackupEnabled,

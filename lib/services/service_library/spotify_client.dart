@@ -4,11 +4,12 @@ import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 
 /// Reads the library through an app the person made at Spotify, by the
 /// public interface.
-class SpotifyClient implements ServiceClient {
+class SpotifyClient implements ServiceClient, SpotifyEpisodes {
   SpotifyClient(this._pass, {ServiceHttp? web}) : _web = web ?? ServiceHttp();
 
   static const _host = 'api.spotify.com';
@@ -258,6 +259,17 @@ class SpotifyClient implements ServiceClient {
         if (song['uri'] is String) song,
     ];
   }
+
+  @override
+  Future<String?> findEpisode({
+    required String title,
+    required String show,
+    required Duration length,
+  }) async => spotifyEpisodeIn(
+    await _ask('GET', spotifyEpisodeSearch(title, show)),
+    title: title,
+    length: length,
+  );
 
   @override
   Future<void> createPlaylist(String name, List<String> songs) async {

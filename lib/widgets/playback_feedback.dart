@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/episode_part.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/music_playback_deck.dart'
     show UsbDsdUnavailable;
 import 'package:mornye/services/music_player_runtime.dart'
-    show StreamFailure, UnplayableSong;
+    show SkippedPart, StreamFailure, UnplayableSong;
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/settings_group.dart' show materialPhoneLayout;
 import 'package:mornye/widgets/stream_failure_notice.dart';
@@ -47,6 +48,7 @@ class _PlaybackFeedbackState extends ConsumerState<PlaybackFeedback> {
   StreamSubscription<UnplayableSong>? _unplayableSubscription;
   StreamSubscription<String>? _missingSubscription;
   StreamSubscription<StreamFailure>? _streamSubscription;
+  StreamSubscription<SkippedPart>? _skippedSubscription;
   int _subscriptionRevision = 0;
   Timer? _errorTimer;
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _errorNotice;
@@ -155,6 +157,30 @@ class _PlaybackFeedbackState extends ConsumerState<PlaybackFeedback> {
           }),
         );
       });
+      unawaited(_skippedSubscription?.cancel());
+      _skippedSubscription = runtime.skippedParts.listen((skipped) {
+        if (!mounted ||
+            revision != _subscriptionRevision ||
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) {
+          return;
+        }
+        final l10n = context.l10n;
+        showAppSnackBar(
+          context,
+          content: Text(switch (skipped.part) {
+            EpisodePart.sponsor => l10n.podcastSkippedSponsor,
+            EpisodePart.selfPromotion => l10n.podcastSkippedSelfPromotion,
+            EpisodePart.introOutro => l10n.podcastSkippedIntro,
+            EpisodePart.reminder => l10n.podcastSkippedReminder,
+          }),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: l10n.radioUndo,
+            onPressed: () => unawaited(runtime.handler?.undoSkip(skipped)),
+          ),
+        );
+      });
       unawaited(_missingSubscription?.cancel());
       _missingSubscription = runtime.missingSongs.listen((title) {
         if (!mounted ||
@@ -179,6 +205,7 @@ class _PlaybackFeedbackState extends ConsumerState<PlaybackFeedback> {
     unawaited(_unplayableSubscription?.cancel());
     unawaited(_missingSubscription?.cancel());
     unawaited(_streamSubscription?.cancel());
+    unawaited(_skippedSubscription?.cancel());
     super.dispose();
   }
 

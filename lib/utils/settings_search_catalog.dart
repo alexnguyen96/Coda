@@ -1419,6 +1419,12 @@ class SettingsSearchCatalog {
            subtitle: l10n.settingsPodcastRemovePlayedSubtitle,
            keywords: const ['podcast', 'storage', 'space', 'clean'],
          ),
+         SettingsSearchEntry(
+           icon: Icons.fast_forward_outlined,
+           title: l10n.podcastSkip,
+           subtitle: l10n.podcastSkipSubtitle,
+           keywords: const ['sponsorblock', 'ads', 'intro', 'podcast'],
+         ),
          if (isDesktopPlatform ||
              defaultTargetPlatform == TargetPlatform.android)
            SettingsSearchEntry(

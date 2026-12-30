@@ -6,6 +6,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/l10n/supported_locales.dart';
+import 'package:mornye/models/episode_part.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/alsa_output_devices.dart';
@@ -38,6 +39,7 @@ import 'package:mornye/services/media3_playback_deck.dart';
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_kit_playback_deck.dart';
+import 'package:mornye/services/media_skips.dart';
 import 'package:mornye/services/windows_media_playback_deck.dart';
 import 'package:mornye/services/windows_dolby_loudness.dart';
 import 'package:mornye/services/media_library_browser.dart';
@@ -92,6 +94,10 @@ typedef StreamFailure = ({
   bool skipped,
 });
 
+/// A part of the episode [mediaId] the player jumped over, [from] where it
+/// was then.
+typedef SkippedPart = ({String mediaId, EpisodePart part, Duration from});
+
 /// The process services used by a player. Tests can replace effects without
 /// changing the queue, transport, interruption or automation algorithms.
 class PlaybackDependencies {
@@ -129,6 +135,7 @@ class PlaybackDependencies {
     HiddenSongStore? hiddenSongs,
     SongGainStore? songGainStore,
     MediaChapters? chapters,
+    MediaSkips? skips,
     AppStateDatabase? sessionDatabase,
     LibraryDatabase? libraryDatabase,
     HistoryDatabase? historyDatabase,
@@ -150,6 +157,7 @@ class PlaybackDependencies {
        _hiddenSongs = hiddenSongs,
        _songGainStore = songGainStore,
        _chapters = chapters,
+       _skips = skips,
        _sessionDatabase = sessionDatabase,
        _libraryDatabase = libraryDatabase,
        _historyDatabase = historyDatabase,
@@ -239,6 +247,7 @@ class PlaybackDependencies {
   final HiddenSongStore? _hiddenSongs;
   final SongGainStore? _songGainStore;
   final MediaChapters? _chapters;
+  final MediaSkips? _skips;
 
   /// The gateway the app installed for stations, streamed episodes and
   /// catalog songs.
@@ -261,6 +270,7 @@ class PlaybackDependencies {
   /// The songs, shows and books that keep their own gain.
   SongGainStore get songGainStore => _songGainStore ?? SongGainStore.instance;
   MediaChapters get chapters => _chapters ?? MediaChapters.instance;
+  MediaSkips get skips => _skips ?? MediaSkips.instance;
   final AppStateDatabase? _sessionDatabase;
   final LibraryDatabase? _libraryDatabase;
   final HistoryDatabase? _historyDatabase;
@@ -531,6 +541,7 @@ class MusicPlayerRuntime {
   final _unplayableSongs = StreamController<UnplayableSong>.broadcast();
   final _missingSongs = StreamController<String>.broadcast();
   final _streamFailures = StreamController<StreamFailure>.broadcast();
+  final _skippedParts = StreamController<SkippedPart>.broadcast();
   bool _initializing = false;
   bool _disposed = false;
   Future<void>? _disposeFuture;
@@ -594,6 +605,13 @@ class MusicPlayerRuntime {
     if (!_disposed) {
       _streamFailures.add((song: song, error: error, skipped: skipped));
     }
+  }
+
+  /// The parts of episodes jumped over, as that happens.
+  Stream<SkippedPart> get skippedParts => _skippedParts.stream;
+
+  void notifySkippedPart(SkippedPart skipped) {
+    if (!_disposed) _skippedParts.add(skipped);
   }
 
   /// Feeds the exclusive output setting to the decks.
@@ -1096,6 +1114,7 @@ class MusicPlayerRuntime {
     await _unplayableSongs.close();
     await _missingSongs.close();
     await _streamFailures.close();
+    await _skippedParts.close();
   }
 
   Stream<T> _events<T>(

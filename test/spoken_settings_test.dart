@@ -143,6 +143,37 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('sponsors are skipped once wanted, by kind ($style)', (
+      tester,
+    ) async {
+      final container = await _pump(
+        tester,
+        const PodcastsSettingsPage(),
+        mornye: mornye,
+        size: const Size(400, 2000),
+      );
+      AppSettings settings() => container.read(settingsProvider);
+      expect(settings().podcastSkip, isFalse);
+      expect(find.text('Sponsors'), findsNothing);
+      await _tap(tester, 'Skip sponsors and more');
+      expect(settings().podcastSkip, isTrue);
+      expect(settings().podcastSkippedParts, ['sponsor']);
+      // Nobody is signed in at Spotify.
+      expect(find.text('Connect Spotify'), findsOneWidget);
+      await _tap(tester, 'Reminders to follow or rate');
+      await _tap(tester, 'Intros and endings');
+      await _tap(tester, 'Sponsors');
+      expect(settings().podcastSkippedParts, ['introOutro', 'reminder']);
+      expect(AppSettings.fromJson(settings().toJson()).podcastSkippedParts, [
+        'introOutro',
+        'reminder',
+      ]);
+      await _tap(tester, 'Skip sponsors and more');
+      expect(find.text('Sponsors'), findsNothing);
+      expect(find.text('Connect Spotify'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the episode folder keeps out of the library ($style)', (
       tester,
     ) async {
