@@ -41,7 +41,12 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **Translate lyrics without a key**: *Web Translators* in *Settings > Lyrics > AI Translation* asks Bing, or Google or Yandex if it does not answer. A language model with your own key stays the choice for word timing and pronunciation.
 - **What a song means**: *Meaning* in the player's "..." menu shows what Genius says about the song and its lines, translated if you like. In the lyrics a line with a small mark has a note: hold it to read it. Genius asks for a free key of your own, in *Settings > Lyrics > Genius key*.
 - **Credits**: who sang, played, wrote, produced and mixed a song. Choose *Credits* in its "..." menu; tap a name to open the artist. They come from MusicBrainz and need no account.
-- **Two more lyrics sources**: *NetEase*, with the time of each word for many songs and strong for Asian music, and *AMLL TTML DB*, lyrics timed by hand by volunteers. Turn them on in *Settings > Lyrics > Lyrics Providers*.
+- **More from a linked Spotify account**, free ones too:
+  - *Lyrics* as in Spotify's own apps: turn on *Spotify* in *Settings > Lyrics > Lyrics Provider Priority*.
+  - *Canvas*, the short looping videos, in the player for songs without an animated cover. *Show Canvas* in *Settings > Accounts* turns them off, and none load on mobile data while its quality is *Data Saver*.
+  - *Friends*, a shelf on Home with what the people you follow played last. Edit Home moves or hides it.
+  - Song credits name the people Spotify knows of too.
+- **Two more lyrics sources**: *NetEase*, with the time of each word for many songs and strong for Asian music, and *AMLL TTML DB*, lyrics timed by hand by volunteers. Turn them on in *Settings > Lyrics > Lyrics Provider Priority*.
 - **Autoplay goes on online**: after a song that streams it continues with similar songs from the same extensions, and with your *Library* where they know none.
 - When a song does not stream, a message says why, with the button that helps: open the extension, or download the song.
 

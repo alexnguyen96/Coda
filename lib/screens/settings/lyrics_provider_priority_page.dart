@@ -37,6 +37,7 @@ class _LyricsProviderPriorityPageState
     'betterlyrics',
     'netease_music',
     'amll',
+    'spotify_account',
   ];
 
   late List<String> _enabledProviders;
@@ -281,6 +282,12 @@ class _LyricsProviderPriorityPageState
           name: 'AMLL TTML DB',
           description: context.l10n.lyricsProviderAmllDesc,
           icon: Icons.edit_outlined,
+        );
+      case 'spotify_account':
+        return _LyricsProviderInfo(
+          name: 'Spotify',
+          description: context.l10n.lyricsProviderSpotifyDesc,
+          icon: Icons.person_outline,
         );
       default:
         return _LyricsProviderInfo(

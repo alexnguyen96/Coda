@@ -139,7 +139,11 @@ class _SongCreditsList extends ConsumerWidget {
             ),
           ],
           if (credits.isEmpty) _Note(l10n.songCreditsNone),
-          _Note(l10n.songCreditsFrom),
+          _Note(
+            credits.sources.isEmpty
+                ? l10n.songCreditsFrom
+                : l10n.songCreditsFromMore(credits.sources.join(', ')),
+          ),
           if (credits.page case final page?)
             Center(
               child: TextButton(

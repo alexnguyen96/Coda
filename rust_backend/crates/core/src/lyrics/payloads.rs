@@ -9,8 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 mod netease;
+mod spotify;
 mod ttml;
 pub use netease::netease_lyrics;
+pub use spotify::spotify_lyrics;
 pub use ttml::ttml_lyrics;
 
 #[derive(Clone, Debug, Default, Serialize)]

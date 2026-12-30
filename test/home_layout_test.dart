@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/models/friend_listen.dart';
 import 'package:mornye/models/home_layout.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
@@ -15,6 +16,7 @@ import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/explore_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
+import 'package:mornye/providers/friend_listens_provider.dart';
 import 'package:mornye/providers/home_recommendations_provider.dart';
 import 'package:mornye/providers/home_top_picks_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
@@ -24,6 +26,7 @@ import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/recent_access_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
+import 'package:mornye/screens/friends_screen.dart';
 import 'package:mornye/screens/home_tab.dart';
 import 'package:mornye/screens/settings/home_layout_page.dart';
 import 'package:mornye/services/library_mixes.dart';
@@ -753,6 +756,8 @@ void main() {
         ),
       );
       await tester.scrollUntilVisible(find.text('Reset Home'), 200);
+      await tester.ensureVisible(find.text('Reset Home'));
+      await _settle(tester);
       // A red action is red in its icon as in its label.
       final row = tester.widget<SettingsItem>(
         find.byKey(const ValueKey('home-reset')),
@@ -952,6 +957,39 @@ void main() {
     expect(opened, ['/music/example.flac']);
     expect(tester.takeException(), isNull);
   });
+
+  for (final mornye in [true, false]) {
+    testWidgets('friends have a shelf of their own (mornye: $mornye)', (
+      tester,
+    ) async {
+      final friend = FriendListen(
+        id: 'bo',
+        name: 'Bo',
+        at: DateTime.now(),
+        song: const Track(
+          id: 'song',
+          name: 'Their song',
+          artistName: 'Ann',
+          albumName: '',
+          duration: 0,
+        ),
+      );
+      await _open(
+        tester,
+        _home,
+        mornye: mornye,
+        overrides: [
+          friendListensProvider.overrideWith((ref) async => [friend]),
+        ],
+      );
+      expect(find.text('Friends'), findsOneWidget);
+      expect(find.text('Bo'), findsOneWidget);
+      expect(find.text('Their song · Ann'), findsOneWidget);
+      await tester.tap(find.text('Friends'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FriendsScreen), findsOneWidget);
+    });
+  }
 }
 
 class _Extensions extends ExtensionNotifier {

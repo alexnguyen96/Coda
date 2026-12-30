@@ -111,55 +111,6 @@ class _HomeLastfmTile extends ConsumerWidget {
     return pick.artist;
   }
 
-  Future<void> _openSong(BuildContext context, WidgetRef ref) async {
-    final library = ref.read(recognitionLibraryProvider);
-    RecognitionLibraryMatch? match;
-    try {
-      match = await findRecognizedSong(
-        RecognizedSong(
-          title: pick.name,
-          artist: pick.artist,
-          isrc: pick.isrc,
-          recognizedAt: DateTime.now(),
-        ),
-        library,
-      );
-    } on Object {
-      // A Library that cannot be read right now has no song to play.
-    }
-    if (!context.mounted) return;
-    if (match != null) {
-      try {
-        await ref
-            .read(playbackProvider.notifier)
-            .playLocalPath(
-              path: match.path,
-              title: match.title,
-              artist: match.artist,
-              album: match.album,
-              coverUrl: match.coverUrl.isNotEmpty
-                  ? match.coverUrl
-                  : pick.image ?? '',
-            );
-      } on Object catch (error) {
-        if (context.mounted) showCannotOpenFileSnackBar(context, error);
-      }
-      return;
-    }
-    // Without its number in the catalog a download could take another song
-    // of that name: Search shows what there is.
-    if (pick.catalogId == null) {
-      ShellNavigationService.requestSearch(
-        query: '${pick.artist} ${pick.name}',
-      );
-      return;
-    }
-    if (ref.read(songTapStreamsProvider)) {
-      return playCatalogSong(context, ref, pick.toTrack());
-    }
-    await downloadSingleTrack(context, ref, pick.toTrack());
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -213,7 +164,7 @@ class _HomeLastfmTile extends ConsumerWidget {
           coverUrl: pick.image,
           previewCacheWidth: cacheWidth,
         ),
-        LastfmPickKind.song => _openSong(context, ref),
+        LastfmPickKind.song => openFoundSong(context, ref, pick.toTrack()),
       },
     );
     return song

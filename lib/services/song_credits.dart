@@ -25,11 +25,51 @@ class CreditedPerson {
 /// The people who made a song.
 @immutable
 class SongCredits {
-  const SongCredits({this.recording, this.groups = const {}});
+  const SongCredits({
+    this.recording,
+    this.groups = const {},
+    this.sources = const {},
+  });
 
   /// The recording at MusicBrainz; null when it does not know the song.
   final String? recording;
   final Map<CreditGroup, List<CreditedPerson>> groups;
+
+  /// Who told of them besides MusicBrainz.
+  final Set<String> sources;
+
+  /// These with what [source] says in [more]: the people missing here, and
+  /// what they did where nothing is known.
+  SongCredits withMore(
+    String source,
+    Map<CreditGroup, List<CreditedPerson>> more,
+  ) {
+    if (more.values.every((people) => people.isEmpty)) return this;
+    String key(String name) => name.trim().toLowerCase();
+    return SongCredits(
+      recording: recording,
+      sources: {...sources, source},
+      groups: {
+        for (final group in CreditGroup.values)
+          if ((groups[group], more[group]) case (
+            final own,
+            final others,
+          ) when own != null || (others?.isNotEmpty ?? false))
+            group: [
+              for (final person in own ?? const <CreditedPerson>[])
+                person.roles.isNotEmpty
+                    ? person
+                    : others
+                              ?.where((o) => key(o.name) == key(person.name))
+                              .firstOrNull ??
+                          person,
+              for (final person in others ?? const <CreditedPerson>[])
+                if (own?.any((o) => key(o.name) == key(person.name)) != true)
+                  person,
+            ],
+      },
+    );
+  }
 
   bool get isEmpty => groups.isEmpty;
 
@@ -261,6 +301,7 @@ class SongCreditsFinder {
     if (names.isEmpty || credits.groups.containsKey(missing)) return credits;
     return SongCredits(
       recording: credits.recording,
+      sources: credits.sources,
       groups: {
         for (final group in CreditGroup.values)
           group: ?(group == missing

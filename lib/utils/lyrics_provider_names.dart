@@ -11,6 +11,7 @@ const builtInLyricsProviderNames = <String, String>{
   'betterlyrics': 'BetterLyrics',
   'netease_music': 'NetEase',
   'amll': 'AMLL TTML DB',
+  'spotify_account': 'Spotify',
 };
 
 /// A lyrics provider's name for display. [extensionNames] maps

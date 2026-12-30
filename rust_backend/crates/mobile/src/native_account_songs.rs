@@ -2,6 +2,7 @@
 //! play: Flutter finds the song and its file, and gets the address on this
 //! device to play it from. A source that says no is an answer, not an error.
 use mornye_network::NetworkService;
+use mornye_providers::lyrics::builtin::{SpotifyPass, set_spotify_pass};
 use mornye_spotify::{Failure, SongRequest, Spotify};
 use serde_json::{Value, json};
 use std::sync::{Mutex, OnceLock, PoisonError};
@@ -34,6 +35,14 @@ pub(crate) fn execute(
                     "message": failure.to_string(),
                 })),
             }
+        }
+        "account_songs_lyrics" => {
+            let access = string(request, "access")?;
+            set_spotify_pass((!access.is_empty()).then(|| SpotifyPass {
+                access: access.into(),
+                badge: string(request, "badge").unwrap_or_default().into(),
+            }));
+            Ok(json!({"status": "ready"}))
         }
         "account_songs_sign_out" => {
             if let Some(spotify) = SPOTIFY.get() {
@@ -135,6 +144,19 @@ mod tests {
             let mut request = request();
             request[field] = value;
             assert!(execute(&request, &|| Ok(())).is_err(), "{field}");
+        }
+    }
+
+    #[test]
+    fn the_lyrics_search_gets_a_sign_in_and_loses_it() {
+        for access in ["token", ""] {
+            let request = json!({
+                "operation": "account_songs_lyrics", "service": "spotify", "access": access,
+            });
+            assert_eq!(
+                execute(&request, &|| Ok(())),
+                Ok(json!({"status": "ready"}))
+            );
         }
     }
 

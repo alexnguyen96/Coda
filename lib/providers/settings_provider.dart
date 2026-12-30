@@ -1427,6 +1427,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     ),
   );
 
+  void setSongCanvas(bool on) => _commit(state.copyWith(songCanvas: on));
+
   void setLibrarySongTap(String mode) => _commit(
     state.copyWith(
       librarySongTap: mode == AppSettings.librarySongTapPlay

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:mornye/providers/song_accounts_provider.dart';
 import 'package:mornye/services/audio_file_open_service.dart';
 import 'package:audio_service/audio_service.dart' show AudioService;
 import 'package:crypto/crypto.dart';
@@ -805,6 +806,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
         // Hides a phone's songs while it is not connected.
         ref.read(linkSourcePresenceProvider);
       }
+      PlatformBridge.beforeLyricsSearch = ref.read(spotifyLyricsProvider).ready;
       _initializeAppServices();
       _initializeExtensions();
       _initializeDeferredProviders();

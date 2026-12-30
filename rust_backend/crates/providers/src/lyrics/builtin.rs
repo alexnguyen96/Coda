@@ -3,7 +3,7 @@ mod direct;
 mod lyrics_plus;
 mod ttml;
 
-pub use direct::genius_text;
+pub use direct::{SpotifyPass, genius_text, set_spotify_pass};
 
 use super::{
     Check, LyricsError, LyricsFetcher, SearchRequest,
@@ -61,7 +61,7 @@ impl BuiltinLyricsClient {
             "apple_music" => self.paxsenix(request, check),
             "mornye_lyrics" | "spotiflac_lyrics" => self.zarz_lrc_lyrics(request, check),
             "lyricsplus" => self.lyrics_plus(request, "", check),
-            "qqmusic" | "kugou" | "genius" | "netease_music" | "amll" => {
+            "qqmusic" | "kugou" | "genius" | "netease_music" | "amll" | "spotify_account" => {
                 self.direct(provider, request, check, false)
             }
             "lrcred" => self.lrc_red(request, check),
@@ -85,7 +85,7 @@ impl LyricsFetcher for BuiltinLyricsClient {
         }
         if matches!(
             provider,
-            "qqmusic" | "kugou" | "genius" | "netease_music" | "amll"
+            "qqmusic" | "kugou" | "genius" | "netease_music" | "amll" | "spotify_account"
         ) {
             return self.direct(provider, request, check, true);
         }

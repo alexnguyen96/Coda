@@ -648,6 +648,9 @@ class AppSettings {
   /// there, by the names of `LibraryService`.
   @JsonKey(fromJson: streamingServicesFromJson)
   final List<String> streamingServices;
+
+  /// Whether songs show their short video from a linked service that has them.
+  final bool songCanvas;
   final bool askQualityBeforeDownload;
   final bool enableLogging;
   final bool useExtensionProviders;
@@ -1055,6 +1058,7 @@ class AppSettings {
     this.streamedSongsKept = 1,
     this.streamedSongsAhead = 2,
     this.streamingServices = const [],
+    this.songCanvas = true,
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
     this.useExtensionProviders = true,
@@ -1333,6 +1337,7 @@ class AppSettings {
     int? streamedSongsKept,
     int? streamedSongsAhead,
     List<String>? streamingServices,
+    bool? songCanvas,
     bool? askQualityBeforeDownload,
     bool? enableLogging,
     bool? useExtensionProviders,
@@ -1601,6 +1606,7 @@ class AppSettings {
       streamedSongsKept: streamedSongsKept ?? this.streamedSongsKept,
       streamedSongsAhead: streamedSongsAhead ?? this.streamedSongsAhead,
       streamingServices: streamingServices ?? this.streamingServices,
+      songCanvas: songCanvas ?? this.songCanvas,
       askQualityBeforeDownload:
           askQualityBeforeDownload ?? this.askQualityBeforeDownload,
       enableLogging: enableLogging ?? this.enableLogging,

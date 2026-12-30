@@ -1545,19 +1545,26 @@ class PlatformBridge {
       await _invokeAs<bool?>('shareContentUri', {'uri': uri, 'title': title}) ??
       false;
 
+  /// Runs before each search for lyrics online, for a source that needs an
+  /// account. It must not throw.
+  static Future<void> Function()? beforeLyricsSearch;
+
   static Future<String> getLyricsLRC(
     String spotifyId,
     String trackName,
     String artistName, {
     String? filePath,
     int durationMs = 0,
-  }) => _invokeAs('getLyricsLRC', {
-    'spotify_id': spotifyId,
-    'track_name': trackName,
-    'artist_name': artistName,
-    'file_path': filePath ?? '',
-    'duration_ms': durationMs,
-  });
+  }) async {
+    if (filePath?.isEmpty ?? true) await beforeLyricsSearch?.call();
+    return _invokeAs('getLyricsLRC', {
+      'spotify_id': spotifyId,
+      'track_name': trackName,
+      'artist_name': artistName,
+      'file_path': filePath ?? '',
+      'duration_ms': durationMs,
+    });
+  }
 
   static Future<Map<String, dynamic>> getLyricsLRCWithSource(
     String spotifyId,
@@ -1565,7 +1572,8 @@ class PlatformBridge {
     String artistName, {
     String? filePath,
     int durationMs = 0,
-  }) {
+  }) async {
+    if (filePath?.isEmpty ?? true) await beforeLyricsSearch?.call();
     return _invokeMap('getLyricsLRCWithSource', {
       'spotify_id': spotifyId,
       'track_name': trackName,
@@ -1584,7 +1592,8 @@ class PlatformBridge {
     required String artistName,
     String spotifyId = '',
     int durationMs = 0,
-  }) {
+  }) async {
+    await beforeLyricsSearch?.call();
     return _invokeMap('getLyricsFromProvider', {
       'provider': provider,
       'spotify_id': spotifyId,
@@ -1644,7 +1653,8 @@ class PlatformBridge {
     required int durationMs,
     required String outputPath,
     String audioFilePath = '',
-  }) {
+  }) async {
+    await beforeLyricsSearch?.call();
     return _invokeMap('fetchAndSaveLyrics', {
       'track_name': trackName,
       'artist_name': artistName,
@@ -1670,7 +1680,8 @@ class PlatformBridge {
 
   static Future<Map<String, dynamic>> reEnrichFile(
     Map<String, dynamic> request,
-  ) {
+  ) async {
+    await beforeLyricsSearch?.call();
     Future<Map<String, dynamic>> invoke() =>
         _invokeMap('reEnrichFile', {'request_json': jsonEncode(request)});
     if (request['preview_only'] == true) return invoke();

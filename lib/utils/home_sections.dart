@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/home_layout.dart';
 import 'package:mornye/models/home_listener.dart';
+import 'package:mornye/models/service_library.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/love_controls.dart';
 
@@ -98,6 +99,7 @@ String homeSectionName(
   HomeSection.spokenContinue => l10n.homeSectionSpokenContinue,
   HomeSection.newEpisodes => l10n.homeSectionNewEpisodes,
   HomeSection.stations => l10n.homeSectionStations,
+  HomeSection.friends => l10n.friends,
   HomeSection.quickPlay => l10n.homeQuickPlay,
   HomeSection.shortcuts => l10n.homeShortcuts,
   HomeSection.pins => l10n.homePinned,
@@ -139,6 +141,7 @@ String homeSectionAbout(
   HomeSection.spokenContinue => l10n.homeSectionAboutSpokenContinue,
   HomeSection.newEpisodes => l10n.homeSectionAboutNewEpisodes,
   HomeSection.stations => l10n.homeSectionAboutStations,
+  HomeSection.friends => l10n.homeSectionAboutFriends,
   HomeSection.quickPlay => l10n.homeSectionAboutQuickPlay,
   HomeSection.shortcuts =>
     pinsApart
@@ -179,6 +182,7 @@ String homeSourceName(
   HomeSource.lastfm => listening?.label ?? l10n.homeSourceListening,
   HomeSource.mornye => 'Mornye',
   HomeSource.extensions => l10n.homeSourceExtensions,
+  HomeSource.friends => LibraryService.spotify.label,
 };
 
 IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
@@ -191,6 +195,7 @@ IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
       HomeSection.spokenContinue => Icons.headphones_outlined,
       HomeSection.newEpisodes => Icons.podcasts,
       HomeSection.stations => Icons.radio_outlined,
+      HomeSection.friends => Icons.people_outline,
       HomeSection.quickPlay => Icons.grid_view,
       HomeSection.shortcuts => Icons.apps,
       HomeSection.pins => Icons.push_pin_outlined,

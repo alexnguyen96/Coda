@@ -1,8 +1,9 @@
 //! Built-in lyrics providers that query their services directly (QQ Music,
-//! Kugou, NetEase, Genius).
+//! Kugou, NetEase, Genius, Spotify).
 
 mod catalog;
 mod netease;
+mod spotify;
 
 use super::*;
 use crate::lyrics::http;
@@ -14,6 +15,7 @@ use catalog::Search;
 use html5ever::tendril::TendrilSink;
 use mornye_core::lyrics::lrc;
 use scraper::{Html, HtmlTreeSink, Node};
+pub use spotify::{SpotifyPass, set_spotify_pass};
 
 fn base64_text(text: &str, raw: bool) -> Result<String, LyricsError> {
     // Go accepts nonzero padding bits and ignores CR/LF, but not other spaces.
@@ -53,6 +55,7 @@ impl BuiltinLyricsClient {
             "genius" => self.genius(&search, check),
             "netease_music" => self.netease(&search, check),
             "amll" => self.amll(&search, check),
+            "spotify_account" => self.spotify(&search, check),
             _ => unreachable!(),
         }
     }

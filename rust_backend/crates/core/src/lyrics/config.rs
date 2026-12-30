@@ -24,6 +24,8 @@ pub const BUILTIN_PROVIDERS: &[&str] = &[
     // gone, which was never this one.
     "netease_music",
     "amll",
+    // Not "spotify", for the same reason. It needs the listener's account.
+    "spotify_account",
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -143,6 +145,12 @@ pub fn available_providers() -> Vec<AvailableProvider> {
             "AMLL TTML DB",
             false,
             "Word-by-word lyrics timed by hand",
+        ),
+        (
+            "spotify_account",
+            "Spotify",
+            false,
+            "The lyrics of Spotify's own apps, with the linked account",
         ),
     ]
     .into_iter()

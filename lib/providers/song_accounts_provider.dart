@@ -7,9 +7,44 @@ import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_library_client.dart';
+import 'package:mornye/services/service_library/spotify_lyrics_account.dart';
+import 'package:mornye/services/service_library/spotify_song_lookup.dart';
 import 'package:mornye/services/service_library/spotify_songs.dart';
 import 'package:mornye/services/streaming/song_account.dart';
 import 'package:mornye/utils/request_pace.dart';
+
+/// Talks to Spotify as its own apps do, with the linked account. Throws
+/// [ServiceException] when none is linked that may.
+Future<T> talkToSpotify<T>(
+  ProviderContainer container,
+  Future<T> Function(SpotifyLibraryClient client) use,
+) => container
+    .read(serviceLibraryProvider(LibraryService.spotify).notifier)
+    .talk(
+      (client) => client is SpotifyLibraryClient
+          ? use(client)
+          : throw const ServiceException(ServiceProblem.signedOut),
+      web: _songHttp(),
+    );
+
+/// The sign-in behind the lyrics Spotify's own apps show, which the native
+/// lyrics search asks for.
+final spotifyLyricsProvider = Provider<SpotifyLyricsAccount>((ref) {
+  final container = ref.container;
+  return SpotifyLyricsAccount(
+    wanted: () => container
+        .read(settingsProvider)
+        .lyricsProviders
+        .contains(SpotifyLyricsAccount.sourceId),
+    talk: <T>(use) => talkToSpotify(container, use),
+  );
+});
+
+/// Finds songs at Spotify for what it tells about them.
+final spotifySongLookupProvider = Provider<SpotifySongLookup>((ref) {
+  final container = ref.container;
+  return SpotifySongLookup(<T>(use) => talkToSpotify(container, use));
+});
 
 /// Plays songs with the linked Spotify account.
 final spotifySongsProvider = Provider<SpotifySongs>((ref) {
@@ -17,14 +52,7 @@ final spotifySongsProvider = Provider<SpotifySongs>((ref) {
   final account = serviceLibraryProvider(LibraryService.spotify);
   final songs = SpotifySongs(
     samples: Platform.isIOS || Platform.isMacOS,
-    talk: <T>(use) => container
-        .read(account.notifier)
-        .talk(
-          (client) => client is SpotifyLibraryClient
-              ? use(client)
-              : throw const ServiceException(ServiceProblem.signedOut),
-          web: _songHttp(),
-        ),
+    talk: <T>(use) => talkToSpotify(container, use),
   );
   // Another sign-in starts afresh, also one of the same person.
   ref.listen(account.select((state) => (state.user, state.connecting)), (

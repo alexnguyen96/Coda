@@ -5,9 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/player_artwork_video_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_canvas_provider.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 
@@ -105,13 +105,7 @@ class _PlayerNextArtworkPrewarmerState
       return const SizedBox.shrink();
     }
     final artwork = ref
-        .watch(
-          songMotionArtworkProvider((
-            album: next.album ?? '',
-            artist: next.artist ?? '',
-            source: next.extras?['source']?.toString() ?? '',
-          )),
-        )
+        .watch(playedSongMotionProvider(playedSongOf(next)))
         .value;
     if (artwork != null && artwork.source != _failed) {
       // A video that fails beside the playing one is let go, so the player

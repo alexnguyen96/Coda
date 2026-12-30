@@ -1148,6 +1148,22 @@
   "@homeSectionAboutStations": {
     "description": "Edit Home line that explains the Your stations shelf"
   },
+  "homeSectionAboutFriends": "What the people you follow at Spotify played last",
+  "@homeSectionAboutFriends": {
+    "description": "Edit Home line that explains the Friends shelf"
+  },
+  "friends": "Friends",
+  "@friends": {
+    "description": "Title of the Home shelf and the page with the songs the listener's friends at Spotify played last"
+  },
+  "friendsNone": "Nobody you follow shares what they play right now.",
+  "@friendsNone": {
+    "description": "On the Friends page while it is empty"
+  },
+  "friendsPlaying": "Playing now",
+  "@friendsPlaying": {
+    "description": "Beside a friend's song on the Friends page while it plays"
+  },
   "spokenTimeLeft": "{time} left",
   "@spokenTimeLeft": {
     "description": "How much of a podcast episode or audiobook is still to hear, for example 12 min left",
@@ -4561,6 +4577,15 @@
   "@songCreditsFailed": { "description": "Shown instead of the credits when the lookup failed" },
   "songCreditsFrom": "From MusicBrainz, which anyone can add to.",
   "@songCreditsFrom": { "description": "Under the credits of a song. MusicBrainz is a name and stays as it is" },
+  "songCreditsFromMore": "From MusicBrainz and {services}",
+  "@songCreditsFromMore": {
+    "description": "Under a song's credits: where they are from. MusicBrainz is a database anyone can add to; services is a music service the listener linked, such as Spotify",
+    "placeholders": {
+      "services": {
+        "type": "String"
+      }
+    }
+  },
   "songCreditsOpen": "Open at MusicBrainz",
   "@songCreditsOpen": { "description": "Button under the credits that opens the song's page in the browser. MusicBrainz is a name and stays as it is" },
   "songHide": "Hide Song",
@@ -7606,6 +7631,10 @@
   "lyricsProviderAmllDesc": "Word-by-word lyrics timed by hand, for a few thousand songs",
   "@lyricsProviderAmllDesc": {
     "description": "Description for the AMLL TTML DB lyrics provider, a free database made by volunteers"
+  },
+  "lyricsProviderSpotifyDesc": "The lyrics of Spotify's own apps. Connect Spotify under Accounts first.",
+  "@lyricsProviderSpotifyDesc": {
+    "description": "Description for the Spotify lyrics provider, which needs the listener's own Spotify account"
   },
   "lyricsProviderExtensionDesc": "Extension provider",
   "@lyricsProviderExtensionDesc": {
@@ -22451,6 +22480,14 @@
   "spotifySongsDescription": "Songs play from Spotify first, in its quality, and from your extensions when it lacks one. Spotify does not support this in other apps and may stop it or limit your account. Songs only stream: none are saved.",
   "@spotifySongsDescription": {
     "description": "Explains the Stream with Spotify Premium switch"
+  },
+  "songCanvas": "Show Canvas",
+  "@songCanvas": {
+    "description": "Switch: show Spotify's short looping videos (called Canvas, a name that stays as it is) in the player"
+  },
+  "songCanvasDescription": "Short looping videos in place of the cover, for songs without an animated one",
+  "@songCanvasDescription": {
+    "description": "Under the switch Show Canvas"
   },
   "spotifySongsSignIn": "Connect Spotify again to stream from it",
   "@spotifySongsSignIn": {

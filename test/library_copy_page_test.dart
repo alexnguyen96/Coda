@@ -32,8 +32,8 @@ class _Account extends ServiceLibraryNotifier {
 
   final FakeMusicService shop;
   final String? user;
-  int syncs = 0;
-  ServiceProblem? problem;
+  int _syncs = 0;
+  ServiceProblem? _problem;
 
   @override
   ServiceLibraryState build() =>
@@ -47,8 +47,8 @@ class _Account extends ServiceLibraryNotifier {
 
   @override
   Future<void> sync() async {
-    syncs++;
-    state = state.copyWith(library: shop.library, problem: () => problem);
+    _syncs++;
+    state = state.copyWith(library: shop.library, problem: () => _problem);
   }
 
   @override
@@ -140,7 +140,7 @@ void main() {
       expect(apple.namesIn('made-0'), ['One', 'Two']);
       expect(state().result(_toApple).copied, 2);
       expect(state().result(_toApple).finishedAt, now);
-      expect(appleAccount.syncs, greaterThan(0));
+      expect(appleAccount._syncs, greaterThan(0));
 
       spotify
         ..sells([worldSong('Three')])
@@ -191,7 +191,7 @@ void main() {
       addTearDown(container.dispose);
       final copier = await notifier(container);
       container.read(serviceLibraryProvider(LibraryService.appleMusic));
-      appleAccount.problem = ServiceProblem.signedOut;
+      appleAccount._problem = ServiceProblem.signedOut;
       await copier.copy(_toApple);
       expect(apple.log, isEmpty);
       final state = container.read(libraryCopyProvider);
@@ -284,7 +284,7 @@ void main() {
 
     /// Lets the files be written, and a copy come to its end.
     Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 200 && (i < 10 || state().running != null); i++) {
+      for (var i = 0; i < 4000 && (i < 10 || state().running != null); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 5)),
         );

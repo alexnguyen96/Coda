@@ -25,14 +25,9 @@ extension _CodaPlayer on _NowPlayingScreenState {
     final dark = colorScheme.brightness == Brightness.dark;
     final kind = mediaKindOf(mediaItem);
     final artUri = mediaItem.artUri?.toString();
-    final motionSong = (
-      album: mediaItem.album ?? '',
-      artist: mediaItem.artist ?? '',
-      source: mediaItem.extras?['source']?.toString() ?? '',
-    );
     final motion = mediaItem.extras?['trackArtwork'] == true
         ? (artwork: _shownMotion(null), resolving: false)
-        : _watchShownMotion(context, ref, motionSong);
+        : _watchShownMotion(context, ref, playedSongOf(mediaItem));
     final motionArtwork = motion.artwork;
     final coverLyrics = _coverLyrics && kind.isSong && _currentPage == 0;
     final coverMayFill =

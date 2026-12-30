@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:mornye/models/friend_listen.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
@@ -14,8 +15,10 @@ import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/wire_message.dart';
+import 'package:mornye/services/song_credits.dart';
 
 part 'spotify_library_writer.dart';
+part 'spotify_song_facts.dart';
 part 'spotify_song_files.dart';
 
 /// Reads the library as Spotify's own apps do, which every account may, also
@@ -751,7 +754,8 @@ enum _Kind {
   track(10),
 
   /// The files a song plays from, where it does not list them itself.
-  files(5);
+  files(5),
+  canvas(1);
 
   const _Kind(this.number);
 

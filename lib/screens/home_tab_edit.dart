@@ -1031,6 +1031,12 @@ class _HomeFoldThumbs extends ConsumerWidget {
                   const <PodcastEpisodeView>[])
             _homeEpisodeCover(ref, view).art,
         ];
+      case HomeSection.friends when shown:
+        return [
+          for (final friend
+              in read(friendListensProvider)?.take(3) ?? const <FriendListen>[])
+            _homeFriendCover(context, ref, friend).art,
+        ];
       case HomeSection.recommended when shown:
         return [
           for (final track

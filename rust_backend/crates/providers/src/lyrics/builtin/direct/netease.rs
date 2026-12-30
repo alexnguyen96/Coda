@@ -1,5 +1,6 @@
 //! NetEase Cloud Music's lyrics, and the AMLL TTML database of word-timed
 //! lyrics made by hand, whose files are named after the IDs of services.
+use super::spotify::spotify_id;
 use super::*;
 use mornye_core::lyrics::payloads;
 use serde::Deserialize;
@@ -45,13 +46,6 @@ impl Song {
             .collect();
         names.join(", ")
     }
-}
-
-/// Only a catalogue ID ever becomes part of the address of a document.
-fn spotify_id(id: &str) -> Option<&str> {
-    let id = id.trim();
-    let id = id.strip_prefix("spotify:track:").unwrap_or(id);
-    (id.len() == 22 && id.bytes().all(|byte| byte.is_ascii_alphanumeric())).then_some(id)
 }
 
 impl BuiltinLyricsClient {
@@ -168,21 +162,6 @@ impl BuiltinLyricsClient {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_catalogue_ids_reach_the_document_path() {
-        let id = "7ajpbW6tBpqUI9foCtwlLw";
-        assert_eq!(spotify_id(id), Some(id));
-        assert_eq!(spotify_id(&format!("spotify:track:{id}")), Some(id));
-        for other in [
-            "",
-            "dQw4w9WgXcQ",
-            "../../../../secret/abc",
-            "deezer:1234567890123456",
-        ] {
-            assert_eq!(spotify_id(other), None, "{other}");
-        }
-    }
 
     #[test]
     #[ignore = "requires live NetEase and GitHub access"]

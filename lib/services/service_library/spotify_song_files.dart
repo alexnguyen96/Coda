@@ -80,6 +80,10 @@ extension SpotifySongFiles on SpotifyLibraryClient {
     );
   }
 
+  /// What a request to Spotify's own services goes out with now.
+  Future<({String access, String badge})> requestPass() async =>
+      (access: await _pass.access(_web), badge: await _pass.badge(_web) ?? '');
+
   /// What a player signs in with. [refused] is a token that was turned down.
   Future<({String access, String device})> playerPass({String? refused}) async {
     final access = await _pass.access(_web, refused: refused);

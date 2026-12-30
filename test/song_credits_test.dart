@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mornye/providers/song_credits_provider.dart';
 import 'package:mornye/services/podcasts/podcast_directory.dart';
 import 'package:mornye/services/song_credits.dart';
 
@@ -242,5 +244,81 @@ void main() {
     final failure = throwsA(isA<PodcastDirectoryException>());
     await expectLater(down.find(_song), failure);
     await expectLater(down.find(_song), failure);
+  });
+
+  test('another service adds who and what is missing', () {
+    const people = SongCredits(
+      recording: 'id',
+      groups: {
+        CreditGroup.written: [
+          CreditedPerson('Bo', []),
+          CreditedPerson('Cy', ['composer']),
+        ],
+      },
+    );
+    final more = people.withMore('Example', const {
+      CreditGroup.performed: [
+        CreditedPerson('Ann', ['main artist']),
+      ],
+      CreditGroup.written: [
+        CreditedPerson('BO', ['lyricist']),
+        CreditedPerson('cy', ['writer']),
+        CreditedPerson('Di', []),
+      ],
+      CreditGroup.sound: [],
+    });
+    expect(_told(more), {
+      'performed': ['Ann: main artist'],
+      'written': ['BO: lyricist', 'Cy: composer', 'Di: '],
+    });
+    expect(more.recording, 'id');
+    expect(more.sources, {'Example'});
+    expect(identical(people.withMore('Example', const {}), people), isTrue);
+  });
+
+  test('either of two sources is enough', () async {
+    var answers = true;
+    Object? failure;
+    ProviderContainer open() {
+      final container = ProviderContainer(
+        overrides: [
+          songCreditsFinderProvider.overrideWithValue(
+            SongCreditsFinder(
+              pause: Duration.zero,
+              client: MockClient((_) async => throw http.ClientException('no')),
+            ),
+          ),
+          linkedCreditsProvider.overrideWithValue(
+            (_) async => answers
+                ? const {
+                    CreditGroup.performed: [CreditedPerson('Ann', [])],
+                  }
+                : const {},
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    Future<SongCredits> read() async {
+      final container = open();
+      final listening = container.listen(
+        songCreditsProvider(_song).future,
+        (_, _) {},
+      );
+      return listening.read();
+    }
+
+    expect(_told(await read()), {
+      'performed': ['Ann: '],
+    });
+    answers = false;
+    try {
+      await read();
+    } on Object catch (error) {
+      failure = error;
+    }
+    expect(failure, isA<PodcastDirectoryException>());
   });
 }

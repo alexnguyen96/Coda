@@ -14,6 +14,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:material_3_expressive/components/progress_indicators/components/m3e_linear_progress_painter.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:mornye/providers/song_canvas_provider.dart';
 import 'package:mornye/theme/coda_cover_wash.dart';
 import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/corners.dart';
@@ -26,7 +27,6 @@ import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/providers/player_artwork_video_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/routes/player_morph.dart'
@@ -537,7 +537,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
         mediaItem.extras?['trackArtwork'] != true &&
         settings.motionArtworkEnabled &&
         !MediaQuery.disableAnimationsOf(context) &&
-        ref.read(songMotionArtworkProvider(_motionSong(mediaItem))).value !=
+        ref.read(playedSongMotionProvider(playedSongOf(mediaItem))).value !=
             null;
   }
 
@@ -2017,13 +2017,6 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
   }
 }
 
-/// The song whose animated cover the player looks up for [mediaItem].
-PlayerArtworkSong _motionSong(MediaItem mediaItem) => (
-  album: mediaItem.album ?? '',
-  artist: mediaItem.artist ?? '',
-  source: mediaItem.extras?['source']?.toString() ?? '',
-);
-
 /// The bar's cover. Mornye plays a song's animated cover in it as the player
 /// does, on the decoder the player then borrows: a closing player lands the
 /// picture the bar goes on showing. A leaf of its own, so looking the clip
@@ -2061,7 +2054,7 @@ class _MiniPlayerCoverState extends ConsumerState<_MiniPlayerCover> {
       return cover;
     }
     // Looked up on every device: the player opens around such a cover.
-    final motion = ref.watch(songMotionArtworkProvider(_motionSong(mediaItem)));
+    final motion = ref.watch(playedSongMotionProvider(playedSongOf(mediaItem)));
     if (!ref.watch(miniPlayerMotionCoverProvider)) {
       _shown.clear();
       return cover;

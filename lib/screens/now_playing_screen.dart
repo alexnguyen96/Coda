@@ -18,6 +18,7 @@ import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_canvas_provider.dart';
 import 'package:mornye/providers/song_clip_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/providers/song_meaning_provider.dart';
@@ -111,7 +112,6 @@ import 'package:mornye/widgets/mornye_motion_glow.dart';
 import 'package:mornye/widgets/mornye_moving_backdrop.dart';
 import 'package:mornye/widgets/mornye_player_artwork.dart';
 import 'package:mornye/providers/player_artwork_video_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/services/app_status_bar.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/services/playback_deck.dart' show playbackTempoSupport;
@@ -670,11 +670,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         !mornye && fullScreenCover && !materialPlayerShort(context);
     // Two-pane landscape keeps its side-by-side cover over the blurred surface.
     final materialFullScreen = materialBackdrop && !_twoPane;
-    final motionSong = (
-      album: mediaItem.album ?? '',
-      artist: mediaItem.artist ?? '',
-      source: source,
-    );
+    final motionSong = playedSongOf(mediaItem);
     // Material plays motion artwork only as the full-screen cover, which its
     // backdrop looks up itself; the card cover stays still.
     final customCover = mediaItem.extras?['trackArtwork'] == true;
@@ -1603,11 +1599,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   static AsyncValue<MotionArtwork?>? _watchMotionArtwork(
     BuildContext context,
     WidgetRef ref,
-    PlayerArtworkSong song,
+    PlayedSong song,
   ) =>
       ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) &&
           !MediaQuery.disableAnimationsOf(context)
-      ? ref.watch(songMotionArtworkProvider(song))
+      ? ref.watch(playedSongMotionProvider(song))
       : null;
 
   /// The Mornye player's motion cover, as [_shownMotion] picks it, and
@@ -1616,7 +1612,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   ({MotionArtwork? artwork, bool resolving}) _watchShownMotion(
     BuildContext context,
     WidgetRef ref,
-    PlayerArtworkSong song,
+    PlayedSong song,
   ) {
     if (!ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) ||
         MediaQuery.disableAnimationsOf(context)) {
@@ -1624,7 +1620,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
     final shown = _shownMotionArtwork;
     final (:artwork, :resolving) = ref.watch(
-      songMotionArtworkProvider(song).select((state) {
+      playedSongMotionProvider(song).select((state) {
         final lookingUp = state.isLoading && !state.hasValue;
         final artwork = lookingUp ? shown : state.value;
         // A lookup only holds a video that is on screen, and only matters
