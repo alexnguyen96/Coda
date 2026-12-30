@@ -20,6 +20,7 @@ import 'package:mornye/widgets/now_playing_indicator.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
 import 'package:mornye/widgets/row_player.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/song_length.dart';
 
 export 'package:mornye/widgets/settings_group.dart'
     show materialPhoneLayout, materialRefreshedLayout, materialWideLayout;
@@ -180,6 +181,7 @@ class TrackCard extends StatelessWidget {
     required this.title,
     this.titleBadges = const [],
     this.durationLabel,
+    this.action,
     this.subtitle,
     this.columns,
     this.trailing,
@@ -211,8 +213,14 @@ class TrackCard extends StatelessWidget {
   /// carry them.
   final List<Widget> titleBadges;
 
-  /// Optional duration beside the title, in the row's supporting colour.
+  /// How long the song is, before [trailing] at the end of the row; see
+  /// [SongLength].
   final String? durationLabel;
+
+  /// A button only some rows of a list have, such as a download. It stands
+  /// before the columns and the length, which line up without it as well.
+  /// Hidden while [isSelectionMode] is active, as [trailing] is.
+  final Widget? action;
 
   /// Secondary line. A widget rather than a string because callers mix in
   /// clickable artist names, quality badges and status text. `Text` without
@@ -221,8 +229,8 @@ class TrackCard extends StatelessWidget {
   /// uncoloured rather than reading a colour from outside the row.
   final Widget? subtitle;
 
-  /// Fixed-width information after the text, ahead of the now-playing mark,
-  /// so the columns of a list line up on every row. One `bodyMedium` line.
+  /// Fixed-width information after the text and the now-playing mark, so the
+  /// columns of a list line up on every row. One `bodyMedium` line.
   final Widget? columns;
 
   /// Hidden while [isSelectionMode] is active, so the row cannot be acted on
@@ -596,6 +604,8 @@ class TrackCard extends StatelessWidget {
         ? Theme(data: trailingTheme, child: trailing!)
         : trailing!;
 
+    final timed = durationLabel?.isNotEmpty ?? false;
+
     final card = AppContentCard(
       elevation: 0,
       mornyeSurface: false,
@@ -646,7 +656,7 @@ class TrackCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (titleBadges.isEmpty && durationLabel == null)
+                        if (titleBadges.isEmpty)
                           titleText
                         else
                           Row(
@@ -655,18 +665,6 @@ class TrackCard extends StatelessWidget {
                               for (final badge in titleBadges) ...[
                                 const SizedBox(width: 6),
                                 badge,
-                              ],
-                              if (durationLabel case final label?) ...[
-                                SizedBox(width: tokens.gapSm),
-                                Text(
-                                  label,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: supportingStyle.color,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
                               ],
                             ],
                           ),
@@ -682,6 +680,17 @@ class TrackCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (bars) ...[
+                    SizedBox(width: tokens.gapSm),
+                    NowPlayingIndicator(
+                      playing: isPlaying,
+                      color: material ? contentColor : colorScheme.primary,
+                    ),
+                  ],
+                  if (action case final action? when !isSelectionMode)
+                    material
+                        ? Theme(data: trailingTheme, child: action)
+                        : action,
                   if (columns case final columns?) ...[
                     SizedBox(width: tokens.gapLg),
                     DefaultTextStyle.merge(
@@ -691,18 +700,13 @@ class TrackCard extends StatelessWidget {
                       child: columns,
                     ),
                   ],
-                  if (bars) ...[
-                    SizedBox(width: tokens.gapSm),
-                    NowPlayingIndicator(
-                      playing: isPlaying,
-                      color: material ? contentColor : colorScheme.primary,
-                    ),
-                    // In line with the end of the row's separator.
-                    if (!material && (trailing == null || isSelectionMode))
-                      SizedBox(width: tokens.gapMd - contentPadding.end),
-                  ],
+                  if (durationLabel case final label?)
+                    SongLength(label, color: supportingStyle.color),
+                  // In line with the end of the row's separator.
+                  if (!material && rowEnd == null && (bars || timed))
+                    SizedBox(width: tokens.gapMd - contentPadding.end),
                   if (rowEnd != null) ...[
-                    SizedBox(width: coda ? 0 : tokens.gapSm),
+                    SizedBox(width: coda || timed ? 0 : tokens.gapSm),
                     rowEnd,
                   ],
                 ],

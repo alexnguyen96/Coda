@@ -50,7 +50,6 @@ class Track {
   final String? coverUrl;
   final String? headerVideoUrl;
   final String? isrc;
-  final String? previewUrl;
   @JsonKey(includeIfNull: false, fromJson: trackPageUrl)
   final String? externalUrl;
   final int duration;
@@ -85,7 +84,6 @@ class Track {
     this.coverUrl,
     this.headerVideoUrl,
     this.isrc,
-    this.previewUrl,
     this.externalUrl,
     required this.duration,
     this.trackNumber,
@@ -180,7 +178,6 @@ class Track {
       itemType: itemType,
       audioQuality: data['audio_quality']?.toString(),
       audioModes: data['audio_modes']?.toString(),
-      previewUrl: data['preview_url']?.toString(),
       externalUrl: catalogTrackPage(data),
       explicit: parseExplicitFlag(data['explicit']),
       upc: normalizeOptionalString(
@@ -200,7 +197,6 @@ class Track {
     String? coverUrl,
     String? headerVideoUrl,
     String? isrc,
-    String? previewUrl,
     int? duration,
     int? trackNumber,
     int? discNumber,
@@ -233,7 +229,6 @@ class Track {
       coverUrl: coverUrl ?? this.coverUrl,
       headerVideoUrl: headerVideoUrl ?? this.headerVideoUrl,
       isrc: isrc ?? this.isrc,
-      previewUrl: previewUrl ?? this.previewUrl,
       externalUrl:
           (id == null || id == this.id) &&
               (source == null || source == this.source)
@@ -266,8 +261,6 @@ class Track {
       audioModes != null && audioModes!.contains('DOLBY_ATMOS');
 
   bool get isExplicit => explicit == true;
-
-  bool get hasPreview => previewUrl != null && previewUrl!.isNotEmpty;
 }
 
 @JsonSerializable()

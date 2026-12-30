@@ -484,3 +484,76 @@ class _DefaultSearchTabSelector extends ConsumerWidget {
     );
   }
 }
+
+/// What a tap on a song found online does.
+class _SongTapRow extends StatelessWidget {
+  const _SongTapRow({
+    required this.settings,
+    required this.canStream,
+    required this.onChanged,
+  });
+
+  final AppSettings settings;
+
+  /// Whether an enabled extension streams.
+  final bool canStream;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final streams = settings.songTapMode == AppSettings.songTapStream;
+    return SettingsSegmentedRow(
+      icon: Icons.touch_app_outlined,
+      title: l10n.songTapMode,
+      description: streams
+          ? l10n.songTapStreamDescription
+          : l10n.songTapDownloadDescription,
+      labels: {
+        AppSettings.songTapStream: l10n.songTapStream,
+        AppSettings.songTapDownload: l10n.songTapDownload,
+      },
+      selected: settings.songTapMode,
+      onChanged: onChanged,
+      footer: canStream
+          ? null
+          : Text(
+              l10n.streamNoSource,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+    );
+  }
+}
+
+/// How good songs stream over one kind of connection.
+class _StreamQualityRow extends StatelessWidget {
+  const _StreamQualityRow({
+    required this.icon,
+    required this.title,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String selected;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SettingsSegmentedRow(
+      icon: icon,
+      title: title,
+      labels: {
+        AppSettings.streamQualityBest: l10n.streamQualityBest,
+        AppSettings.streamQualityStandard: l10n.streamQualityStandard,
+        AppSettings.streamQualitySaver: l10n.streamQualitySaver,
+      },
+      selected: selected,
+      onChanged: onChanged,
+    );
+  }
+}

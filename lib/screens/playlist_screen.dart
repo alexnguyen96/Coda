@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/catalog_track_selection.dart';
+import 'package:mornye/controllers/library_save.dart';
 import 'package:mornye/controllers/track_history_snapshot.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
@@ -93,6 +94,14 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
 
   List<Track> get _tracks => _fetchedTracks ?? widget.tracks;
   String get _playlistName => _resolvedPlaylistName ?? widget.playlistName;
+
+  /// What the Library knows the playlist by. One without an id of its own, as
+  /// from a link, goes by its name.
+  OnlineCollectionRef get _savedId => (
+    album: false,
+    id: widget.playlistId ?? widget.playlistName,
+    source: widget.metadataProviderId,
+  );
   String? get _coverUrl => _resolvedCoverUrl ?? widget.coverUrl;
   String? get _headerVideoUrl =>
       _resolvedHeaderVideoUrl ?? widget.headerVideoUrl;
@@ -449,6 +458,13 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
         playlistNamePrefill: _playlistName,
         preserveOccurrences: true,
       ),
+      collection: OnlineCollection.playlist(
+        id: _savedId.id,
+        source: _savedId.source,
+        name: _playlistName,
+        cover: _coverUrl,
+        tracks: tracks,
+      ),
     );
 
     return AlbumDetailHeader(
@@ -666,6 +682,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
         showQuality: _find.showQuality,
       );
     }
+    final saved = ref.watch(onlineCollectionSavedProvider(_savedId));
     return SliverPadding(
       padding: EdgeInsets.symmetric(
         // Under the find bar the rows have the page to themselves.
@@ -694,6 +711,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                   history: history(index),
                   queue: tracks,
                   queueIndex: index,
+                  saved: saved,
                   isSelectionMode: isSelectionMode,
                   isSelected: selectedIds.contains(selectionId),
                   onToggleSelection: () => toggleSelection(selectionId),

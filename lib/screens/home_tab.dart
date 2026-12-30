@@ -20,6 +20,7 @@ import 'package:mornye/widgets/backup_restore_flow.dart'
     show pickAndRestoreBackup;
 import 'package:mornye/widgets/create_playlist_sheet.dart'
     show importPlaylistFile;
+import 'package:mornye/widgets/song_length.dart';
 import 'package:mornye/widgets/tv_navigation.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/coda_theme.dart';
@@ -127,7 +128,7 @@ import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/played_songs_provider.dart';
 import 'package:mornye/providers/playing_pick_provider.dart';
 import 'package:mornye/providers/playing_playlist_provider.dart';
-import 'package:mornye/providers/preview_player_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
@@ -200,6 +201,7 @@ import 'package:mornye/screens/track_metadata_screen.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/artist_screen.dart';
 import 'package:mornye/screens/extension_collection_screens.dart';
+import 'package:mornye/controllers/catalog_playback.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/controllers/home_search_logic.dart';
 import 'package:mornye/controllers/local_playback.dart';
@@ -279,7 +281,7 @@ import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/album_detail_header.dart'
     show HeaderFilledButton;
 import 'package:mornye/widgets/in_library_badge.dart';
-import 'package:mornye/widgets/preview_button.dart';
+import 'package:mornye/widgets/online_song_button.dart';
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/scroll_edge_fade.dart';
 import 'package:mornye/widgets/search_sleeves/field_travel.dart';

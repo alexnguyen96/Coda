@@ -15,7 +15,6 @@ import 'package:mornye/widgets/collection_hero/collection_collage.dart'
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/song_drag.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
-import 'package:mornye/widgets/preview_button.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
@@ -44,7 +43,6 @@ class TrackListTable extends ConsumerStatefulWidget {
     this.albumArtist,
     this.covers,
     this.artworkSources,
-    this.showPreview = false,
     this.onSaveCover,
     this.rowAction,
     this.rowActionWidth = 32,
@@ -126,10 +124,6 @@ class TrackListTable extends ConsumerStatefulWidget {
   /// Original filenames for matching artwork in a Library collection.
   final List<String?>? artworkSources;
 
-  /// Search results keep the preview button of their phone rows beside the
-  /// title.
-  final bool showPreview;
-
   /// Saves the cover of the row at this index on a long press of its
   /// artwork, as the phone search rows do.
   final ValueChanged<int>? onSaveCover;
@@ -173,8 +167,6 @@ class _TrackListRow extends TrackTableRow {
   @override
   Widget get titleTrailing => _cells.status;
   @override
-  Widget? get titleEnd => _cells.preview;
-  @override
   Widget? get pinned => _cells.pinned;
   @override
   Widget? get trailing => _cells.actions;
@@ -200,7 +192,6 @@ class _TrackListTableState extends ConsumerState<TrackListTable> {
   void didUpdateWidget(TrackListTable oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.showArtwork != oldWidget.showArtwork ||
-        widget.showPreview != oldWidget.showPreview ||
         (widget.onSaveCover == null) != (oldWidget.onSaveCover == null) ||
         (widget.rowAction == null) != (oldWidget.rowAction == null) ||
         widget.rowActionPinned != oldWidget.rowActionPinned ||
@@ -242,7 +233,6 @@ class _TrackListTableState extends ConsumerState<TrackListTable> {
   ({
     Widget? leading,
     Widget status,
-    Widget? preview,
     Widget? pinned,
     Widget? actions,
     Provider<MediaPlaybackUi> playback,
@@ -283,9 +273,6 @@ class _TrackListTableState extends ConsumerState<TrackListTable> {
     return (
       leading: table.showArtwork ? artwork() : null,
       status: status(),
-      preview: table.showPreview
-          ? PreviewButton(track: track, size: 20, dense: true)
-          : null,
       pinned: table.rowActionPinned ? action : null,
       actions: !table.showRowMenu && table.rowActionPinned
           ? null

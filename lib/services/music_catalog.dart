@@ -28,7 +28,6 @@ typedef CatalogSong = ({
   String album,
   String? cover,
   String? isrc,
-  String? preview,
   int seconds,
   bool explicit,
 });
@@ -144,23 +143,12 @@ class MusicCatalog {
         album: on is Map ? '${on['title']}' : '',
         cover: on is Map ? _picture(on['cover_big']) : null,
         isrc: _filled(entry['isrc']),
-        preview: _filled(entry['preview']),
         seconds: entry['duration'] is int ? entry['duration'] as int : 0,
         explicit: entry['explicit_lyrics'] == true,
       );
     }
     return null;
   }
-
-  /// A fresh link to the preview of the song numbered [id]: they expire
-  /// within the hour.
-  Future<String?> preview(String id) => _pace.run(() async {
-    final response = await _client
-        .get(Uri.https(_host, '/track/$id'))
-        .timeout(const Duration(seconds: 20));
-    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    return decoded is Map ? _filled(decoded['preview']) : null;
-  });
 
   void close() => _client.close();
 }

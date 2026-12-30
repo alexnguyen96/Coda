@@ -80,6 +80,7 @@ class _Playback extends PlaybackController {
     List<Track> tracks, {
     int startIndex = 0,
     String? startPath,
+    bool stream = false,
   }) async =>
       played.add(([for (final track in tracks) track.name], startIndex));
 

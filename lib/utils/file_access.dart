@@ -14,6 +14,7 @@ import 'package:mornye/services/source_deletion_events.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/ios_container_paths.dart';
 import 'package:mornye/utils/mime_utils.dart';
+import 'package:mornye/utils/stream_source.dart';
 
 /// Returns whether [path] is an absolute local filesystem path (POSIX `/...`
 /// or Windows drive/UNC path, excluding root-relative `\...` paths).
@@ -275,6 +276,9 @@ RegExpMatch? _cueSuffix(String path) =>
 const cueVirtualTrackRequiresSplitMessage =
     'This CUE track is virtual. Use Split into Tracks first.';
 
+const streamedSongHasNoFileMessage =
+    'This song streams and has no file. Download it first.';
+
 bool isCueVirtualPath(String? path) => path != null && _cueSuffix(path) != null;
 
 /// Strip the #trackNN suffix from a CUE virtual path to get the base .cue path.
@@ -298,7 +302,7 @@ Future<bool> fileExists(String? path) =>
 Future<bool> backingFileExists(String path) async {
   if (path.isEmpty) return false;
   // Network identities are resolved by the built-in player, not File.exists.
-  if (path.startsWith('network://')) return true;
+  if (path.startsWith('network://') || isStreamSource(path)) return true;
   if (isContentUri(path)) {
     // A phone's content URI can arrive with synced statistics; a computer has
     // no way to open one.
@@ -336,9 +340,15 @@ Future<Map<String, bool?>> fileExistenceByPath(List<String> paths) async {
   final unique = realPaths.values.toSet();
   final saf = unique.where(isContentUri).toList(growable: false);
   final results = saf.isEmpty ? <String, bool?>{} : await safFileStates(saf);
-  // Offline network paths remain inconclusive during destructive cleanup.
+  // Offline network paths and catalog songs without a file remain
+  // inconclusive during destructive cleanup.
   final local = unique
-      .where((path) => !isContentUri(path) && !path.startsWith('network://'))
+      .where(
+        (path) =>
+            !isContentUri(path) &&
+            !path.startsWith('network://') &&
+            !isStreamSource(path),
+      )
       .toList();
   const concurrency = 16;
   for (var start = 0; start < local.length; start += concurrency) {
@@ -362,7 +372,7 @@ Future<Map<String, bool?>> fileExistenceByPath(List<String> paths) async {
 Future<bool?> storedFileState(String? path) async {
   if (path == null || path.isEmpty) return null;
   // Offline network paths remain inconclusive, as in [fileExistenceByPath].
-  if (path.startsWith('network://')) return null;
+  if (path.startsWith('network://') || isStreamSource(path)) return null;
   final realPath = stripCueTrackSuffix(path);
   if (isContentUri(realPath)) {
     // A computer cannot open a phone's content URI; see [fileExists].
@@ -526,6 +536,8 @@ Future<bool> deleteFile(
   // deleting album.cue would remove ALL tracks. Callers should handle
   // CUE deletion specially (e.g. only delete when all tracks are removed).
   if (isCueVirtualPath(path)) return false;
+  // A catalog song has no file to delete.
+  if (isStreamSource(path)) return false;
   bool confirmedAbsent;
   try {
     if (path.startsWith('network://')) {
@@ -565,7 +577,9 @@ Future<bool> deleteFile(
 
 Future<FileAccessStat?> fileStat(String? path) async {
   if (path == null || path.isEmpty) return null;
-  if (path.startsWith('network://')) return const FileAccessStat();
+  if (path.startsWith('network://') || isStreamSource(path)) {
+    return const FileAccessStat();
+  }
   final realPath = stripCueTrackSuffix(path);
   if (isContentUri(realPath)) {
     final stat = await PlatformBridge.safStat(realPath);
@@ -598,6 +612,7 @@ Future<void> openFile(String path, {NetworkStorageService? storage}) async {
   if (isCueVirtualPath(path)) {
     throw Exception(cueVirtualTrackRequiresSplitMessage);
   }
+  if (isStreamSource(path)) throw Exception(streamedSongHasNoFileMessage);
 
   final realPath = path.startsWith('network://')
       ? await (storage ?? NetworkStorageService.instance).resolve(path)

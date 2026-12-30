@@ -37,6 +37,30 @@ List<String>? _tryDecodeStringListPreference(String rawJson, String key) {
 /// Download/metadata/search provider priority: persistence, sanitizing, and
 /// reconciliation when extensions are installed, removed, or toggled.
 extension ExtensionNotifierProviderPriority on ExtensionNotifier {
+  /// Sets up the extensions that come with the app. Returns the new ones.
+  Future<List<String>> _syncBundledExtensions() async {
+    final bundled = ref.read(bundledExtensionsProvider);
+    if (bundled == null) return const [];
+    final (:added, :changed) = await bundled.sync({
+      for (final extension in state.extensions) extension.id,
+    });
+    if (changed) await refreshExtensions();
+    return added;
+  }
+
+  /// Puts extensions the app [added] behind the person's own, in the order
+  /// they come in.
+  Future<void> _askLast(List<String> added) async {
+    if (added.isEmpty) return;
+    List<String> last(List<String> priority) => [
+      for (final id in priority)
+        if (!added.contains(id)) id,
+      ...added,
+    ];
+    await setProviderPriority(last(state.providerPriority));
+    await setMetadataProviderPriority(last(state.metadataProviderPriority));
+  }
+
   Future<void> _reconcileDownloadProviderPriority() async {
     // Startup refreshes extensions before loading the saved order. After that,
     // an empty list can simply mean the last provider was disabled.

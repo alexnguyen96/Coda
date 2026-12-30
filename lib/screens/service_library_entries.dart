@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/saved_album.dart';
 import 'package:mornye/models/service_library.dart';
+import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/saved_albums_provider.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
@@ -248,5 +251,45 @@ class ServiceArtistEntry extends StatelessWidget {
         coverUrl: artist.picture,
       ),
     ),
+  );
+}
+
+/// An online album the person added to the Library. It opens with the songs
+/// it was added with.
+class SavedAlbumEntry extends ConsumerWidget {
+  const SavedAlbumEntry({super.key, required this.album, required this.side});
+
+  final SavedAlbum album;
+  final double side;
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    final tracks = await ref
+        .read(savedAlbumsProvider.notifier)
+        .tracks(album.key)
+        .catchError((Object _) => <Track>[]);
+    if (!context.mounted) return;
+    await pushPage<void>(
+      context,
+      (_) => AlbumScreen(
+        albumId: album.id,
+        albumName: album.name,
+        coverUrl: album.cover,
+        artistName: album.artist.isEmpty ? null : album.artist,
+        extensionId: album.source,
+        tracks: tracks,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _Entry(
+    title: album.name,
+    subtitle: album.artist,
+    cover: album.cover,
+    icon: Icons.album,
+    explicit: album.explicit,
+    side: side,
+    last: false,
+    onTap: () => unawaited(_open(context, ref)),
   );
 }

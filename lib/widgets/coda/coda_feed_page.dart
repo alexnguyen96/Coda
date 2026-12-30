@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/explore_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/utils/cover_shape.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -99,16 +100,23 @@ class _CodaFeedPageState extends ConsumerState<CodaFeedPage> {
             title: widget.title,
             actions: [
               if (songs != null && songs.length > 1 && !loading)
-                AppIconButton(
-                  tooltip: context.l10n.downloadAllCount(songs.length),
-                  icon: const AppIcon(CupertinoIcons.cloud_download),
-                  onPressed: () => widget.host.takeAll(
-                    context,
-                    ref,
-                    songs,
-                    title: widget.title,
+                if (ref.watch(songTapStreamsProvider))
+                  AppIconButton(
+                    tooltip: context.l10n.tooltipPlay,
+                    icon: const AppIcon(CupertinoIcons.play_circle),
+                    onPressed: () => widget.host.playAll(context, ref, songs),
+                  )
+                else
+                  AppIconButton(
+                    tooltip: context.l10n.downloadAllCount(songs.length),
+                    icon: const AppIcon(CupertinoIcons.cloud_download),
+                    onPressed: () => widget.host.takeAll(
+                      context,
+                      ref,
+                      songs,
+                      title: widget.title,
+                    ),
                   ),
-                ),
             ],
           ),
           if (block != null) ..._list(context, block),

@@ -154,7 +154,6 @@ extension _HomeTabSearchDesktopUI on _HomeTabState {
         numbered: false,
         showArtwork: true,
         showAlbum: true,
-        showPreview: true,
         onSelect: (id, kind, orderedIds) => setState(() {
           _searchSelectionAnchor = applyDesktopClickTo(
             _searchSelectedIds,

@@ -6,9 +6,11 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/music_playback_deck.dart'
     show UsbDsdUnavailable;
-import 'package:mornye/services/music_player_runtime.dart' show UnplayableSong;
+import 'package:mornye/services/music_player_runtime.dart'
+    show StreamFailure, UnplayableSong;
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/settings_group.dart' show materialPhoneLayout;
+import 'package:mornye/widgets/stream_failure_notice.dart';
 
 /// Why the playing song stopped. A Material phone names a direct USB output
 /// problem as its settings row does, else says the song failed.
@@ -44,12 +46,13 @@ class _PlaybackFeedbackState extends ConsumerState<PlaybackFeedback> {
   StreamSubscription<void>? _subscription;
   StreamSubscription<UnplayableSong>? _unplayableSubscription;
   StreamSubscription<String>? _missingSubscription;
+  StreamSubscription<StreamFailure>? _streamSubscription;
   int _subscriptionRevision = 0;
   Timer? _errorTimer;
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _errorNotice;
 
-  /// Names the format of the song playback stopped on; that failure needs
-  /// no other notice while it shows.
+  /// Names the format of the song playback stopped on, or why it did not
+  /// stream; that failure needs no other notice while it shows.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _formatNotice;
 
   /// The error notice may still wait behind another message's exit, where
@@ -134,6 +137,24 @@ class _PlaybackFeedbackState extends ConsumerState<PlaybackFeedback> {
           }),
         );
       });
+      unawaited(_streamSubscription?.cancel());
+      _streamSubscription = runtime.streamFailures.listen((failed) {
+        if (!mounted ||
+            revision != _subscriptionRevision ||
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) {
+          return;
+        }
+        _errorTimer?.cancel();
+        _closeErrorNotice();
+        final notice = showStreamFailureNotice(context, ref, failed);
+        _formatNotice = failed.skipped ? null : notice;
+        unawaited(
+          notice.closed.then((_) {
+            if (identical(_formatNotice, notice)) _formatNotice = null;
+          }),
+        );
+      });
       unawaited(_missingSubscription?.cancel());
       _missingSubscription = runtime.missingSongs.listen((title) {
         if (!mounted ||
@@ -157,6 +178,7 @@ class _PlaybackFeedbackState extends ConsumerState<PlaybackFeedback> {
     unawaited(_subscription?.cancel());
     unawaited(_unplayableSubscription?.cancel());
     unawaited(_missingSubscription?.cancel());
+    unawaited(_streamSubscription?.cancel());
     super.dispose();
   }
 

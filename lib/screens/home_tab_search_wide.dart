@@ -734,10 +734,10 @@ Widget _searchCoverCell(
                   PositionedDirectional(
                     start: 4,
                     bottom: 4,
-                    child: PreviewButton(
+                    child: OnlineSongButton(
                       track: item,
+                      inLibrary: isInLocalLibrary,
                       size: 28,
-                      dense: isDesktopPlatform,
                       overArtwork: true,
                     ),
                   ),

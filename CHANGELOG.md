@@ -13,6 +13,23 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ## [Unreleased]
 
+### Added
+
+- **Songs stream on phones and tablets**: tap a song you found and it plays in full, right in Coda, then the rest of its album, playlist or list. Play, Shuffle, Play Next and Add to Queue work for online songs too, beside the files you have. It needs the built-in player; a computer still downloads.
+- **YouTube Music and SoundCloud are included** on Android and iOS: search them, open their albums, artists and playlists, and stream or download from them, without an account. They are extensions like the others: turn them off, reorder them or remove them in *Settings > Extensions*, where a removed one can be installed again.
+- **Streaming or Download**: *Listening Mode*, first in *Settings > Download*, chooses what a tap does. *Streaming* is on from the start. With *Download* a tap downloads the song, and the play button beside it streams it and goes on with the list.
+- **Add to Library**: keep an online album or playlist without downloading it. Then every song has a download button, and the button at the top downloads all of them. Saved albums have their own shelf under *Library > Albums*, playlists are among your own, and backups hold both.
+- **Streaming quality**, one for Wi-Fi and one for mobile data: *Best*, *Standard* or *Data Saver*.
+- When a song does not stream, a message says why, with the button that helps: open the extension, or download the song.
+
+### Changed
+
+- **Song lengths stand at the right** of every list, in one straight column before the "..." button.
+
+### Removed
+
+- **The 30-second previews**: a song plays in full or is downloaded.
+
 ## [5.6.14] - 2026-12-29
 
 ### Added

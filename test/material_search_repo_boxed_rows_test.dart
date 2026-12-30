@@ -49,10 +49,7 @@ class _PreviewResults extends SearchFixtureResults {
         for (final track in state.tracks)
           track.isCollection
               ? track
-              : track.copyWith(
-                  previewUrl: 'https://example.com/preview.mp3',
-                  audioQuality: '24-bit/96kHz',
-                ),
+              : track.copyWith(audioQuality: '24-bit/96kHz'),
       ],
     );
   }
@@ -281,43 +278,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a Material phone song result keeps one trailing control', (
-    tester,
-  ) async {
-    await pumpSearchFixture(
-      tester,
-      size: const Size(393, 852),
-      mornye: false,
-      results: _PreviewResults(),
-    );
-    await tester.scrollUntilVisible(
-      find.text('Found track 0'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    final row = _rowOf('Found track 0');
-    final titleLeft = tester.getTopLeft(find.text('Found track 0')).dx;
-    final trailing = find
-        .descendant(of: row, matching: find.byType(IconButton))
-        .evaluate()
-        .where(
-          (e) => tester.getTopLeft(find.byWidget(e.widget)).dx > titleLeft,
-        );
-    expect(trailing, hasLength(1));
-    // The preview sits on the cover, before the title.
-    expect(
-      find.descendant(of: row, matching: find.byTooltip('Play preview')),
-      findsOneWidget,
-    );
-    // Quality is plain text in the one supporting line.
-    expect(
-      find.descendant(of: row, matching: find.textContaining('24-bit/96kHz')),
-      findsOneWidget,
-    );
-    _expectBoxed(tester, 'Found track 0', first: true, last: false);
-    expect(tester.takeException(), isNull);
-  });
+  for (final downloads in [false, true]) {
+    testWidgets('a Material phone song result ends in its menu, after Play '
+        'where a tap downloads ($downloads)', (tester) async {
+      await pumpSearchFixture(
+        tester,
+        size: const Size(393, 852),
+        mornye: false,
+        results: _PreviewResults(),
+        settings: AppSettings(
+          searchProvider: 'example',
+          hasSearchedBefore: true,
+          songTapMode: downloads
+              ? AppSettings.songTapDownload
+              : AppSettings.songTapStream,
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Found track 0'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      final row = _rowOf('Found track 0');
+      final titleLeft = tester.getTopLeft(find.text('Found track 0')).dx;
+      final trailing = find
+          .descendant(of: row, matching: find.byType(IconButton))
+          .evaluate()
+          .where(
+            (e) => tester.getTopLeft(find.byWidget(e.widget)).dx > titleLeft,
+          );
+      expect(trailing, hasLength(downloads ? 2 : 1));
+      expect(
+        find.descendant(of: row, matching: find.byTooltip('Play')),
+        downloads ? findsOneWidget : findsNothing,
+      );
+      // Quality is plain text in the one supporting line.
+      expect(
+        find.descendant(of: row, matching: find.textContaining('24-bit/96kHz')),
+        findsOneWidget,
+      );
+      _expectBoxed(tester, 'Found track 0', first: true, last: false);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a Material tablet takes the phone boxed runs', (tester) async {
     await pumpSearchFixture(

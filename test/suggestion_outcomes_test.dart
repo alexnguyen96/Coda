@@ -247,7 +247,7 @@ void main() {
     outcomes.recommendationActed(
       artist: 'Artist',
       title: 'Song',
-      action: SuggestionAction.previewed,
+      action: SuggestionAction.played,
     );
     // Shown again the next day, then acted on.
     now = _start.add(const Duration(days: 1));
@@ -279,7 +279,7 @@ void main() {
           ),
       ],
       [
-        (true, 2, 2, null, 'previewed,wishlisted'),
+        (true, 2, 2, null, 'played,wishlisted'),
         (false, 3, 7, 0.4, ''),
         (true, 0, 0, null, 'downloaded,wishlisted'),
       ],

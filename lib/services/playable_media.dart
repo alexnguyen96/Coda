@@ -12,6 +12,7 @@ import 'package:mornye/services/sqlite_helpers.dart'
 import 'package:mornye/utils/file_access.dart' show isContentUri;
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/ios_container_paths.dart';
+import 'package:mornye/utils/stream_source.dart';
 import 'package:mornye/utils/string_utils.dart';
 
 class PlayableMedia {
@@ -50,6 +51,11 @@ class PlayableMedia {
   /// The station, show or book this item belongs to; null for a song.
   final String? collectionId;
 
+  /// The catalog song an [isStreamed] item plays, by which its address is
+  /// found again after a restart and which Loved and playlists keep. It
+  /// stays when a download of the song plays in its place.
+  final Track? catalogTrack;
+
   const PlayableMedia({
     required this.id,
     required this.source,
@@ -74,7 +80,51 @@ class PlayableMedia {
     this.displayMetadata = const {},
     this.kind = MediaKind.song,
     this.collectionId,
+    this.catalogTrack,
   });
+
+  /// A catalog [track] that plays from an extension, without a file.
+  factory PlayableMedia.streamedFromTrack(Track track) {
+    final extension = track.source?.trim() ?? '';
+    final source = streamSource(
+      extensionId: _ownsNoTracks.contains(extension.toLowerCase())
+          ? ''
+          : extension,
+      trackId: track.id.trim(),
+    );
+    final cover = track.coverUrl ?? '';
+    return PlayableMedia(
+      id: source,
+      source: source,
+      title: track.name,
+      artist: track.artistName,
+      album: track.albumName,
+      albumArtist: normalizeOptionalString(track.albumArtist),
+      trackNumber: readPositiveInt(track.trackNumber),
+      discNumber: readPositiveInt(track.discNumber),
+      artUri: normalizeArtUri(cover),
+      duration: track.duration > 0 ? Duration(seconds: track.duration) : null,
+      explicit: track.isExplicit,
+      genre: normalizeOptionalString(track.genre),
+      // Scrobbling and the song's details read these as they do file tags.
+      displayMetadata: playbackDisplayMetadata({
+        'isrc': normalizeOptionalString(track.isrc),
+        'album_artist': normalizeOptionalString(track.albumArtist),
+        'track_number': readPositiveInt(track.trackNumber),
+        'disc_number': readPositiveInt(track.discNumber),
+        'date': normalizeOptionalString(track.releaseDate),
+        'genre': normalizeOptionalString(track.genre),
+        'composer': normalizeOptionalString(track.composer),
+        'label': normalizeOptionalString(track.label),
+        'copyright': normalizeOptionalString(track.copyright),
+      }),
+      catalogTrack: track,
+    );
+  }
+
+  /// Sources of tracks that say where the app keeps them, not which
+  /// extension they came from.
+  static const _ownsNoTracks = {'local', 'mixed'};
 
   /// This song as one the listener queued: an Autoplay addition loses its
   /// [autoplay] mark, so Autoplay never replaces or reorders the copy.
@@ -106,6 +156,7 @@ class PlayableMedia {
           displayMetadata: displayMetadata,
           kind: kind,
           collectionId: collectionId,
+          catalogTrack: catalogTrack,
         );
 
   /// The `network://` cover the cover store keeps for this song:
@@ -116,7 +167,23 @@ class PlayableMedia {
 
   bool get isContentUri => source.startsWith('content://');
   bool get isNetwork =>
+      isStreamed ||
       const {'network', 'http', 'https'}.contains(Uri.tryParse(source)?.scheme);
+
+  /// A catalog song played from an extension ([streamSource]).
+  bool get isStreamed => isStreamSource(source);
+
+  /// The stream a download of this song plays in place of, for when that
+  /// file is gone; null for anything else.
+  PlayableMedia? get streamedAgain =>
+      isStreamed || !isStreamSource(originSource)
+      ? null
+      : PlayableMedia.fromJson({
+          ...toJson(),
+          'source': originSource,
+          'originSource': null,
+          'format': null,
+        });
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -145,6 +212,7 @@ class PlayableMedia {
     if (displayMetadata.isNotEmpty) 'displayMetadata': displayMetadata,
     if (!kind.isSong) 'kind': kind.name,
     if (collectionId != null) 'collectionId': collectionId,
+    if (catalogTrack != null) 'catalogTrack': _catalogJson(catalogTrack!),
   };
 
   static PlayableMedia? fromJson(
@@ -196,6 +264,7 @@ class PlayableMedia {
       displayMetadata: playbackDisplayMetadata(json['displayMetadata']),
       kind: MediaKind.parse(json['kind']),
       collectionId: json['collectionId'] as String?,
+      catalogTrack: _catalogTrackFrom(json['catalogTrack']),
     );
   }
 
@@ -246,6 +315,7 @@ class PlayableMedia {
         'collectionId': ?collectionId,
         if (originSource != null) 'originSource': originSource,
         if (displayMetadata.isNotEmpty) 'displayMetadata': displayMetadata,
+        if (catalogTrack != null) 'catalogTrack': _catalogJson(catalogTrack!),
         if (resolvedSource != null && resolvedSource.isNotEmpty)
           'resolvedSource': resolvedSource,
         'artworkRef': ?reference,
@@ -261,6 +331,36 @@ class PlayableMedia {
     );
   }
 }
+
+/// [track] without its empty fields and its long ones: a queue keeps one for
+/// every song.
+Map<String, dynamic> _catalogJson(Track track) => {
+  for (final MapEntry(:key, :value) in track.toJson().entries)
+    if (value != null &&
+        value != '' &&
+        key != 'availability' &&
+        key != 'comment')
+      key: value,
+  'deezerId': ?(track.deezerId ?? track.availability?.deezerId),
+};
+
+Track? _catalogTrackFrom(Object? json) {
+  if (json is! Map) return null;
+  try {
+    return Track.fromJson({
+      'albumName': '',
+      'artistName': '',
+      'name': '',
+      ...Map<String, dynamic>.from(json),
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The catalog song [item] plays or stands for ([PlayableMedia.catalogTrack]).
+Track? catalogTrackOf(MediaItem? item) =>
+    _catalogTrackFrom(item?.extras?['catalogTrack']);
 
 /// A cover path or URL as a media artwork URI.
 String? normalizeArtUri(String cover) {

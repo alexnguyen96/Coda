@@ -5,6 +5,8 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/icy.dart';
 import 'package:mornye/services/streaming/open_http.dart';
+import 'package:mornye/services/streaming/song_stream.dart';
+import 'package:mornye/services/streaming/song_stream_resolver.dart';
 import 'package:mornye/services/streaming/stream_playlist.dart';
 import 'package:mornye/services/streaming/stream_relay.dart';
 import 'package:mornye/services/streaming/stream_resolver.dart';
@@ -66,23 +68,27 @@ final class FailedStreamProbe extends StreamProbe {
   final StreamOpenException error;
 }
 
-/// The [StreamGateway] the app installs: every station and every streamed
-/// episode on plain http goes through the loopback [StreamRelay]; https
-/// episodes and https HLS stations reach the engine as they are.
-class RelayStreamGateway implements StreamGateway {
+/// The [StreamGateway] the app installs: every catalog song, every station
+/// and every streamed episode on plain http goes through the loopback
+/// [StreamRelay]; https episodes and https HLS stations reach the engine as
+/// they are.
+class RelayStreamGateway implements SongStreamGateway {
   RelayStreamGateway({
     OpenHttp? http,
     StreamRelay? relay,
     StreamResolver? resolver,
-  }) : this._(http ?? OpenHttp(), relay, resolver);
+    SongStreamResolver? songs,
+  }) : this._(http ?? OpenHttp(), relay, resolver, songs);
 
   RelayStreamGateway._(
     OpenHttp http,
     StreamRelay? relay,
     StreamResolver? resolver,
+    SongStreamResolver? songs,
   ) : _http = http,
       _relay = relay ?? StreamRelay(http: http),
-      _resolver = resolver ?? StreamResolver(http: http);
+      _resolver = resolver ?? StreamResolver(http: http),
+      songs = songs ?? SongStreamResolver.instance;
 
   static RelayStreamGateway? _installed;
 
@@ -99,11 +105,27 @@ class RelayStreamGateway implements StreamGateway {
   final StreamRelay _relay;
   final StreamResolver _resolver;
 
+  /// Finds where catalog songs stream from.
+  final SongStreamResolver songs;
+
+  /// The songs the player waits for, not those found ahead of time.
+  static const _player = Object();
+
   /// Throws [StreamOpenException] when a station link leads nowhere
-  /// playable. Episodes never throw: when their redirects cannot be read
-  /// the engine gets the address as it is (through the relay for http).
+  /// playable, and [SongStreamException] when no extension has a catalog
+  /// song. Episodes never throw: when their redirects cannot be read the
+  /// engine gets the address as it is (through the relay for http).
   @override
   Future<String> open(PlayableMedia media) async {
+    if (media.isStreamed) {
+      final stream = await songs.resolve(media, owner: _player);
+      final url = await _relay.openSong(
+        media.id,
+        stream,
+        renew: (refused) => songs.renew(media, refused),
+      );
+      return url.toString();
+    }
     final url = _webUrl(media.source);
     if (url == null) return media.source;
     switch (media.kind) {
@@ -134,6 +156,31 @@ class RelayStreamGateway implements StreamGateway {
 
   @override
   ValueListenable<LiveStreamInfo?> get live => _relay.live;
+
+  @override
+  set casting(bool value) => songs.casting = value;
+
+  @override
+  void prepareAhead(List<PlayableMedia> songs) => this.songs.prepare(songs);
+
+  @override
+  void abandon({String? keep}) => songs.release(
+    // A playing song's address is found again in the name of the old one.
+    (owner, media) =>
+        (identical(owner, _player) || owner is SongStream) && media.id != keep,
+  );
+
+  @override
+  SongStream? songAt(String address) => _relay.songAt(address);
+
+  @override
+  void reject(String address) {
+    if (_relay.songAt(address) case final stream?) songs.reject(stream);
+  }
+
+  @override
+  Future<bool> lost(String address) async =>
+      StreamRelay.isRelayAddress(address) && !await _relay.reaches(address);
 
   /// Reads what a station link is without starting a session.
   Future<StreamProbe> probe(Uri url) async {

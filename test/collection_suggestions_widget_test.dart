@@ -17,7 +17,6 @@ import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/preview_button.dart';
 import 'package:mornye/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
@@ -544,9 +543,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('preview buttons line up whatever the title length', (
-    tester,
-  ) async {
+  testWidgets('the lengths line up whatever the title length', (tester) async {
     debugDesktopPlatformOverride = true;
     addTearDown(() => debugDesktopPlatformOverride = null);
     tester.view.physicalSize = const Size(1000, 700);
@@ -567,7 +564,6 @@ void main() {
                 artistName: 'Artist',
                 albumName: 'Album',
                 duration: 180,
-                previewUrl: 'https://example.com/short.m4a',
               ),
               Track(
                 id: 'long',
@@ -575,7 +571,6 @@ void main() {
                 artistName: 'Artist',
                 albumName: 'Album',
                 duration: 180,
-                previewUrl: 'https://example.com/long.m4a',
               ),
             ],
             related: true,
@@ -600,11 +595,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final previews = find.byType(PreviewButton);
-    expect(previews, findsNWidgets(2));
+    final lengths = find.text('3:00');
+    expect(lengths, findsNWidgets(2));
     expect(
-      tester.getTopLeft(previews.first).dx,
-      tester.getTopLeft(previews.last).dx,
+      tester.getTopRight(lengths.first).dx,
+      tester.getTopRight(lengths.last).dx,
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

@@ -293,7 +293,7 @@ void main() {
           outcomes.recommendationActed(
             artist: 'Artist',
             title: 'Song $i',
-            action: SuggestionAction.previewed,
+            action: SuggestionAction.played,
           );
         }
         // A week on, the songs shown that day are settled.
@@ -305,7 +305,7 @@ void main() {
       expect(
         find.text(
           'Mixes: 75% of songs played rather than skipped\n'
-          'Recommended for you: 10% of songs previewed, opened or saved',
+          'Recommended for you: 10% of songs played, opened or saved',
         ),
         findsOneWidget,
       );

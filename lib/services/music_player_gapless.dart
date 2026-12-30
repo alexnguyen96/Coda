@@ -124,6 +124,8 @@ class _MusicGapless {
         : -1;
     PlaybackDeck? deck;
     ContentUriPlaybackLease? lease;
+    // The address this opened, until a prepared song plays from it.
+    String? opened;
     final read = Object();
     try {
       if (index < 0 || nextIndex < 0 || nextIndex == index) return;
@@ -166,7 +168,8 @@ class _MusicGapless {
         lease = await handler._openPlaybackLease(audio, read);
         if (!_current(generation)) return;
       }
-      final path = lease?.path ?? await handler._formats.resolve(audio);
+      final path = opened =
+          lease?.path ?? await handler._formats.resolve(audio);
       if (path == null || !_current(generation)) return;
       final isCopy =
           (audio.isContentUri && lease == null) ||
@@ -185,7 +188,15 @@ class _MusicGapless {
       // A native queue starts the next file at its beginning.
       if (_canQueue && nextCue == null) {
         final output = handler._player;
-        _rememberSourceFormat(output, path, audio);
+        _rememberSourceFormat(
+          output,
+          path,
+          audio,
+          codec: handler._songs.codecOf(path),
+        );
+        if (output case final ClipPlaybackDeck clipped) {
+          clipped.expected = handler._songs.lengthOf(next, path);
+        }
         _queuedDeck = output;
         final queuedRead = Object();
         safPlayerLyrics.retain(read, queuedRead);
@@ -213,6 +224,7 @@ class _MusicGapless {
           );
           if (queued && _current(generation)) {
             accepted = true;
+            opened = null;
             _log.d('Gapless queued on the current output');
             return;
           }
@@ -236,10 +248,17 @@ class _MusicGapless {
         'music-gapless-$generation-${DateTime.now().microsecondsSinceEpoch}',
       );
       if (deck case final ClipPlaybackDeck clipped) {
-        clipped.clip = nextCue?.clip;
+        clipped
+          ..clip = nextCue?.clip
+          ..expected = handler._songs.lengthOf(next, path);
       }
       handler._listenToPlayer(deck);
-      _rememberSourceFormat(deck, path, audio);
+      _rememberSourceFormat(
+        deck,
+        path,
+        audio,
+        codec: handler._songs.codecOf(path),
+      );
       await deck.configureOutput();
       await deck.setVolume(volume);
       if (!_current(generation)) return;
@@ -260,6 +279,7 @@ class _MusicGapless {
         return;
       }
       _prepared = deck;
+      opened = null;
       safPlayerLyrics.transfer(read, deck);
       deck = null;
       _nextIndex = nextIndex;
@@ -277,6 +297,7 @@ class _MusicGapless {
         await PlatformBridge.closeContentUriPlaybackLease(lease.token);
       }
       if (deck != null) await handler._disposeDeck(deck);
+      handler._songs.close(opened);
       safPlayerLyrics.release(read);
       if (generation == _generation) {
         _preparing = false;
@@ -398,6 +419,7 @@ class _MusicGapless {
     _prepared = null;
     _queuedDeck = null;
     _next = null;
+    _nextPath = null;
     _pins.clear();
     handler._player = incoming;
     // An index at or before the current one wraps to a new repeat-all pass.
@@ -411,6 +433,7 @@ class _MusicGapless {
     handler._recordPlayHistory(index);
     handler._normalizationVolume = _nextVolume;
     handler._activeResolvedPath = _nextIsCopy ? path : null;
+    final left = handler._failures._startedPath;
     handler._failures.started(next, path);
     handler._pendingRestorePosition = null;
     if (next.kind.isSong) {
@@ -425,6 +448,7 @@ class _MusicGapless {
           .copyWith(duration: _nextDuration),
     );
     handler._becameCurrent(next);
+    handler._songs.publishStream(next, path);
     handler._covers
       ..fetchFor(next)
       ..fetchAhead();
@@ -448,6 +472,7 @@ class _MusicGapless {
     unawaited(handler._autoplay.fill());
     _log.d('Gapless transition');
     if (!identical(outgoing, incoming)) await handler._disposeDeck(outgoing);
+    handler._songs.close(left);
     await handler._cleanupPendingResolvedPaths();
     return true;
   }
@@ -458,6 +483,7 @@ class _MusicGapless {
     _attempt = null;
     final prepared = _prepared;
     final queued = _queuedDeck;
+    final path = _nextPath;
     final read = _queuedRead;
     _queuedRead = null;
     _prepared = null;
@@ -469,6 +495,7 @@ class _MusicGapless {
       if (queued is QueuedPlaybackDeck) await queued.clearNextSource();
     } finally {
       if (read != null) safPlayerLyrics.release(read);
+      if (queued != null) handler._songs.close(path);
     }
     if (prepared == null) return;
     try {
@@ -477,6 +504,7 @@ class _MusicGapless {
       _log.w('Gapless unlink failed: $error');
     }
     await handler._disposeDeck(prepared);
+    handler._songs.close(path);
     await handler._cleanupPendingResolvedPaths();
   }
 

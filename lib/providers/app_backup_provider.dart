@@ -18,6 +18,7 @@ import 'package:mornye/providers/playlist_order_provider.dart';
 import 'package:mornye/providers/podcast_episode_sort_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/radio_provider.dart';
+import 'package:mornye/providers/saved_albums_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
@@ -26,6 +27,7 @@ import 'package:mornye/services/auto_backup.dart';
 import 'package:mornye/services/backup_service.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/learning_backup.dart';
+import 'package:mornye/services/saved_albums_store.dart';
 import 'package:mornye/services/song_bpm.dart' show SongBpmStore;
 import 'package:mornye/services/song_gain_store.dart';
 import 'package:mornye/services/song_tempo_store.dart';
@@ -87,13 +89,14 @@ Future<bool> restoreListeningBackup(
 const themeBackupKey = 'theme_settings';
 
 /// The theme, Home pins, computer shortcuts, equalizer, lyrics timing, song
-/// speeds and gains (with [settings]), the song orders of albums and
-/// playlists and the order of the playlists (with [collections]) and the
-/// episode orders of shows (with [listening]), as they are stored.
+/// speeds and gains (with [settings]), the saved albums, the song orders of
+/// albums and playlists and the order of the playlists (with [collections])
+/// and the episode orders of shows (with [listening]), as they are stored.
 Future<Map<String, dynamic>> exportChoicesBackup({
   required bool settings,
   required bool collections,
   required bool listening,
+  SavedAlbumsStore? savedAlbums,
 }) async {
   final prefs = await SharedPreferences.getInstance();
   return {
@@ -103,6 +106,8 @@ Future<Map<String, dynamic>> exportChoicesBackup({
       SongGainStore.backupKey: ?await SongGainStore.instance.exportJson(),
       SongBpmStore.backupKey: ?await SongBpmStore.instance.exportJson(),
     },
+    if (collections)
+      SavedAlbumsStore.backupKey: ?await savedAlbums?.exportJson(),
     for (final key in [
       if (settings) ...[
         HomePinsNotifier.prefsKey,
@@ -201,6 +206,8 @@ Future<void> restoreChoicesBackup(
     SongTempoStore.backupKey: SongTempoStore.instance.restoreFromBackup,
     SongGainStore.backupKey: SongGainStore.instance.restoreFromBackup,
     SongBpmStore.backupKey: SongBpmStore.instance.restoreFromBackup,
+    SavedAlbumsStore.backupKey: (saved) =>
+        read(savedAlbumsProvider.notifier).restoreFromBackup(saved),
     PodcastEpisodeSorts.prefsKey: (saved) =>
         read(podcastEpisodeSortsProvider.notifier).restoreFromBackup(saved),
   };
@@ -287,6 +294,7 @@ Future<File> writeAppBackup(
       settings: selection.settings,
       collections: selection.collections,
       listening: selection.listening,
+      savedAlbums: read(savedAlbumsStoreProvider),
     ),
     writeLearning: selection.learning ? writeLearningBackup : null,
     outputDirectory: outputDirectory,

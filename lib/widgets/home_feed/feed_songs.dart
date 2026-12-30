@@ -17,15 +17,14 @@ import 'package:mornye/widgets/home_feed/feed_art.dart';
 import 'package:mornye/widgets/home_feed/feed_button.dart';
 import 'package:mornye/widgets/home_feed/feed_host.dart';
 import 'package:mornye/widgets/home_feed/feed_plan.dart';
-import 'package:mornye/widgets/home_feed/feed_preview.dart';
 import 'package:mornye/widgets/home_feed/feed_snap.dart';
 import 'package:mornye/widgets/home_feed/feed_tone.dart';
 import 'package:mornye/widgets/motion/glyph_swap.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
-import 'package:mornye/widgets/preview_button.dart' show SongPreview;
 import 'package:mornye/widgets/search_sleeves/sleeve_button.dart'
     show SleeveAction, SleeveFill;
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/song_length.dart';
 
 const double _rowGap = 2;
 const double _columnGap = 12;
@@ -302,13 +301,7 @@ class FeedSongRow extends StatelessWidget {
       among: among,
       builder: (context, state) {
         final on = state.current;
-        final heard = state.heard && !on;
-        final preview = on ? null : state.preview;
-        final lit = on
-            ? scheme.onPrimaryContainer
-            : heard
-            ? scheme.onSecondaryContainer
-            : null;
+        final lit = on ? scheme.onPrimaryContainer : null;
         final ink = lit ?? scheme.onSurface;
         final quiet = lit != null
             ? lit.withValues(alpha: 0.8)
@@ -325,8 +318,6 @@ class FeedSongRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: on
                       ? scheme.primaryContainer
-                      : heard
-                      ? scheme.secondaryContainer
                       : settingsGroupColor(context),
                   borderRadius: lit != null
                       ? BorderRadius.circular(box.maxHeight / 2.4)
@@ -401,12 +392,6 @@ class FeedSongRow extends StatelessWidget {
                                   side: cover,
                                   radius: 12,
                                 ),
-                                if (preview != null)
-                                  FeedCoverPreview(
-                                    preview: preview,
-                                    heard: heard,
-                                    side: cover,
-                                  ),
                                 if (on && rank == null)
                                   SizedBox.square(
                                     dimension: cover,
@@ -461,6 +446,10 @@ class FeedSongRow extends StatelessWidget {
                               state: state,
                               ink: quiet,
                             ),
+                            SongLength.seconds(
+                              song.durationMs ~/ 1000,
+                              color: quiet,
+                            ),
                             const SizedBox(width: 4),
                           ],
                         ),
@@ -491,12 +480,21 @@ class _RowButton extends StatelessWidget {
   final Color ink;
 
   @override
-  Widget build(BuildContext context) => AppIconButton(
-    tooltip: feedActionLabel(context, state.action),
-    onPressed: state.press,
+  Widget build(BuildContext context) => switch (state.button) {
+    null => const SizedBox.shrink(),
+    final button => _build(context, button.action, button.press),
+  };
+
+  Widget _build(
+    BuildContext context,
+    SleeveAction action,
+    VoidCallback press,
+  ) => AppIconButton(
+    tooltip: feedActionLabel(context, action),
+    onPressed: press,
     icon: GlyphSwap(
-      value: state.action,
-      child: state.action == SleeveAction.loading
+      value: action,
+      child: action == SleeveAction.loading
           ? SizedBox.square(
               dimension: 28,
               child: Stack(
@@ -516,11 +514,11 @@ class _RowButton extends StatelessWidget {
                       ),
                     ),
                   ),
-                  AppIcon(state.action.icon, size: 15, color: ink),
+                  AppIcon(action.icon, size: 15, color: ink),
                 ],
               ),
             )
-          : AppIcon(state.action.icon, color: ink),
+          : AppIcon(action.icon, color: ink),
     ),
   );
 }
@@ -601,9 +599,14 @@ class FeedLeadSong extends StatelessWidget {
                           onLongPress: () => host.menu(context, song),
                           child: Semantics(
                             label: [?place, song.name, song.artists].join(', '),
-                            onTapHint: state.preview == null
+                            onTapHint: state.tap == null
                                 ? null
-                                : FeedPreviewMark.hint(context, state.preview!),
+                                : feedActionLabel(
+                                    context,
+                                    state.tapPlays
+                                        ? state.main.action
+                                        : state.action,
+                                  ),
                           ),
                         ),
                       ),
@@ -611,7 +614,7 @@ class FeedLeadSong extends StatelessWidget {
                     Positioned.fill(
                       child: IgnorePointer(
                         child: ExcludeSemantics(
-                          child: _words(context, size, tone, state.preview),
+                          child: _words(context, size, tone),
                         ),
                       ),
                     ),
@@ -623,8 +626,8 @@ class FeedLeadSong extends StatelessWidget {
                         song: song,
                         state: state,
                         builder: (context, progress) => FeedFlowerButton(
-                          icon: state.action.icon,
-                          label: feedActionLabel(context, state.action),
+                          icon: state.main.action.icon,
+                          label: feedActionLabel(context, state.main.action),
                           color: tone.button,
                           ink: tone.onButton,
                           size: flat
@@ -633,7 +636,7 @@ class FeedLeadSong extends StatelessWidget {
                               ? 44
                               : 54,
                           progress: progress,
-                          onPressed: state.press,
+                          onPressed: state.main.press,
                         ),
                       ),
                     ),
@@ -709,12 +712,7 @@ class FeedLeadSong extends StatelessWidget {
           ];
   }
 
-  Widget _words(
-    BuildContext context,
-    Size size,
-    FeedTone tone,
-    SongPreview? preview,
-  ) {
+  Widget _words(BuildContext context, Size size, FeedTone tone) {
     final text = Theme.of(context).textTheme;
     final small = !flat && _small(size);
     final one = switch (place) {
@@ -732,16 +730,6 @@ class FeedLeadSong extends StatelessWidget {
           letterSpacing: -3,
           color: tone.ink,
         ),
-      ),
-      null when preview != null => FeedPreviewMark(
-        preview: preview,
-        side: small ? 36 : 44,
-        // On the tile's own colour, or on the picture.
-        color: Color.alphaBlend(
-          tone.ink.withValues(alpha: flat ? 0.14 : 0),
-          tone.fill.withValues(alpha: flat ? 1 : 0.86),
-        ),
-        ink: tone.ink,
       ),
       null => const SizedBox.shrink(),
     };

@@ -7,8 +7,14 @@ import 'package:flutter/foundation.dart';
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/icy.dart';
 import 'package:mornye/services/streaming/open_http.dart';
+import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/services/streaming/stream_playlist.dart';
 import 'package:mornye/services/streaming/stream_resolver.dart';
+import 'package:mornye/utils/logger.dart';
+
+part 'stream_relay_song.dart';
+
+final _log = AppLogger('StreamRelay');
 
 /// Serves remote audio to the engines on loopback. The engines may open
 /// loopback http everywhere, so stations on plain http, servers that answer
@@ -23,15 +29,32 @@ class StreamRelay {
       Duration(seconds: 4),
       Duration(seconds: 8),
     ],
+    this.songRetryDelays = const [
+      Duration(milliseconds: 500),
+      Duration(seconds: 2),
+      Duration(seconds: 5),
+    ],
     this.upstreamTimeout = const Duration(seconds: 15),
     this.steadyBytes = 64 << 10,
-  }) : _http = http ?? OpenHttp();
+    bool? checksServer,
+    DateTime Function()? now,
+  }) : _http = http ?? OpenHttp(),
+       _checksServer = checksServer ?? Platform.isIOS,
+       _now = now ?? DateTime.now;
 
   final OpenHttp _http;
 
   /// The waits before each reconnect after a live upstream drops; when they
   /// run out the engine's response ends.
   final List<Duration> reconnectDelays;
+
+  /// The waits before each new try at a song's host that did not answer or
+  /// broke off; when they run out the engine's response ends.
+  final List<Duration> songRetryDelays;
+
+  /// iOS closes a suspended app's listening socket without telling Dart.
+  final bool _checksServer;
+  final DateTime Function() _now;
 
   /// Bounds connecting, the response head and each wait for upstream bytes.
   final Duration upstreamTimeout;
@@ -41,6 +64,7 @@ class StreamRelay {
   final int steadyBytes;
 
   static const _maxHlsResources = 4096;
+  static const _maxPlaylist = 4 << 20;
 
   Future<HttpServer>? _server;
   final _sessions = <String, _Session>{};
@@ -77,14 +101,16 @@ class StreamRelay {
   /// every address rewritten to the relay, its segments passed through.
   Future<Uri> openHls(String mediaId, Uri playlist) async {
     await close(mediaId);
-    final session = _HlsSession(mediaId, _token())..register(playlist, true);
+    final session = _HlsSession(mediaId, _token())
+      ..parts.register(playlist, true);
     _add(session);
     return _local(session, '0.m3u8');
   }
 
-  /// Ends the session of [mediaId] and the upstream connections it holds.
+  /// Ends the session of [mediaId], or of a song by the address [openSong]
+  /// returned, and the upstream connections it holds.
   Future<void> close(String mediaId) async {
-    final session = _byMedia.remove(mediaId);
+    final session = _byMedia.remove(mediaId) ?? _songAt(mediaId);
     if (session == null) return;
     _sessions.remove(session.token);
     session.close();
@@ -134,27 +160,103 @@ class StreamRelay {
   }
 
   Future<Uri> _local(_Session session, String name) async {
-    final HttpServer server;
     try {
-      server = await (_server ??= _bind());
+      return _address((await _listening()).port, session, name);
     } catch (_) {
-      _server = null;
-      await close(session.mediaId);
+      _sessions.remove(session.token);
+      if (identical(_byMedia[session.mediaId], session)) {
+        await close(session.mediaId);
+      }
       rethrow;
     }
-    return _address(server.port, session, name);
+  }
+
+  /// The server, bound again when it no longer accepts connections. Every
+  /// address given out before then leads nowhere ([reaches]).
+  Future<HttpServer> _listening() async {
+    final pending = _server ??= _bind();
+    final HttpServer server;
+    try {
+      server = await pending;
+    } catch (_) {
+      if (identical(_server, pending)) _server = null;
+      rethrow;
+    }
+    if (!_checksServer || await _accepts(server)) return server;
+    if (identical(_server, pending)) {
+      _log.w('The stream relay stopped accepting; binding it again');
+      unawaited(server.close(force: true).catchError((Object _) {}));
+      _server = _bind();
+    }
+    return _server!;
+  }
+
+  static Future<bool> _accepts(HttpServer server) async {
+    try {
+      final socket = await Socket.connect(
+        InternetAddress.loopbackIPv4,
+        server.port,
+        timeout: const Duration(seconds: 1),
+      );
+      socket.destroy();
+      return true;
+    } on IOException {
+      return false;
+    }
+  }
+
+  /// Whether an engine can still open [url], an address this relay gave
+  /// out: its session runs and the server it names accepts connections.
+  Future<bool> reaches(String url) async {
+    final uri = Uri.tryParse(url);
+    final pending = _server;
+    if (uri == null ||
+        pending == null ||
+        !_sessions.containsKey(_tokenIn(uri))) {
+      return false;
+    }
+    try {
+      final server = await pending;
+      return server.port == uri.port && await _accepts(server);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static final _tokenPattern = RegExp(r'^[0-9a-f]{32}$');
+
+  /// The session token in a loopback address; null in any other.
+  static String? _tokenIn(Uri uri) {
+    final segments = uri.pathSegments;
+    return uri.host == InternetAddress.loopbackIPv4.address &&
+            segments.length == 2 &&
+            _tokenPattern.hasMatch(segments.first)
+        ? segments.first
+        : null;
+  }
+
+  /// Whether [url] has the form of an address of a relay.
+  static bool isRelayAddress(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null && _tokenIn(uri) != null;
   }
 
   /// True for an address [openLive] returned: a station, not a file or HLS.
   static bool isLiveAddress(String url) {
     final uri = Uri.tryParse(url);
-    if (uri == null || uri.host != InternetAddress.loopbackIPv4.address) {
-      return false;
-    }
-    final segments = uri.pathSegments;
-    return segments.length == 2 &&
-        RegExp(r'^[0-9a-f]{32}$').hasMatch(segments.first) &&
-        segments.last.startsWith('live.');
+    return uri != null &&
+        _tokenIn(uri) != null &&
+        uri.pathSegments.last.startsWith('live.');
+  }
+
+  static const _songPlaylistName = 'song.m3u8';
+
+  /// True for the address of a song that streams in parts.
+  static bool isSongPlaylist(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+        _tokenIn(uri) != null &&
+        uri.pathSegments.last == _songPlaylistName;
   }
 
   static Uri _address(int port, _Session session, String name) => Uri(
@@ -205,6 +307,8 @@ class StreamRelay {
           await _pass(request, session, session.url);
         case _HlsSession():
           await _serveHls(request, session, segments);
+        case _SongSession():
+          await _serveSong(request, session, segments);
       }
     } catch (_) {
       try {
@@ -419,35 +523,20 @@ class StreamRelay {
     final out = request.response;
     final name = segments.length < 2 ? '' : segments[1];
     final id = int.tryParse(name.split('.').first);
-    final remote = id == null ? null : session.resources[id];
+    final remote = id == null ? null : session.parts.resources[id];
     if (id == null || remote == null) {
       return _refuse(out, HttpStatus.notFound);
     }
-    if (!session.playlists.contains(id)) {
+    if (!session.parts.playlists.contains(id)) {
       return _pass(request, session, remote);
     }
     try {
       final body = await _http.fetch(
         remote,
-        maxBytes: 4 << 20,
+        maxBytes: _maxPlaylist,
         timeout: upstreamTimeout,
       );
-      final port = (await _server!).port;
-      final text = rewriteHlsPlaylist(body.text, body.finalUrl, (
-        target,
-        playlist,
-      ) {
-        final id = session.register(target, playlist);
-        final extension = playlist ? 'm3u8' : _extensionOf(target) ?? 'bin';
-        return _address(port, session, '$id.$extension').toString();
-      });
-      final bytes = utf8.encode(text);
-      out.statusCode = HttpStatus.ok;
-      out.headers
-        ..set(HttpHeaders.contentTypeHeader, 'application/vnd.apple.mpegurl')
-        ..set(HttpHeaders.cacheControlHeader, 'no-cache');
-      out.contentLength = bytes.length;
-      if (request.method != 'HEAD') out.add(bytes);
+      _writePlaylist(request, session, session.parts, body);
     } on OpenHttpException catch (error) {
       out.statusCode = error.statusCode ?? HttpStatus.badGateway;
     } finally {
@@ -455,6 +544,38 @@ class StreamRelay {
         await out.close();
       } catch (_) {}
     }
+  }
+
+  /// Answers [request] with the playlist [body], whose addresses become
+  /// [parts] of [session]. Returns their numbers in the order it lists them.
+  static List<int> _writePlaylist(
+    HttpRequest request,
+    _Session session,
+    _HlsParts parts,
+    OpenHttpBody body,
+  ) {
+    final port = request.connectionInfo!.localPort;
+    final listed = <int>{};
+    final text = rewriteHlsPlaylist(body.text, body.finalUrl, (
+      target,
+      playlist,
+    ) {
+      final id = parts.register(target, playlist);
+      listed.add(id);
+      final extension = playlist ? 'm3u8' : _extensionOf(target) ?? 'bin';
+      return _address(port, session, '$id.$extension').toString();
+    });
+    final bytes = utf8.encode(text);
+    request.response
+      ..statusCode = HttpStatus.ok
+      ..contentLength = bytes.length
+      ..headers.set(
+        HttpHeaders.contentTypeHeader,
+        'application/vnd.apple.mpegurl',
+      )
+      ..headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
+    if (request.method != 'HEAD') request.response.add(bytes);
+    return listed.toList();
   }
 
   /// Rewrites every address in an HLS playlist [text] fetched from [base]:
@@ -581,13 +702,22 @@ class _FileSession extends _Session {
 class _HlsSession extends _Session {
   _HlsSession(super.mediaId, super.token);
 
+  // A live playlist adds segments all the time.
+  final parts = _HlsParts(limit: StreamRelay._maxHlsResources);
+}
+
+/// The addresses of an HLS stream, each served under a number.
+class _HlsParts {
+  _HlsParts({this.limit});
+
+  /// How many are kept: past it the oldest (never the root) are forgotten.
+  final int? limit;
   final resources = <int, Uri>{};
   final playlists = <int>{};
   final _ids = <Uri, int>{};
   var _next = 0;
 
-  /// The id serving [target]; a live playlist adds segments all the time,
-  /// so the oldest ones (never the root) are forgotten past a limit.
+  /// The number serving [target].
   int register(Uri target, bool playlist) {
     final known = _ids[target];
     if (known != null) {
@@ -598,12 +728,19 @@ class _HlsSession extends _Session {
     resources[id] = target;
     _ids[target] = id;
     if (playlist) playlists.add(id);
-    if (resources.length > StreamRelay._maxHlsResources) {
+    if (limit != null && resources.length > limit!) {
       final oldest = resources.keys.firstWhere((key) => key != 0);
       final uri = resources.remove(oldest);
       _ids.remove(uri);
       playlists.remove(oldest);
     }
     return id;
+  }
+
+  /// Serves [target] under [id] from now on.
+  void move(int id, Uri target) {
+    if (_ids[resources[id]] == id) _ids.remove(resources[id]);
+    resources[id] = target;
+    _ids[target] = id;
   }
 }

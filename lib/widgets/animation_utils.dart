@@ -1758,7 +1758,7 @@ class _MornyeTrackSkeletonRun extends StatelessWidget {
           _MornyeTrackSkeleton(
             numbered: numbered,
             index: index,
-            showPreview: true,
+            showButton: true,
           ),
       ],
     );
@@ -1782,12 +1782,12 @@ class _MornyeTrackSkeleton extends StatelessWidget {
   const _MornyeTrackSkeleton({
     required this.numbered,
     required this.index,
-    this.showPreview = false,
+    this.showButton = false,
   });
 
   final bool numbered;
   final int index;
-  final bool showPreview;
+  final bool showButton;
 
   @override
   Widget build(BuildContext context) {
@@ -1832,7 +1832,7 @@ class _MornyeTrackSkeleton extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 20),
-              if (showPreview) ...[
+              if (showButton) ...[
                 const SkeletonBox(width: 20, height: 20, borderRadius: 10),
                 const SizedBox(width: 24),
               ],

@@ -13,6 +13,13 @@ class _MusicFailures {
   PlayableMedia? _startedMedia;
   String? _startedPath;
 
+  /// The catalog song last opened again after its stream failed, and when.
+  ({String source, Duration at})? _reopened;
+
+  /// A song that plays this long after it was opened again failed for a new
+  /// reason.
+  static const _reopenedSteady = Duration(seconds: 60);
+
   bool get checking => _checkingGeneration == handler._playRequestGeneration;
 
   void started(PlayableMedia media, String? path) {
@@ -21,6 +28,11 @@ class _MusicFailures {
     if (!handler._cast.active && !_networkLibrarySource(media)) _failures = 0;
     _startedMedia = media;
     _startedPath = path;
+  }
+
+  void forgetStarted() {
+    _startedMedia = null;
+    _startedPath = null;
   }
 
   Future<void> onRuntimeError(
@@ -87,6 +99,7 @@ class _MusicFailures {
   }
 
   static bool _networkLibrarySource(PlayableMedia media) =>
+      media.isStreamed ||
       media.source.startsWith('network://') ||
       media.originSource?.startsWith('network://') == true ||
       (Platform.isWindows &&
@@ -105,6 +118,15 @@ class _MusicFailures {
       return true;
     }
     if (!handler._isCurrentPlayRequest(generation, media)) return true;
+    if (media.isStreamed) {
+      return _streamFailed(
+        media,
+        resolved,
+        generation,
+        startPaused: startPaused,
+        sourceFailed: sourceFailed,
+      );
+    }
     if (_networkLibrarySource(media)) {
       if (handler._cast.active ||
           !sourceFailed ||
@@ -160,6 +182,67 @@ class _MusicFailures {
     return true;
   }
 
+  /// A catalog song did not stream: one an engine could not play from
+  /// [resolved] is opened once more, which finds another address, and then
+  /// gives way to the next song.
+  Future<bool> _streamFailed(
+    PlayableMedia media,
+    String? resolved,
+    int generation, {
+    required bool startPaused,
+    required bool sourceFailed,
+  }) async {
+    if (handler._cast.active || !sourceFailed) return false;
+    if (resolved != null) {
+      handler._songs.reject(resolved);
+      final now = handler._positionClock.elapsed;
+      final before = _reopened;
+      if (before?.source != media.source ||
+          now - before!.at > _reopenedSteady) {
+        _reopened = (source: media.source, at: now);
+        _log.w('The stream of ${media.title} failed; opening it again');
+        _react(
+          handler._playIndex(
+            handler._index,
+            recordHistory: false,
+            startPaused: startPaused,
+            startPosition: handler.playbackState.value.position,
+          ),
+        );
+        return true;
+      }
+    }
+    final reason = resolved == null ? handler._songs.failureOf(media) : null;
+    final error = reason is SongStreamException
+        ? reason
+        : const SongStreamException(SongStreamFailure.other);
+    if (error.failure == SongStreamFailure.cancelled) return false;
+    // Every other stream would fail for the same reason, so the next song
+    // that has a file plays.
+    final index = switch (error.failure) {
+      SongStreamFailure.noProvider ||
+      SongStreamFailure.verification ||
+      SongStreamFailure.signIn ||
+      SongStreamFailure.offline => handler._media.indexWhere(
+        (next) => !next.isStreamed,
+        handler._index + 1,
+      ),
+      _ => handler._index + 1,
+    };
+    final skip =
+        index > 0 &&
+        canSkip(
+          generation,
+          startPaused: startPaused,
+          limit: error.failure == SongStreamFailure.rateLimited ? 3 : 10,
+        );
+    handler._runtime.notifyStreamFailure(media, error, skipped: skip);
+    if (!skip) return false;
+    _log.w('Skipping a song that does not stream: ${media.title}');
+    playNext(index < handler._media.length ? index : null);
+    return true;
+  }
+
   void _recordFailure(int generation) {
     if (_failures == 0 || generation != _skipGeneration) {
       _failures = 0;
@@ -180,12 +263,18 @@ class _MusicFailures {
         _failures < min(_queueLimit, limit ?? _queueLimit);
   }
 
-  void playNext() {
-    final next = handler._index + 1 < handler._media.length
-        ? handler._index + 1
-        : handler._beginRepeatPass(handler._repeatPassStart());
-    // Finish the failed source change before opening the next song.
-    final playing = handler._playIndex(next);
+  /// Plays the song after the current one, or the one at [index].
+  void playNext([int? index]) {
+    final next =
+        index ??
+        (handler._index + 1 < handler._media.length
+            ? handler._index + 1
+            : handler._beginRepeatPass(handler._repeatPassStart()));
+    _react(handler._playIndex(next));
+  }
+
+  /// Lets the failed source change finish before [playing] opens a song.
+  void _react(Future<void> playing) {
     _skipGeneration = handler._playRequestGeneration;
     unawaited(
       playing.catchError((Object error) {

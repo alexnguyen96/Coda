@@ -1,4 +1,24 @@
 import 'package:mornye/models/metadata_separators.dart';
+import 'package:mornye/models/track.dart';
+
+/// The id [provider] itself knows [track] by, when [track] came from it or
+/// its id names it, as in `provider:id`; empty otherwise.
+String knownProviderTrackId(Track track, String provider) {
+  final wanted = provider.trim().toLowerCase();
+  final source = track.source?.trim().toLowerCase() ?? '';
+  final id = track.id.trim();
+  if (id.isEmpty) return '';
+
+  final separator = id.indexOf(':');
+  if (source == wanted && source.isNotEmpty) {
+    return separator >= 0 && separator + 1 < id.length
+        ? id.substring(separator + 1)
+        : id;
+  }
+  return separator > 0 && id.substring(0, separator).toLowerCase() == wanted
+      ? id.substring(separator + 1)
+      : '';
+}
 
 class DownloadRequestPayload {
   static const int nativeWorkerContractVersion = 1;

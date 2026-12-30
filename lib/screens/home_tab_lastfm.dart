@@ -154,6 +154,9 @@ class _HomeLastfmTile extends ConsumerWidget {
       );
       return;
     }
+    if (ref.read(songTapStreamsProvider)) {
+      return playCatalogSong(context, ref, pick.toTrack());
+    }
     await downloadSingleTrack(context, ref, pick.toTrack());
   }
 
@@ -192,14 +195,10 @@ class _HomeLastfmTile extends ConsumerWidget {
         cacheWidth: cacheWidth,
         iconSize: 32,
       ),
-      coverAction: track == null || !track.hasPreview
+      // Without its number in the catalog it could be another song.
+      coverAction: track == null || pick.catalogId == null
           ? null
-          : PreviewButton(
-              track: track,
-              size: 28,
-              dense: isDesktopPlatform,
-              overArtwork: true,
-            ),
+          : OnlineSongButton(track: track, size: 28, overArtwork: true),
       onLongPress: song ? () => showOptions(held: true) : null,
       onTap: () => switch (pick.kind) {
         LastfmPickKind.artist => navigateToArtist(

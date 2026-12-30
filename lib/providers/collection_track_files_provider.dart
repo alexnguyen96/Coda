@@ -79,17 +79,18 @@ final collectionArtworkSourcesProvider = FutureProvider.autoDispose
     }, retry: (_, _) => null);
 
 /// The playable files of [tracks] that have a download or a local copy, in
-/// order; tracks without one are left out. A CUE sheet track plays from its
-/// sheet's audio file but has no file of its own to delete or share.
+/// order; tracks without one are left out, or [stream] from the extensions.
+/// A CUE sheet track plays from its sheet's audio file but has no file of its
+/// own to delete or share.
 Future<List<PlayableMedia>> resolveCollectionTrackFiles(
   PlaybackController playback,
-  List<Track> tracks,
-) async {
+  List<Track> tracks, {
+  bool stream = false,
+}) async {
   final paths = await playback.resolveTrackFilePaths(tracks);
   return [
     for (var index = 0; index < tracks.length; index++)
-      if (paths[index] case final path?)
-        if (path.isNotEmpty) playableFromTrack(tracks[index], path),
+      ?playableTrack(tracks[index], paths[index], stream: stream),
   ];
 }
 

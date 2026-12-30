@@ -12,7 +12,6 @@ void main() {
     duration: 8,
     trackNumber: 0,
     albumId: 'album',
-    previewUrl: 'https://example.test/preview',
     audioQuality: 'LOSSLESS',
     audioModes: 'STEREO',
   );

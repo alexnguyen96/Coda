@@ -81,6 +81,28 @@ double playbackNormalizationPreampFromJson(Object? value) =>
 String playbackNormalizationModeFromJson(Object? value) =>
     value == 'album' ? 'album' : 'track';
 
+String songTapModeFromJson(Object? value) =>
+    value == AppSettings.songTapDownload
+    ? AppSettings.songTapDownload
+    : AppSettings.songTapStream;
+
+/// How good a streamed song sounds and how much data it takes.
+const streamQualities = [
+  AppSettings.streamQualityBest,
+  AppSettings.streamQualityStandard,
+  AppSettings.streamQualitySaver,
+];
+
+String streamQualityWifiFromJson(Object? value) =>
+    streamQualities.contains(value)
+    ? value! as String
+    : AppSettings.streamQualityBest;
+
+String streamQualityMobileFromJson(Object? value) =>
+    streamQualities.contains(value)
+    ? value! as String
+    : AppSettings.streamQualityStandard;
+
 /// Volume levels, in percent, above which the volume bar can ask first.
 const loudVolumeLevels = [60, 70, 80, 90];
 
@@ -239,6 +261,11 @@ class AppSettings {
   static const String libraryQualityLabelSimple = 'simple';
   static const String librarySongTapPlay = 'play';
   static const String librarySongTapDetails = 'details';
+  static const String songTapStream = 'stream';
+  static const String songTapDownload = 'download';
+  static const String streamQualityBest = 'best';
+  static const String streamQualityStandard = 'standard';
+  static const String streamQualitySaver = 'saver';
 
   final String defaultService;
   final String audioQuality;
@@ -430,8 +457,7 @@ class AppSettings {
 
   /// Desktop: take the output device for the music player alone, bypassing
   /// the system mixer (WASAPI exclusive on Windows, hog mode on macOS, an
-  /// ALSA `hw:` device on Linux). AutoMix and previews stay off while it is
-  /// on.
+  /// ALSA `hw:` device on Linux). AutoMix stays off while it is on.
   final bool exclusiveOutput;
 
   /// Linux: the ALSA device [exclusiveOutput] opens, as an mpv device name
@@ -536,6 +562,18 @@ class AppSettings {
   /// [librarySongTapPlay], the default, plays it and the button opens its
   /// details; [librarySongTapDetails] opens its details and the button plays.
   final String librarySongTap;
+
+  /// What a tap on a song found online does: [songTapStream], the default,
+  /// plays it over the internet; [songTapDownload] saves it first. The
+  /// phone apps read it through `songTapStreamsProvider`.
+  @JsonKey(fromJson: songTapModeFromJson)
+  final String songTapMode;
+
+  /// One of [streamQualities], over Wi-Fi and over mobile data.
+  @JsonKey(fromJson: streamQualityWifiFromJson)
+  final String streamQualityWifi;
+  @JsonKey(fromJson: streamQualityMobileFromJson)
+  final String streamQualityMobile;
   final bool askQualityBeforeDownload;
   final bool enableLogging;
   final bool useExtensionProviders;
@@ -930,6 +968,9 @@ class AppSettings {
     this.swipeToQueue = true,
     this.libraryArtistPictures = false,
     this.librarySongTap = AppSettings.librarySongTapPlay,
+    this.songTapMode = AppSettings.songTapStream,
+    this.streamQualityWifi = AppSettings.streamQualityBest,
+    this.streamQualityMobile = AppSettings.streamQualityStandard,
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
     this.useExtensionProviders = true,
@@ -1195,6 +1236,9 @@ class AppSettings {
     bool? swipeToQueue,
     bool? libraryArtistPictures,
     String? librarySongTap,
+    String? songTapMode,
+    String? streamQualityWifi,
+    String? streamQualityMobile,
     bool? askQualityBeforeDownload,
     bool? enableLogging,
     bool? useExtensionProviders,
@@ -1450,6 +1494,9 @@ class AppSettings {
       libraryArtistPictures:
           libraryArtistPictures ?? this.libraryArtistPictures,
       librarySongTap: librarySongTap ?? this.librarySongTap,
+      songTapMode: songTapMode ?? this.songTapMode,
+      streamQualityWifi: streamQualityWifi ?? this.streamQualityWifi,
+      streamQualityMobile: streamQualityMobile ?? this.streamQualityMobile,
       askQualityBeforeDownload:
           askQualityBeforeDownload ?? this.askQualityBeforeDownload,
       enableLogging: enableLogging ?? this.enableLogging,

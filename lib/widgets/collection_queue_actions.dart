@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/controllers/catalog_playback.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/collection_track_files_provider.dart';
@@ -9,7 +10,7 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 
-/// Songs of a list that have a file, and how many have none.
+/// Songs of a list that can play, and how many cannot.
 typedef ListQueueMedia = ({List<PlayableMedia> media, int skipped});
 
 /// Play next and Add to queue for a whole list; empty while another app plays
@@ -73,16 +74,21 @@ List<ContextMenuAction> queuePlacementActions(
 }
 
 /// [listQueueActions] for the songs of a playlist, Loved or the Wishlist,
-/// which may have no file here.
+/// which stream when they have no file here.
 List<ContextMenuAction> trackListQueueActions(
   BuildContext context,
   WidgetRef ref,
   Future<List<Track>> Function() load,
 ) {
   final playback = ref.read(playbackProvider.notifier);
+  final stream = streamsOnThisDevice(ref);
   return listQueueActions(context, ref, () async {
     final tracks = await load();
-    final media = await resolveCollectionTrackFiles(playback, tracks);
+    final media = await resolveCollectionTrackFiles(
+      playback,
+      tracks,
+      stream: stream,
+    );
     return (media: media, skipped: tracks.length - media.length);
   });
 }

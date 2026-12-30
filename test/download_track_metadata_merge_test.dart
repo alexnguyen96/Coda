@@ -13,7 +13,6 @@ void main() {
     artistId: 'artist-id',
     albumId: 'album-id',
     coverUrl: 'https://example.test/cover',
-    previewUrl: 'https://example.test/preview',
     upc: '012345678905',
     source: 'extension',
     audioQuality: 'LOSSLESS',

@@ -218,6 +218,13 @@ class OpenHttp {
   static const defaultMaxBytes = 16 << 20;
   static const _redirectStatuses = {301, 302, 303, 307, 308};
 
+  /// The headers that sign a request in, which another host never gets.
+  static const credentialHeaders = {
+    'authorization',
+    'proxy-authorization',
+    'cookie',
+  };
+
   final OpenHttpConnector _connect;
   final String userAgent;
 
@@ -299,10 +306,11 @@ class OpenHttp {
         );
       }
       if (response.statusCode == 303 && verb != 'HEAD') verb = 'GET';
-      if (next.host != current.host) {
+      if (next.host != current.host ||
+          (current.scheme == 'https' && next.scheme == 'http')) {
         sent = {
           for (final entry in sent.entries)
-            if (entry.key.toLowerCase() != 'authorization')
+            if (!credentialHeaders.contains(entry.key.toLowerCase()))
               entry.key: entry.value,
         };
       }

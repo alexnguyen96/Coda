@@ -1,15 +1,20 @@
+import 'dart:async';
 import 'dart:math' show Random;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/controllers/library_save.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/saved_album.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/collection_playback_provider.dart';
 import 'package:mornye/providers/collection_track_files_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
+import 'package:mornye/providers/saved_albums_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -34,6 +39,10 @@ final _allLoved = Provider.autoDispose.family<bool, List<Track>>((ref, tracks) {
 /// Love all, download all and add to playlist buttons of a track collection
 /// header, laid out for desktop, Mornye or Material. All three are disabled
 /// while [tracks] is empty.
+///
+/// While songs stream as they are tapped ([songTapStreamsProvider]) the page
+/// plays as a whole too, and is added to the Library first: only then does
+/// its download button come, in the place of the one that added it.
 class CollectionHeaderActions extends StatelessWidget {
   const CollectionHeaderActions({
     super.key,
@@ -43,10 +52,14 @@ class CollectionHeaderActions extends StatelessWidget {
     required this.onDownloadAll,
     required this.addToPlaylistIcon,
     required this.onAddToPlaylist,
+    this.collection,
     this.tonalDownload = false,
   });
 
   final List<Track> tracks;
+
+  /// What is added to the Library; null for a list that cannot be.
+  final OnlineCollection? collection;
   final VoidCallback onLoveAll;
 
   /// The Material download glyph; Mornye uses its filled arrow.
@@ -73,14 +86,18 @@ class CollectionHeaderActions extends StatelessWidget {
     final page = ref.context;
     final enabled = tracks.isNotEmpty;
     final media = enabled && ref.read(playerUiEnabledProvider)
-        ? await resolveCollectionTrackFiles(
-            ref.read(playbackProvider.notifier),
+        ? await catalogQueueMedia(
+            ref,
             tracks,
           ).catchError((Object _) => <PlayableMedia>[])
         : const <PlayableMedia>[];
     if (!page.mounted || !button.mounted) return;
     final l10n = page.l10n;
     final allLoved = ref.read(_allLoved(tracks));
+    final collection = isDesktopPlatform ? null : this.collection;
+    final saved =
+        collection != null &&
+        ref.read(onlineCollectionSavedProvider(collection.ref));
     await showHeaderMenu(
       button,
       subject: subject,
@@ -117,6 +134,21 @@ class CollectionHeaderActions extends StatelessWidget {
             kind: MenuKind.addToPlaylist,
             onSelected: enabled ? onAddToPlaylist : null,
           ),
+          if (collection != null && !saved)
+            ContextMenuAction(
+              icon: Icons.library_add_outlined,
+              label: l10n.libraryAddCollection,
+              onSelected: enabled
+                  ? () => addToLibrary(page, ref, collection)
+                  : null,
+            )
+          else if (collection != null && removable(ref, collection))
+            ContextMenuAction(
+              icon: Icons.remove_circle_outline,
+              label: l10n.libraryRemoveCollection,
+              kind: MenuKind.asks,
+              onSelected: () => removeFromLibrary(page, ref, collection),
+            ),
         ],
         if (media.isNotEmpty)
           queuePlacementActions(l10n, ({required playNext}) async {
@@ -131,12 +163,67 @@ class CollectionHeaderActions extends StatelessWidget {
     );
   }
 
+  /// An album kept at a service is taken out there.
+  static bool removable(WidgetRef ref, OnlineCollection collection) {
+    if (!collection.isAlbum) return true;
+    final key = onlineCollectionKey(collection.id, collection.source);
+    return ref.read(savedAlbumsProvider).any((album) => album.key == key);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Consumer(
+    builder: (context, ref, _) {
+      final streams = ref.watch(songTapStreamsProvider);
+      final collection = this.collection;
+      return _build(
+        context,
+        ref,
+        streams: streams,
+        adds:
+            streams &&
+                collection != null &&
+                !ref.watch(onlineCollectionSavedProvider(collection.ref))
+            ? collection
+            : null,
+      );
+    },
+  );
+
+  /// With [streams] the main button plays; [adds] is what the button beside
+  /// it adds to the Library, instead of downloading it.
+  Widget _build(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool streams,
+    required OnlineCollection? adds,
+  }) {
     final enabled = tracks.isNotEmpty;
     final mornye = context.isMornye;
     final place = HeroScope.placeOf(context);
+    final page = ref.context;
+    final take = (
+      icon: adds == null ? downloadIcon : Icons.library_add_outlined,
+      label: adds == null
+          ? context.l10n.dialogDownload
+          : context.l10n.libraryAddCollection,
+      onPressed: !enabled
+          ? null
+          : adds == null
+          ? () => unawaited(onDownloadAll())
+          : () => unawaited(addToLibrary(page, ref, adds)),
+    );
     if (place == HeroPlace.corner) {
+      if (streams) {
+        return CatalogPlayButton(
+          tracks: tracks,
+          builder: (icon, label, playing, onPressed) => HeroMainButton(
+            icon: icon,
+            label: label,
+            playing: playing,
+            onPressed: onPressed,
+          ),
+        );
+      }
       return HeroMainButton(
         icon: downloadIcon,
         label: context.l10n.downloadAllCount(tracks.length),
@@ -177,6 +264,12 @@ class CollectionHeaderActions extends StatelessWidget {
             label: context.l10n.tooltipAddToPlaylist,
             onPressed: enabled ? onAddToPlaylist : null,
           ),
+          if (streams)
+            HeroRowButton(
+              icon: take.icon,
+              label: take.label,
+              onPressed: take.onPressed,
+            ),
           love,
         ],
       );
@@ -189,8 +282,15 @@ class CollectionHeaderActions extends StatelessWidget {
           : context.l10n.downloadAllCount(tracks.length),
       onPressed: enabled ? onDownloadAll : null,
     );
+    final takeCircle = HeaderCircleButton(
+      icon: adds == null && mornye ? CupertinoIcons.arrow_down : take.icon,
+      tonal: true,
+      tooltip: take.label,
+      onPressed: take.onPressed,
+    );
     final addToPlaylist = HeaderCircleButton(
-      icon: addToPlaylistIcon,
+      // A plus would look like the button that adds to the Library.
+      icon: streams ? Icons.playlist_add : addToPlaylistIcon,
       tonal: true,
       tooltip: context.l10n.tooltipAddToPlaylist,
       onPressed: enabled ? onAddToPlaylist : null,
@@ -214,34 +314,82 @@ class CollectionHeaderActions extends StatelessWidget {
         icons: [
           addToPlaylist,
           HeaderCircleButton(
-            icon: CupertinoIcons.arrow_down,
-            tooltip: context.l10n.dialogDownload,
-            onPressed: enabled ? onDownloadAll : null,
+            icon: adds == null ? CupertinoIcons.arrow_down : CupertinoIcons.add,
+            tooltip: take.label,
+            onPressed: take.onPressed,
           ),
           if (LoveControls.shown) love,
         ],
       );
     }
+    final main = streams
+        ? CatalogPlayButton(
+            tracks: tracks,
+            builder: (icon, label, _, onPressed) => HeaderFilledButton(
+              icon: icon,
+              label: label,
+              onPressed: onPressed,
+            ),
+          )
+        : download;
     if (mornye) {
+      final gap = SizedBox(width: streams ? 10 : 16);
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (LoveControls.shown) ...[love, const SizedBox(width: 16)],
-          Flexible(child: SizedBox(width: 172, child: download)),
-          const SizedBox(width: 16),
+          if (LoveControls.shown) ...[love, gap],
+          Flexible(child: SizedBox(width: 172, child: main)),
+          if (streams) ...[gap, takeCircle],
+          gap,
           addToPlaylist,
         ],
       );
     }
     return ExpressiveButtonGroup(
       flexible: const {1},
-      children: [love, download, addToPlaylist],
+      children: [love, main, if (streams) takeCircle, addToPlaylist],
     );
   }
 }
 
-/// Play and Shuffle join the page's [icons] once songs of it are on this
-/// device, and play those.
+/// The button that plays all of [tracks] over the internet, or pauses it.
+class CatalogPlayButton extends ConsumerWidget {
+  const CatalogPlayButton({
+    super.key,
+    required this.tracks,
+    required this.builder,
+  });
+
+  final List<Track> tracks;
+  final Widget Function(
+    IconData icon,
+    String label,
+    bool playing,
+    VoidCallback? onPressed,
+  )
+  builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final current = ref.watch(currentTrackIndexProvider(tracks)) >= 0;
+    final playing = current && ref.watch(playbackPlayingProvider);
+    return builder(
+      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+      playing ? l10n.actionPause : l10n.tooltipPlay,
+      playing,
+      tracks.isEmpty
+          ? null
+          : current
+          ? () =>
+                ref.read(musicPlayerControllerProvider).togglePlayPause(playing)
+          : () => unawaited(playCatalogList(context, ref, tracks)),
+    );
+  }
+}
+
+/// Play and Shuffle join the page's [icons] where its songs stream, or once
+/// some of them are on this device, and play those.
 class _CodaCatalogActions extends ConsumerWidget {
   const _CodaCatalogActions({required this.tracks, required this.icons});
 
@@ -250,7 +398,9 @@ class _CodaCatalogActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final media = tracks.isEmpty || !ref.watch(playerUiEnabledProvider)
+    final streams = tracks.isNotEmpty && ref.watch(songsStreamProvider);
+    final media =
+        streams || tracks.isEmpty || !ref.watch(playerUiEnabledProvider)
         ? const <PlayableMedia>[]
         : ref
                   .watch(
@@ -260,11 +410,14 @@ class _CodaCatalogActions extends ConsumerWidget {
                   )
                   .value ??
               const <PlayableMedia>[];
-    if (media.isEmpty) return CodaActions(icons: icons);
+    if (media.isEmpty && !streams) return CodaActions(icons: icons);
     final l10n = context.l10n;
     final current = ref.watch(currentTrackIndexProvider(tracks)) >= 0;
     final playing = current && ref.watch(playbackPlayingProvider);
     Future<void> play({required bool shuffle}) async {
+      if (streams) {
+        return playCatalogList(context, ref, tracks, shuffle: shuffle);
+      }
       final player = ref.read(musicPlayerControllerProvider);
       await player.setShuffle(shuffle);
       await player.playAll(

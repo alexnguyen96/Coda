@@ -1366,14 +1366,11 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    columns: SongColumns.of(
-                      context,
-                      album: item.albumName,
-                      time: switch (_durationSeconds(item)) {
-                        final seconds? when seconds > 0 => formatClock(seconds),
-                        _ => null,
-                      },
-                    ),
+                    columns: SongColumns.of(context, album: item.albumName),
+                    durationLabel: switch (_durationSeconds(item)) {
+                      final seconds? when seconds > 0 => formatClock(seconds),
+                      _ => null,
+                    },
                     isCurrent: playback.isCurrent,
                     isPlaying: playback.isPlaying,
                     isSelectionMode: isSelectionMode,

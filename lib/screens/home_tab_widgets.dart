@@ -85,51 +85,6 @@ String? _plainTrackFacts(
   return facts.isEmpty ? null : facts.join(' · ');
 }
 
-/// A song cover with its preview control laid on the artwork, so the row
-/// keeps one trailing control. White over artwork, with a soft shadow.
-class _PlainPreviewCover extends StatelessWidget {
-  const _PlainPreviewCover({
-    required this.track,
-    required this.cover,
-    required this.overArtwork,
-  });
-
-  final Track track;
-  final Widget cover;
-
-  /// Artwork under the control; a placeholder keeps the page's colours.
-  final bool overArtwork;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final button = PreviewButton(track: track, size: 28);
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        cover,
-        if (!overArtwork)
-          button
-        else
-          Theme(
-            data: theme.copyWith(
-              colorScheme: theme.colorScheme.copyWith(
-                primary: Colors.white,
-                onSurfaceVariant: Colors.white,
-              ),
-            ),
-            child: IconTheme.merge(
-              data: const IconThemeData(
-                shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
-              ),
-              child: button,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _SearchProviderDropdown extends ConsumerWidget {
   final VoidCallback? onProviderChanged;
 
@@ -696,7 +651,12 @@ class _TrackItemWithStatus extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  PreviewButton(track: track),
+                  OnlineSongButton(
+                    track: track,
+                    inLibrary: isInHistory || isInLocalLibrary,
+                    onDownload: onDownload,
+                  ),
+                  SongLength.seconds(track.duration),
                   TrackCollectionQuickActions(
                     track: track,
                     hasLocalPlaybackCandidate: isInHistory || isInLocalLibrary,
@@ -752,19 +712,13 @@ class _TrackItemWithStatus extends ConsumerWidget {
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
           onLongPress: hasCover ? onSaveCover : null,
-          child: _PlainPreviewCover(
-            track: track,
-            overArtwork: hasCover,
-            cover: LocalOrNetworkCoverImage(
-              url: track.coverUrl ?? '',
-              width: width,
-              height: side,
-              placeholder: (_) => ColoredBox(
-                color: scheme.surfaceContainerHighest,
-                child: track.hasPreview
-                    ? null
-                    : Icon(Icons.music_note, color: scheme.onSurfaceVariant),
-              ),
+          child: LocalOrNetworkCoverImage(
+            url: track.coverUrl ?? '',
+            width: width,
+            height: side,
+            placeholder: (_) => ColoredBox(
+              color: scheme.surfaceContainerHighest,
+              child: Icon(Icons.music_note, color: scheme.onSurfaceVariant),
             ),
           ),
         ),
@@ -804,6 +758,12 @@ class _TrackItemWithStatus extends ConsumerWidget {
         ],
       ),
       trailing: [
+        OnlineSongButton(
+          track: track,
+          inLibrary: hasLocalCandidate,
+          onDownload: onDownload,
+        ),
+        SongLength.seconds(track.duration),
         TrackCollectionQuickActions(
           track: track,
           hasLocalPlaybackCandidate: hasLocalCandidate,
@@ -828,8 +788,8 @@ class _TrackItemWithStatus extends ConsumerWidget {
     );
   }
 
-  /// The Material phone row, boxed by its connected run: the preview on the
-  /// cover, quality as plain text and More as the one trailing control.
+  /// The Material phone row, boxed by its connected run: quality as plain
+  /// text and few trailing controls.
   Widget _buildPlain(
     BuildContext context,
     WidgetRef ref, {
@@ -862,10 +822,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
           width: coverWidth,
           height: _plainRowCover,
           color: colorScheme.surfaceContainerHigh,
-          // The preview glyph takes the middle when there is one.
-          child: track.hasPreview
-              ? null
-              : Icon(Icons.music_note, color: colorScheme.onSurfaceVariant),
+          child: Icon(Icons.music_note, color: colorScheme.onSurfaceVariant),
         ),
       ),
     );
@@ -901,11 +858,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
                 behavior: HitTestBehavior.opaque,
                 excludeFromSemantics: true,
                 onLongPress: hasCover ? onSaveCover : null,
-                child: _PlainPreviewCover(
-                  track: track,
-                  cover: cover,
-                  overArtwork: hasCover,
-                ),
+                child: cover,
               ),
             ),
             const SizedBox(width: 12),
@@ -950,6 +903,11 @@ class _TrackItemWithStatus extends ConsumerWidget {
                 ],
               ),
             ),
+            OnlineSongButton(
+              track: track,
+              inLibrary: hasLocalCandidate,
+              onDownload: onDownload,
+            ),
             if (columns) ...[
               SizedBox(width: context.tokens.gapLg),
               SizedBox(
@@ -961,20 +919,8 @@ class _TrackItemWithStatus extends ConsumerWidget {
                   style: supporting,
                 ),
               ),
-              SizedBox(width: context.tokens.gapLg),
-              SizedBox(
-                width: 44,
-                child: Text(
-                  track.duration > 0 ? formatClock(track.duration) : '',
-                  maxLines: 1,
-                  textAlign: TextAlign.end,
-                  style: supporting?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              SizedBox(width: context.tokens.gapSm),
             ],
+            SongLength.seconds(track.duration),
             RowActionReveal(
               child: TrackCollectionQuickActions(
                 track: track,
@@ -987,9 +933,10 @@ class _TrackItemWithStatus extends ConsumerWidget {
     );
   }
 
-  /// A tap on a search song: skip a queued song, play a copy the person
-  /// already has unless duplicates or variants are allowed, otherwise
-  /// download it. The desktop song table runs the same on a click.
+  /// A tap on a search song: play it, over the internet if need be, while
+  /// songs stream as they are tapped. Otherwise skip a queued song, play a
+  /// copy the person already has unless duplicates or variants are allowed,
+  /// else download it. The desktop song table runs the same on a click.
   static Future<void> activate(
     BuildContext context,
     WidgetRef ref,
@@ -999,6 +946,9 @@ class _TrackItemWithStatus extends ConsumerWidget {
     required bool isInLocalLibrary,
     required void Function({bool forceQualityPicker}) onDownload,
   }) async {
+    if (ref.read(songTapStreamsProvider)) {
+      return playCatalogSong(context, ref, track);
+    }
     if (isQueued) return;
 
     void download({required bool another}) => LiftedCover.opening(

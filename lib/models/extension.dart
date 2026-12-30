@@ -248,6 +248,9 @@ class Extension {
   /// Suggests songs like given ones (`getRelatedTracks`).
   bool get hasRelatedTracks => capabilities['relatedTracks'] == true;
 
+  /// Finds the address a song streams from (`resolveStream`).
+  bool get hasStreaming => capabilities['streaming'] == true;
+
   /// The extension owns its country choices and the setting sent to its API.
   ExtensionSetting? get homeFeedRegionSetting {
     if (!hasHomeFeed) return null;
@@ -702,6 +705,19 @@ class ExtensionState {
         priority ?? providerPriority,
         extensions.where((ext) => ext.enabled && ext.hasDownloadProvider),
       );
+
+  /// The enabled extensions that stream songs, in the order downloads rank
+  /// them; one that only streams follows the ranked ones.
+  List<Extension> streamProviders([List<String>? priority]) =>
+      _orderedProviders(
+        priority ?? providerPriority,
+        extensions.where((ext) => ext.enabled && ext.hasStreaming),
+      );
+
+  /// The streaming extension that stands for the download service
+  /// [requested]; null when that one does not stream.
+  Extension? activeStreamProvider(String requested) =>
+      _matchingProvider(requested, streamProviders());
 
   List<Extension> metadataProviders([List<String>? priority]) {
     final available = extensions.where(

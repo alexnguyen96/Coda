@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/models/extension.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/services/bundled_extensions.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/extension_storage_service.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -215,10 +216,12 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
       if (!loaded) {
         throw StateError(loadError ?? 'Failed to load installed extensions');
       }
+      final added = await _syncBundledExtensions();
       await Future.wait([
         loadProviderPriority(),
         loadMetadataProviderPriority(),
       ]);
+      await _askLast(added);
       _reconcileDefaultDownloadService();
       if (Platform.isAndroid || isDesktopPlatform) {
         // Exchange a cold-start browser callback before restored downloads can

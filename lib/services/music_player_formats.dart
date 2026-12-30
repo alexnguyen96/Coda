@@ -55,11 +55,15 @@ class _MusicFormats {
       !handler._cast.active &&
       !playbackExclusiveOutput.value;
 
-  static AvPlayerFormat? _format(PlayableMedia media) =>
-      avPlayerFormat(name: media.source, codec: media.format) ??
-      (MusicPlayerHandler._requiresDsd(media)
-          ? avPlayerFormat(codec: 'dsd')
-          : null);
+  /// The format of [media], which plays from [path]: only the address a
+  /// catalog song was given names its file.
+  static AvPlayerFormat? _format(PlayableMedia media, String path) =>
+      media.isStreamed
+      ? avPlayerFormat(name: path)
+      : avPlayerFormat(name: media.source, codec: media.format) ??
+            (MusicPlayerHandler._requiresDsd(media)
+                ? avPlayerFormat(codec: 'dsd')
+                : null);
 
   static bool _isUrl(String path) =>
       const {'http', 'https'}.contains(Uri.tryParse(path)?.scheme);
@@ -87,12 +91,12 @@ class _MusicFormats {
     if (before != null && canRecoverFile(media, path)) {
       final now = await FileStat.stat(path);
       if (now.size == before.size && now.modified == before.modified) {
-        return await _copy(media, path, _format(media)) ?? path;
+        return await _copy(media, path, _format(media, path)) ?? path;
       }
       await invalidate(path);
     }
     if (!_avPlayer) return path;
-    final format = _format(media);
+    final format = _format(media, path);
     if (!(format?.never ?? false) && !_copies.has(media.source)) return path;
     return await _copy(media, path, format) ?? path;
   }
@@ -122,7 +126,7 @@ class _MusicFormats {
       }
       _decoding = generation;
       try {
-        final copy = await _copy(media, path, _format(media));
+        final copy = await _copy(media, path, _format(media, path));
         if (copy != null) {
           _recovered.removeWhere((source, _) => !_copies.has(source));
           _recovered[path] = stat;
@@ -133,7 +137,7 @@ class _MusicFormats {
       }
     }
     if (!_avPlayer) return null;
-    final format = _format(media);
+    final format = _format(media, path);
     // A format AVPlayer never opens already had its copy attempt.
     if (format != null && format.never) return null;
     if (_isUrl(path) ? format == null : !await fileExists(path)) return null;
@@ -173,8 +177,10 @@ class _MusicFormats {
     int generation, {
     required bool startPaused,
   }) async {
-    if (!_avPlayer || path == null || media.kind.isLive) return false;
-    final format = _format(media);
+    if (!_avPlayer || path == null || media.kind.isLive || media.isStreamed) {
+      return false;
+    }
+    final format = _format(media, path);
     // A missing file, or a stream of a format AVPlayer opens, failed for
     // another reason.
     if (_isUrl(path) ? format == null : !await fileExists(path)) return false;

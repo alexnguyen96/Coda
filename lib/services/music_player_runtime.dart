@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/models/track.dart';
 import 'package:mornye/services/alsa_output_devices.dart';
 import 'package:mornye/services/app_state_database.dart';
 import 'package:mornye/services/audio_analysis_jobs.dart';
@@ -64,8 +65,10 @@ import 'package:mornye/services/song_tempo_store.dart';
 import 'package:mornye/services/source_deletion_events.dart';
 import 'package:mornye/services/source_metadata_events.dart';
 import 'package:mornye/services/stream_gateway.dart';
+import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:mornye/services/system_volume_service.dart';
+import 'package:mornye/services/track_file_resolver.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/file_access.dart' show fileExists;
@@ -80,6 +83,14 @@ final _log = AppLogger('MusicPlayerRuntime');
 /// when the next song plays in its place.
 typedef UnplayableSong = ({String format, bool skipped});
 
+/// A catalog [song] that did not stream and why; [skipped] when the next
+/// song plays in its place, else playback stopped at it with the same error.
+typedef StreamFailure = ({
+  PlayableMedia song,
+  SongStreamException error,
+  bool skipped,
+});
+
 /// The process services used by a player. Tests can replace effects without
 /// changing the queue, transport, interruption or automation algorithms.
 class PlaybackDependencies {
@@ -92,6 +103,7 @@ class PlaybackDependencies {
     this.readNetworkMetadata = _readNetworkMetadata,
     this.resolveNetworkSource = _resolveNetworkSource,
     this.offlineCopy = _offlineCopy,
+    this.songFile = _songFile,
     this.networkCache = _networkCache,
     this.networkSourceReachable = _networkSourceReachable,
     this.recoverMissingFile = _recoverMissingFile,
@@ -161,6 +173,10 @@ class PlaybackDependencies {
   final Future<String> Function(String) resolveNetworkSource;
   final Future<String?> Function(String) offlineCopy;
 
+  /// The file a catalog song plays from in place of its stream, once the
+  /// user downloaded it or the Library has it; null without one.
+  final Future<String?> Function(Track track, AppSettings settings) songFile;
+
   /// The local copies of network songs around the one playing; null plays
   /// every network song from its server.
   final NetworkPlaybackCache? Function() networkCache;
@@ -220,10 +236,11 @@ class PlaybackDependencies {
   final SongGainStore? _songGainStore;
   final MediaChapters? _chapters;
 
-  /// The gateway the app installed for stations and streamed episodes.
+  /// The gateway the app installed for stations, streamed episodes and
+  /// catalog songs.
   static StreamGateway appStreamGateway = DirectStreamGateway();
 
-  /// Opens stations and streamed episodes for the engines.
+  /// Opens stations, streamed episodes and catalog songs for the engines.
   StreamGateway get streamGateway => _streamGateway ?? appStreamGateway;
 
   /// Where episodes and audiobook files keep their positions.
@@ -345,6 +362,16 @@ class PlaybackDependencies {
     final row = await HistoryDatabase.instance.findOfflineCopy(source);
     final path = row?['filePath'] as String?;
     return path != null && await fileExists(path) ? path : null;
+  }
+
+  static Future<String?> _songFile(Track track, AppSettings settings) async {
+    final files = await resolveTrackFiles(
+      [track],
+      library: LibraryDatabase.instance,
+      history: HistoryDatabase.instance,
+      includeLocal: settings.localLibraryEnabled,
+    );
+    return files.paths.single;
   }
 
   static NetworkPlaybackCache? _networkCache() => NetworkPlaybackCache.instance;
@@ -492,6 +519,7 @@ class MusicPlayerRuntime {
   final _mutedPlaybackEvents = StreamController<void>.broadcast();
   final _unplayableSongs = StreamController<UnplayableSong>.broadcast();
   final _missingSongs = StreamController<String>.broadcast();
+  final _streamFailures = StreamController<StreamFailure>.broadcast();
   bool _initializing = false;
   bool _disposed = false;
   Future<void>? _disposeFuture;
@@ -499,7 +527,6 @@ class MusicPlayerRuntime {
   PlaybackNotification _notification = const PlaybackNotification();
   Future<bool> Function(MediaItem)? _toggleFavorite;
   StreamSubscription<MediaItem?>? _backgroundFavorites;
-  Future<void> Function()? exclusiveAudioHook;
   RemotePlayback? _remote;
   RemoteMediaSession? _remoteSession;
   bool _soundsBesideRemote = false;
@@ -545,14 +572,28 @@ class MusicPlayerRuntime {
     if (!_disposed) _missingSongs.add(title);
   }
 
+  /// Catalog songs that did not stream, as they fail.
+  Stream<StreamFailure> get streamFailures => _streamFailures.stream;
+
+  void notifyStreamFailure(
+    PlayableMedia song,
+    SongStreamException error, {
+    required bool skipped,
+  }) {
+    if (!_disposed) {
+      _streamFailures.add((song: song, error: error, skipped: skipped));
+    }
+  }
+
+  /// How many songs after the current one have the addresses they stream from
+  /// found ahead of time.
+  int streamsAhead = 2;
+
   /// Feeds the exclusive output setting to the decks.
   void _configureExclusiveOutput(AppSettings settings) {
     final exclusive = settings.exclusiveOutput && isDesktopPlatform;
     if (!exclusive) {
       playbackExclusiveStatus.value = ExclusiveOutputStatus.pending;
-    } else if (!playbackExclusiveOutput.value) {
-      // Stop a playing preview before its deck would reopen the output too.
-      unawaited(exclusiveAudioHook?.call());
     }
     if (exclusive && defaultTargetPlatform == TargetPlatform.linux) {
       final device = settings.exclusiveOutputDevice;
@@ -1025,7 +1066,6 @@ class MusicPlayerRuntime {
     _toggleFavorite = null;
     unawaited(_backgroundFavorites?.cancel());
     _backgroundFavorites = null;
-    exclusiveAudioHook = null;
     _remoteSession?.dispose();
     _remoteSession = null;
     await _handler?.dispose();
@@ -1048,6 +1088,7 @@ class MusicPlayerRuntime {
     await _mutedPlaybackEvents.close();
     await _unplayableSongs.close();
     await _missingSongs.close();
+    await _streamFailures.close();
   }
 
   Stream<T> _events<T>(

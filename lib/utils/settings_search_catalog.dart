@@ -1602,6 +1602,29 @@ class SettingsSearchCatalog {
          ],
        ),
        download = [
+         if (!isDesktopPlatform) ...[
+           SettingsSearchEntry(
+             icon: Icons.touch_app_outlined,
+             title: l10n.songTapMode,
+             subtitle: l10n.songTapStreamDescription,
+             keywords: const [
+               'streaming mode',
+               'download mode',
+               'stream or download',
+               'online songs',
+             ],
+           ),
+           SettingsSearchEntry(
+             icon: Icons.wifi,
+             title: l10n.streamQualityWifi,
+             keywords: const ['streaming quality', 'bitrate'],
+           ),
+           SettingsSearchEntry(
+             icon: Icons.signal_cellular_alt,
+             title: l10n.streamQualityMobile,
+             keywords: const ['streaming quality', 'data saver', 'cellular'],
+           ),
+         ],
          SettingsSearchEntry(
            icon: Icons.extension_outlined,
            title: l10n.sectionService,

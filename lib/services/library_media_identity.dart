@@ -4,6 +4,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/library_database.dart';
+import 'package:mornye/services/playable_media.dart' show catalogTrackOf;
 
 /// A scanned row and a download can point to the same file. A queue entry
 /// from either row keeps that row's collection identity. A path-only entry
@@ -38,8 +39,9 @@ Future<UnifiedLibraryItem?> libraryItemForMedia({
 }
 
 /// The collection track that loves [item]: its Library record's identity
-/// when it has one ([match]), otherwise the media item's own fields, with
-/// no cover when the item shows one that does not outlast this run.
+/// when it has one ([match]), then the catalog song it streams, as a row of
+/// that song is loved, otherwise the media item's own fields, with no cover
+/// when the item shows one that does not outlast this run.
 ///
 /// A network song keeps the network cover it shows, or shows once fetched,
 /// as its reference (`extras['artworkRef']`), which [covers] fetches again
@@ -50,6 +52,7 @@ Track collectionTrackForMedia(
   CoverStore? covers,
 }) =>
     match?.toTrack() ??
+    catalogTrackOf(item) ??
     Track(
       id: item.id,
       name: item.title,

@@ -18,7 +18,6 @@ class LastfmPick {
     this.date,
     this.catalogId,
     this.isrc,
-    this.preview,
     this.seconds = 0,
     this.explicit = false,
   });
@@ -43,7 +42,6 @@ class LastfmPick {
       date: DateTime.tryParse(text('date')),
       catalogId: filled('id'),
       isrc: filled('isrc'),
-      preview: filled('preview'),
       seconds: number('seconds'),
       explicit: json['explicit'] == true,
     );
@@ -71,7 +69,6 @@ class LastfmPick {
   /// A song's number in the open catalog downloads are matched with.
   final String? catalogId;
   final String? isrc;
-  final String? preview;
   final int seconds;
   final bool explicit;
 
@@ -86,7 +83,6 @@ class LastfmPick {
     'date': ?date?.toIso8601String(),
     'id': ?catalogId,
     'isrc': ?isrc,
-    'preview': ?preview,
     if (seconds > 0) 'seconds': seconds,
     if (explicit) 'explicit': true,
   };
@@ -99,7 +95,6 @@ class LastfmPick {
     albumName: album,
     coverUrl: image,
     isrc: isrc,
-    previewUrl: preview,
     duration: seconds,
     explicit: explicit ? true : null,
   );

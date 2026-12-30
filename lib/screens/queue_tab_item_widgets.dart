@@ -1817,6 +1817,12 @@ extension _QueueTabItemWidgets on _QueueTabState {
       title: item.trackName,
       subtitle: subtitle,
       columns: columns > 0 ? _songRowColumnCells(context, item, columns) : null,
+      durationLabel: switch (item.historyItem?.duration ??
+          item.localItem?.duration) {
+        // The widest rows have it among their columns.
+        final seconds? when seconds > 0 && columns < 2 => formatClock(seconds),
+        _ => null,
+      },
       trailing: trailing,
       queueSwipe: swipe,
     );

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/controllers/library_save.dart';
+import 'package:mornye/providers/saved_albums_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/cover_palette.dart';
@@ -158,6 +160,11 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       ref.read(extensionProvider),
     );
   }
+
+  /// Where the album comes from, for the Library.
+  String? get _albumSource =>
+      normalizeOptionalString(widget.extensionId) ??
+      _tracks?.firstOrNull?.source;
 
   String? get _knownName =>
       normalizeOptionalString(widget.albumName) ?? _fetchedName;
@@ -740,6 +747,14 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
               tracks,
               playlistNamePrefill: _playlistName(tracks, artistName),
             ),
+            collection: OnlineCollection.album(
+              id: widget.albumId,
+              source: _albumSource,
+              name: _albumName,
+              artist: _albumArtists(tracks, artistName),
+              cover: widget.coverUrl,
+              tracks: tracks,
+            ),
           );
     return AlbumDetailHeader(
       title: albumName,
@@ -944,6 +959,9 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                 : (tracks.first.albumArtist ?? tracks.first.artistName)),
       );
     }
+    final saved = ref.watch(
+      albumSavedProvider((id: widget.albumId, source: _albumSource)),
+    );
     int discNumber(Track track) {
       final number = track.discNumber ?? 1;
       return number > 0 ? number : 1;
@@ -986,6 +1004,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                   history: history(index),
                   queue: tracks,
                   queueIndex: index,
+                  saved: saved,
                   albumArtist:
                       widget.artistName ??
                       tracks.first.albumArtist ??

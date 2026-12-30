@@ -310,10 +310,14 @@ class PlaybackController extends Notifier<PlaybackState> {
   /// Plays [tracks] from [startIndex], or from the next one with a file.
   /// [startPath] is a file already found for the start track; it plays even
   /// if the lookup misses that track.
+  ///
+  /// With [stream], songs without a file stream from the extensions instead
+  /// of being left out, as long as this device's built-in player plays them.
   Future<void> playTrackList(
     List<Track> tracks, {
     int startIndex = 0,
     String? startPath,
+    bool stream = false,
   }) async {
     if (tracks.isEmpty) return;
     final request = _beginQueueRequest();
@@ -323,19 +327,36 @@ class PlaybackController extends Notifier<PlaybackState> {
     final internal = await _useInternalPlayer();
     if (superseded()) return;
     if (internal) {
-      final first = await _firstPlayable(
-        tracks,
-        safeStart,
-        startPath,
-        isCancelled: superseded,
-      );
+      // A paired device cannot ask this one's extensions for an address.
+      final streams =
+          stream && ref.read(musicPlayerControllerProvider).pickTarget == null;
+      final first = streams
+          ? (
+              index: safeStart,
+              path:
+                  (await resolveTrackFilePaths([
+                    tracks[safeStart],
+                  ], isCancelled: superseded)).single ??
+                  startPath,
+              following: const <String?>[],
+            )
+          : await _firstPlayable(
+              tracks,
+              safeStart,
+              startPath,
+              isCancelled: superseded,
+            );
       if (superseded()) return;
       if (first == null) {
         throw Exception(
           'No local audio file is available to play. Download the track first.',
         );
       }
-      final song = playableFromTrack(tracks[first.index], first.path);
+      final song = playableTrack(
+        tracks[first.index],
+        first.path,
+        stream: streams,
+      )!;
       _log.d('Playing "${song.title}" from a list of ${tracks.length}');
       return playWithQueue(song, (cancelled) async {
         var active = true;
@@ -377,7 +398,10 @@ class PlaybackController extends Notifier<PlaybackState> {
             final path = unchecked(i)
                 ? paths[next++]
                 : first.following[i - first.index - 1];
-            if (path != null) items.add(playableFromTrack(tracks[i], path));
+            if (playableTrack(tracks[i], path, stream: streams)
+                case final media?) {
+              items.add(media);
+            }
           }
         }
         return (items: items, index: index);
@@ -413,7 +437,7 @@ class PlaybackController extends Notifier<PlaybackState> {
   /// The first of [tracks] with a file, from [start] on and else from the
   /// top. The start song is looked up on its own; past missing ones the
   /// groups grow, so a list with no files at all still takes few lookups.
-  Future<({int index, String path, List<String?> following})?> _firstPlayable(
+  Future<({int index, String? path, List<String?> following})?> _firstPlayable(
     List<Track> tracks,
     int start,
     String? startPath, {
@@ -477,6 +501,18 @@ class PlaybackController extends Notifier<PlaybackState> {
     return paths;
   }
 }
+
+/// What plays for [track]: the file at [path], else its stream when songs
+/// without a file may [stream]; null when it has neither.
+PlayableMedia? playableTrack(
+  Track track,
+  String? path, {
+  bool stream = false,
+}) => path != null && path.isNotEmpty
+    ? playableFromTrack(track, path)
+    : stream
+    ? PlayableMedia.streamedFromTrack(track)
+    : null;
 
 final playbackProvider = NotifierProvider<PlaybackController, PlaybackState>(
   PlaybackController.new,

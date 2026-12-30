@@ -2,6 +2,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:mornye/services/network_metadata_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/int_utils.dart';
+import 'package:mornye/utils/stream_source.dart';
 import 'package:mornye/utils/string_utils.dart';
 
 /// Bounded display tags. Transport and filesystem fields never belong here.
@@ -99,7 +100,8 @@ typedef PlaybackMetadataReader =
 /// The native bridge reports some read failures as an `error` field instead
 /// of throwing. Treat both forms identically so Now Playing does not cache an
 /// empty Lyrics view until the route is reopened. A successful response with
-/// no lyrics is still final and is never retried.
+/// no lyrics is still final and is never retried. A catalog song that streams
+/// has no tags to read.
 Future<Map<String, dynamic>> readPlaybackFileMetadataWithRetry(
   String path, {
   PlaybackMetadataReader? reader,
@@ -109,6 +111,7 @@ Future<Map<String, dynamic>> readPlaybackFileMetadataWithRetry(
     Duration(milliseconds: 750),
   ],
 }) async {
+  if (isStreamSource(path)) return const {};
   if (reader == null && path.startsWith('network://')) {
     return NetworkMetadataService.instance.read(path);
   }

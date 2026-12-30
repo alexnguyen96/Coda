@@ -21,6 +21,7 @@ import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/services/collection_suggestions.dart';
 import 'package:mornye/services/music_player_service.dart';
@@ -31,7 +32,7 @@ import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/collection_hero/hero_buttons.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/widgets/preview_button.dart';
+import 'package:mornye/widgets/online_song_button.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/selection_action_button.dart';
@@ -151,13 +152,18 @@ class _Playback extends PlaybackController {
 /// Records where a played list starts instead of playing it.
 class _RecordingPlayback extends _Playback {
   final List<int> started = [];
+  final List<bool> _streamed = [];
 
   @override
   Future<void> playTrackList(
     List<Track> tracks, {
     int startIndex = 0,
     String? startPath,
-  }) async => started.add(startIndex);
+    bool stream = false,
+  }) async {
+    started.add(startIndex);
+    _streamed.add(stream);
+  }
 }
 
 class _Collections extends LibraryCollectionsNotifier {
@@ -186,8 +192,8 @@ class _Collections extends LibraryCollectionsNotifier {
   Future<void> ensurePlaylistLoaded(String playlistId) async {}
 }
 
-/// Two songs with no file: only the first carries a preview link.
-class _PreviewCollections extends _Collections {
+/// Two songs with no file.
+class _OnlineCollections extends _Collections {
   @override
   LibraryCollectionsState build() => LibraryCollectionsState(
     isLoaded: true,
@@ -198,10 +204,7 @@ class _PreviewCollections extends _Collections {
         createdAt: DateTime(2026),
         updatedAt: DateTime(2026),
         tracks: [
-          for (final (name, link) in [
-            ('Sampled', 'https://example.test/sample.m4a'),
-            ('Silent', null),
-          ])
+          for (final name in ['First online', 'Second online'])
             CollectionTrackEntry(
               key: name,
               track: Track(
@@ -210,7 +213,6 @@ class _PreviewCollections extends _Collections {
                 artistName: 'Artist',
                 albumName: 'Album',
                 duration: 180,
-                previewUrl: link,
               ),
               addedAt: DateTime(2026),
             ),
@@ -1186,6 +1188,7 @@ void main() {
               librarySongTapPlaysProvider.overrideWithValue(tapPlays),
               musicPlayerControllerProvider.overrideWithValue(player),
               playbackProvider.overrideWith(_Playback.new),
+              songsStreamProvider.overrideWithValue(tapPlays),
               libraryCollectionsProvider.overrideWith(_Collections.new),
               downloadHistoryVisibleBatchExistsProvider.overrideWith(
                 (ref, request) => {
@@ -1221,77 +1224,84 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
 
+        // A song with no file streams in its place, or is left out.
         expect(player.queue.map((item) => item.title), [
           'First',
+          if (tapPlays) 'Unavailable',
           'Selected',
           'Last',
         ]);
-        expect(player.index, 1);
+        expect(player.index, tapPlays ? 2 : 1);
         expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('playlist header shuffles every song (Mornye: $mornye)', (
-      tester,
-    ) async {
-      // A narrow phone, so Play, Shuffle and Download all must share it.
+    for (final streams in [false, true]) {
+      testWidgets('playlist header shuffles every song (Mornye: $mornye, '
+          'streams: $streams)', (tester) async {
+        // A narrow phone, so Play, Shuffle and Download all must share it.
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final player = _Player();
+        await tester.pumpWidget(
+          _folderApp(
+            mornye,
+            overrides: [
+              musicPlayerControllerProvider.overrideWithValue(player),
+              playbackProvider.overrideWith(_Playback.new),
+              songsStreamProvider.overrideWithValue(streams),
+              libraryCollectionsProvider.overrideWith(_Collections.new),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('collection-shuffle')));
+        await tester.pumpAndSettle();
+
+        expect(player.shuffle, isTrue);
+        // The song with no file streams or drops out; a random one is first.
+        expect(player.queue.map((item) => item.title), [
+          'First',
+          if (streams) 'Unavailable',
+          'Selected',
+          'Last',
+        ]);
+        expect(player.index, inInclusiveRange(0, streams ? 3 : 2));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a playlist song with no file streams on a tap and offers its '
+        'download ($mornye)', (tester) async {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final player = _Player();
-      await tester.pumpWidget(
-        _folderApp(
-          mornye,
-          overrides: [
-            musicPlayerControllerProvider.overrideWithValue(player),
-            playbackProvider.overrideWith(_Playback.new),
-            libraryCollectionsProvider.overrideWith(_Collections.new),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('collection-shuffle')));
-      await tester.pumpAndSettle();
-
-      expect(player.shuffle, isTrue);
-      // The unresolved song drops out; the rest play from a random one.
-      expect(player.queue.map((item) => item.title), [
-        'First',
-        'Selected',
-        'Last',
-      ]);
-      expect(player.index, inInclusiveRange(0, 2));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a playlist song with no file offers its preview ($mornye)', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(360, 780);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      final playback = _RecordingPlayback()..paths.clear();
       await tester.pumpWidget(
         _folderApp(
           mornye,
           scaffold: true,
           overrides: [
             musicPlayerControllerProvider.overrideWithValue(_Player()),
-            playbackProvider.overrideWith(() => _Playback()..paths.clear()),
-            libraryCollectionsProvider.overrideWith(_PreviewCollections.new),
+            playbackProvider.overrideWith(() => playback),
+            libraryCollectionsProvider.overrideWith(_OnlineCollections.new),
           ],
         ),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Silent'));
+      await tester.ensureVisible(find.text('Second online'));
       await tester.pumpAndSettle();
-      // Only the song that carries a preview link gets the button.
-      final button = find.byType(PreviewButton);
-      expect(button, findsOneWidget);
+      final buttons = find.byType(OnlineSongButton);
+      expect(buttons, findsNWidgets(2));
       expect(
-        tester.getCenter(button).dy,
-        closeTo(tester.getCenter(find.text('Sampled')).dy, 24),
+        find.descendant(of: buttons, matching: findByTooltip('Download')),
+        findsNWidgets(2),
       );
-      expect(findByTooltip('Play preview'), findsOneWidget);
+      await tester.tap(find.text('Second online'));
+      await tester.pumpAndSettle();
+      expect(playback.started, [1]);
+      expect(playback._streamed, [true]);
       expect(tester.takeException(), isNull);
     });
 
@@ -1310,6 +1320,7 @@ void main() {
           overrides: [
             musicPlayerControllerProvider.overrideWithValue(player),
             playbackProvider.overrideWith(() => playback),
+            songsStreamProvider.overrideWithValue(false),
             libraryCollectionsProvider.overrideWith(_Collections.new),
           ],
         ),

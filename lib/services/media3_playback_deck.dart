@@ -518,10 +518,11 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
 /// [playbackMedia3Engine] is on. ALAC and Dolby audio also take media3 for
 /// its bundled decoder. Live stations take media3 either way: the
 /// platform player never finishes preparing a live AAC stream, whose bitrate
-/// it cannot tell. Sources for the native USB and AAudio
-/// outputs ([DeckSource.needsNativeOutput]) stay on audioplayers, which hosts
-/// them, as do streams media3 may not fetch ([media3CanFetch]), and so does
-/// everything when this build has no media3 player.
+/// it cannot tell. So do catalog songs that stream in HLS parts: the
+/// platform player opens no fragmented MP4 ones. Sources for the native USB
+/// and AAudio outputs ([DeckSource.needsNativeOutput]) stay on audioplayers,
+/// which hosts them, as do streams media3 may not fetch ([media3CanFetch]),
+/// and so does everything when this build has no media3 player.
 ///
 /// Each source picks its engine as it loads, so turning the setting on or
 /// off applies from the next song; the song playing keeps its engine. It
@@ -581,7 +582,8 @@ class Media3EngineDeck extends SwitchingPlaybackDeck {
       (playbackMedia3Engine.value ||
           (source != null &&
               ((_softwareDecoderSources[source] ?? false) ||
-                  StreamRelay.isLiveAddress(source.location)))) &&
+                  StreamRelay.isLiveAddress(source.location) ||
+                  StreamRelay.isSongPlaylist(source.location)))) &&
       Media3PlaybackDeck.isAvailable &&
       !(source?.needsNativeOutput ?? false) &&
       (source == null || media3CanFetch(source.location));

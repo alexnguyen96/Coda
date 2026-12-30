@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -16,6 +18,7 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_pressable.dart';
+import 'package:mornye/widgets/online_song_button.dart';
 import 'package:mornye/widgets/shelf_tile_ink.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/widgets/marked_name.dart';
@@ -81,6 +84,7 @@ import 'package:mornye/widgets/sheet_pages.dart';
 import 'package:mornye/widgets/radio/radio_common.dart'
     show MediaRowColumns, mediaRowColumnsWidth;
 import 'package:mornye/widgets/in_library_badge.dart';
+import 'package:mornye/widgets/song_length.dart';
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
@@ -784,7 +788,6 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen>
       audioQuality: data['audio_quality']?.toString(),
       audioModes: data['audio_modes']?.toString(),
       source: data['provider_id']?.toString() ?? widget.extensionId,
-      previewUrl: data['preview_url']?.toString(),
       explicit: parseExplicitFlag(data['explicit']),
     );
   }

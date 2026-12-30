@@ -183,7 +183,6 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
   )..addStatusListener(_onShown);
 
   final _keys = FocusNode(debugLabel: 'search-sleeves');
-  final _preview = ValueNotifier<int>(0);
 
   /// The sleeve that stands open; the first one until another is chosen.
   String? _open;
@@ -310,7 +309,6 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
     _swap.dispose();
     _keys.dispose();
     _act.dispose();
-    _preview.dispose();
     _songKeys.dispose();
     super.dispose();
   }
@@ -353,7 +351,6 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
 
   /// Back to the page at rest, as the system's Back does.
   void _leave() {
-    ref.read(previewPlayerProvider.notifier).stop();
     home._searchFocusNode.unfocus();
     home._resetSearchSurface();
     ref.read(trackProvider.notifier).setShowingRecentAccess(false);
@@ -461,7 +458,6 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
       entry.onOpen?.call();
       return;
     }
-    ref.read(previewPlayerProvider.notifier).stop();
     setState(() => _showEntry(index));
   }
 
@@ -602,8 +598,6 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
     } else if (event is KeyDownEvent && key == LogicalKeyboardKey.enter) {
       final entry = _entries[math.max(0, _openIndex)];
       entry.isSong ? _act.value++ : entry.onOpen?.call();
-    } else if (event is KeyDownEvent && key == LogicalKeyboardKey.space) {
-      _preview.value++;
     } else {
       return KeyEventResult.ignored;
     }
@@ -613,8 +607,8 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
   /// Counts presses of Enter, which the open sleeve's button answers.
   final _act = ValueNotifier<int>(0);
 
-  /// What Enter and Space do for the song that stands open.
-  final _songKeys = ValueNotifier<_SongKeys>((enter: '', previews: false));
+  /// What Enter does for the song that stands open.
+  final _songKeys = ValueNotifier<String>('');
 
   // The page.
 
@@ -1051,7 +1045,6 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
                     localLibrary.localLibraryShowDuplicates,
                 searchExtensionId: ref.read(trackProvider).searchExtensionId,
                 act: _act,
-                preview: _preview,
                 keys: _songKeys,
                 onTap: entry.id == _open ? null : () => _choose(index),
                 onDownload: ({bool forceQualityPicker = false}) {
@@ -1181,29 +1174,23 @@ class _SleevesPageState extends ConsumerState<_SleevesPage>
   }
 }
 
-/// What Enter does for a song, and whether Space plays a preview of it.
-typedef _SongKeys = ({String enter, bool previews});
-
 /// The keys that work the shelf on a computer.
 class _SleeveKeys extends StatelessWidget {
   const _SleeveKeys({required this.song});
 
   /// Null where an artist, an album or a playlist stands open.
-  final ValueListenable<_SongKeys>? song;
+  final ValueListenable<String>? song;
 
   @override
   Widget build(BuildContext context) => switch (song) {
-    null => _build(context, (
-      enter: context.l10n.desktopMenuOpen,
-      previews: false,
-    )),
+    null => _build(context, context.l10n.desktopMenuOpen),
     final song => ValueListenableBuilder(
       valueListenable: song,
-      builder: (context, keys, _) => _build(context, keys),
+      builder: (context, enter, _) => _build(context, enter),
     ),
   };
 
-  Widget _build(BuildContext context, _SongKeys keys) {
+  Widget _build(BuildContext context, String enter) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final style = theme.textTheme.bodySmall?.copyWith(
@@ -1218,8 +1205,7 @@ class _SleeveKeys extends StatelessWidget {
           children: [
             for (final (key, does) in [
               (null, l10n.searchKeyChoose),
-              if (keys.enter.isNotEmpty) ('Enter', keys.enter),
-              if (keys.previews) ('Space', l10n.previewPlay),
+              if (enter.isNotEmpty) ('Enter', enter),
             ])
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1271,7 +1257,9 @@ class _SleeveKeys extends StatelessWidget {
 }
 
 /// A song in the stack. Its one button downloads it, stops that, tries again
-/// or plays it, whichever comes next.
+/// or plays it, whichever comes next. Another one plays it at once over the
+/// internet, and stands in for the first while songs stream as they are
+/// tapped.
 class _SongSleeve extends ConsumerStatefulWidget {
   const _SongSleeve({
     super.key,
@@ -1282,7 +1270,6 @@ class _SongSleeve extends ConsumerStatefulWidget {
     required this.showLocalLibraryIndicator,
     required this.searchExtensionId,
     required this.act,
-    required this.preview,
     required this.keys,
     required this.onTap,
     required this.onDownload,
@@ -1296,12 +1283,11 @@ class _SongSleeve extends ConsumerStatefulWidget {
   final bool showLocalLibraryIndicator;
   final String? searchExtensionId;
 
-  /// Presses of Enter and Space, which the open sleeve answers.
+  /// Presses of Enter, which the open sleeve answers.
   final ValueListenable<int> act;
-  final ValueListenable<int> preview;
 
-  /// Where the open sleeve says what those keys do.
-  final ValueNotifier<_SongKeys> keys;
+  /// Where the open sleeve says what that key does.
+  final ValueNotifier<String> keys;
 
   /// Null while it stands open.
   final VoidCallback? onTap;
@@ -1314,7 +1300,6 @@ class _SongSleeve extends ConsumerStatefulWidget {
 
 class _SongSleeveState extends ConsumerState<_SongSleeve> {
   VoidCallback? _press;
-  VoidCallback? _previewPress;
 
   bool get _open => widget.onTap == null;
 
@@ -1322,13 +1307,11 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
   void initState() {
     super.initState();
     widget.act.addListener(_onAct);
-    widget.preview.addListener(_onPreview);
   }
 
   @override
   void dispose() {
     widget.act.removeListener(_onAct);
-    widget.preview.removeListener(_onPreview);
     super.dispose();
   }
 
@@ -1336,18 +1319,14 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
     if (_open) _press?.call();
   }
 
-  void _onPreview() {
-    if (_open) _previewPress?.call();
-  }
-
   String _does = '';
 
-  /// After the frame, when the preview's button is known too.
+  /// After the frame, as others are built from it.
   void _tellKeys() {
     if (!_open || !isDesktopPlatform) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_open) return;
-      widget.keys.value = (enter: _does, previews: _previewPress != null);
+      widget.keys.value = _does;
     });
   }
 
@@ -1378,11 +1357,14 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
     final track = widget.track;
     final (
       :action,
-      :owned,
+      owned: _,
       current: _,
-      playing: _,
+      :playing,
+      :loading,
       :isInLocalLibrary,
       :press,
+      :play,
+      :tapPlays,
     ) = _watchOnlineSong(
       context,
       ref,
@@ -1392,7 +1374,6 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
       onDownload: widget.onDownload,
     );
     _press = press;
-    _previewPress = null;
     final (label, does) = switch (action) {
       SleeveAction.get => (l10n.dialogDownload, l10n.dialogDownload),
       SleeveAction.waiting => (
@@ -1405,6 +1386,10 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
       _ => (l10n.tooltipPlay, l10n.tooltipPlay),
     };
     final semantic = '$does: ${track.name}';
+    final hearing =
+        '${playing ? l10n.actionPause : l10n.tooltipPlay}: ${track.name}';
+    // Its download is in its menu then.
+    final plays = tapPlays && play != null && action == SleeveAction.get;
     _does = does;
     _tellKeys();
     Widget withProgress(Widget Function(double progress) builder) =>
@@ -1439,15 +1424,25 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
       closedEnd: (context, tone) => ListenableBuilder(
         listenable: widget.view.pose.selection,
         builder: (context, _) => withProgress(
-          (progress) => SleeveRoundButton(
-            tone: tone,
-            action: action,
-            progress: progress,
-            strong: widget.view.pose.picked,
-            label: semantic,
-            // The number is no button to stop by mistake: it opens the song.
-            onPressed: action.busy ? widget.onTap : press,
-          ),
+          (progress) => plays
+              ? SleeveRoundButton(
+                  tone: tone,
+                  action: playing ? SleeveAction.pause : SleeveAction.play,
+                  strong: widget.view.pose.picked,
+                  quiet: !playing,
+                  working: loading,
+                  label: hearing,
+                  onPressed: play,
+                )
+              : SleeveRoundButton(
+                  tone: tone,
+                  action: action,
+                  progress: progress,
+                  strong: widget.view.pose.picked,
+                  label: semantic,
+                  // The number is no button to stop by mistake: it opens the song.
+                  onPressed: action.busy ? widget.onTap : press,
+                ),
         ),
       ),
       openCorner: (context, tone) => AppIconButton(
@@ -1496,25 +1491,14 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
       ),
       openFoot: (context, tone) => Row(
         children: [
-          if (!owned)
-            PreviewButton(
-              track: track,
-              builder: (context, status, onPressed) {
-                _previewPress = onPressed;
-                _tellKeys();
-                final on =
-                    status == PreviewStatus.playing ||
-                    status == PreviewStatus.loading;
-                return SleeveRoundButton(
-                  tone: tone,
-                  size: sleeveWideButton,
-                  action: on ? SleeveAction.pause : SleeveAction.play,
-                  quiet: true,
-                  working: status == PreviewStatus.loading,
-                  label: on ? l10n.previewStop : l10n.previewPlay,
-                  onPressed: onPressed,
-                );
-              },
+          if (play != null && !plays)
+            SleeveRoundButton(
+              tone: tone,
+              size: sleeveWideButton,
+              action: playing ? SleeveAction.pause : SleeveAction.play,
+              working: loading,
+              label: hearing,
+              onPressed: play,
             ),
           const SizedBox(width: 8),
           Expanded(
@@ -1527,6 +1511,16 @@ class _SongSleeveState extends ConsumerState<_SongSleeve> {
                       (s) => s.allowQualityVariants || !s.deduplicateDownloads,
                     ),
                   );
+                  if (plays) {
+                    return SleevePillButton(
+                      tone: tone,
+                      action: playing ? SleeveAction.pause : SleeveAction.play,
+                      label: playing ? l10n.actionPause : l10n.tooltipPlay,
+                      semanticLabel: hearing,
+                      progress: 0,
+                      onPressed: play,
+                    );
+                  }
                   final quality =
                       action == SleeveAction.get ||
                           (action == SleeveAction.play && again)

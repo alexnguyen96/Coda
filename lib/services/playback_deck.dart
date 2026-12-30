@@ -62,9 +62,8 @@ Stream<double> playbackOutputVolumeChanges() =>
 
 /// Desktop exclusive output, from the `exclusiveOutput` setting, always
 /// through libmpv: WASAPI exclusive on Windows, Core Audio hog mode on macOS
-/// (see `ExclusiveOutputDeck`), an ALSA `hw:` device on Linux. AutoMix and
-/// previews stay off while it is on, so only the main player opens the
-/// device.
+/// (see `ExclusiveOutputDeck`), an ALSA `hw:` device on Linux. AutoMix
+/// stays off while it is on, so only the main player opens the device.
 final playbackExclusiveOutput = ValueNotifier<bool>(false);
 
 /// Android: the beta `media3Engine` setting, off by default. While it is on,

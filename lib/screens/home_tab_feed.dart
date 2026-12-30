@@ -1,17 +1,23 @@
 part of 'home_tab.dart';
 
-/// Where a song found online stands, and what its one button does next.
+/// Where a song found online stands, and what [press] does about it. [play]
+/// plays or pauses one that is not here over the internet, where it can;
+/// with [tapPlays] a press on the song does that and not its download.
 typedef _OnlineSong = ({
   SleeveAction action,
   bool owned,
   bool current,
   bool playing,
+  bool loading,
   bool isInLocalLibrary,
   VoidCallback press,
+  VoidCallback? play,
+  bool tapPlays,
 });
 
 /// Follows [track] through its download into the library. [onDownload] starts
-/// that; everything else its button needs is here.
+/// that; everything else its button needs is here. [queue] is the list with
+/// the song at [queueIndex] that plays on after it.
 _OnlineSong _watchOnlineSong(
   BuildContext context,
   WidgetRef ref,
@@ -19,6 +25,8 @@ _OnlineSong _watchOnlineSong(
   required ProviderListenable<bool> history,
   required bool showLocalLibraryIndicator,
   required void Function({bool forceQualityPicker}) onDownload,
+  List<Track>? queue,
+  int queueIndex = 0,
 }) {
   final (:isInHistory, isQueued: _, :isInLocalLibrary) = _watchSearchSong(
     ref,
@@ -34,12 +42,17 @@ _OnlineSong _watchOnlineSong(
           : (id: item.id, status: item.status, starts: item.progress <= 0);
     }),
   );
-  final owned = isInHistory || isInLocalLibrary;
+  // One that has just come in is here before the library knows.
+  final owned =
+      isInHistory ||
+      isInLocalLibrary ||
+      queued?.status == DownloadStatus.completed;
+  final streams = !owned && ref.watch(songsStreamProvider);
   final current =
-      owned &&
+      (owned || streams) &&
       ref.watch(
         currentMediaItemProvider.select(
-          (item) => PreviewButton.plays(item.value, track),
+          (item) => playerIsOn(item.value, track),
         ),
       );
   final playing = current && ref.watch(playbackPlayingProvider);
@@ -48,14 +61,12 @@ _OnlineSong _watchOnlineSong(
     DownloadStatus.downloading || DownloadStatus.finalizing =>
       queued!.starts ? SleeveAction.waiting : SleeveAction.loading,
     DownloadStatus.failed => SleeveAction.retry,
-    DownloadStatus.completed =>
-      playing ? SleeveAction.pause : SleeveAction.play,
     _ =>
-      playing
+      !owned
+          ? SleeveAction.get
+          : playing
           ? SleeveAction.pause
-          : owned
-          ? SleeveAction.play
-          : SleeveAction.get,
+          : SleeveAction.play,
   };
 
   Future<void> play() async {
@@ -72,6 +83,10 @@ _OnlineSong _watchOnlineSong(
     );
   }
 
+  void toggle() => unawaited(
+    ref.read(musicPlayerControllerProvider).togglePlayPause(playing),
+  );
+
   void press() {
     final queue = ref.read(downloadQueueProvider.notifier);
     switch (action) {
@@ -81,14 +96,14 @@ _OnlineSong _watchOnlineSong(
         unawaited(queue.retryItem(queued!.id));
       case SleeveAction.play when current:
       case SleeveAction.pause:
-        unawaited(
-          ref.read(musicPlayerControllerProvider).togglePlayPause(playing),
-        );
+        toggle();
       case SleeveAction.play:
         unawaited(play());
       case SleeveAction.get || SleeveAction.open:
         if (queued?.status == DownloadStatus.skipped) {
           unawaited(queue.retryItem(queued!.id));
+        } else if (ref.read(songTapStreamsProvider)) {
+          LiftedCover.opening(context, onDownload);
         } else {
           unawaited(
             _TrackItemWithStatus.activate(
@@ -107,12 +122,26 @@ _OnlineSong _watchOnlineSong(
 
   return (
     action: action,
-    // One that has just come in is here before the library knows.
-    owned: owned || queued?.status == DownloadStatus.completed,
+    owned: owned,
     current: current,
     playing: playing,
+    loading: playing && streams && ref.watch(playbackLoadingProvider),
     isInLocalLibrary: isInLocalLibrary,
     press: press,
+    play: !streams
+        ? null
+        : current
+        ? toggle
+        : () => unawaited(
+            playCatalogSong(
+              context,
+              ref,
+              track,
+              queue: queue,
+              queueIndex: queueIndex,
+            ),
+          ),
+    tapPlays: streams && ref.watch(songTapStreamsProvider),
   );
 }
 
@@ -153,6 +182,8 @@ _OnlineSong _watchFeedSong(
     ref,
     track,
     history: batch.history(place),
+    queue: batch.tracks,
+    queueIndex: place,
     showLocalLibraryIndicator: ref.watch(
       settingsProvider.select(
         (s) => s.localLibraryEnabled && s.localLibraryShowDuplicates,
@@ -270,6 +301,14 @@ class _ExploreHost implements FeedHost {
   }
 
   @override
+  void playAll(BuildContext context, WidgetRef ref, List<ExploreItem> songs) =>
+      unawaited(
+        playCatalogList(context, ref, [
+          for (final song in songs) _home._trackOfExploreItem(song),
+        ]),
+      );
+
+  @override
   void takeAll(
     BuildContext context,
     WidgetRef ref,
@@ -301,6 +340,8 @@ class _ExploreHost implements FeedHost {
       current: state.current,
       playing: state.playing,
       press: state.press,
+      play: state.play,
+      tapPlays: state.tapPlays,
     );
   }
 

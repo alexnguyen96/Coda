@@ -1387,6 +1387,14 @@ extension _ArtistScreenSections on _ArtistScreenState {
                         ],
                       ),
                     ),
+                    OnlineSongButton(
+                      track: track,
+                      inLibrary: isInHistory || isInLocalLibrary,
+                      queue: _topTracks,
+                      queueIndex: _topTracks?.indexOf(track) ?? 0,
+                      onDownload: () => _downloadTrack(track),
+                    ),
+                    SongLength.seconds(track.duration),
                     RowActionReveal(
                       child: TrackCollectionQuickActions(
                         track: track,
@@ -1458,6 +1466,16 @@ extension _ArtistScreenSections on _ArtistScreenState {
     required bool isInHistory,
     required bool isInLocalLibrary,
   }) async {
+    if (ref.read(songTapStreamsProvider)) {
+      final songs = _topTracks ?? const <Track>[];
+      return playCatalogSong(
+        context,
+        ref,
+        track,
+        queue: songs,
+        queueIndex: songs.indexOf(track),
+      );
+    }
     if (isQueued) return;
 
     void download() => LiftedCover.opening(row, () => _downloadTrack(track));

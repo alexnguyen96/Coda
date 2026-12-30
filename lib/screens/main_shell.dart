@@ -32,7 +32,6 @@ import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
-import 'package:mornye/providers/preview_player_provider.dart';
 import 'package:mornye/routes/player_morph.dart' show playerMorphsParts;
 import 'package:mornye/screens/home_tab.dart';
 import 'package:mornye/screens/library_directory_screen.dart';
@@ -411,7 +410,6 @@ class _MainShellState extends ConsumerState<MainShell>
     );
     usbAudioStatus.addListener(_onUsbAudioStatusChanged);
     void onNavigate() {
-      ref.read(previewPlayerProvider.notifier).stop();
       // A computer's player comes back whole on another page.
       desktopPlayerTucked.value = false;
     }
@@ -779,7 +777,6 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   void _resetHomeToMain() {
-    ref.read(previewPlayerProvider.notifier).stop();
     _homeTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     FocusManager.instance.primaryFocus?.unfocus();
   }
@@ -787,7 +784,6 @@ class _MainShellState extends ConsumerState<MainShell>
   /// Tapping Search again returns to its opening page: the field is emptied
   /// and the feed shows instead of results or recent searches.
   void _resetSearchToMain() {
-    ref.read(previewPlayerProvider.notifier).stop();
     _searchTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     // Unfocus BEFORE clear so _onTrackStateChanged can properly
     // clear _urlController (it checks !_searchFocusNode.hasFocus)
@@ -856,7 +852,6 @@ class _MainShellState extends ConsumerState<MainShell>
     if (_settingsPageOpen) return;
     _settingsPageOpen = true;
     FocusManager.instance.primaryFocus?.unfocus();
-    ref.read(previewPlayerProvider.notifier).stop();
     try {
       if (context.isMornye) {
         await showSettingsSheet(
@@ -884,7 +879,6 @@ class _MainShellState extends ConsumerState<MainShell>
   void _onNavTap(int index, {bool resetHome = true, bool tapped = true}) {
     _mornyeChrome.expand();
     if (tapped && index == _currentIndex && _tabAt(index) != ShellTab.search) {
-      ref.read(previewPlayerProvider.notifier).stop();
       FocusManager.instance.primaryFocus?.unfocus();
       final navigator = _navigatorForTab(index);
       if (navigator != null && returnTab(navigator)) {
@@ -913,9 +907,6 @@ class _MainShellState extends ConsumerState<MainShell>
 
     if (_currentIndex != index) {
       HapticFeedback.selectionClick();
-      // Stop any preview snippet when leaving the current tab. (_onPageChanged
-      // cannot do this because _currentIndex is already updated below.)
-      ref.read(previewPlayerProvider.notifier).stop();
       _tabLeftBehind = null;
       _selection.value = index;
       ShellNavigationService.syncState(
@@ -1057,7 +1048,6 @@ class _MainShellState extends ConsumerState<MainShell>
     if (_jumpingToPage) return;
     _mornyeChrome.expand();
     if (_currentIndex != index) {
-      ref.read(previewPlayerProvider.notifier).stop();
       _tabLeftBehind = null;
       _selection.value = index;
       ShellNavigationService.syncState(
@@ -1130,7 +1120,6 @@ class _MainShellState extends ConsumerState<MainShell>
         !trackState.isLoading &&
         (trackState.hasSearchText || trackState.hasContent)) {
       _leaveSearchField();
-      ref.read(previewPlayerProvider.notifier).stop();
       ref.read(trackProvider.notifier).clear();
       _lastBackPress = null;
       return;
@@ -1147,7 +1136,6 @@ class _MainShellState extends ConsumerState<MainShell>
         !trackState.isLoading &&
         (trackState.hasSearchText || trackState.hasContent)) {
       _leaveSearchField();
-      ref.read(previewPlayerProvider.notifier).stop();
       ref.read(trackProvider.notifier).clear();
       _lastBackPress = null;
       return;

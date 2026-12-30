@@ -1077,6 +1077,23 @@ class PlatformBridge {
     await _invokeVoid('cancelExtensionRequest', {'request_id': requestId});
   }
 
+  /// A new id for a [resolveStreamByStrategy] request about [source], for
+  /// [cancelExtensionRequest] to stop it by.
+  static String newStreamRequestId([String source = '']) =>
+      _nextExtensionRequestId('stream', source);
+
+  /// The address a song streams from, found by the streaming extensions.
+  /// [request] is a [DownloadRequestPayload.toJson] with the optional
+  /// `stream_containers` and `stream_force_refresh`. A song no extension
+  /// finds answers `success: false` rather than throwing.
+  static Future<Map<String, dynamic>> resolveStreamByStrategy(
+    Map<String, dynamic> request, {
+    required String requestId,
+  }) => _invokeMap('resolveStreamByStrategy', {
+    'request': jsonEncode(request),
+    'request_id': requestId,
+  });
+
   static void _cancelCustomSearchInFlightForScope(
     String scopeKey, {
     String? exceptKey,

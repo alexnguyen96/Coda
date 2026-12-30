@@ -2,6 +2,7 @@ import 'package:mornye/services/file_access_check.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/file_access.dart';
+import 'package:mornye/utils/stream_source.dart';
 
 /// What a song's file says, read from the tap on the song on. Its page opens
 /// with it, instead of changing its words once it stands.
@@ -40,7 +41,9 @@ class SongFileAhead {
   /// reading it takes longer than opening that.
   static SongFileAhead? of(String filePath) {
     final path = fileOf(filePath);
-    if (path.isEmpty || path.startsWith('network://')) return null;
+    if (path.isEmpty || path.startsWith('network://') || isStreamSource(path)) {
+      return null;
+    }
     // A track of a CUE sheet has no file of its own.
     return SongFileAhead._(path, tagged: !isCueVirtualPath(filePath));
   }

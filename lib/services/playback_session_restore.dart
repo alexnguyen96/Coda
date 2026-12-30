@@ -30,17 +30,17 @@ Future<PlaybackResumePreview?> loadPlaybackResumePreview(
     );
     if (saved == null) return null;
     if (!saved.isNetwork && !await files.fileExists(saved.source)) {
-      if (!runtime.dependencies.isAndroid) return null;
-      final replacement = await runtime.dependencies.recoverMovedDownload(
-        saved.source,
-        saved.id,
-        runtime.settings,
-      );
-      if (replacement == null) return null;
-      saved = PlayableMedia.fromJson({
-        ...saved.toJson(),
-        'source': replacement,
-      })!;
+      final replacement = runtime.dependencies.isAndroid
+          ? await runtime.dependencies.recoverMovedDownload(
+              saved.source,
+              saved.id,
+              runtime.settings,
+            )
+          : null;
+      saved = replacement == null
+          ? saved.streamedAgain
+          : PlayableMedia.fromJson({...saved.toJson(), 'source': replacement});
+      if (saved == null) return null;
     }
     // As on restore, a loopback URL or a temporary cover file of earlier
     // versions does not show.
@@ -130,11 +130,11 @@ prepareRestoredPlaybackMedia(
         );
         return (media, index, false, false);
       }
-      if (replacement == null) return null;
-      media = PlayableMedia.fromJson({
-        ...media.toJson(),
-        'source': replacement,
-      })!;
+      // A catalog song whose download is gone streams again.
+      media = replacement == null
+          ? media.streamedAgain
+          : PlayableMedia.fromJson({...media.toJson(), 'source': replacement});
+      if (media == null) return null;
       sourceRelocated = true;
     }
     // Sessions of earlier versions can hold a loopback URL or a temporary

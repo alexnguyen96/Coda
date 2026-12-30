@@ -6,6 +6,8 @@ import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
+import 'package:mornye/controllers/catalog_playback.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/controllers/local_playback.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -15,14 +17,16 @@ import 'package:mornye/widgets/audio_quality_badges.dart';
 import 'package:mornye/widgets/collection_hero/song_columns.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/in_library_badge.dart';
-import 'package:mornye/widgets/preview_button.dart';
+import 'package:mornye/widgets/online_song_button.dart';
 import 'package:mornye/widgets/song_menu/lifted_cover.dart';
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
 
-/// Track row shared by the album and playlist screens. Tap offers another
-/// download when quality variants are enabled, otherwise it plays the local
-/// copy when one exists and falls back to [onDownload]. Long-press opens the
-/// track options sheet. Callers supply [leading] (track number, cover art,
+/// Track row shared by the album and playlist screens. A tap plays the song,
+/// and the list from there, while songs stream as they are tapped
+/// ([songTapStreamsProvider]). Otherwise it offers another download when
+/// quality variants are enabled, else plays the local copy when one exists
+/// and falls back to [onDownload]. Long-press opens the track options sheet.
+/// Callers supply [leading] (track number, cover art,
 /// ...) and choose whether the artist name links to the artist screen.
 class TrackListTile extends ConsumerWidget {
   final Track track;
@@ -49,6 +53,10 @@ class TrackListTile extends ConsumerWidget {
   final List<Track>? queue;
   final int queueIndex;
 
+  /// Whether the list is in the Library, so its songs can be downloaded one
+  /// by one; see [OnlineSongButton.saved].
+  final bool saved;
+
   /// The artist of the album listing [track]. See [albumRowOmitsArtist].
   final String? albumArtist;
 
@@ -68,6 +76,7 @@ class TrackListTile extends ConsumerWidget {
     this.leadingWidth,
     this.queue,
     this.queueIndex = 0,
+    this.saved = false,
     this.albumArtist,
   }) : assert(!isSelectionMode || onToggleSelection != null);
 
@@ -152,17 +161,19 @@ class TrackListTile extends ConsumerWidget {
         context,
         // An album's own rows leave its name out.
         album: albumArtist == null ? track.albumName : null,
-        time: track.duration > 0 ? formatClock(track.duration) : null,
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PreviewButton(track: track),
-          TrackCollectionQuickActions(
-            track: track,
-            hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
-          ),
-        ],
+      durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
+      action: OnlineSongButton(
+        track: track,
+        inLibrary: hasLocalPlaybackCandidate,
+        saved: saved,
+        queue: queue,
+        queueIndex: queueIndex,
+        onDownload: onDownload,
+      ),
+      trailing: TrackCollectionQuickActions(
+        track: track,
+        hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
       ),
       onTap: isSelectionMode
           ? onToggleSelection
@@ -186,12 +197,21 @@ class TrackListTile extends ConsumerWidget {
     );
   }
 
-  void _handleTap(
+  Future<void> _handleTap(
     BuildContext context,
     WidgetRef ref, {
     required bool isQueued,
     required bool hasLocalPlaybackCandidate,
   }) async {
+    if (ref.read(songTapStreamsProvider)) {
+      return playCatalogSong(
+        context,
+        ref,
+        track,
+        queue: queue,
+        queueIndex: queueIndex,
+      );
+    }
     if (isQueued) return;
 
     void download({bool another = false}) => LiftedCover.opening(
@@ -230,6 +250,15 @@ class TrackListTile extends ConsumerWidget {
     List<Track>? queue,
     int queueIndex = 0,
   }) async {
+    if (ref.read(songTapStreamsProvider)) {
+      return playCatalogSong(
+        context,
+        ref,
+        track,
+        queue: queue,
+        queueIndex: queueIndex,
+      );
+    }
     if (ref.read(downloadQueueLookupProvider).byTrackId.containsKey(track.id)) {
       return;
     }

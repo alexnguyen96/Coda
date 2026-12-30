@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/theme/corners.dart';
+import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/utils/love_controls.dart';
@@ -25,6 +30,7 @@ import 'package:mornye/controllers/local_playback.dart';
 import 'package:mornye/utils/cover_art_utils.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/service_track_link.dart';
+import 'package:mornye/widgets/collection_queue_actions.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
@@ -287,8 +293,22 @@ List<List<ContextMenuAction>> trackOptionMenuGroups(
   void copy(String text) => copyTrackText(root, text);
 
   return [
+    if (look(songsStreamProvider))
+      [
+        ContextMenuAction(
+          icon: Icons.play_arrow_rounded,
+          label: l10n.trackMetadataPlay,
+          kind: MenuKind.play,
+          onSelected: () {
+            onAction?.call(SuggestionAction.played);
+            unawaited(playCatalogSong(root, ref, track));
+          },
+        ),
+        ...trackListQueueActions(root, ref, () async => [track]),
+      ],
     [
-      if (qualityVariantAction == QualityVariantMenuAction.playLocal)
+      if (qualityVariantAction == QualityVariantMenuAction.playLocal &&
+          !look(songsStreamProvider))
         ContextMenuAction(
           icon: Icons.play_arrow_rounded,
           label: l10n.trackMetadataPlay,
@@ -511,6 +531,15 @@ class _TrackOptionsSheet extends ConsumerWidget {
             pairedClient.server.supports(LinkHostFeatures.downloads)
         ? pairedClient
         : null;
+    // Its file when it has one, else over the internet.
+    final streams = ref.watch(songsStreamProvider);
+    final queueActions = streams
+        ? trackListQueueActions(
+            Navigator.of(context, rootNavigator: true).context,
+            ref,
+            () async => [track],
+          )
+        : const <ContextMenuAction>[];
 
     if (context.isMornye) {
       final l10n = context.l10n;
@@ -544,8 +573,26 @@ class _TrackOptionsSheet extends ConsumerWidget {
           ),
         ],
         groups: [
+          if (streams)
+            [
+              MornyeMenuAction(
+                icon: CupertinoIcons.play,
+                label: l10n.trackMetadataPlay,
+                onPressed: () => _play(context, ref),
+              ),
+              for (final action in queueActions)
+                MornyeMenuAction(
+                  icon: mornyeIconFor(action.icon),
+                  label: action.label,
+                  onPressed: () {
+                    Navigator.pop(context);
+                    action.onSelected?.call();
+                  },
+                ),
+            ],
           [
-            if (qualityVariantAction == QualityVariantMenuAction.playLocal)
+            if (!streams &&
+                qualityVariantAction == QualityVariantMenuAction.playLocal)
               MornyeMenuAction(
                 icon: CupertinoIcons.play,
                 label: l10n.trackMetadataPlay,
@@ -628,8 +675,28 @@ class _TrackOptionsSheet extends ConsumerWidget {
       child: AppIcon(Icons.music_note, color: colorScheme.onSurfaceVariant),
     );
     final groups = <List<Widget>>[
+      if (streams)
+        [
+          SettingsItem(
+            icon: Icons.play_arrow_rounded,
+            title: context.l10n.trackMetadataPlay,
+            showChevron: false,
+            onTap: () => _play(context, ref),
+          ),
+          for (final action in queueActions)
+            SettingsItem(
+              icon: action.icon,
+              title: action.label,
+              showChevron: false,
+              onTap: () {
+                Navigator.pop(context);
+                action.onSelected?.call();
+              },
+            ),
+        ],
       [
-        if (qualityVariantAction == QualityVariantMenuAction.playLocal)
+        if (!streams &&
+            qualityVariantAction == QualityVariantMenuAction.playLocal)
           SettingsItem(
             icon: Icons.play_arrow_rounded,
             title: context.l10n.trackMetadataPlay,
@@ -940,6 +1007,13 @@ class _TrackOptionsSheet extends ConsumerWidget {
     Navigator.pop(context);
     onAction?.call(SuggestionAction.opened);
     await navigateToTrackAlbum(navigationContext, track);
+  }
+
+  void _play(BuildContext context, WidgetRef ref) {
+    final root = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    onAction?.call(SuggestionAction.played);
+    unawaited(playCatalogSong(root, ref, track));
   }
 
   Future<void> _playLocal(BuildContext context, WidgetRef ref) async {

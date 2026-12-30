@@ -2,8 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/preview_player_provider.dart';
-import 'package:mornye/widgets/preview_button.dart' show SongPreview;
 import 'package:mornye/widgets/search_sleeves/sleeve_button.dart'
     show SleeveAction;
 
@@ -17,10 +15,11 @@ class FeedSong {
     required this.current,
     required this.playing,
     required this.press,
-    this.preview,
+    this.play,
+    this.tapPlays = false,
   });
 
-  /// What its one button does.
+  /// How its download stands, and what [press] does about it.
   final SleeveAction action;
   final bool owned;
 
@@ -29,15 +28,43 @@ class FeedSong {
   final bool playing;
   final VoidCallback press;
 
-  /// What can be heard of a song that is not here yet.
-  final SongPreview? preview;
+  /// Plays or pauses a song that is not here yet over the internet; null
+  /// where it cannot, and for one that is here.
+  final VoidCallback? play;
 
-  /// Its preview is on its way, playing or paused.
-  bool get heard => preview != null && preview!.status != PreviewStatus.idle;
+  /// Whether a press on the song does [play], and its download is left to its
+  /// menu; else a press downloads it and its button does [play].
+  final bool tapPlays;
 
-  /// A press on the song itself; null where only its menu is left.
-  VoidCallback? get tap => owned ? press : preview?.press;
+  bool get _taps => tapPlays && play != null;
+
+  /// A press on the song itself; null while it comes in, when only its menu
+  /// is left.
+  VoidCallback? get tap => _taps
+      ? play
+      : action.busy
+      ? null
+      : press;
+
+  FeedSongButton get _playButton =>
+      (action: playing ? SleeveAction.pause : SleeveAction.play, press: play!);
+
+  /// The button beside the song: what a press on the song does not do. A
+  /// download under way can always be stopped there, or tried again. Null
+  /// when there is none.
+  FeedSongButton? get button => action != SleeveAction.get || play == null
+      ? (action: action, press: press)
+      : _taps
+      ? null
+      : _playButton;
+
+  /// The one large button of a picture.
+  FeedSongButton get main =>
+      _taps ? _playButton : button ?? (action: action, press: press);
 }
+
+/// What a button of a song shows and does.
+typedef FeedSongButton = ({SleeveAction action, VoidCallback press});
 
 /// What the pieces of the page ask of the screen that shows them.
 abstract interface class FeedHost {
@@ -51,6 +78,11 @@ abstract interface class FeedHost {
 
   /// The page behind [mood], in the [color] its tile has.
   void openMood(BuildContext context, ExploreItem mood, {Color? color});
+
+  /// Plays [songs] from the first, over the internet if need be. The pages
+  /// offer it in the place of [takeAll] while songs stream as they are
+  /// tapped.
+  void playAll(BuildContext context, WidgetRef ref, List<ExploreItem> songs);
 
   /// Downloads those of [songs] that are not here yet, once asked. [title] is
   /// what the list is called.

@@ -1,0 +1,445 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/services.dart';
+import 'package:mornye/models/extension.dart';
+import 'package:mornye/models/settings.dart';
+import 'package:mornye/services/connectivity_monitor.dart';
+import 'package:mornye/services/playable_media.dart';
+import 'package:mornye/services/platform_bridge.dart';
+import 'package:mornye/services/streaming/song_stream.dart';
+import 'package:mornye/services/streaming/song_stream_request.dart';
+import 'package:mornye/utils/logger.dart';
+
+final _log = AppLogger('SongStreams');
+
+/// The settings and extensions a song is asked for with.
+typedef SongStreamContext = ({AppSettings settings, ExtensionState extensions});
+
+/// The quality option and the extension wanted for one song. An empty
+/// quality is the first an extension offers, its best one; without a provider
+/// the order of downloads decides.
+typedef SongStreamChoice = ({String quality, String? provider});
+
+/// Finds where songs stream from: one question per song however many ask,
+/// answers kept while they work, and a source that just failed asked last.
+class SongStreamResolver {
+  SongStreamResolver({
+    Future<Map<String, dynamic>> Function(
+          Map<String, dynamic> request,
+          String requestId,
+        )
+        ask =
+        _askBackend,
+    Future<void> Function(String requestId) cancel =
+        PlatformBridge.cancelExtensionRequest,
+    Future<bool> Function() isOffline = _deviceOffline,
+    bool? isIOS,
+    DateTime Function()? now,
+  }) : _ask = ask,
+       _cancel = cancel,
+       _isOffline = isOffline,
+       isIOS = isIOS ?? Platform.isIOS,
+       _now = now ?? DateTime.now;
+
+  /// The one the app plays with.
+  static final instance = SongStreamResolver();
+
+  /// Answers are kept this long when the extension does not say how long
+  /// they work.
+  static const unknownLife = Duration(minutes: 20);
+
+  /// How long before its expiry an answer is asked for again.
+  static const expiryMargin = Duration(minutes: 1);
+
+  /// How long a source that failed is passed over.
+  static const cooldown = Duration(seconds: 60);
+
+  static const _keptAnswers = 64;
+
+  final Future<Map<String, dynamic>> Function(
+    Map<String, dynamic> request,
+    String requestId,
+  )
+  _ask;
+  final Future<void> Function(String requestId) _cancel;
+  final Future<bool> Function() _isOffline;
+  final DateTime Function() _now;
+
+  /// Which containers the player opens ([songStreamContainers]).
+  final bool isIOS;
+
+  /// Whether a cast device plays, which takes no playlists.
+  bool casting = false;
+
+  /// The quality and extension for a song, asked each time one is resolved.
+  FutureOr<SongStreamChoice> Function(PlayableMedia media) choose = (_) =>
+      (quality: '', provider: null);
+
+  Future<SongStreamContext> Function()? _context;
+  final _answers = <String, ({SongStream stream, DateTime until})>{};
+  final _flights = <String, _Flight>{};
+  final _refused = <String>{};
+  final _cooling = <String, DateTime>{};
+
+  /// Songs are asked for with what [context] reads, until the returned
+  /// function runs or another one connects.
+  void Function() connect(Future<SongStreamContext> Function() context) {
+    _context = context;
+    return () {
+      if (identical(_context, context)) _context = null;
+    };
+  }
+
+  /// Where [media] streams from. The same song asked for twice waits for one
+  /// answer. [owner] is who waits: [release] with it gives up. [refresh]
+  /// takes no kept answer. Throws [SongStreamException].
+  Future<SongStream> resolve(
+    PlayableMedia media, {
+    required Object owner,
+    bool refresh = false,
+  }) async {
+    final lookup = _Lookup(media, owner);
+    _lookups.add(lookup);
+    try {
+      return await _resolve(lookup, refresh: refresh);
+    } finally {
+      _lookups.remove(lookup);
+    }
+  }
+
+  final _lookups = <_Lookup>{};
+
+  Future<SongStream> _resolve(_Lookup lookup, {required bool refresh}) async {
+    final media = lookup.media;
+    final (request, key) = await _request(media);
+    lookup.check();
+    final force = refresh || _refused.contains(key);
+    if (!force) {
+      final kept = _kept(key);
+      if (kept != null) return kept;
+    }
+    return _join(key, lookup, force: force, request: request);
+  }
+
+  /// The address of [media] once its host refused [refused]: from the same
+  /// extension in the same quality, as only that is the same file.
+  Future<SongStream> renew(PlayableMedia media, SongStream refused) async {
+    final lookup = _Lookup(media, refused);
+    _lookups.add(lookup);
+    try {
+      final (request, _) = await _request(
+        media,
+        only: refused.provider,
+        quality: refused.quality,
+      );
+      lookup.check();
+      final fresh = await _join(
+        'renew ${refused.provider} ${refused.quality} ${media.source}',
+        lookup,
+        force: true,
+        keep: false,
+        request: request,
+      );
+      // Another song entry waiting on the refused address gets the new one.
+      for (final entry in _answers.entries.toList()) {
+        if (identical(entry.value.stream, refused)) _keep(entry.key, fresh);
+      }
+      return fresh;
+    } finally {
+      _lookups.remove(lookup);
+    }
+  }
+
+  Future<(SongStreamRequest, String)> _request(
+    PlayableMedia media, {
+    String? only,
+    String? quality,
+  }) async {
+    final read = _context;
+    if (read == null) {
+      throw const SongStreamException(
+        SongStreamFailure.other,
+        message: 'Open the app to stream this song.',
+      );
+    }
+    final (:settings, :extensions) = await read();
+    final choice = quality != null
+        ? (quality: quality, provider: only)
+        : await choose(media);
+    SongStreamRequest? build(Set<String> resting) => SongStreamRequest.of(
+      media,
+      settings: settings,
+      extensions: extensions,
+      containers: songStreamContainers(isIOS: isIOS, casting: casting),
+      quality: choice.quality,
+      provider: choice.provider,
+      only: only != null,
+      resting: resting,
+    );
+    // Kept answers belong to the usual order, whatever rests now.
+    final usual = build(const {});
+    if (usual == null) {
+      throw const SongStreamException(SongStreamFailure.noProvider);
+    }
+    final key = [
+      media.source,
+      choice.quality,
+      usual.providers.join(','),
+      if (casting) 'cast',
+    ].join('\n');
+    final resting = _resting();
+    return (
+      resting.isEmpty || only != null ? usual : build(resting) ?? usual,
+      key,
+    );
+  }
+
+  Set<String> _resting() {
+    final now = _now();
+    _cooling.removeWhere((_, until) => !until.isAfter(now));
+    return _cooling.keys.toSet();
+  }
+
+  SongStream? _kept(String key) {
+    final kept = _answers[key];
+    if (kept == null) return null;
+    if (!kept.until.isAfter(_now())) {
+      _answers.remove(key);
+      return null;
+    }
+    // The songs played last are kept longest.
+    _answers
+      ..remove(key)
+      ..[key] = kept;
+    return kept.stream;
+  }
+
+  void _keep(String key, SongStream stream) {
+    final until =
+        stream.expiresAt?.subtract(expiryMargin) ?? _now().add(unknownLife);
+    _answers.remove(key);
+    if (!until.isAfter(_now())) return;
+    _answers[key] = (stream: stream, until: until);
+    if (_answers.length > _keptAnswers) _answers.remove(_answers.keys.first);
+  }
+
+  Future<SongStream> _join(
+    String key,
+    _Lookup lookup, {
+    required bool force,
+    required SongStreamRequest request,
+    bool keep = true,
+  }) {
+    var flight = _flights[key];
+    // An answer that may come from the extension's own cache is no use to
+    // someone who had it refused.
+    if (flight == null || (force && !flight.force)) {
+      flight = _Flight(
+        PlatformBridge.newStreamRequestId(request.service),
+        force: force,
+      );
+      _flights[key] = flight;
+      unawaited(_fly(key, flight, request, keep: keep));
+    }
+    flight.lookups.add(lookup);
+    lookup.flight = flight;
+    return flight.answer.future;
+  }
+
+  Future<void> _fly(
+    String key,
+    _Flight flight,
+    SongStreamRequest request, {
+    required bool keep,
+  }) async {
+    SongStream? stream;
+    SongStreamException? failure;
+    try {
+      final reply = await _ask({
+        ...request.fields,
+        if (flight.force) 'stream_force_refresh': true,
+      }, flight.requestId);
+      if (reply['success'] != true) {
+        throw SongStreamException.fromReply(reply);
+      }
+      stream = SongStream.fromReply(reply, now: _now());
+    } on SongStreamException catch (error) {
+      failure = error;
+    } on MissingPluginException {
+      // The backend needs the app open; only playback runs without it.
+      failure = const SongStreamException(
+        SongStreamFailure.other,
+        message: 'Open the app to stream this song.',
+      );
+    } on PlatformException catch (error) {
+      final message = error.message ?? '';
+      failure = SongStreamException(
+        SongStreamFailure.of(error.code, message),
+        message: message,
+      );
+    } catch (error) {
+      failure = SongStreamException(
+        SongStreamFailure.of('', '$error'),
+        message: '$error',
+      );
+    }
+    if (identical(_flights[key], flight)) _flights.remove(key);
+    if (flight.answer.isCompleted) return;
+    if (stream != null) {
+      _refused.remove(key);
+      _rest(stream.attempts, except: stream.provider);
+      if (keep) _keep(key, stream);
+      flight.answer.complete(stream);
+      return;
+    }
+    var error = failure!;
+    if (error.failure == SongStreamFailure.other && await _isOffline()) {
+      error = SongStreamException(
+        SongStreamFailure.offline,
+        message: error.message,
+        provider: error.provider,
+        attempts: error.attempts,
+      );
+    }
+    if (error.failure != SongStreamFailure.offline) {
+      _rest(error.attempts);
+      if (error.failure.isOfSource) _cool(error.provider);
+    }
+    _log.w(
+      'No stream (${error.failure.name}) from '
+      '${error.provider.isEmpty ? 'any source' : error.provider}: '
+      '${error.message}',
+    );
+    if (!flight.answer.isCompleted) flight.answer.completeError(error);
+  }
+
+  void _rest(List<SongStreamAttempt> attempts, {String? except}) {
+    for (final attempt in attempts) {
+      if (attempt.provider != except && attempt.failure.isOfSource) {
+        _cool(attempt.provider);
+      }
+    }
+  }
+
+  void _cool(String provider) {
+    if (provider.isNotEmpty) _cooling[provider] = _now().add(cooldown);
+  }
+
+  /// [stream] did not play: it is not answered again, its extension is
+  /// passed over for a while, and the song is looked up afresh next time.
+  void reject(SongStream stream) {
+    for (final key in _answers.keys.toList()) {
+      if (!identical(_answers[key]!.stream, stream)) continue;
+      _answers.remove(key);
+      _refused.add(key);
+    }
+    _cool(stream.provider);
+  }
+
+  /// Nobody waits for the lookups of the owners [test] picks any more. One
+  /// that no other owner waits for either is cancelled.
+  void release(bool Function(Object owner, PlayableMedia media) test) {
+    const error = SongStreamException(SongStreamFailure.cancelled);
+    for (final lookup in _lookups.toList()) {
+      if (lookup.released || !test(lookup.owner, lookup.media)) continue;
+      lookup.released = true;
+      final flight = lookup.flight;
+      if (flight == null || flight.answer.isCompleted) continue;
+      flight.lookups.remove(lookup);
+      if (flight.lookups.isNotEmpty) continue;
+      _flights.removeWhere((_, other) => identical(other, flight));
+      flight.answer.completeError(error);
+      unawaited(
+        _cancel(flight.requestId).catchError((Object error) {
+          _log.w('Could not cancel a stream lookup: $error');
+        }),
+      );
+    }
+  }
+
+  static const _ahead = Object();
+
+  /// Looks up [songs], the next ones to play, so they start at once. Songs
+  /// asked for ahead before and not named now are given up. A song that is
+  /// not found then is asked for again when it plays; while every source it
+  /// has rests, it is only asked for then.
+  void prepare(List<PlayableMedia> songs) {
+    final wanted = {for (final song in songs) song.source};
+    release(
+      (owner, media) =>
+          identical(owner, _ahead) && !wanted.contains(media.source),
+    );
+    final asked = {
+      for (final lookup in _lookups)
+        if (identical(lookup.owner, _ahead) && !lookup.released)
+          lookup.media.source,
+    };
+    for (final song in songs) {
+      if (asked.add(song.source)) unawaited(_prepare(song));
+    }
+  }
+
+  Future<void> _prepare(PlayableMedia song) async {
+    final lookup = _Lookup(song, _ahead);
+    _lookups.add(lookup);
+    try {
+      final (request, key) = await _request(song);
+      if (lookup.released ||
+          _kept(key) != null ||
+          _resting().contains(request.service)) {
+        return;
+      }
+      await _join(key, lookup, force: _refused.contains(key), request: request);
+    } on SongStreamException {
+      // Playing the song asks again, and reports it.
+    } catch (error) {
+      _log.w('Could not look up the next song: $error');
+    } finally {
+      _lookups.remove(lookup);
+    }
+  }
+
+  static Future<Map<String, dynamic>> _askBackend(
+    Map<String, dynamic> request,
+    String requestId,
+  ) => PlatformBridge.resolveStreamByStrategy(request, requestId: requestId);
+
+  static Future<bool> _deviceOffline() async {
+    try {
+      final results = await ConnectivityMonitor.instance.check();
+      return results.isNotEmpty &&
+          results.every((result) => result == ConnectivityResult.none);
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+/// Someone waiting for the address of [media].
+class _Lookup {
+  _Lookup(this.media, this.owner);
+
+  final PlayableMedia media;
+  final Object owner;
+  _Flight? flight;
+  bool released = false;
+
+  void check() {
+    if (released) throw const SongStreamException(SongStreamFailure.cancelled);
+  }
+}
+
+/// One question on its way to the extensions.
+class _Flight {
+  _Flight(this.requestId, {required this.force}) {
+    // Everyone waiting can have given up before the answer comes.
+    answer.future.ignore();
+  }
+
+  final String requestId;
+  final bool force;
+  final lookups = <_Lookup>{};
+  final answer = Completer<SongStream>();
+}

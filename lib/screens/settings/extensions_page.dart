@@ -26,6 +26,7 @@ import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/error_card.dart';
+import 'package:mornye/widgets/included_extensions.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -204,6 +205,8 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
                   }).toList(),
                 ),
               ),
+
+            const SliverToBoxAdapter(child: IncludedExtensions()),
 
             // The form's push button carries the warning as its note.
             if (MornyeSettingsForm.of(context))

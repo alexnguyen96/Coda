@@ -1035,6 +1035,18 @@
   "@historyFilterSingles": {
     "description": "Filter chip - show singles only"
   },
+  "libraryAddCollection": "Add to Library",
+  "@libraryAddCollection": { "description": "Button and menu action on the page of an online album or playlist that keeps it in the person's Library without downloading its songs" },
+  "libraryRemoveCollection": "Remove from Library",
+  "@libraryRemoveCollection": { "description": "Menu action on the page of an online album or playlist that was added to the Library; downloaded songs keep their files" },
+  "libraryAdded": "{name} is in your Library",
+  "@libraryAdded": { "description": "Message once an online album or playlist was added to the Library", "placeholders": { "name": { "type": "String" } } },
+  "libraryRemoved": "{name} is no longer in your Library",
+  "@libraryRemoved": { "description": "Message once an online album or playlist was taken out of the Library", "placeholders": { "name": { "type": "String" } } },
+  "libraryAddFailed": "This could not be added to your Library",
+  "@libraryAddFailed": { "description": "Message when an online album or playlist could not be stored in the Library" },
+  "librarySavedAlbums": "Saved Albums",
+  "@librarySavedAlbums": { "description": "Heading over the online albums in the Library, which the person added without necessarily downloading their songs" },
   "libraryRecentlyAdded": "Recently Added",
   "libraryAddedThisMonth": "This Month",
   "@libraryAddedThisMonth": { "description": "Recently Added heading over the albums added in the past month" },
@@ -2232,6 +2244,8 @@
   "@setupAppFolderNotAllowed": {
     "description": "Error when the folder picked on iOS is inside the app's own storage where files cannot be saved"
   },
+  "setupStreamAndDownload": "Stream music, or download it to keep",
+  "@setupStreamAndDownload": { "description": "Line under the app's name when it is set up on a phone or tablet" },
   "setupDownloadInFlac": "Download music in lossless and Hi-Res quality",
   "@setupDownloadInFlac": {
     "description": "App tagline in setup"
@@ -2375,18 +2389,6 @@
   "dialogDownload": "Download",
   "@dialogDownload": {
     "description": "Confirm button in Download All dialog"
-  },
-  "previewPlay": "Play preview",
-  "@previewPlay": {
-    "description": "Tooltip for the button that plays a short track preview snippet"
-  },
-  "previewStop": "Stop preview",
-  "@previewStop": {
-    "description": "Tooltip for the button that stops the playing track preview snippet"
-  },
-  "previewUnavailable": "Preview unavailable",
-  "@previewUnavailable": {
-    "description": "Snackbar shown when a track preview snippet cannot be played"
   },
   "dialogDiscard": "Discard",
   "@dialogDiscard": {
@@ -4160,6 +4162,10 @@
   "@extensionsNoExtensionsSubtitle": {
     "description": "Empty state subtitle"
   },
+  "extensionsIncludedSection": "Included with the App",
+  "@extensionsIncludedSection": { "description": "Section header over extensions that come with the app and were removed, so they can be installed again" },
+  "extensionsIncludedSubtitle": "Tap to install again",
+  "@extensionsIncludedSubtitle": { "description": "Under the name of an included extension that was removed" },
   "extensionsInstallButton": "Install Extension",
   "@extensionsInstallButton": {
     "description": "Button to install extension from file"
@@ -4381,6 +4387,48 @@
   "@downloadAutoConvertOpusSubtitle": {
     "description": "Opus automatic conversion option description"
   },
+  "sectionOnlineSongs": "Online Songs",
+  "@sectionOnlineSongs": { "description": "Settings section about songs found online: whether a tap streams or downloads them, and the streaming quality" },
+  "songTapMode": "Listening Mode",
+  "@songTapMode": { "description": "Setting that chooses between streaming and downloading songs found online" },
+  "songTapStream": "Streaming",
+  "@songTapStream": { "description": "Choice of the Listening Mode setting: a tap on an online song plays it over the internet" },
+  "songTapDownload": "Download",
+  "@songTapDownload": { "description": "Choice of the Listening Mode setting: a tap on an online song downloads it" },
+  "songTapStreamDescription": "A tap plays the song over the internet. Add an album or playlist to your Library to download it or its songs.",
+  "@songTapStreamDescription": { "description": "Description of the Listening Mode setting while Streaming is chosen" },
+  "songTapDownloadDescription": "A tap downloads the song. The play button beside it streams it, then the rest of the list.",
+  "@songTapDownloadDescription": { "description": "Description of the Listening Mode setting while Download is chosen" },
+  "streamQualityWifi": "Streaming Quality on Wi-Fi",
+  "@streamQualityWifi": { "description": "Setting for how good songs stream over Wi-Fi" },
+  "streamQualityMobile": "Streaming Quality on Mobile Data",
+  "@streamQualityMobile": { "description": "Setting for how good songs stream over a mobile connection" },
+  "streamQualityBest": "Best",
+  "@streamQualityBest": { "description": "Streaming quality choice: the best the source has" },
+  "streamQualityStandard": "Standard",
+  "@streamQualityStandard": { "description": "Streaming quality choice between Best and Data Saver" },
+  "streamQualitySaver": "Data Saver",
+  "@streamQualitySaver": { "description": "Streaming quality choice that uses the least data" },
+  "streamNoSource": "No enabled extension can stream songs. Install or enable one first.",
+  "@streamNoSource": { "description": "Message and settings note when songs cannot stream because no installed extension does it" },
+  "streamOpenExtensions": "Extensions",
+  "@streamOpenExtensions": { "description": "Button on the message that no extension can stream; opens the Extensions page" },
+  "streamTheSource": "The source",
+  "@streamTheSource": { "description": "Stands for the name of an extension in a message when it is not known, as in \"The source needs you to sign in\"" },
+  "streamNeedsVerification": "{source} needs a check in the browser before it can stream.",
+  "@streamNeedsVerification": { "description": "Message when an extension asks for its verification page before a song can stream", "placeholders": { "source": { "type": "String" } } },
+  "streamNeedsSignIn": "{source} needs you to sign in before it can stream.",
+  "@streamNeedsSignIn": { "description": "Message when an extension asks for an account before a song can stream", "placeholders": { "source": { "type": "String" } } },
+  "streamRateLimited": "{source} is limiting requests. Try again in a moment.",
+  "@streamRateLimited": { "description": "Message when a source refuses a song because it was asked too often", "placeholders": { "source": { "type": "String" } } },
+  "streamNotFound": "No source has “{title}”.",
+  "@streamNotFound": { "description": "Message when no extension found a song to stream", "placeholders": { "title": { "type": "String" } } },
+  "streamOffline": "“{title}” cannot stream while you are offline.",
+  "@streamOffline": { "description": "Message when a song cannot stream because the device has no connection", "placeholders": { "title": { "type": "String" } } },
+  "streamFailed": "“{title}” could not be streamed.",
+  "@streamFailed": { "description": "Message when a song did not stream for a reason that is not known", "placeholders": { "title": { "type": "String" } } },
+  "streamSkipped": "Playing the next song.",
+  "@streamSkipped": { "description": "Follows the reason a song did not stream when the player went on to the next one" },
   "downloadAskBeforeDownload": "Ask Before Download",
   "@downloadAskBeforeDownload": {
     "description": "Setting - show quality picker"
@@ -13311,9 +13359,9 @@
       }
     }
   },
-  "suggestionOutcomesRecommendations": "Recommended for you: {percent}% of songs previewed, opened or saved",
+  "suggestionOutcomesRecommendations": "Recommended for you: {percent}% of songs played, opened or saved",
   "@suggestionOutcomesRecommendations": {
-    "description": "Share of songs shown in Home's Recommended for you that the listener previewed, opened the album of, downloaded or saved within a week",
+    "description": "Share of songs shown in Home's Recommended for you that the listener played, opened the album of, downloaded or saved within a week",
     "placeholders": {
       "percent": {
         "type": "int"

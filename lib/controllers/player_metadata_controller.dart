@@ -17,6 +17,7 @@ import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_draft.dart';
 import 'package:mornye/utils/lyrics_metadata_helper.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
+import 'package:mornye/utils/stream_source.dart';
 
 final _log = AppLogger('PlayerMetadata');
 
@@ -197,7 +198,14 @@ class PlayerMetadataController extends ChangeNotifier {
       (_item?.title.trim().isNotEmpty ?? false) &&
       (_item?.artist?.trim().isNotEmpty ?? false);
 
-  /// Displays fetched lyrics and embeds them in the original audio file.
+  /// Whether [source] has no file to read or write: an address, or a
+  /// catalog song that streams.
+  static bool _hasNoFile(String source) =>
+      isStreamSource(source) ||
+      const {'http', 'https'}.contains(Uri.tryParse(source)?.scheme);
+
+  /// Displays fetched lyrics and embeds them in the original audio file. A
+  /// catalog song that streams has none, so it only shows them.
   Future<void> searchOnline() async {
     final item = _item;
     if (_disposed ||
@@ -238,10 +246,13 @@ class PlayerMetadataController extends ChangeNotifier {
     } else if (parsed.isEmpty) {
       _onlineSearchMissed = true;
     } else {
+      if (isStreamSource(source)) {
+        _metadata = Map.unmodifiable({...?_metadata, 'lyrics': raw});
+      }
       _setFileLyrics(parsed, raw);
     }
     notifyListeners();
-    if (parsed.isEmpty) return;
+    if (parsed.isEmpty || isStreamSource(source)) return;
 
     _savingLyricsSources.add(source);
     try {
@@ -265,7 +276,13 @@ class PlayerMetadataController extends ChangeNotifier {
   PlayerLyricsEdit? beginLyricsEdit() {
     final item = _item;
     final source = this.source;
-    if (_disposed || _loading || item == null || source == null) return null;
+    if (_disposed ||
+        _loading ||
+        item == null ||
+        source == null ||
+        isStreamSource(source)) {
+      return null;
+    }
     return PlayerLyricsEdit._(
       item,
       source,
@@ -337,10 +354,7 @@ class PlayerMetadataController extends ChangeNotifier {
   bool get canSaveTranslations {
     final source = this.source;
     if (_disposed || _loading || _item == null || source == null) return false;
-    if (source.isEmpty ||
-        const {'http', 'https'}.contains(Uri.tryParse(source)?.scheme)) {
-      return false;
-    }
+    if (source.isEmpty || _hasNoFile(source)) return false;
     return _sidecar.canWrite(source) || _songFileTakesTranslations;
   }
 
@@ -372,7 +386,7 @@ class PlayerMetadataController extends ChangeNotifier {
     final generation = _generation;
     final raw = _lyricsRaw;
     final inLrcFile = _lyricsInLrcFile;
-    final embedded = _songFileTakesTranslations
+    final embedded = _songFileTakesTranslations && !isStreamSource(source)
         ? lyricsWithTranslations(
             raw,
             shown,
@@ -487,8 +501,14 @@ class PlayerMetadataController extends ChangeNotifier {
       _requestKey = key;
       _loadedPath = null;
     }
-    if (const {'http', 'https'}.contains(Uri.tryParse(source)?.scheme)) {
+    if (_hasNoFile(source)) {
       _loadedPath = source;
+      // The song's item changes as it starts; lyrics found meanwhile stay.
+      if (sameItem && _lyricsRaw.isNotEmpty) {
+        _metadata = Map.unmodifiable({..._fallback, 'lyrics': _lyricsRaw});
+        notifyListeners();
+        return;
+      }
       final pending = _replaceMetadata(_fallback);
       if (pending != null) await pending;
       return;
@@ -667,7 +687,7 @@ class PlayerMetadataController extends ChangeNotifier {
     final path = _metadataPath(source, resolved);
     if (_disposed ||
         path.isEmpty ||
-        const {'http', 'https'}.contains(Uri.tryParse(source)?.scheme) ||
+        _hasNoFile(source) ||
         (_requestKey == (item?.id, source, resolved) && _loadedPath == path)) {
       return fallback;
     }

@@ -868,7 +868,6 @@ void main() {
                 ...track('8').toJson(),
                 'coverUrl': cover,
                 'headerVideoUrl': cover,
-                'previewUrl': cover,
               },
             ],
           });
@@ -876,7 +875,6 @@ void main() {
           final expected = kept ? cover : null;
           expect(queued.coverUrl, expected, reason: cover);
           expect(queued.headerVideoUrl, expected, reason: cover);
-          expect(queued.previewUrl, expected, reason: cover);
         }
       },
     );

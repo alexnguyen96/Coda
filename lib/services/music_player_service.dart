@@ -31,6 +31,7 @@ import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_library_browser.dart';
 import 'package:mornye/services/sqlite_helpers.dart' show normalizeLookupText;
 import 'package:mornye/services/stream_gateway.dart';
+import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_normalization.dart';
 import 'package:mornye/services/playback_automation.dart';
@@ -71,6 +72,8 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/automix_effect_renderer.dart';
 import 'package:mornye/services/automix_status.dart';
 import 'package:mornye/services/music_haptics.dart';
+import 'package:mornye/utils/audio_format_utils.dart'
+    show normalizeAudioFormatValue;
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/playback_artwork.dart';
@@ -103,6 +106,7 @@ part 'music_player_failures.dart';
 part 'music_player_gapless.dart';
 part 'music_player_prefetch.dart';
 part 'music_player_previous_queue.dart';
+part 'music_player_songs.dart';
 
 final _log = AppLogger('MusicPlayer');
 
@@ -121,13 +125,17 @@ typedef PlaybackQueueLoader =
 void _rememberSourceFormat(
   PlaybackDeck deck,
   String path,
-  PlayableMedia media,
-) {
+  PlayableMedia media, {
+  String? codec,
+}) {
   final engine = deck is ClipPlaybackDeck ? deck.inner : deck;
   if (engine is Media3EngineDeck) {
     engine.rememberSourceFormat(
       path,
-      media.format ?? fileExtension(media.source),
+      codec ??
+          media.format ??
+          // The name of a catalog song says nothing of the file it streams.
+          fileExtension(media.isStreamed ? path : media.source),
     );
   }
 }
@@ -259,6 +267,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   late final _MusicPrefetch _prefetch = _MusicPrefetch(this);
   late final _MusicFormats _formats = _MusicFormats(this);
   late final _MusicFailures _failures = _MusicFailures(this);
+  late final _MusicSongs _songs = _MusicSongs(this);
   late final CueClipResolver _cue = CueClipResolver(
     _dependencies.parseCueSheet,
   );
@@ -2237,6 +2246,14 @@ class MusicPlayerHandler extends BaseAudioHandler
         _dependencies.sourceDeletionEvents.isDeleting(media.source)) {
       return null;
     }
+    if (media.isStreamed) {
+      final copy = await _songs.downloaded(media);
+      if (copy == null) return _songs.open(media);
+      // Its part of a sheet's file, or a file on a server, plays once the
+      // queue entry itself names it.
+      if (isCueVirtualPath(copy) || copy.startsWith('network://')) return null;
+      return copy.startsWith('content://') ? _resolveContentCopy(copy) : copy;
+    }
     if (media.source.startsWith('network://')) {
       try {
         final copy = await _dependencies.offlineCopy(media.source);
@@ -2263,6 +2280,8 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     if (media.originSource case final origin?) {
       if (!await fileExists(media.source)) {
+        // A download of a catalog song is gone, so the song streams again.
+        if (media.streamedAgain case final song?) return _songs.open(song);
         if (await _prefetch.lookup(origin) case final cached?) return cached;
         try {
           return await _dependencies.resolveNetworkSource(origin);
@@ -2287,6 +2306,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     final resolved = await _resolveContentCopy(media.source);
     if (resolved == null && media.originSource != null) {
+      if (media.streamedAgain case final song?) return _songs.open(song);
       try {
         return await _dependencies.resolveNetworkSource(media.originSource!);
       } catch (_) {}
@@ -2679,6 +2699,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// Ends the gateway streams of every item but [keep].
   void _releaseStreams({String? keep}) {
     final gateway = _dependencies.streamGateway;
+    _songs.release(all: keep == null);
     for (final id in _openStreams.toList()) {
       if (id == keep) continue;
       _openStreams.remove(id);
@@ -3482,6 +3503,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     unawaited(_autoplay.fill());
     final media = _media[index];
     _switchingGeneration = generation;
+    _songs.abandon(keep: media.id);
     await _cancelPreparation();
     await _serializeSourceChange(() async {
       final read = Object();
@@ -3535,8 +3557,12 @@ class MusicPlayerHandler extends BaseAudioHandler
     PlaybackClip? clip,
   }) async {
     final file = audio ?? media;
-    _rememberSourceFormat(_player, path, file);
-    if (_player case final ClipPlaybackDeck deck) deck.clip = clip;
+    _rememberSourceFormat(_player, path, file, codec: _songs.codecOf(path));
+    if (_player case final ClipPlaybackDeck deck) {
+      deck
+        ..clip = clip
+        ..expected = _songs.lengthOf(media, path);
+    }
     // AudioPlayer.play combines prepare/seek/resume without a cancellation
     // boundary. A late prepare from an old request could resume the wrong
     // source. Serialize preparation and recheck before making it audible.
@@ -3662,6 +3688,20 @@ class MusicPlayerHandler extends BaseAudioHandler
         }
       } catch (_) {
         // Keep the original source when a local lookup is unavailable.
+      }
+    } else if (media.isStreamed) {
+      final copy = await _songs.downloaded(media);
+      if (!_isCurrentPlayRequest(generation, media)) return;
+      if (copy != null) {
+        _relocateQueuedSource(media.source, copy, origin: media.source);
+        media = _media[_index];
+      }
+    } else if (media.streamedAgain != null) {
+      final song = await _songs.streamsAgain(media);
+      if (!_isCurrentPlayRequest(generation, media)) return;
+      if (song != null) {
+        _relocateQueuedSource(media.source, song.source);
+        media = _media[_index];
       }
     }
     if (!_isCurrentPlayRequest(generation, media)) return;
@@ -3814,15 +3854,12 @@ class MusicPlayerHandler extends BaseAudioHandler
       if (!_isCurrentPlayRequest(generation, media)) return;
       _reportPlaybackError(
         _player,
-        StateError('Audio file is unavailable'),
+        _songs.failureOf(media) ?? StateError('Audio file is unavailable'),
         StackTrace.current,
       );
       return;
     }
 
-    try {
-      await _runtime.exclusiveAudioHook?.call();
-    } catch (_) {}
     if (!_isCurrentPlayRequest(generation, media)) {
       if (playbackLease != null) {
         await PlatformBridge.closeContentUriPlaybackLease(playbackLease.token);
@@ -3938,6 +3975,9 @@ class MusicPlayerHandler extends BaseAudioHandler
           ? resolved
           : null;
       _failures.started(media, resolved);
+      _songs
+        ..release()
+        ..publishStream(media, resolved);
       await _cleanupPendingResolvedPaths();
       if (!_isCurrentPlayRequest(generation, media)) return;
       // Plain file paths were already published before loading. Re-publishing
@@ -4350,7 +4390,13 @@ class MusicPlayerHandler extends BaseAudioHandler
       await _playIndex(_index, recordHistory: false);
       return;
     }
-    if (_player.needsSourceReload) {
+    var lost = false;
+    if (_sourceReady && _songs.canLoseAddress) {
+      final generation = _playRequestGeneration;
+      lost = await _songs.lostAddress();
+      if (generation != _playRequestGeneration || _disposed) return;
+    }
+    if (_player.needsSourceReload || lost) {
       final generation = _playRequestGeneration;
       final index = _index;
       final position =
@@ -4891,10 +4937,13 @@ class MusicPlayerHandler extends BaseAudioHandler
     for (var i = 0; i < _media.length; i++) {
       final media = _media[i];
       if (media.source != previous) continue;
+      // An entry back at its origin has none.
+      final from = origin ?? media.originSource;
+      final kept = from == replacement ? null : from;
       _media[i] = PlayableMedia.fromJson({
         ...media.toJson(),
         'source': replacement,
-        'originSource': ?origin,
+        'originSource': kept,
       })!;
       final old = _queueItems[i];
       final next = old.copyWith(
@@ -4902,7 +4951,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           ...?old.extras,
           'source': replacement,
           'resolvedSource': null,
-          'originSource': ?origin,
+          'originSource': kept,
         },
       );
       _queueItems[i] = next;

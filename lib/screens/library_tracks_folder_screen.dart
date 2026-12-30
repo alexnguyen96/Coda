@@ -5,6 +5,8 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -93,7 +95,7 @@ import 'package:mornye/widgets/device_transfer_sheet.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/late_part.dart';
 import 'package:mornye/widgets/loaded_sliver_fade_in.dart';
-import 'package:mornye/widgets/preview_button.dart';
+import 'package:mornye/widgets/online_song_button.dart';
 import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
@@ -2008,7 +2010,8 @@ class _LibraryTracksFolderScreenState
   }
 }
 
-/// Plays [tracks] from [index]; [playlistId] names the playlist they are
+/// Plays [tracks] from [index], songs without a file over the internet where
+/// they can stream; [playlistId] names the playlist they are
 /// from, if any, for the sidebar to mark.
 Future<void> _playList(
   WidgetRef ref,
@@ -2021,7 +2024,11 @@ Future<void> _playList(
       playlistId,
       () => ref
           .read(playbackProvider.notifier)
-          .playTrackList(tracks, startIndex: index),
+          .playTrackList(
+            tracks,
+            startIndex: index,
+            stream: ref.read(songsStreamProvider),
+          ),
     );
 
 class _CollectionTrackTile extends ConsumerWidget {
@@ -2103,15 +2110,10 @@ class _CollectionTrackTile extends ConsumerWidget {
     final isCurrent = playback.isCurrent;
     final isPlaying = playback.isPlaying;
     final hasFile = isInHistory || isInLocalLibrary;
-    // Songs with a file queue as the selection bar queues them.
-    final queueSwipe = hasFile
-        ? mediaQueueSwipe(
-            ref,
-            () => resolveCollectionTrackFiles(
-              ref.read(playbackProvider.notifier),
-              [track],
-            ),
-          )
+    final streams = !hasFile && ref.watch(songsStreamProvider);
+    // Songs that can play queue as the selection bar queues them.
+    final queueSwipe = hasFile || streams
+        ? mediaQueueSwipe(ref, () => catalogQueueMedia(ref, [track]))
         : null;
     final VoidCallback play = isCurrent
         ? () =>
@@ -2180,11 +2182,8 @@ class _CollectionTrackTile extends ConsumerWidget {
           ],
         ],
       ),
-      columns: SongColumns.of(
-        context,
-        album: track.albumName,
-        time: track.duration > 0 ? formatClock(track.duration) : null,
-      ),
+      columns: SongColumns.of(context, album: track.albumName),
+      durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
       // The button reads its colours inside the row, which follow the fill
       // of the current track.
       trailing: hasFile
@@ -2221,12 +2220,13 @@ class _CollectionTrackTile extends ConsumerWidget {
                       );
               },
             )
-          // A song with no file yet can still be sampled.
-          : track.hasPreview
-          ? PreviewButton(track: track)
+          : streams
+          ? OnlineSongButton(track: track, saved: true, onPlay: play)
           : null,
       onTap: isSelectionMode
           ? onTap
+          : streams && ref.watch(songTapStreamsProvider)
+          ? play
           : mode == LibraryTracksFolderMode.wishlist
           ? () => _downloadTrack(context, ref)
           : hasFile

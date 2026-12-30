@@ -317,7 +317,6 @@ class CsvImportService {
       albumId: candidate.albumId,
       coverUrl: candidate.coverUrl,
       headerVideoUrl: candidate.headerVideoUrl,
-      previewUrl: candidate.previewUrl,
       isrc: candidate.isrc,
       duration: candidate.duration > 0 ? candidate.duration : track.duration,
       trackNumber: candidate.trackNumber,

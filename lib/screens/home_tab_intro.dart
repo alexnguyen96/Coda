@@ -2742,6 +2742,16 @@ class _HomeRecommendationTileState
   @override
   Widget build(BuildContext context) {
     final track = widget.track, size = widget.size;
+    void play() {
+      _acted(SuggestionAction.played);
+      unawaited(playCatalogSong(context, ref, track));
+    }
+
+    void download() {
+      _acted(SuggestionAction.downloaded);
+      downloadSingleTrack(context, ref, track);
+    }
+
     void showOptions({Offset? position, bool held = false}) =>
         TrackCollectionQuickActions.showTrackOptionsSheet(
           context,
@@ -2759,7 +2769,7 @@ class _HomeRecommendationTileState
         subtitle: track.artistName,
         explicit: track.isExplicit,
         semanticLabel:
-            '${context.l10n.dialogDownload}: '
+            '${ref.watch(songTapStreamsProvider) ? context.l10n.tooltipPlay : context.l10n.dialogDownload}: '
             '${track.name}, ${track.artistName}',
         cover: PlayerArtwork(
           artUri: track.coverUrl,
@@ -2767,17 +2777,14 @@ class _HomeRecommendationTileState
           cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
           iconSize: 32,
         ),
-        coverAction: PreviewButton(
+        coverAction: OnlineSongButton(
           track: track,
           size: 28,
-          dense: isDesktopPlatform,
           overArtwork: true,
-          onPreview: () => _acted(SuggestionAction.previewed),
+          onPlay: play,
+          onDownload: download,
         ),
-        onTap: () {
-          _acted(SuggestionAction.downloaded);
-          downloadSingleTrack(context, ref, track);
-        },
+        onTap: () => ref.read(songTapStreamsProvider) ? play() : download(),
         onLongPress: () => showOptions(held: true),
       ),
     );

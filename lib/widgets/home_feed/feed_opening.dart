@@ -124,22 +124,18 @@ class _FeedOpeningState extends ConsumerState<FeedOpening> {
       details: details,
       covers: [(context, side) => FeedArt(item: item, width: side)],
       tint: feedCoverOf(item),
-      onOpen: song == null
-          ? open
-          : song.owned
-          ? song.press
-          : () => host.menu(context, item),
-      onPlay: (_) => song == null ? open() : song.press(),
+      onOpen: song == null ? open : song.tap ?? () => host.menu(context, item),
+      onPlay: (_) => song == null ? open() : song.main.press(),
       onMenu: (context, position) =>
           host.menu(context, item, position: position),
       action: StageAction(
-        icon: song?.action.icon ?? Icons.arrow_forward_rounded,
+        icon: song?.main.action.icon ?? Icons.arrow_forward_rounded,
         label: song == null
             ? context.l10n.desktopMenuOpen
-            : feedActionLabel(context, song.action),
+            : feedActionLabel(context, song.main.action),
         color: tone.button,
         onColor: tone.onButton,
-        progress: song?.action.busy ?? false
+        progress: song?.main.action.busy ?? false
             ? host.watchProgress(ref, item)
             : null,
       ),

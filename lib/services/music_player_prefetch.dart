@@ -3,7 +3,8 @@ part of 'music_player_service.dart';
 /// Keeps whole local copies of the network songs around the one playing:
 /// the next two in the order the queue plays, then the current one for
 /// replays. The copies download once the current song has played a few
-/// seconds, so they never compete with its start.
+/// seconds, so they never compete with its start. The addresses of the next
+/// catalog songs are found then too.
 class _MusicPrefetch {
   _MusicPrefetch(this.handler);
 
@@ -30,21 +31,57 @@ class _MusicPrefetch {
         '${handler._index}:${handler._repeatMode.name}';
     if (key == _key) return;
     _key = key;
+    final revision = ++_revision;
     final cache = _cache;
-    if (cache != null) unawaited(_update(cache, ++_revision));
+    if (cache != null) unawaited(_update(cache, revision));
+    unawaited(_prepareSongs(revision));
   }
 
-  /// The songs to keep, most needed first. Repeat all wraps to the start of
-  /// the queue, except in shuffle mode, where the next pass opens with a
-  /// random song.
+  /// Finds the addresses of the next catalog songs, but for one the user
+  /// has downloaded meanwhile: its queue entry then names the file.
+  Future<void> _prepareSongs(int revision) async {
+    final songs = <PlayableMedia>[];
+    for (final media in _next(handler._runtime.streamsAhead)) {
+      if (!media.isStreamed) {
+        final song = await handler._songs.streamsAgain(media);
+        if (revision != _revision || handler._disposed) return;
+        if (song == null) continue;
+        handler._relocateQueuedSource(media.source, song.source);
+        songs.add(song);
+        continue;
+      }
+      final copy = await handler._songs.downloaded(media);
+      if (revision != _revision || handler._disposed) return;
+      if (copy == null) {
+        songs.add(media);
+      } else {
+        handler._relocateQueuedSource(media.source, copy, origin: media.source);
+      }
+    }
+    handler._songs.prepareAhead(songs);
+  }
+
+  /// The songs to keep, most needed first.
   List<PlayableMedia> _wanted() {
+    final index = handler._index;
+    return index < 0 || index >= handler._media.length
+        ? const []
+        : [..._next(ahead), handler._media[index]];
+  }
+
+  /// The [count] songs that play after the current one. Repeat all wraps to
+  /// the start of the queue, except in shuffle mode, where the next pass
+  /// opens with a random song.
+  List<PlayableMedia> _next(int count) {
     final media = handler._media;
     final index = handler._index;
-    if (index < 0 || index >= media.length) return const [];
-    final current = media[index];
-    if (handler._repeatMode == AudioServiceRepeatMode.one) return [current];
+    if (index < 0 ||
+        index >= media.length ||
+        handler._repeatMode == AudioServiceRepeatMode.one) {
+      return const [];
+    }
     final next = <PlayableMedia>[];
-    for (var step = 1; step <= ahead && step < media.length; step++) {
+    for (var step = 1; step <= count && step < media.length; step++) {
       var i = index + step;
       if (i >= media.length) {
         if (handler._repeatMode != AudioServiceRepeatMode.all ||
@@ -55,7 +92,7 @@ class _MusicPrefetch {
       }
       next.add(media[i]);
     }
-    return [...next, current];
+    return next;
   }
 
   Future<void> _update(NetworkPlaybackCache cache, int revision) async {
@@ -141,5 +178,6 @@ class _MusicPrefetch {
     _key = null;
     _revision++;
     _cache?.want(const <String>[]);
+    handler._songs.prepareAhead(const []);
   }
 }

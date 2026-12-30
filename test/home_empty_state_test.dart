@@ -32,12 +32,10 @@ import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/home_feed/feed_preview.dart';
-import 'package:mornye/widgets/preview_button.dart';
 
 import 'support/fixed_settings.dart';
+import 'support/tooltip_finder.dart';
 
 const _title = 'Nothing here yet';
 
@@ -301,7 +299,6 @@ void main() {
               artistName: 'Example artist',
               albumName: 'Album',
               duration: 200,
-              previewUrl: 'https://example.test/preview.mp3',
             ),
             Track(
               id: 'two',
@@ -319,19 +316,8 @@ void main() {
       expect(find.text(_title), findsNothing);
       expect(find.text('Example song'), findsOneWidget);
       expect(find.text('Example artist'), findsOneWidget);
-      // Only a song with a preview offers one.
-      if (mornye) {
-        expect(find.byType(PreviewButton), findsNWidgets(2));
-        expect(
-          find.descendant(
-            of: find.byType(PreviewButton),
-            matching: find.byType(AppIconButton),
-          ),
-          findsOneWidget,
-        );
-      } else {
-        expect(find.byType(FeedPreviewMark), findsOneWidget);
-      }
+      // A tap streams it, so nothing offers its download.
+      expect(findByTooltip('Download'), findsNothing);
     });
   }
 

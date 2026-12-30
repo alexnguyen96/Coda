@@ -379,7 +379,6 @@ void main() {
         id: 'edited',
         albumName: 'Edited album',
         coverUrl: 'https://example.com/edited.jpg',
-        previewUrl: 'https://example.com/edited.mp3',
         source: 'example.edited',
       );
       candidates[0] = edited;

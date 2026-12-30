@@ -211,6 +211,15 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   libraryArtistPictures: json['libraryArtistPictures'] as bool? ?? false,
   librarySongTap:
       json['librarySongTap'] as String? ?? AppSettings.librarySongTapPlay,
+  songTapMode: json['songTapMode'] == null
+      ? AppSettings.songTapStream
+      : songTapModeFromJson(json['songTapMode']),
+  streamQualityWifi: json['streamQualityWifi'] == null
+      ? AppSettings.streamQualityBest
+      : streamQualityWifiFromJson(json['streamQualityWifi']),
+  streamQualityMobile: json['streamQualityMobile'] == null
+      ? AppSettings.streamQualityStandard
+      : streamQualityMobileFromJson(json['streamQualityMobile']),
   askQualityBeforeDownload: json['askQualityBeforeDownload'] as bool? ?? true,
   enableLogging: json['enableLogging'] as bool? ?? false,
   useExtensionProviders: json['useExtensionProviders'] as bool? ?? true,
@@ -509,6 +518,9 @@ Map<String, dynamic> _$AppSettingsToJson(
   'swipeToQueue': instance.swipeToQueue,
   'libraryArtistPictures': instance.libraryArtistPictures,
   'librarySongTap': instance.librarySongTap,
+  'songTapMode': instance.songTapMode,
+  'streamQualityWifi': instance.streamQualityWifi,
+  'streamQualityMobile': instance.streamQualityMobile,
   'askQualityBeforeDownload': instance.askQualityBeforeDownload,
   'enableLogging': instance.enableLogging,
   'useExtensionProviders': instance.useExtensionProviders,

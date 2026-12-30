@@ -84,7 +84,6 @@ class TrackTableRow {
     this.durationText,
     this.leading,
     this.titleTrailing,
-    this.titleEnd,
     this.trailing,
     this.pinned,
     this.playback,
@@ -123,10 +122,6 @@ class TrackTableRow {
 
   /// Badges after the title, such as Explicit or In Library.
   final Widget? titleTrailing;
-
-  /// A button at the end of the title column, such as a preview, so it
-  /// lines up from row to row whatever the title's length.
-  final Widget? titleEnd;
 
   /// Row actions at the end of the row, such as the options button. They show
   /// on hover, selection, keyboard focus or while the row is current.
@@ -2058,12 +2053,7 @@ class _TrackTableRowViewState extends State<_TrackTableRowView> {
             indicator,
             const SizedBox(width: 10),
           ],
-          if (row.titleEnd case final end?) ...[
-            Expanded(child: Row(children: titleWithBadges)),
-            const SizedBox(width: 6),
-            end,
-          ] else
-            ...titleWithBadges,
+          ...titleWithBadges,
         ],
       ),
       TrackTableColumn.artist => plain(row.displayArtist),
@@ -2466,16 +2456,7 @@ class _AlbumRowViewState extends State<_AlbumRowView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            if (row.titleEnd case final end?) ...[
-              Expanded(child: Row(children: titleLine)),
-              const SizedBox(width: 6),
-              end,
-            ] else
-              ...titleLine,
-          ],
-        ),
+        Row(children: [...titleLine]),
         if (widget.artist != null)
           Text(
             widget.artist!,

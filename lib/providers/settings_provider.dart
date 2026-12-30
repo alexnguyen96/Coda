@@ -1348,6 +1348,17 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setAlbumTrackTime(AlbumTrackTime mode) =>
       _commit(state.copyWith(albumTrackTime: mode));
 
+  void setSongTapMode(String mode) =>
+      _commit(state.copyWith(songTapMode: songTapModeFromJson(mode)));
+
+  void setStreamQualityWifi(String quality) => _commit(
+    state.copyWith(streamQualityWifi: streamQualityWifiFromJson(quality)),
+  );
+
+  void setStreamQualityMobile(String quality) => _commit(
+    state.copyWith(streamQualityMobile: streamQualityMobileFromJson(quality)),
+  );
+
   void setLibrarySongTap(String mode) => _commit(
     state.copyWith(
       librarySongTap: mode == AppSettings.librarySongTapPlay

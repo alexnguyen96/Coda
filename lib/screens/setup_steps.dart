@@ -124,7 +124,9 @@ extension _SetupScreenSteps on _SetupScreenState {
                   ),
                   SizedBox(height: subtitleGap),
                   Text(
-                    context.l10n.setupDownloadInFlac,
+                    isDesktopPlatform
+                        ? context.l10n.setupDownloadInFlac
+                        : context.l10n.setupStreamAndDownload,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: colorScheme.onSurfaceVariant,

@@ -41,7 +41,6 @@ void main() {
     albumId: 'album-1',
     albumArtist: 'Artist, Guest',
     duration: 180,
-    previewUrl: 'https://example.test/preview',
   );
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));

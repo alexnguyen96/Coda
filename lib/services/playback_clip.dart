@@ -217,7 +217,13 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
   /// whole source.
   PlaybackClip? clip;
 
+  /// How long each source loaded or queued from now on plays, for one whose
+  /// engine may measure it wrong: AVPlayer counts the parts of a fragmented
+  /// MP4 twice and stays silent through the second half, which this ends.
+  Duration? expected;
+
   PlaybackClip? _active;
+  Duration? _expected;
   ({PlaybackClip clip, void Function() onStarted})? _queued;
   final _subscriptions = <StreamSubscription<dynamic>>[];
   final _states = StreamController<PlaybackDeckState>.broadcast(sync: true);
@@ -276,12 +282,14 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
     final deck = inner;
     if (!canQueueNextSource || deck is! QueuedPlaybackDeck) return false;
     final revision = ++_queueRevision;
+    final expected = this.expected;
     return deck.queueNextSource(
       source,
       volume: volume,
       onStarted: () {
         if (_disposed || revision != _queueRevision) return;
         _active = null;
+        _expected = expected;
         _fileDuration = null;
         _revision++;
         onStarted();
@@ -376,6 +384,7 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
     final revision = ++_loadRevision;
     final clip = this.clip;
     _active = clip;
+    _expected = expected;
     _fileDuration = null;
     _remember(clip?.start);
     await load();
@@ -472,10 +481,21 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
   @override
   Future<Duration?> getDuration() async {
     final duration = await inner.getDuration();
+    _checkLength(duration);
     final clip = _active;
     if (clip == null) return duration;
     if (duration != null && duration > Duration.zero) _fileDuration = duration;
     return clip.lengthIn(_fileDuration);
+  }
+
+  /// Ends the source at its expected length when the engine measured it
+  /// about twice as long.
+  void _checkLength(Duration? measured) {
+    final expected = _expected;
+    if (measured == null || expected == null || _active != null) return;
+    if (measured > expected * 1.9 && measured < expected * 2.1) {
+      _active = PlaybackClip(end: expected);
+    }
   }
 
   void _stateChanged(PlaybackDeckState state) {
@@ -485,6 +505,7 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
   }
 
   void _durationChanged(Duration duration) {
+    _checkLength(duration);
     final clip = _active;
     if (clip == null) {
       _durations.add(duration);

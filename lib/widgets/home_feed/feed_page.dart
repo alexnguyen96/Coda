@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/explore_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -326,6 +327,12 @@ class _FeedPageState extends ConsumerState<FeedPage> {
           : _countOf(context, block, loading: loading),
       action: songs == null || songs.length < 2
           ? null
+          : ref.watch(songTapStreamsProvider)
+          ? HeroMainButton(
+              icon: Icons.play_arrow_rounded,
+              label: context.l10n.tooltipPlay,
+              onPressed: () => widget.host.playAll(context, ref, songs),
+            )
           : HeroMainButton(
               icon: Icons.download_rounded,
               label: context.l10n.downloadAllCount(songs.length),

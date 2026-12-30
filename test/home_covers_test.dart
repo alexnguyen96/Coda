@@ -51,7 +51,6 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
 import 'package:mornye/widgets/desktop/desktop_window.dart';
-import 'package:mornye/widgets/home_feed/feed_preview.dart';
 import 'package:mornye/widgets/home_stage/cover_kick.dart';
 import 'package:mornye/widgets/home_stage/home_stage.dart';
 import 'package:mornye/widgets/progress_wave.dart';
@@ -394,7 +393,6 @@ Future<_Home> _open(
                 artistName: 'Artist',
                 albumName: 'Album',
                 duration: 100,
-                previewUrl: 'https://example.com/preview.mp3',
               ),
           ],
         ),
@@ -1137,7 +1135,6 @@ void main() {
       tester,
     ) async {
       await _open(tester, content: const _Content(everything: true));
-      expect(find.byType(FeedPreviewMark), findsOneWidget);
       await _rightClick(tester, find.text('Recommended song'));
       expect(find.byKey(const ValueKey('song-menu')), findsOneWidget);
       expect(tester.takeException(), isNull);

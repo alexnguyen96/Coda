@@ -19,58 +19,29 @@ double? songColumnsWidth(BuildContext context) {
   };
 }
 
-/// What a song's row on a tablet says between its title and its button: its
-/// album, or its quality on an album's page, and its length.
+/// What a song's row on a tablet says between its title and its length: its
+/// album, or its quality on an album's page.
 class SongColumns extends StatelessWidget {
-  const SongColumns._({
-    required this.detail,
-    required this.detailWidth,
-    required this.time,
-  });
+  const SongColumns._({required this.detail, required this.detailWidth});
 
   /// Null where the rows have no columns; see [songColumnsWidth].
-  static Widget? of(
-    BuildContext context, {
-    String? album,
-    String? quality,
-    String? time,
-  }) {
+  static Widget? of(BuildContext context, {String? album, String? quality}) {
     final width = songColumnsWidth(context);
-    if (width == null) return null;
     final detail = album ?? quality;
-    final shown = detail != null && width >= _detailFrom;
-    if (!shown && time == null) return null;
+    if (width == null || detail == null || width < _detailFrom) return null;
     return SongColumns._(
-      detail: shown ? detail : null,
+      detail: detail,
       detailWidth: album == null ? 104 : width * 0.26,
-      time: time,
     );
   }
 
   /// The narrowest list whose titles have room beside a second column.
   static const _detailFrom = 500.0;
 
-  final String? detail;
+  final String detail;
   final double detailWidth;
-  final String? time;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (detail case final detail?)
-        SizedBox(width: detailWidth, child: Text(detail)),
-      if (time case final time?)
-        SizedBox(
-          width: MediaQuery.textScalerOf(context).scale(48),
-          child: Text(
-            time,
-            textAlign: TextAlign.end,
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      SizedBox(width: detailWidth, child: Text(detail));
 }

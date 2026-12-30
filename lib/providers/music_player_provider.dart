@@ -8,6 +8,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_stream_provider.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/history_row_mapper.dart';
 import 'package:mornye/services/library_database.dart';
@@ -20,9 +21,11 @@ import 'package:mornye/utils/artist_utils.dart';
 export 'package:mornye/services/playable_media.dart'
     show playableFromHistory, playableFromLocal;
 
-final musicPlayerRuntimeProvider = Provider<MusicPlayerRuntime>(
-  (ref) => musicPlayerRuntime,
-);
+final musicPlayerRuntimeProvider = Provider<MusicPlayerRuntime>((ref) {
+  // Its queue can hold songs that stream.
+  ref.watch(songStreamsProvider);
+  return musicPlayerRuntime;
+});
 
 /// The device that plays in this one's place, or null while this one plays.
 /// The app root overrides it with Mornye Link's paired desktop.
@@ -226,6 +229,15 @@ final playbackPlayingProvider = Provider<bool>((ref) {
   );
 });
 
+/// Whether the player is on [track], a song found online. By its names, as
+/// the song can come from a file as well as from any catalog.
+bool playerIsOn(MediaItem? item, Track track) {
+  String norm(String? text) => (text ?? '').toLowerCase().trim();
+  return item != null &&
+      norm(item.title) == norm(track.name) &&
+      norm(item.artist) == norm(track.artistName);
+}
+
 final playbackLoadingProvider = Provider<bool>((ref) {
   return ref.watch(
     playbackStateProvider.select((state) {
@@ -352,9 +364,12 @@ class CurrentTrackIdentity {
     this.matchKey = '',
   });
 
+  /// [catalog] is the catalog song the item streams, or did before its
+  /// download played.
   factory CurrentTrackIdentity.of({
     required String mediaId,
     UnifiedLibraryItem? record,
+    CatalogTrackKey? catalog,
   }) {
     final history = record?.historyItem;
     final local = record?.localItem;
@@ -365,11 +380,20 @@ class CurrentTrackIdentity {
           history?.spotifyId,
         ))
           HistoryRowMapper.normalizeSpotifyId(id),
+        if (catalog != null && catalog.id.isNotEmpty)
+          HistoryRowMapper.normalizeSpotifyId(catalog.id),
       },
-      isrc: HistoryDatabase.normalizeIsrc(history?.isrc ?? local?.isrc),
-      matchKey: record == null
-          ? ''
-          : HistoryDatabase.matchKeyFor(record.trackName, record.artistName),
+      isrc: catalog != null && catalog.isrc.isNotEmpty
+          ? catalog.isrc
+          : HistoryDatabase.normalizeIsrc(history?.isrc ?? local?.isrc),
+      matchKey:
+          catalog?.matchKey ??
+          (record == null
+              ? ''
+              : HistoryDatabase.matchKeyFor(
+                  record.trackName,
+                  record.artistName,
+                )),
     );
   }
 
@@ -377,7 +401,8 @@ class CurrentTrackIdentity {
   /// rows. Library playlists store these for downloaded and local tracks.
   final Set<String> recordIds;
 
-  /// The catalog ids the file was downloaded as, normalized.
+  /// The catalog ids the file was downloaded as or the song streams by,
+  /// normalized.
   final Set<String> catalogIds;
   final String isrc;
   final String matchKey;
@@ -420,11 +445,13 @@ final currentTrackIdentityProvider =
         currentMediaItemProvider.select((state) {
           final item = state.value;
           if (item == null) return null;
+          final catalog = catalogTrackOf(item);
           return (
             id: item.id,
             source: item.extras?['source']?.toString() ?? '',
             title: item.title,
             artist: item.artist ?? '',
+            catalog: catalog == null ? null : catalogTrackKey(catalog),
           );
         }),
       );
@@ -436,7 +463,11 @@ final currentTrackIdentityProvider =
         title: current.title,
         artist: current.artist,
       );
-      return CurrentTrackIdentity.of(mediaId: current.id, record: record);
+      return CurrentTrackIdentity.of(
+        mediaId: current.id,
+        record: record,
+        catalog: current.catalog,
+      );
     });
 
 /// Transport state for one catalog track row. Rows stay unmarked while the

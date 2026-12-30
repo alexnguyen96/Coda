@@ -365,7 +365,6 @@ class ListeningShelves {
               plays: row.plays,
               catalogId: known?.id,
               isrc: known?.isrc,
-              preview: known?.preview,
               seconds: known?.seconds ?? 0,
               explicit: known?.explicit ?? false,
             );

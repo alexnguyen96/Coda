@@ -16,7 +16,7 @@ import 'package:mornye/providers/home_recommendations_provider.dart';
 import 'package:mornye/providers/home_top_picks_provider.dart';
 import 'package:mornye/providers/library_mixes_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/preview_player_provider.dart';
+import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/recent_access_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
@@ -31,7 +31,6 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/home_feed/feed_page.dart';
 import 'package:mornye/widgets/home_feed/feed_picks.dart';
 import 'package:mornye/widgets/home_feed/feed_podium.dart';
-import 'package:mornye/widgets/home_feed/feed_preview.dart';
 import 'package:mornye/widgets/home_feed/feed_songs.dart';
 import 'package:mornye/widgets/home_feed/feed_wall.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,14 +38,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fixed_settings.dart';
 import 'support/tooltip_finder.dart';
 
-Track _song(String name, {bool preview = true}) => Track(
+Track _song(String name) => Track(
   id: name,
   name: name,
   artistName: 'By $name',
   albumName: 'Album',
   duration: 200,
   coverUrl: 'https://example.com/$name.jpg',
-  previewUrl: preview ? 'https://example.com/$name.mp3' : null,
 );
 
 List<Track> _list(String name, int count) => [
@@ -97,6 +95,19 @@ class _Explore extends ExploreNotifier {
 class _History extends DownloadHistoryNotifier {
   @override
   DownloadHistoryState build() => DownloadHistoryState();
+
+  @override
+  Future<DownloadHistoryItem?> getBySpotifyIdAsync(String spotifyId) async =>
+      null;
+
+  @override
+  Future<DownloadHistoryItem?> getByIsrcAsync(String isrc) async => null;
+
+  @override
+  Future<DownloadHistoryItem?> findByTrackAndArtistAsync(
+    String trackName,
+    String artistName,
+  ) async => null;
 
   @override
   Future<DownloadHistoryItem?> findExistingTrackAsync(
@@ -152,20 +163,23 @@ class _Queue extends DownloadQueueNotifier {
 }
 
 /// Plays without an audio engine.
-class _Preview extends PreviewPlayerController {
-  @override
-  PreviewPlayerState build() => const PreviewPlayerState();
+class _Playback extends PlaybackController {
+  /// Each list that played: its songs, and the one it began with.
+  final played = <({String from, String list})>[];
 
   @override
-  Future<void> toggle(String? url, {PreviewLinkRefresh? refresh}) async =>
-      state = state.isActiveUrl(url) && state.status == PreviewStatus.playing
-      ? state.copyWith(status: PreviewStatus.paused)
-      : PreviewPlayerState(
-          activeUrl: url,
-          status: PreviewStatus.playing,
-          position: const Duration(seconds: 6),
-          duration: const Duration(seconds: 30),
-        );
+  Future<void> playTrackList(
+    List<Track> tracks, {
+    int startIndex = 0,
+    String? startPath,
+    bool stream = false,
+  }) async {
+    expect(stream, isTrue);
+    played.add((
+      from: tracks[startIndex].name,
+      list: [for (final track in tracks) track.name].join(', '),
+    ));
+  }
 }
 
 class _Outcomes extends SuggestionOutcomes {
@@ -191,7 +205,7 @@ class _Outcomes extends SuggestionOutcomes {
 
 class _Home {
   final queue = _Queue();
-  final preview = _Preview();
+  final playback = _Playback();
   final outcomes = _Outcomes();
   final inSight = ValueNotifier(true);
 }
@@ -201,6 +215,7 @@ Future<_Home> _open(
   List<Track> daily, {
   Size size = const Size(393, 852),
   bool mornye = false,
+  bool downloads = false,
   double text = 1,
   Map<String, FutureOr<List<Track>>> genres = const {},
 }) async {
@@ -237,10 +252,13 @@ Future<_Home> _open(
         ),
         settingsProvider.overrideWith(
           () => FixedSettingsNotifier(
-            const AppSettings(
+            AppSettings(
               homeFeedProvider: AppSettings.homeFeedProviderOff,
               defaultService: 'example-a',
               askQualityBeforeDownload: false,
+              songTapMode: downloads
+                  ? AppSettings.songTapDownload
+                  : AppSettings.songTapStream,
             ),
           ),
         ),
@@ -253,7 +271,7 @@ Future<_Home> _open(
           ref.onDispose(runtime.dispose);
           return runtime;
         }),
-        previewPlayerProvider.overrideWith(() => home.preview),
+        playbackProvider.overrideWith(() => home.playback),
         downloadQueueProvider.overrideWith(() => home.queue),
         downloadHistoryProvider.overrideWith(_History.new),
         downloadHistoryBatchExistsProvider.overrideWith(
@@ -346,8 +364,8 @@ Future<void> _reach(WidgetTester tester, Finder target) async {
 Finder _rowOf(String song) =>
     find.ancestor(of: find.text(song), matching: find.byType(FeedSongRow));
 
-Finder _downloadOf(String song) =>
-    find.descendant(of: _rowOf(song), matching: findByTooltip('Download'));
+Finder _buttonOf(String song, String label) =>
+    find.descendant(of: _rowOf(song), matching: findByTooltip(label));
 
 void main() {
   group('the columns', () {
@@ -400,7 +418,7 @@ void main() {
     });
   });
 
-  testWidgets('a press lets a song be heard, its button downloads it', (
+  testWidgets('a press plays the song and the rest of the list', (
     tester,
   ) async {
     final home = await _open(tester, _list('Song', 4));
@@ -413,49 +431,52 @@ void main() {
 
     await tester.tap(find.text('Song 2'));
     await _settle(tester);
-    expect(home.preview.state.activeUrl, 'https://example.com/Song 2.mp3');
-    expect(home.outcomes.acted, [('Song 2', SuggestionAction.previewed)]);
+    expect(home.playback.played, [
+      (from: 'Song 2', list: 'Song 1, Song 2, Song 3, Song 4'),
+    ]);
+    expect(home.outcomes.acted, [('Song 2', SuggestionAction.played)]);
     expect(home.queue.added, isEmpty);
 
-    // Again, and it is quiet.
-    await tester.tap(find.text('Song 2'));
-    await _settle(tester);
-    expect(home.preview.state.status, PreviewStatus.paused);
-
-    await tester.tap(_downloadOf('Song 3'));
-    await _settle(tester);
-    expect(home.queue.added, ['Song 3']);
-    expect(home.outcomes.acted.last, ('Song 3', SuggestionAction.downloaded));
-
+    // Its download is in its menu only.
+    expect(findByTooltip('Download'), findsNothing);
     await tester.longPress(find.text('Song 4'));
     await _settle(tester);
     expect(find.text('Wishlist'), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _leave(tester);
   });
 
-  testWidgets('a song without a preview opens its menu', (tester) async {
-    final home = await _open(tester, [
-      _song('Song 1'),
-      _song('Quiet', preview: false),
-    ]);
-    expect(find.byType(FeedPreviewMark), findsOneWidget);
-    await tester.tap(find.text('Quiet'));
+  testWidgets('with downloads chosen a press downloads, the button plays', (
+    tester,
+  ) async {
+    final home = await _open(tester, _list('Song', 4), downloads: true);
+    await tester.tap(find.text('Song 2'));
     await _settle(tester);
-    expect(find.text('Wishlist'), findsOneWidget);
-    expect(home.preview.state.activeUrl, isNull);
+    expect(home.queue.added, ['Song 2']);
+    expect(home.outcomes.acted, [('Song 2', SuggestionAction.downloaded)]);
+    expect(home.playback.played, isEmpty);
+
+    await tester.tap(_buttonOf('Song 3', 'Play'));
+    await _settle(tester);
+    expect(home.playback.played, [
+      (from: 'Song 3', list: 'Song 1, Song 2, Song 3, Song 4'),
+    ]);
+    expect(home.outcomes.acted.last, ('Song 3', SuggestionAction.played));
+    expect(home.queue.added, ['Song 2']);
+    expect(tester.takeException(), isNull);
     await _leave(tester);
   });
 
   testWidgets('a song downloaded here stays until Home is out of sight', (
     tester,
   ) async {
-    final home = await _open(tester, _list('Song', 4));
+    final home = await _open(tester, _list('Song', 4), downloads: true);
     final daily = ProviderScope.containerOf(
       tester.element(find.byType(HomeTab)),
     ).read(_daily.notifier);
     final place = tester.getTopLeft(find.text('Song 3'));
-    await tester.tap(_downloadOf('Song 2'));
+    await tester.tap(find.text('Song 2'));
     await _settle(tester);
     daily.drop({'Song 2'});
     await _settle(tester);
@@ -532,7 +553,9 @@ void main() {
     // Learning hears of the day's songs only.
     await tester.tap(find.text('Jazz 2').first);
     await _settle(tester);
-    expect(home.preview.state.activeUrl, 'https://example.com/Jazz 2.mp3');
+    expect(home.playback.played, [
+      (from: 'Jazz 2', list: 'Jazz 1, Jazz 2, Jazz 3'),
+    ]);
     expect(home.outcomes.acted, isEmpty);
     expect(tester.takeException(), isNull);
     await _leave(tester);
@@ -542,6 +565,7 @@ void main() {
     final home = await _open(
       tester,
       _list('Song', 2),
+      downloads: true,
       genres: {'rock': _list('Rock', 9), 'jazz': _list('Jazz', 3)},
     );
     await _openPage(tester);

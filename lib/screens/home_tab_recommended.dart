@@ -101,6 +101,14 @@ class _RecommendedHost implements FeedHost {
   );
 
   @override
+  void playAll(BuildContext context, WidgetRef ref, List<ExploreItem> songs) =>
+      unawaited(
+        playCatalogList(context, ref, [
+          for (final song in songs) _songs[song]!.track,
+        ]),
+      );
+
+  @override
   void takeAll(
     BuildContext context,
     WidgetRef ref,
@@ -131,14 +139,6 @@ class _RecommendedHost implements FeedHost {
       );
     }
     final state = _watchFeedSong(context, ref, batch, item);
-    final preview = state.owned
-        ? null
-        : PreviewButton.follow(
-            context,
-            ref,
-            track,
-            onPreview: () => _acted(song, SuggestionAction.previewed),
-          );
     return FeedSong(
       action: state.action,
       owned: state.owned,
@@ -150,7 +150,13 @@ class _RecommendedHost implements FeedHost {
               state.press();
             }
           : state.press,
-      preview: preview,
+      play: state.play == null
+          ? null
+          : () {
+              if (!state.current) _acted(song, SuggestionAction.played);
+              state.play!();
+            },
+      tapPlays: state.tapPlays,
     );
   }
 

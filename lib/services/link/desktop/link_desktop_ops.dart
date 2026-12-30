@@ -574,7 +574,7 @@ class LinkDesktopOps {
       try {
         // Its files are the device's own: a path here would name one of ours.
         final track = Map<String, dynamic>.from(json as Map);
-        for (final key in const ['coverUrl', 'headerVideoUrl', 'previewUrl']) {
+        for (final key in const ['coverUrl', 'headerVideoUrl']) {
           track[key] = linkSyncRemoteArtwork(track[key]);
         }
         parsed.add(Track.fromJson(track));

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart' show AppSettings;
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/utils/audio_conversion_utils.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
@@ -96,6 +97,7 @@ class _DownloadSettingsPageState extends ConsumerState<DownloadSettingsPage> {
 
   /// Every part in one list, as in Mornye and on a TV.
   List<Widget> _allSlivers() => [
+    ..._onlineSongSlivers(),
     ...settingsSectionSlivers(
       title: context.l10n.sectionService,
       connected: true,
@@ -179,6 +181,7 @@ class _DownloadSettingsPageState extends ConsumerState<DownloadSettingsPage> {
     final options = qualityOptions;
     final ask = settings.askQualityBeforeDownload;
     return [
+      ..._onlineSongSlivers(),
       ...settingsSectionSlivers(
         title: context.l10n.sectionService,
         connected: true,
@@ -302,6 +305,34 @@ class _DownloadSettingsPageState extends ConsumerState<DownloadSettingsPage> {
       ],
     ),
   ];
+
+  /// Whether songs found online stream or download, and how they stream.
+  List<Widget> _onlineSongSlivers() {
+    if (!ref.watch(songsStreamProvider)) return const [];
+    return settingsSectionSlivers(
+      title: context.l10n.sectionOnlineSongs,
+      connected: true,
+      children: [
+        _SongTapRow(
+          settings: settings,
+          canStream: _extensionState.streamProviders().isNotEmpty,
+          onChanged: _notifier.setSongTapMode,
+        ),
+        _StreamQualityRow(
+          icon: Icons.wifi,
+          title: context.l10n.streamQualityWifi,
+          selected: settings.streamQualityWifi,
+          onChanged: _notifier.setStreamQualityWifi,
+        ),
+        _StreamQualityRow(
+          icon: Icons.signal_cellular_alt,
+          title: context.l10n.streamQualityMobile,
+          selected: settings.streamQualityMobile,
+          onChanged: _notifier.setStreamQualityMobile,
+        ),
+      ],
+    );
+  }
 
   Widget _serviceRow() => _ServiceSelector(
     currentService: settings.defaultService,

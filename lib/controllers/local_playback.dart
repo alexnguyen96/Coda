@@ -5,6 +5,7 @@ import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 
@@ -12,7 +13,8 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 /// file already exists on disk.
 ///
 /// With [queue], the album or playlist holding [track] at [queueIndex], a
-/// local hit plays the whole list from there, skipping songs with no file.
+/// local hit plays the whole list from there, skipping songs with no file
+/// unless songs can stream.
 ///
 /// Returns true when playback started (or when an error was surfaced to the
 /// user), so callers can skip enqueueing a download; returns false when no
@@ -34,7 +36,12 @@ Future<bool> playLocalIfAvailable(
       queue[queueIndex].id == track.id;
   Future<void> playQueue(String path) => ref
       .read(playbackProvider.notifier)
-      .playTrackList(queue!, startIndex: queueIndex, startPath: path);
+      .playTrackList(
+        queue!,
+        startIndex: queueIndex,
+        startPath: path,
+        stream: ref.read(songsStreamProvider),
+      );
 
   try {
     DownloadHistoryItem? historyItem = await historyNotifier

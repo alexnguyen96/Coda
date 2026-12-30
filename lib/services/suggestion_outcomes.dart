@@ -30,7 +30,7 @@ const _pendingLimit = 500;
 /// value by index, so new values go last.
 enum SuggestionAction {
   opened,
-  previewed,
+  played,
   downloaded,
   wishlisted,
   loved,

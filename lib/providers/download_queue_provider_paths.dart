@@ -863,24 +863,6 @@ extension DownloadQueuePaths on DownloadQueueNotifier {
     };
   }
 
-  String _knownProviderTrackId(Track track, String provider) {
-    final normalizedProvider = provider.trim().toLowerCase();
-    final normalizedSource = track.source?.trim().toLowerCase() ?? '';
-    final rawId = track.id.trim();
-    if (rawId.isEmpty) return '';
-
-    if (normalizedSource == normalizedProvider && normalizedSource.isNotEmpty) {
-      final separator = rawId.indexOf(':');
-      return separator >= 0 && separator + 1 < rawId.length
-          ? rawId.substring(separator + 1)
-          : rawId;
-    }
-
-    final separator = rawId.indexOf(':');
-    if (separator > 0 &&
-        rawId.substring(0, separator).toLowerCase() == normalizedProvider) {
-      return rawId.substring(separator + 1);
-    }
-    return '';
-  }
+  String _knownProviderTrackId(Track track, String provider) =>
+      knownProviderTrackId(track, provider);
 }

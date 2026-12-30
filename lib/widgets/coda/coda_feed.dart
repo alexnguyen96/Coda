@@ -21,6 +21,7 @@ import 'package:mornye/widgets/home_feed/feed_tone.dart' show feedCoverOf;
 import 'package:mornye/widgets/now_playing_indicator.dart';
 import 'package:mornye/widgets/search_sleeves/sleeve_button.dart'
     show SleeveAction;
+import 'package:mornye/widgets/song_length.dart';
 
 /// The form a section of a feed takes in Coda.
 enum CodaFeedForm { banners, songs, artists, covers, moods }
@@ -287,14 +288,14 @@ Widget _songButton(
   ExploreItem item,
   List<ExploreItem> among,
 ) {
-  final song = host.watchSong(context, ref, item, among);
+  final (:action, :press) = host.watchSong(context, ref, item, among).main;
   return CodaRoundButton(
-    icon: song.action.icon,
-    label: '${feedActionLabel(context, song.action)}, ${item.name}',
-    progress: song.action == SleeveAction.loading
+    icon: action.icon,
+    label: '${feedActionLabel(context, action)}, ${item.name}',
+    progress: action == SleeveAction.loading
         ? host.watchProgress(ref, item)
         : null,
-    onPressed: song.press,
+    onPressed: press,
   );
 }
 
@@ -348,8 +349,8 @@ class _SongColumns extends StatelessWidget {
   );
 }
 
-/// The line of a song: a press on it plays it or lets it be heard, its
-/// button brings it here, and the dots open its menu.
+/// The line of a song: a press on it plays it or brings it here, its button
+/// does the other, and the dots open its menu.
 class CodaFeedSong extends ConsumerWidget {
   const CodaFeedSong({
     super.key,
@@ -370,8 +371,10 @@ class CodaFeedSong extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final song = host.watchSong(context, ref, item, among);
-    final loading = song.action == SleeveAction.loading;
-    final label = feedActionLabel(context, song.action);
+    final button = song.button;
+    final (:action, :press) = button ?? song.main;
+    final loading = action == SleeveAction.loading;
+    final label = feedActionLabel(context, action);
     return Builder(
       builder: (row) => CodaListRow(
         number: number,
@@ -408,21 +411,25 @@ class CodaFeedSong extends ConsumerWidget {
               icon: CupertinoIcons.stop_fill,
               label: '$label, ${item.name}',
               progress: host.watchProgress(ref, item),
-              onPressed: song.press,
+              onPressed: press,
             )
-          else if (!song.owned || song.action == SleeveAction.retry)
+          else if (button != null &&
+              (!song.owned || action == SleeveAction.retry))
             AppIconButton(
               tooltip: '$label, ${item.name}',
               color: scheme.primary,
               iconSize: 21,
-              icon: AppIcon(switch (song.action) {
+              icon: AppIcon(switch (action) {
                 SleeveAction.get => CupertinoIcons.cloud_download,
                 SleeveAction.waiting => CupertinoIcons.clock,
                 SleeveAction.retry => CupertinoIcons.arrow_clockwise,
+                SleeveAction.play => CupertinoIcons.play_circle,
+                SleeveAction.pause => CupertinoIcons.pause_circle,
                 final action => action.icon,
               }),
-              onPressed: song.press,
+              onPressed: press,
             ),
+          SongLength.seconds(item.durationMs ~/ 1000),
           Builder(
             builder: (button) => AppIconButton(
               tooltip: MaterialLocalizations.of(context).moreButtonTooltip,

@@ -158,7 +158,6 @@ bool _largeItems(List<DownloadItem> items) {
         (track.coverUrl?.length ?? 0) +
         (track.headerVideoUrl?.length ?? 0) +
         (track.isrc?.length ?? 0) +
-        (track.previewUrl?.length ?? 0) +
         (track.releaseDate?.length ?? 0) +
         (track.deezerId?.length ?? 0) +
         (track.source?.length ?? 0) +

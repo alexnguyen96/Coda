@@ -20,6 +20,7 @@ import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/routes/mornye_zoom_route.dart';
+import 'package:mornye/screens/saved_albums_screen.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/album_gap_fill_sheet.dart';
 import 'package:mornye/widgets/album_related_shelves.dart'
@@ -1621,6 +1622,12 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                           ),
                         ),
                       ),
+                    if (_query.isEmpty &&
+                        !restHidden &&
+                        widget.artist == null &&
+                        widget.page == MornyeLibraryPage.albums &&
+                        !isDesktopPlatform)
+                      const SliverToBoxAdapter(child: SavedAlbumsShelf()),
                     if (_query.isEmpty &&
                         !restHidden &&
                         widget.artist == null &&
