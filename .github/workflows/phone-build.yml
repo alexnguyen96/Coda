@@ -28,9 +28,14 @@ env:
 
 jobs:
   android:
-    name: Android app
+    name: Android app (${{ matrix.build }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # Two machines, as each build takes long and needs nothing of the other.
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [debug, release]
 
     steps:
       - name: Checkout repository
@@ -93,18 +98,20 @@ jobs:
 
       # The debug app has its own ID, so it installs beside a released Coda.
       - name: Build the debug app and run native unit tests
+        if: matrix.build == 'debug'
         run: |
           gradle -p android :app:assembleDebug :app:testDebugUnitTest --continue 2>&1 \
             | tee "$RUNNER_TEMP/build.log"
 
       - name: Name the failed native tests
-        if: failure()
+        if: failure() && matrix.build == 'debug'
         run: |
           reports="$(find build android -type d -path '*test-results/testDebugUnitTest' -print -quit)"
           if [[ -n "$reports" ]]; then python3 scripts/failed_tests.py "$reports"; fi
 
       # Signed with Gradle's test key, so it cannot replace a released Coda.
       - name: Build the release app
+        if: matrix.build == 'release'
         run: |
           bash scripts/build_android.sh --lite --target lib/main.dart 2>&1 \
             | tee "$RUNNER_TEMP/build.log"
@@ -127,7 +134,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coda-android-test
+          name: coda-android-test-${{ matrix.build }}
           if-no-files-found: warn
           retention-days: 14
           path: ${{ runner.temp }}/apps/
