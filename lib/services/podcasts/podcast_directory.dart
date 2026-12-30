@@ -181,27 +181,30 @@ class PodcastDirectory {
     );
   }
 
-  Future<Object?> _getJson(Uri url) async {
-    final http.Response response;
-    try {
-      response = await _client
-          .get(url, headers: const {'User-Agent': podcastUserAgent})
-          .timeout(const Duration(seconds: 15));
-    } on TimeoutException {
-      throw const PodcastDirectoryException(PodcastDirectoryError.timeout);
-    } on Exception {
-      throw const PodcastDirectoryException(PodcastDirectoryError.network);
-    }
-    if (response.statusCode != 200) {
-      throw PodcastDirectoryException(
-        PodcastDirectoryError.httpStatus,
-        status: response.statusCode,
-      );
-    }
-    try {
-      return jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
-    } on FormatException {
-      throw const PodcastDirectoryException(PodcastDirectoryError.badAnswer);
-    }
+  Future<Object?> _getJson(Uri url) => readDirectoryJson(_client, url);
+}
+
+/// The JSON answer of a public catalogue at [url].
+Future<Object?> readDirectoryJson(http.Client client, Uri url) async {
+  final http.Response response;
+  try {
+    response = await client
+        .get(url, headers: const {'User-Agent': podcastUserAgent})
+        .timeout(const Duration(seconds: 15));
+  } on TimeoutException {
+    throw const PodcastDirectoryException(PodcastDirectoryError.timeout);
+  } on Exception {
+    throw const PodcastDirectoryException(PodcastDirectoryError.network);
+  }
+  if (response.statusCode != 200) {
+    throw PodcastDirectoryException(
+      PodcastDirectoryError.httpStatus,
+      status: response.statusCode,
+    );
+  }
+  try {
+    return jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+  } on FormatException {
+    throw const PodcastDirectoryException(PodcastDirectoryError.badAnswer);
   }
 }

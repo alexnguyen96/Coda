@@ -517,9 +517,12 @@ PodcastFeed _readAtom(XmlElement feed, Uri feedUrl, String showId) {
   return PodcastFeed(show: show, episodes: _newestFirst(episodes));
 }
 
-/// Sorts by date, newest first; undated items keep their feed order after
-/// the dated ones.
+/// Sorts by date, newest first. Undated items come after the dated ones, by
+/// their numbers when all of them have one, else in their feed order.
 List<PodcastEpisode> _newestFirst(List<PodcastEpisode> episodes) {
+  final numbered = episodes.every(
+    (episode) => episode.published != null || episode.number != null,
+  );
   final indexed = [for (var i = 0; i < episodes.length; i++) (i, episodes[i])];
   indexed.sort((a, b) {
     final da = a.$2.published;
@@ -531,6 +534,11 @@ List<PodcastEpisode> _newestFirst(List<PodcastEpisode> episodes) {
       return -1;
     } else if (db != null) {
       return 1;
+    } else if (numbered) {
+      final season = (b.$2.season ?? 0).compareTo(a.$2.season ?? 0);
+      if (season != 0) return season;
+      final number = b.$2.number!.compareTo(a.$2.number!);
+      if (number != 0) return number;
     }
     return a.$1.compareTo(b.$1);
   });

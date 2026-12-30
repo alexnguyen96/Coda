@@ -9,6 +9,7 @@ import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/screens/audiobooks/audiobook_folders_screen.dart';
 import 'package:mornye/screens/audiobooks/audiobook_screen.dart';
+import 'package:mornye/screens/audiobooks/free_audiobooks_screen.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/corners.dart';
@@ -106,6 +107,9 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
 
   void _add() => unawaited(addAudiobookFolder(context, ref));
 
+  void _openFree() =>
+      pushPage<void>(context, (_) => const FreeAudiobooksScreen());
+
   Future<void> _showSort(BuildContext button) {
     final current = ref.read(audiobookSortProvider);
     final sorts = ref.read(audiobookSortProvider.notifier);
@@ -179,6 +183,11 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
         label: l10n.audiobookFolders,
         onSelected: _openFolders,
       ),
+      ContextMenuAction(
+        icon: Icons.public,
+        label: l10n.freeAudiobooks,
+        onSelected: _openFree,
+      ),
     ];
   }
 
@@ -237,20 +246,43 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
               ? NetworkDesktopNote(
                   message: context.l10n.audiobookEmptyTitle,
                   detail: context.l10n.audiobookEmptyMessage,
-                  action: NetworkDesktopCapsule(
-                    label: context.l10n.audiobookAddFolder,
-                    prominent: true,
-                    onPressed: _add,
+                  action: Wrap(
+                    spacing: context.tokens.gapSm,
+                    runSpacing: context.tokens.gapSm,
+                    children: [
+                      NetworkDesktopCapsule(
+                        label: context.l10n.audiobookAddFolder,
+                        prominent: true,
+                        onPressed: _add,
+                      ),
+                      NetworkDesktopCapsule(
+                        label: context.l10n.freeAudiobooks,
+                        onPressed: _openFree,
+                      ),
+                    ],
                   ),
                 )
               : EmptyState(
                   icon: audiobookIcon(mornye: context.isMornye),
                   title: context.l10n.audiobookEmptyTitle,
                   message: context.l10n.audiobookEmptyMessage,
-                  action: ExpressiveButton(
-                    onPressed: _add,
-                    icon: const AppIcon.adaptive(Icons.add),
-                    child: Text(context.l10n.audiobookAddFolder),
+                  action: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: context.tokens.gapSm,
+                    runSpacing: context.tokens.gapSm,
+                    children: [
+                      ExpressiveButton(
+                        onPressed: _add,
+                        icon: const AppIcon.adaptive(Icons.add),
+                        child: Text(context.l10n.audiobookAddFolder),
+                      ),
+                      ExpressiveButton(
+                        tonal: true,
+                        onPressed: _openFree,
+                        icon: const AppIcon.adaptive(Icons.public),
+                        child: Text(context.l10n.freeAudiobooks),
+                      ),
+                    ],
                   ),
                 ),
         ),

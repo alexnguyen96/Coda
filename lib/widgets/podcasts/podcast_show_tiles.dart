@@ -40,16 +40,25 @@ List<ProviderListenable<Object?>> podcastShowReads(String showId) => [
 
 /// A show found by a search or the chart: cover, title, author and genre.
 class PodcastShowRow extends StatelessWidget {
-  const PodcastShowRow({super.key, required this.result, this.rank});
+  const PodcastShowRow({
+    super.key,
+    required this.result,
+    this.rank,
+    this.onTap,
+  });
 
   final PodcastSearchResult result;
 
   /// The place in a chart, shown on a Mornye computer.
   final int? rank;
 
+  /// Replaces opening the show.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    void open() => openPodcastShow(context, result.feedUrl, known: result);
+    final open =
+        onTap ?? () => openPodcastShow(context, result.feedUrl, known: result);
     final details = [
       if (result.author.trim().isNotEmpty) result.author.trim(),
       if (result.genre case final genre? when genre.trim().isNotEmpty)

@@ -96,7 +96,7 @@ class PodcastEpisodeSliver extends StatelessWidget {
   final bool across;
 
   @override
-  Widget build(BuildContext context) => _podcastRows(
+  Widget build(BuildContext context) => podcastRowsSliver(
     context,
     count: views.length,
     across: across,
@@ -112,7 +112,7 @@ class PodcastEpisodeSliver extends StatelessWidget {
 
 /// A connected run of podcast rows. A Mornye computer keeps the Downloads
 /// page's gutter; elsewhere the Radio tab's columns.
-Widget _podcastRows(
+Widget podcastRowsSliver(
   BuildContext context, {
   required int count,
   required bool across,
@@ -165,7 +165,7 @@ class PodcastShowSliver extends StatelessWidget {
   final bool ranked;
 
   @override
-  Widget build(BuildContext context) => _podcastRows(
+  Widget build(BuildContext context) => podcastRowsSliver(
     context,
     count: results.length,
     across: true,

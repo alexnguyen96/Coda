@@ -13,6 +13,7 @@ abstract final class PageChoices {
   static const _radioCountryKey = 'radio_popular_country';
   static const _radioCountryNameKey = 'radio_country_name';
   static const _audiobookSortKey = 'audiobook_sort';
+  static const _freeAudiobookLanguageKey = 'free_audiobook_language';
   static const _miniPlayerLyricsKey = 'desktop_mini_player_lyrics';
   static const _playerTimeLeftKey = 'player_time_left';
 
@@ -74,6 +75,16 @@ abstract final class PageChoices {
 
   static void setRadioCountryName(String code, String name) =>
       _save((prefs) => prefs.setString(_radioCountryNameKey, '$code:$name'));
+
+  /// The language of the free audiobooks: null follows the device, empty is
+  /// every language.
+  static String? get freeAudiobookLanguage =>
+      _prefs?.getString(_freeAudiobookLanguageKey);
+  static set freeAudiobookLanguage(String? code) => _save(
+    (prefs) => code == null
+        ? prefs.remove(_freeAudiobookLanguageKey)
+        : prefs.setString(_freeAudiobookLanguageKey, code),
+  );
 
   /// The name of the audiobook grid's order.
   static String? get audiobookSort => _prefs?.getString(_audiobookSortKey);
