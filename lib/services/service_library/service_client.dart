@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/utils/request_pace.dart';
 
 /// Why a service did not answer as hoped.
@@ -81,6 +82,9 @@ abstract interface class ServiceClient {
 
   /// Makes a playlist of what [find] found.
   Future<void> createPlaylist(String name, List<String> songs);
+
+  /// Adds to the library itself.
+  ServiceWriter get writer;
 
   void close();
 }
@@ -194,6 +198,37 @@ bool isSameSong(Track track, String name, Iterable<String> artists) {
       artists
           .map(plainTitle)
           .any((artist) => artist.isNotEmpty && by.contains(artist));
+}
+
+/// A song a service offers for one looked for.
+typedef SongOffer = ({
+  String id,
+  String name,
+  Iterable<String> artists,
+  int seconds,
+});
+
+final _signs = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+/// The one of [offers] that is [track]. Of several with its title, the
+/// recording as long as it comes first, and one with another addition to the
+/// title and another length, as of a concert, is not it.
+String? closestSong(Track track, Iterable<SongOffer> offers) {
+  String whole(String name) => name.toLowerCase().replaceAll(_signs, '');
+  final title = whole(track.name);
+  String? best;
+  var least = 1 << 30;
+  for (final offer in offers) {
+    if (!isSameSong(track, offer.name, offer.artists)) continue;
+    final apart = track.duration > 0 && offer.seconds > 0
+        ? (track.duration - offer.seconds).abs()
+        : 0;
+    final other = whole(offer.name) != title;
+    if (other && apart > 10) continue;
+    final cost = (apart > 3 ? apart * 2 : 0) + (other ? 1 : 0);
+    if (cost < least) (best, least) = (offer.id, cost);
+  }
+  return best;
 }
 
 /// A date as a service writes it, or null.

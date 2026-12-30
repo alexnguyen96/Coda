@@ -17,6 +17,7 @@ import 'package:mornye/providers/service_library_sync.dart';
 import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/request_pace.dart';
@@ -46,6 +47,9 @@ class _Service implements ServiceClient {
 
   @override
   int sideBySide = 1;
+
+  @override
+  ServiceWriter get writer => throw UnimplementedError();
 
   /// Keeps the songs of a playlist back until it is completed.
   final gates = <String, Completer<void>>{};

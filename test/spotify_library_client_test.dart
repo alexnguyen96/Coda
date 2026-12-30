@@ -142,6 +142,7 @@ class _Spotify {
       };
     }
     if (path == '/collection/v2/paging') return _collection(request);
+    if (path == '/collection/v2/write') return Uint8List(0);
     if (path == '/extended-metadata/v0/extended-metadata') {
       return answersMany ? _many(request) : http.Response('', 400);
     }
@@ -314,6 +315,18 @@ Map<String, Object?> _playlist(
       ],
   },
 };
+
+/// What a change of a playlist adds.
+Map<String, dynamic> _added(http.Request request) =>
+    switch (jsonDecode(request.body)) {
+      {
+        'deltas': [
+          {'ops': [{'kind': 'ADD', 'add': final Map<String, dynamic> it}]},
+        ],
+      } =>
+        it,
+      final other => fail('$other'),
+    };
 
 void main() {
   late _Spotify spotify;
@@ -645,7 +658,7 @@ void main() {
         name: name,
         artistName: artist,
         albumName: '',
-        duration: 1,
+        duration: 62,
         isrc: isrc,
       );
       final found = await client().find([
@@ -681,23 +694,12 @@ void main() {
           },
         ],
       });
-      Map<String, dynamic> added(http.Request request) => switch (jsonDecode(
-        request.body,
-      )) {
-        {
-          'deltas': [
-            {'ops': [{'kind': 'ADD', 'add': final Map<String, dynamic> it}]},
-          ],
-        } =>
-          it,
-        final other => fail('$other'),
-      };
       expect(first.url.path, '/playlist/v2/playlist/made/changes');
-      expect(added(first)['items'], hasLength(100));
-      expect(added(first)['addLast'], isTrue);
-      expect(added(second)['items'], hasLength(1));
+      expect(_added(first)['items'], hasLength(100));
+      expect(_added(first)['addLast'], isTrue);
+      expect(_added(second)['items'], hasLength(1));
       expect(list.url.path, '/playlist/v2/user/ann%20b/rootlist/changes');
-      expect(added(list), {
+      expect(_added(list), {
         'items': [
           {
             'uri': 'spotify:playlist:made',
@@ -706,6 +708,108 @@ void main() {
         ],
         'addFirst': true,
       });
+    });
+  });
+
+  group('adds to the library', () {
+    test('songs in their order, albums, and artists apart', () async {
+      final writer = client().writer;
+      await writer.addFavorites([_uri('track', 1), _uri('track', 2)]);
+      await writer.addAlbums([_uri('album', 3)]);
+      await writer.addArtists([_uri('artist', 4)]);
+      final writes = [
+        for (final request in spotify.log)
+          if (request.url.path == '/collection/v2/write') request,
+      ];
+      expect(
+        writes.map((request) => request.headers['content-type']),
+        everyElement('application/vnd.collection-v2.spotify.proto'),
+      );
+      final [songs, albums, artists] = [
+        for (final request in writes) WireMessage.parse(request.bodyBytes),
+      ];
+      expect(songs.text(1), 'ann b');
+      expect(songs.text(2), 'collection');
+      expect(songs.messages(3).map((item) => item.text(1)), [
+        _uri('track', 1),
+        _uri('track', 2),
+      ]);
+      // The last one is the latest, and none is from the future.
+      expect(songs.messages(3).map((item) => item.number(2)), [
+        1786645834,
+        1786645835,
+      ]);
+      expect(songs.messages(3).any((item) => item.flag(3)), isFalse);
+      expect(albums.text(2), 'collection');
+      expect(artists.text(2), 'artist');
+      expect(artists.message(3).text(1), _uri('artist', 4));
+    });
+
+    test('many go in several requests', () async {
+      await client().writer.addFavorites([
+        for (var i = 0; i < 120; i++) _uri('track', i),
+      ]);
+      expect(
+        spotify.paths.where((path) => path == '/collection/v2/write'),
+        hasLength(3),
+      );
+    });
+
+    test('finds an album and an artist by the songs there are', () async {
+      final writer = client().writer;
+      const song = Track(
+        id: 'x',
+        name: 'Song 1',
+        artistName: 'Ann',
+        albumName: 'Blue',
+        duration: 61,
+      );
+      const album = ServiceAlbum(
+        id: 'apple-music:album:1',
+        name: 'Blue',
+        artist: 'Ann',
+        tracks: [song],
+      );
+      final found = await writer.findAlbum(album);
+      expect(found?.id, _uri('album', 50));
+      expect(found?.count, 2);
+      expect(spotify.searched, ['Song+1+Ann']);
+      expect(
+        await writer.findAlbum(
+          const ServiceAlbum(id: 'y', name: 'Red', artist: 'Ann'),
+        ),
+        isNull,
+      );
+      expect(await writer.findArtist('BOB', song: song), _uri('artist', 90));
+      expect(await writer.findArtist('Carl'), isNull);
+    });
+
+    test('the songs with a heart are the favorites', () async {
+      spotify.saved = {_uri('track', 1): 5, _uri('track', 2): 9};
+      final songs = await client().writer.favorites();
+      expect(songs.map((song) => song.name), ['Song 2', 'Song 1']);
+    });
+
+    test('a new playlist is on the list at once', () async {
+      expect(await client().writer.makePlaylist('Road'), 'made');
+      expect(spotify.paths.last, '/playlist/v2/user/ann%20b/rootlist/changes');
+    });
+
+    test('tells which playlists the person may add to', () async {
+      spotify.playlists = {
+        'spotify:playlist:own': _playlist('Own'),
+        'spotify:playlist:theirs': _playlist('Theirs', owner: 'bob'),
+        'spotify:playlist:shared': _playlist(
+          'Shared',
+          owner: 'bob',
+          looks: {'collaborative': true},
+        ),
+      };
+      final lists = await client().playlists();
+      expect(
+        {for (final list in lists) list.name: list.editable},
+        {'Own': true, 'Theirs': false, 'Shared': true},
+      );
     });
   });
 }

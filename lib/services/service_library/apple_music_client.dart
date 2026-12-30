@@ -4,7 +4,11 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_writer.dart';
+
+part 'apple_music_writer.dart';
 
 /// A sign-in at Apple Music: the token its web player keeps for the person,
 /// and the one that player shows for itself.
@@ -291,6 +295,7 @@ class AppleMusicClient implements ServiceClient {
           cover: _picture(_attributes(row)['artwork']),
           added: serviceDate(_attributes(row)['dateAdded']),
           revision: _revision(_attributes(row)),
+          editable: _attributes(row)['canEdit'] == true,
         ),
   ];
 
@@ -528,10 +533,8 @@ class AppleMusicClient implements ServiceClient {
     ];
     final byCode = <String, List<int>>{};
     for (final (index, track) in tracks.indexed) {
-      final code = track.isrc?.trim().toUpperCase() ?? '';
-      if (found[index] == null && RegExp(r'^[A-Z0-9]{12}$').hasMatch(code)) {
-        (byCode[code] ??= []).add(index);
-      }
+      if (found[index] != null) continue;
+      if (_codeOf(track) case final code?) (byCode[code] ??= []).add(index);
     }
     final codes = byCode.keys.toList();
     for (var start = 0; start < codes.length; start += 25) {
@@ -555,10 +558,19 @@ class AppleMusicClient implements ServiceClient {
     return found;
   }
 
+  static final _code = RegExp(r'^[A-Z0-9]{12}$');
+
+  /// The code of the recording, if it is one to ask for.
+  static String? _codeOf(Track track) {
+    final code = track.isrc?.trim().toUpperCase() ?? '';
+    return _code.hasMatch(code) ? code : null;
+  }
+
   Future<String?> _search(String country, Track track) async {
-    final title = plainTitle(track.name);
-    final artist = plainTitle(track.artistName);
-    if (title.isEmpty || artist.isEmpty) return null;
+    if (plainTitle(track.name).isEmpty ||
+        plainTitle(track.artistName).isEmpty) {
+      return null;
+    }
     final answer = await _ask(
       'GET',
       _uri('/catalog/$country/search', {
@@ -571,16 +583,21 @@ class AppleMusicClient implements ServiceClient {
       {'songs': {'data': final List<dynamic> list}} => list,
       _ => null,
     };
-    for (final song in serviceRows(songs)) {
-      final about = _attributes(song);
-      final name = plainTitle(_text(about['artistName']));
-      if (plainTitle(_text(about['name'])) == title &&
-          name.isNotEmpty &&
-          (artist.contains(name) || name.contains(artist))) {
-        return song['id'] as String?;
-      }
-    }
-    return null;
+    return closestSong(track, [
+      for (final song in serviceRows(songs))
+        if (song['id'] case final String id)
+          (
+            id: id,
+            name: _text(_attributes(song)['name']),
+            artists: _text(
+              _attributes(song)['artistName'],
+            ).split(RegExp(r'\s*[,&]\s*')),
+            seconds: switch (_attributes(song)['durationInMillis']) {
+              final num millis => (millis / 1000).round(),
+              _ => 0,
+            },
+          ),
+    ]);
   }
 
   @override
@@ -609,6 +626,9 @@ class AppleMusicClient implements ServiceClient {
       );
     }
   }
+
+  @override
+  late final ServiceWriter writer = _AppleMusicWriter(this);
 
   @override
   void close() => _web.close();

@@ -7,12 +7,15 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/wire_message.dart';
 
+part 'spotify_library_writer.dart';
 part 'spotify_song_files.dart';
 
 /// Reads the library as Spotify's own apps do, which every account may, also
@@ -203,6 +206,9 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
           owner: names[about['ownerUsername']] ?? '',
           cover: _cover(about['attributes'] as Map),
           count: about['length'] is int ? about['length'] as int : 0,
+          editable:
+              about['ownerUsername'] == _pass.session.user ||
+              (about['attributes'] as Map)['collaborative'] == true,
           revision: about['revision'] as String?,
         ),
     ];
@@ -625,14 +631,16 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
     final byCode = isrc.isEmpty
         ? null
         : songs.where((song) => song.isrc == isrc).firstOrNull;
-    return (byCode ??
-            songs
-                .where(
-                  (song) =>
-                      isSameSong(track, song.name, song.artistName.split(', ')),
-                )
-                .firstOrNull)
-        ?.id;
+    if (byCode != null) return byCode.id;
+    return closestSong(track, [
+      for (final song in songs)
+        (
+          id: song.id,
+          name: song.name,
+          artists: song.artistName.split(', '),
+          seconds: song.duration,
+        ),
+    ]);
   }
 
   /// The first songs Spotify would play for [words].
@@ -678,29 +686,16 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
 
   @override
   Future<void> createPlaylist(String name, List<String> songs) async {
-    final made = await _write('/playlist/v2/playlist', {
-      'ops': [
-        {
-          'kind': 'UPDATE_LIST_ATTRIBUTES',
-          'updateListAttributes': {
-            'newAttributes': {
-              'values': {'name': name},
-            },
-          },
-        },
-      ],
-    });
-    final uri = made['uri'];
-    if (uri is! String || !_isPlaylist(uri)) {
-      throw const ServiceException(ServiceProblem.unexpected);
-    }
-    final id = uri.split(':').last;
-    for (var start = 0; start < songs.length; start += 100) {
-      final some = songs.sublist(start, min(start + 100, songs.length));
-      await _add('/playlist/v2/playlist/$id/changes', some, last: true);
-    }
-    await _add('/playlist/v2/user/$_user/rootlist/changes', [uri], last: false);
+    // It shows once it is whole.
+    final uri = await _writer._make(name);
+    await _writer.addSongs(uri.split(':').last, songs);
+    await _writer._show(uri);
   }
+
+  late final _writer = _SpotifyLibraryWriter(this);
+
+  @override
+  ServiceWriter get writer => _writer;
 
   Future<void> _add(
     String path,

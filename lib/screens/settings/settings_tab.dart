@@ -611,6 +611,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         'token',
         'import',
         'sync',
+        'copy',
+        'transfer',
       ],
       pageBuilder: () => const AccountsPage(),
     );

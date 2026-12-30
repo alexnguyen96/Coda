@@ -3,9 +3,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
+
+part 'spotify_writer.dart';
 
 /// Reads the library through an app the person made at Spotify, by the
 /// public interface.
@@ -53,12 +57,15 @@ class SpotifyClient implements ServiceClient, SpotifyEpisodes {
     final response = await _send(method, uri, body: body);
     final status = response.statusCode;
     if (status >= 200 && status < 300) return ServiceHttp.json(response);
-    throw ServiceException(switch (status) {
-      401 => ServiceProblem.signedOut,
-      403 => ServiceProblem.refused,
-      _ => ServiceProblem.unexpected,
-    }, status);
+    throw _refusal(status);
   }
+
+  static ServiceException _refusal(int status) =>
+      ServiceException(switch (status) {
+        401 => ServiceProblem.signedOut,
+        403 => ServiceProblem.refused,
+        _ => ServiceProblem.unexpected,
+      }, status);
 
   Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.https(_host, '/v1$path', query);
@@ -96,27 +103,48 @@ class SpotifyClient implements ServiceClient, SpotifyEpisodes {
   }
 
   @override
-  Future<List<ServicePlaylist>> playlists() async => [
-    ?await _liked(),
-    for (final row in await _all(_uri('/me/playlists', {'limit': '50'})))
-      if (row['id'] case final String id)
-        ServicePlaylist(
-          id: id,
-          name: _text(row['name']),
-          owner: switch (row['owner']) {
-            {'display_name': final String name} => name,
-            {'id': final String name} => name,
-            _ => '',
-          },
-          cover: _picture(row['images']),
-          // Spotify calls the songs "items" since 2026, "tracks" before.
-          count: switch (row['items'] ?? row['tracks']) {
-            {'total': final int total} => total,
-            _ => 0,
-          },
-          revision: row['snapshot_id'] as String?,
-        ),
-  ];
+  Future<List<ServicePlaylist>> playlists() async {
+    final liked = await _liked();
+    final user = await _user();
+    return [
+      ?liked,
+      for (final row in await _all(_uri('/me/playlists', {'limit': '50'})))
+        if (row['id'] case final String id)
+          ServicePlaylist(
+            id: id,
+            name: _text(row['name']),
+            owner: switch (row['owner']) {
+              {'display_name': final String name} => name,
+              {'id': final String name} => name,
+              _ => '',
+            },
+            cover: _picture(row['images']),
+            // Spotify calls the songs "items" since 2026, "tracks" before.
+            count: switch (row['items'] ?? row['tracks']) {
+              {'total': final int total} => total,
+              _ => 0,
+            },
+            revision: row['snapshot_id'] as String?,
+            editable:
+                row['collaborative'] == true ||
+                switch (row['owner']) {
+                  {'id': final String id} => id == user,
+                  _ => false,
+                },
+          ),
+    ];
+  }
+
+  /// What Spotify calls the person; null when it does not tell.
+  Future<String?> _user() async {
+    try {
+      final id = (await _ask('GET', _uri('/me')))['id'];
+      return id is String ? id : null;
+    } on ServiceException catch (error) {
+      if (!error.problem.passing) rethrow;
+      return null;
+    }
+  }
 
   Future<ServicePlaylist?> _liked() async {
     final list = await _ask('GET', _uri('/me/tracks', {'limit': '1'}));
@@ -235,15 +263,21 @@ class SpotifyClient implements ServiceClient, SpotifyEpisodes {
     }
     if (plainTitle(track.name).isEmpty) return null;
     final found = await _search('${track.name} ${track.artistName}');
-    for (final song in found) {
-      final artists = serviceRows(song['artists']);
-      if (isSameSong(track, _text(song['name']), [
-        for (final artist in artists) _text(artist['name']),
-      ])) {
-        return song['uri'] as String?;
-      }
-    }
-    return null;
+    return closestSong(track, [
+      for (final song in found)
+        (
+          id: song['uri'] as String,
+          name: _text(song['name']),
+          artists: [
+            for (final artist in serviceRows(song['artists']))
+              _text(artist['name']),
+          ],
+          seconds: switch (song['duration_ms']) {
+            final num millis => (millis / 1000).round(),
+            _ => 0,
+          },
+        ),
+    ]);
   }
 
   Future<List<Map<String, dynamic>>> _search(String query) async {
@@ -273,21 +307,11 @@ class SpotifyClient implements ServiceClient, SpotifyEpisodes {
 
   @override
   Future<void> createPlaylist(String name, List<String> songs) async {
-    final made = await _ask(
-      'POST',
-      _uri('/me/playlists'),
-      body: {'name': name, 'public': false},
-    );
-    final id = made['id'];
-    if (id is! String) throw const ServiceException(ServiceProblem.unexpected);
-    for (var start = 0; start < songs.length; start += 100) {
-      await _ask(
-        'POST',
-        _uri('/playlists/${Uri.encodeComponent(id)}/items'),
-        body: {'uris': songs.skip(start).take(100).toList()},
-      );
-    }
+    await writer.addSongs(await writer.makePlaylist(name), songs);
   }
+
+  @override
+  late final ServiceWriter writer = _SpotifyWriter(this);
 
   @override
   void close() => _web.close();

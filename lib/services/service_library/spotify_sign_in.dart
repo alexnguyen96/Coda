@@ -63,6 +63,9 @@ class SpotifySignIn {
     'user-library-read',
     'user-follow-read',
     'playlist-modify-private',
+    // Only for copying a library from another service.
+    'user-library-modify',
+    'user-follow-modify',
   ];
 
   /// What to ask for with Spotify's own app, which has a few names more.

@@ -6,7 +6,9 @@ import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/lastfm_home_provider.dart';
+import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/screens/service_library_screen.dart';
+import 'package:mornye/screens/settings/library_copy_page.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/lastfm_settings.dart';
@@ -54,6 +56,28 @@ class AccountsPage extends ConsumerWidget {
                     (_) => ServiceLibraryScreen(service: service),
                   ),
                 ),
+              ),
+            ),
+          ],
+          if (LibraryService.values.every(
+            (service) => ref.watch(
+              serviceLibraryProvider(service).select((s) => s.connected),
+            ),
+          )) ...[
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
+            SliverToBoxAdapter(
+              child: SettingsGroup(
+                children: [
+                  SettingsItem(
+                    icon: Icons.sync,
+                    title: l10n.libraryCopy,
+                    subtitle: l10n.libraryCopySubtitle,
+                    showDivider: false,
+                    onTap: () => unawaited(
+                      pushPage<void>(context, (_) => const LibraryCopyPage()),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

@@ -65,6 +65,7 @@ class ServicePlaylist {
     this.cover,
     this.count = 0,
     this.revision,
+    this.editable = false,
     this.link = PlaylistLink.followed,
     this.keys = const [],
     this.shownCover,
@@ -83,6 +84,7 @@ class ServicePlaylist {
       cover: json['cover'] as String?,
       count: json['count'] as int? ?? 0,
       revision: json['revision'] as String?,
+      editable: json['editable'] == true,
       link:
           PlaylistLink.values.asNameMap()[json['link']] ??
           PlaylistLink.followed,
@@ -101,6 +103,9 @@ class ServicePlaylist {
 
   /// Changes when the songs do; null when the service does not tell.
   final String? revision;
+
+  /// Whether the person may put songs into it there.
+  final bool editable;
   final PlaylistLink link;
 
   /// The songs the service listed last, as the Library's entry keys. They
@@ -132,6 +137,7 @@ class ServicePlaylist {
     cover: cover,
     count: count,
     revision: revision == null ? this.revision : revision(),
+    editable: editable,
     link: link ?? this.link,
     keys: keys ?? this.keys,
     shownCover: shownCover == null ? this.shownCover : shownCover(),
@@ -146,6 +152,7 @@ class ServicePlaylist {
     'cover': ?cover,
     'count': count,
     'revision': ?revision,
+    if (editable) 'editable': true,
     'link': link.name,
     'keys': keys,
     'shownCover': ?shownCover,

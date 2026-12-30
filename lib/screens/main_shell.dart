@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/controllers/open_audio_controller.dart';
+import 'package:mornye/providers/library_copy_provider.dart';
 import 'package:mornye/providers/release_notices_provider.dart';
 import 'package:mornye/services/audio_file_open_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -621,6 +622,7 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(_repairSafAccessIfNeeded());
       unawaited(ref.read(extensionAutoUpdateProvider.notifier).checkOnResume());
       unawaited(ref.read(releaseNoticesProvider).checkOnResume());
+      unawaited(ref.read(libraryCopyProvider.notifier).check());
       if (ref.read(settingsProvider).usesBuiltInPlayer) {
         unawaited(ref.read(podcastRefresherProvider).checkOnResume());
       }
@@ -634,6 +636,7 @@ class _MainShellState extends ConsumerState<MainShell>
 
   /// The extensions know what is new, so the first look waits for them.
   Future<void> _lookForReleases() async {
+    unawaited(ref.read(libraryCopyProvider.notifier).check());
     try {
       await ref.read(extensionProvider.notifier).ensureInitialized();
     } catch (_) {

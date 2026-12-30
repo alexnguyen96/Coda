@@ -303,6 +303,102 @@ void main() {
         [100, 100, 30],
       );
     });
+
+    test('adds songs, albums and artists alike', () async {
+      final log = <http.Request>[];
+      final spotify = client((_) => 200, log: log);
+      await spotify.writer.addFavorites([
+        for (var i = 0; i < 50; i++) 'spotify:track:$i',
+      ]);
+      expect(log.map((request) => request.method), ['PUT', 'PUT']);
+      expect(log.first.url.path, '/v1/me/library');
+      expect(
+        log.map(
+          (request) => request.url.queryParameters['uris']!.split(',').length,
+        ),
+        [40, 10],
+      );
+      await spotify.writer.addArtists(['spotify:artist:1']);
+      expect(log.last.url.queryParameters, {'uris': 'spotify:artist:1'});
+    });
+
+    test('a sign-in without the right to add is refused', () async {
+      final spotify = client((_) => 403);
+      await expectLater(
+        spotify.writer.addAlbums(['spotify:album:1']),
+        throwsA(
+          isA<ServiceException>().having(
+            (error) => error.problem,
+            'problem',
+            ServiceProblem.refused,
+          ),
+        ),
+      );
+    });
+
+    test('finds albums and artists by their names', () async {
+      final spotify = client(
+        (request) => switch (request.url.queryParameters['type']) {
+          'album' => {
+            'albums': {
+              'items': [
+                {
+                  'id': 'tribute',
+                  'name': 'Blue',
+                  'artists': [
+                    {'name': 'Tribute Band'},
+                  ],
+                },
+                {
+                  'id': 'own',
+                  'name': 'Blue',
+                  'total_tracks': 9,
+                  'artists': [
+                    {'name': 'Ann'},
+                  ],
+                },
+              ],
+            },
+          },
+          _ => {
+            'artists': {
+              'items': [
+                {'id': 'fan', 'name': 'Ann Fan'},
+                {'id': 'ann', 'name': 'ANN'},
+              ],
+            },
+          },
+        },
+      );
+      const album = ServiceAlbum(id: 'x', name: 'Blue', artist: 'Ann');
+      expect((await spotify.writer.findAlbum(album))?.id, 'spotify:album:own');
+      expect(await spotify.writer.findArtist('Ann'), 'spotify:artist:ann');
+    });
+
+    test('tells which playlists the person may add to', () async {
+      Map<String, Object?> list(String id, String owner) => {
+        'id': id,
+        'name': id,
+        'owner': {'id': owner, 'display_name': 'Same Name'},
+      };
+      final spotify = client(
+        (request) => switch (request.url.path) {
+          '/v1/me/tracks' => {'total': 0, 'items': <Object>[]},
+          '/v1/me' => {'id': 'ann'},
+          _ => {
+            'items': [
+              list('own', 'ann'),
+              list('theirs', 'bob'),
+              {...list('shared', 'bob'), 'collaborative': true},
+            ],
+          },
+        },
+      );
+      expect(
+        {for (final list in await spotify.playlists()) list.id: list.editable},
+        {'own': true, 'theirs': false, 'shared': true},
+      );
+    });
   });
 
   group('Apple Music', () {
@@ -649,6 +745,135 @@ void main() {
         log.where((request) => request.url.path == '/v1/catalog/de/songs'),
         hasLength(1),
       );
+    });
+
+    test('marks favorites and adds albums by their numbers', () async {
+      final log = <http.Request>[];
+      final apple = client((_) => http.Response('', 202), kept: app, log: log);
+      await apple.writer.addFavorites([for (var i = 0; i < 60; i++) '$i']);
+      await apple.writer.addAlbums(['7', '8']);
+      await apple.writer.addArtists(['9']);
+      expect(
+        [
+          for (final request in log)
+            '${request.method} ${request.url.path} '
+                '${request.url.queryParameters.keys.single} '
+                '${request.url.queryParameters.values.single.split(',').length}',
+        ],
+        [
+          'POST /v1/me/favorites ids[songs] 50',
+          'POST /v1/me/favorites ids[songs] 10',
+          'POST /v1/me/library ids[albums] 2',
+          'POST /v1/me/favorites ids[artists] 1',
+        ],
+      );
+    });
+
+    test('finds an album by the codes of its songs, else by name', () async {
+      Map<String, Object?> album(String id, int count, [String by = 'Ann']) => {
+        'id': id,
+        'attributes': {'name': 'Blue', 'artistName': by, 'trackCount': count},
+      };
+      final apple = client(
+        (request) => switch (request.url.path) {
+          '/v1/catalog/de/songs' => {
+            'data': [
+              {
+                'id': '1',
+                'relationships': {
+                  'albums': {
+                    'data': [album('deluxe', 20), album('right', 1)],
+                  },
+                },
+              },
+            ],
+          },
+          _ => {
+            'results': {
+              'albums': {
+                'data': [album('cover', 1, 'Tribute'), album('named', 5)],
+              },
+              'artists': {
+                'data': [
+                  {
+                    'id': '5',
+                    'attributes': {'name': 'ann'},
+                  },
+                ],
+              },
+            },
+          },
+        },
+        kept: app,
+      );
+      final coded = ServiceAlbum(
+        id: 'x',
+        name: 'Blue',
+        artist: 'Ann',
+        tracks: [_song.copyWith(isrc: 'USABC1234567')],
+      );
+      expect((await apple.writer.findAlbum(coded))?.id, 'right');
+      expect(
+        (await apple.writer.findAlbum(
+          const ServiceAlbum(id: 'x', name: 'Blue', artist: 'Ann'),
+        ))?.id,
+        'named',
+      );
+      expect(await apple.writer.findArtist('Ann'), '5');
+      expect(await apple.writer.findArtist('Bob'), isNull);
+    });
+
+    test('its own list of favorites is read as such', () async {
+      final apple = client(
+        (request) => switch (request.url.path) {
+          '/v1/me/library/playlists' => {
+            'data': [
+              {
+                'id': 'p.own',
+                'attributes': {'name': 'Favourite Songs', 'canDelete': true},
+              },
+              {
+                'id': 'p.marked',
+                'attributes': {
+                  'name': 'Lieblingstitel',
+                  'canDelete': false,
+                  'tags': ['favorited'],
+                },
+              },
+            ],
+          },
+          '/v1/me/library/playlists/p.marked/tracks' => {
+            'data': [
+              {
+                'id': 'i.1',
+                'attributes': {
+                  'name': 'Blue',
+                  'artistName': 'Ann',
+                  'playParams': {'catalogId': '77'},
+                },
+              },
+            ],
+          },
+          _ => const <String, Object?>{},
+        },
+        kept: app,
+      );
+      final songs = await apple.writer.favorites();
+      expect(songs.single.id, 'apple-music:77');
+    });
+
+    test('a playlist that is gone takes no songs', () async {
+      final log = <http.Request>[];
+      final apple = client((_) => null, kept: app, log: log);
+      await expectLater(
+        apple.writer.addSongs('p.1', ['1']),
+        throwsA(isA<ServiceException>()),
+      );
+      expect(jsonDecode(log.single.body), {
+        'data': [
+          {'id': '1', 'type': 'songs'},
+        ],
+      });
     });
 
     group('where Apple fails', () {
