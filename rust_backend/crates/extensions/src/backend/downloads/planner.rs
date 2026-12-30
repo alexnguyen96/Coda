@@ -68,6 +68,10 @@ pub(super) trait ProviderTask {
 
     fn verification_pending(&mut self, _request: &DownloadRequest) {}
 
+    /// Who is asked `next` if the one asked now has nothing, and whether they
+    /// may answer before it.
+    fn upcoming(&mut self, _may_pass: bool, _next: Vec<String>) {}
+
     fn refused(&mut self, _id: &str, _response: &Value) {}
 }
 
@@ -159,6 +163,23 @@ impl Backend {
             tried.insert(manifest.name.clone());
             let own_account = account_mode(&id)?;
             let optional = request.use_fallback && id != selected && !own_account;
+            if T::KIND == ProviderKind::Stream {
+                let next = |id: &str| {
+                    !excluded.contains(id)
+                        && !tried.contains(id)
+                        && self.fallback_allowed(id).unwrap_or(false)
+                        && !account_mode(id).unwrap_or(true)
+                        && self
+                            .download_manifest(id)
+                            .is_ok_and(|manifest| T::KIND.offered_by(&manifest))
+                };
+                let next = attempts
+                    .iter()
+                    .filter(|(id, _)| request.use_fallback && !own_account && next(id))
+                    .map(|(id, _)| id.clone())
+                    .collect();
+                task.upcoming(optional, next);
+            }
             let available = task.availability(&mut request, &manifest, direct);
             check()?;
             let availability = match available {

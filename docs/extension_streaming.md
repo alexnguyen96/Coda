@@ -43,7 +43,8 @@ returned Promise is not awaited.
 - `options.forceRefresh` is `true` when the media host refused the last address.
   Do not answer from a cache then.
 - `options.containers` lists the containers the player opens, best first, for
-  example `["m4a", "mp3", "flac", "wav", "hls"]`.
+  example `["m4a", "mp3", "flac", "wav", "hls", "dash"]`. Return a `manifest`
+  only when `dash` is among them.
 
 ```json
 {
@@ -66,12 +67,20 @@ returned Promise is not awaited.
 }
 ```
 
-Only `url` is required.
+Only `url` is required, or a `manifest` in its place.
 
 - `url` must pass the extension's own network permissions: `https` unless
   `allowHttp` is granted, a listed host, no credentials and no private address.
 - `protocol` is `progressive` (the default) or `hls`. With `hls`, `url` is a
   master or media playlist.
+- `manifest` is a DASH manifest of the song (an MPD, at most 1 MB), as text or
+  in base64. The app plays the parts it names as HLS, so each host in it must
+  pass the network permissions too. It needs one period and absolute addresses,
+  or a `BaseURL`, and may use `SegmentTemplate` (with a `SegmentTimeline` or a
+  `duration`), `SegmentList` or a single file. The audio with the highest
+  `bandwidth` plays. FLAC and AAC in fragmented MP4 work on both systems. A live
+  or encrypted manifest is refused. `codec`, `bitrate`, `sample_rate` and
+  `duration_ms` are read from it when the answer leaves them out.
 - `headers` are the request headers the media host needs, at most 20. The app
   sets `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`,
   `Accept-Encoding` and `Range` itself and drops them here. A name or value with
@@ -95,6 +104,32 @@ then compared with the wanted song. When the answer has neither `title` nor
 `artist`, the same fields and `duration_ms` in the result of `checkAvailability`
 are used. When nothing can be compared, the answer is refused, unless the
 manifest declares `trackMatching.customMatching`.
+
+## Several sources at once
+
+The extensions are asked in the listener's order. One that has not answered
+after 0.6 seconds gets company: the next one starts to look too, and 0.6
+seconds later the one after it. The order still decides who plays. Only a source
+that takes longer than 2.5 seconds while another has the song ready is passed,
+unless the listener chose it. Do not count on being asked last, and stop cheaply:
+the work of the others is interrupted once a song plays.
+
+A source that reports `rate_limit` is asked after the others for the seconds in
+`retry_after_seconds` of `checkAvailability` (60 without it, at most 15
+minutes). So is one that could not be reached three times in a row.
+
+An extension with several servers can have them raced:
+
+```json
+{"capabilities": {"streaming": true, "lanes": ["north", "south"]}}
+```
+
+It then runs once per lane, two to four of them, each in a VM of its own. The
+name is in `options.lane` of `checkAvailability` and `resolveStream`. The first
+lane with audio plays and the others are stopped. For downloads only
+`checkAvailability` is raced; the lane that had the song is in
+`preparedContext.lane` of `download`. An app that does not know lanes sends no
+name, so choose a server yourself then.
 
 ## Failures
 

@@ -14,6 +14,7 @@ mod music_video;
 mod paths;
 mod planner;
 mod prepared;
+mod race;
 mod result;
 mod stream;
 #[cfg(test)]
@@ -50,6 +51,8 @@ use paths::{album_folder, filename, output_path};
 use planner::{Outcome, Plan, ProviderTask};
 use prepared::preparation_key;
 use result::{compact, failure, stopped, storage_failure, success};
+
+pub(super) use race::Rests;
 
 pub(super) type PreparedDownloads = BTreeMap<String, Prepared>;
 
@@ -90,6 +93,7 @@ fn availability_input(
         duration_ms: request.duration_ms as isize,
         item_id: request.item_id.clone(),
         track: track.as_object().cloned(),
+        lane: String::new(),
     }
 }
 
@@ -554,10 +558,40 @@ impl Backend {
     ) -> Result<Value, String> {
         let id = manifest.name.as_str();
         let input = availability_input(manifest, request);
-        let result = self
-            .check_availability_with_lease(id, input, 30_000, Some(lease))
-            .map_err(|error| error.to_string())
-            .and_then(|raw| serde_json::from_str::<Value>(&raw).map_err(|error| error.to_string()));
+        let lanes = manifest.lanes();
+        let result = if lanes.is_empty() {
+            self.check_availability_with_lease(id, input, 30_000, Some(lease))
+                .map_err(|error| error.to_string())
+                .and_then(|raw| {
+                    serde_json::from_str::<Value>(&raw).map_err(|error| error.to_string())
+                })
+        } else {
+            // The first server that has the song also delivers it.
+            race::first_lane(
+                &lanes,
+                &lease,
+                |lane, lease| {
+                    let mut input = availability_input(manifest, request);
+                    input.lane = lane.to_owned();
+                    let mut answer = self
+                        .worker(id, lease)
+                        .and_then(|mut worker| worker.availability(input, 30_000, lease))
+                        .map_err(|error| error.to_string())?;
+                    if answer["available"] == true {
+                        if !answer["prepared_context"].is_object() {
+                            answer["prepared_context"] = json!({});
+                        }
+                        answer["prepared_context"]["lane"] = lane.into();
+                    }
+                    Ok(answer)
+                },
+                |answer: &Result<Value, String>| {
+                    answer
+                        .as_ref()
+                        .is_ok_and(|answer| answer["available"] == true)
+                },
+            )
+        };
         match &result {
             Ok(value) if value["available"] != true => {
                 self.log_provider_failure(LOG_TAG, id, "availability", text(value, "reason"));

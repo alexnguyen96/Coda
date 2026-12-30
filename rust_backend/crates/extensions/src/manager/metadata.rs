@@ -19,6 +19,8 @@ pub struct ProviderAvailabilityRequest {
     pub duration_ms: isize,
     pub item_id: String,
     pub track: Option<Map<String, Value>>,
+    /// Which of its servers the extension should ask; empty without lanes.
+    pub lane: String,
 }
 
 impl ProviderAvailabilityRequest {
@@ -27,6 +29,9 @@ impl ProviderAvailabilityRequest {
             "tidal_id":self.tidal_id,"qobuz_id":self.qobuz_id,"duration_ms":self.duration_ms});
         if let Some(track) = self.track.filter(|track| !track.is_empty()) {
             options["track"] = track.into();
+        }
+        if !self.lane.is_empty() {
+            options["lane"] = self.lane.into();
         }
         json!([self.isrc, self.track_name, self.artist_name, options]).to_string()
     }

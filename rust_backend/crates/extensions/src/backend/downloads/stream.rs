@@ -6,6 +6,7 @@ use super::dash;
 use super::matching::matches_track;
 use super::metadata::{apply_metadata, host_track, preferred_track_id};
 use super::planner::{Outcome, Plan, ProviderTask};
+use super::race::{Scouts, Told, first_lane};
 use super::result::failure;
 use super::{availability_input, enrich_input};
 use crate::backend::Backend;
@@ -38,12 +39,69 @@ impl Turn<'_> {
     fn left_ms(&self) -> u64 {
         (self.deadline.saturating_duration_since(Instant::now())).as_millis() as u64
     }
+
+    fn verified(
+        &self,
+        manifest: &ExtensionManifest,
+        lease: &Arc<RequestLease>,
+    ) -> Result<(), String> {
+        if self
+            .worker
+            .needs_verification(self.left_ms(), lease)
+            .map_err(|error| error.to_string())?
+        {
+            return Err(format!(
+                "verification_required: extension '{}' needs signed-session verification",
+                manifest.name
+            ));
+        }
+        Ok(())
+    }
+
+    /// The checked address of the song `request.provider_track_id`.
+    fn resolve(
+        &mut self,
+        manifest: &ExtensionManifest,
+        request: &DownloadRequest,
+        availability: &Value,
+        (quality, lane): (&str, &str),
+        direct: bool,
+        lease: &Arc<RequestLease>,
+    ) -> Result<Value, StreamFailure> {
+        let mut options = stream_options(request, availability, self.left_ms());
+        if !lane.is_empty() {
+            options["lane"] = lane.into();
+        }
+        let answer = self.worker.resolve_stream(
+            &request.provider_track_id,
+            quality,
+            &options,
+            self.left_ms(),
+            lease,
+        )?;
+        let stream = checked_stream(&answer, &|url| self.worker.check_url(url))
+            .map_err(|error| StreamFailure::new("extension_error", error))?;
+        if direct || same_song(request, manifest, &stream, availability) {
+            Ok(stream)
+        } else {
+            Err(StreamFailure::new(
+                "not_found",
+                format!("provider {} returned a different track", manifest.name),
+            ))
+        }
+    }
 }
 
-struct StreamTask<'a> {
-    backend: &'a Backend,
+struct StreamTask<'scope, 'env> {
+    backend: &'env Backend,
     lease: Arc<RequestLease>,
-    turn: Option<Turn<'a>>,
+    scouts: Scouts<'scope, 'env>,
+    /// Whom the plan asks after the source whose turn it is, and whether they
+    /// may go first when that one takes long.
+    next: Vec<String>,
+    may_pass: bool,
+    told: Option<Told>,
+    turn: Option<Turn<'env>>,
     enriched: bool,
     /// When the source's direct turn ends, once it has failed.
     source_deadline: Option<Instant>,
@@ -131,40 +189,129 @@ impl Backend {
             selected.clone_from(&request.source);
         }
         let direct = source.is_some_and(|manifest| !own_track_id(&request, &manifest).is_empty());
-        let priority = self
+        let mut priority = self
             .provider_order(ProviderKind::Stream, &selected, request.use_fallback)
             .map_err(|error| error.to_string())?;
-        let mut task = StreamTask {
-            backend: self,
-            lease: Arc::clone(&lease),
-            turn: None,
-            enriched: false,
-            source_deadline: None,
-            source_answer: None,
-            failed: BTreeMap::new(),
-            attempts: Vec::new(),
-        };
-        let mut reply = self.run_plan(
-            Plan {
-                request,
-                selected,
-                priority,
-                direct,
-            },
-            &mut task,
-            &lease,
-        )?;
-        if reply["success"] == true {
-            reply["attempts"] = task.attempts.into();
-            Ok(reply)
-        } else {
-            Ok(refusal(&reply, &task.attempts))
+        self.stream_rests.last(&mut priority);
+        let resting: Vec<_> = priority
+            .iter()
+            .filter_map(|id| Some((id.clone(), self.stream_rests.reason(id)?)))
+            .collect();
+        let (reply, mut attempts) = std::thread::scope(|scope| {
+            let mut task = StreamTask {
+                backend: self,
+                lease: Arc::clone(&lease),
+                scouts: Scouts::new(scope),
+                next: Vec::new(),
+                may_pass: false,
+                told: None,
+                turn: None,
+                enriched: false,
+                source_deadline: None,
+                source_answer: None,
+                failed: BTreeMap::new(),
+                attempts: Vec::new(),
+            };
+            let reply = self.run_plan(
+                Plan {
+                    request,
+                    selected,
+                    priority,
+                    direct,
+                },
+                &mut task,
+                &lease,
+            );
+            (reply, task.attempts)
+        });
+        let mut reply = reply?;
+        if reply["success"] != true {
+            return Ok(refusal(&reply, &attempts));
         }
+        for (id, reason) in resting {
+            if reply["provider"] != id && !attempts.iter().any(|attempt| attempt["provider"] == id)
+            {
+                attempts.push(json!({"provider":id,"reason":format!("Not asked: {reason}")}));
+            }
+        }
+        reply["attempts"] = attempts.into();
+        Ok(reply)
+    }
+
+    /// Everything one source is asked about a song it may have.
+    fn ask_stream(
+        &self,
+        manifest: &ExtensionManifest,
+        request: &DownloadRequest,
+        lease: &Arc<RequestLease>,
+    ) -> Told {
+        first_lane(
+            &manifest.lanes(),
+            lease,
+            |lane, lease| {
+                self.ask_stream_lane(manifest, request, lane, lease)
+                    .unwrap_or_else(|error| Told::refused(Err(error)))
+            },
+            Told::plays,
+        )
+    }
+
+    fn ask_stream_lane(
+        &self,
+        manifest: &ExtensionManifest,
+        request: &DownloadRequest,
+        lane: &str,
+        lease: &Arc<RequestLease>,
+    ) -> Result<Told, String> {
+        let deadline = Instant::now() + Duration::from_millis(manifest.stream_timeout_ms());
+        let mut turn = self.stream_turn(manifest, deadline, lease)?;
+        turn.verified(manifest, lease)?;
+        let mut input = availability_input(manifest, request);
+        input.lane = lane.to_owned();
+        let availability = turn
+            .worker
+            .availability(input, turn.left_ms(), lease)
+            .map_err(|error| error.to_string())?;
+        if availability["available"] != true {
+            return Ok(Told::refused(Ok(availability)));
+        }
+        let mut wanted = request.clone();
+        wanted.download_provider.clone_from(&manifest.name);
+        wanted.provider_track_id = text(&availability, "track_id").to_owned();
+        let quality = self.stream_quality(manifest, request);
+        let stream = turn.resolve(
+            manifest,
+            &wanted,
+            &availability,
+            (&quality, lane),
+            false,
+            lease,
+        );
+        Ok(Told {
+            availability: Ok(availability),
+            quality,
+            stream: Some(stream),
+        })
+    }
+
+    fn stream_turn(
+        &self,
+        manifest: &ExtensionManifest,
+        deadline: Instant,
+        lease: &Arc<RequestLease>,
+    ) -> Result<Turn<'_>, String> {
+        self.worker(&manifest.name, lease)
+            .map(|worker| Turn { worker, deadline })
+            .map_err(|error| error.to_string())
+    }
+
+    fn stream_quality(&self, manifest: &ExtensionManifest, request: &DownloadRequest) -> String {
+        manifest.resolve_stream_quality(&request.quality, self.quality_source(request).as_ref())
     }
 }
 
-impl<'a> StreamTask<'a> {
-    fn begin(&mut self, manifest: &ExtensionManifest) -> Result<&mut Turn<'a>, String> {
+impl<'env> StreamTask<'_, 'env> {
+    fn begin(&mut self, manifest: &ExtensionManifest) -> Result<&mut Turn<'env>, String> {
         let deadline = Instant::now() + Duration::from_millis(manifest.stream_timeout_ms());
         self.begin_until(manifest, deadline)
     }
@@ -173,13 +320,39 @@ impl<'a> StreamTask<'a> {
         &mut self,
         manifest: &ExtensionManifest,
         deadline: Instant,
-    ) -> Result<&mut Turn<'a>, String> {
+    ) -> Result<&mut Turn<'env>, String> {
         self.turn = None;
-        let worker = self
-            .backend
-            .worker(&manifest.name, &self.lease)
-            .map_err(|error| error.to_string())?;
-        Ok(self.turn.insert(Turn { worker, deadline }))
+        let turn = self.backend.stream_turn(manifest, deadline, &self.lease)?;
+        Ok(self.turn.insert(turn))
+    }
+
+    /// Asks a source that is not the song's own, while the next ones look
+    /// ahead of their turn.
+    fn race(
+        &mut self,
+        request: &DownloadRequest,
+        manifest: &ExtensionManifest,
+    ) -> Result<Value, String> {
+        let backend = self.backend;
+        let told = self.scouts.wait(
+            &manifest.name,
+            &self.next,
+            self.may_pass,
+            &self.lease,
+            |id| {
+                let (id, request) = (id.to_owned(), request.clone());
+                move |lease: &Arc<RequestLease>| match backend.download_manifest(&id) {
+                    Ok(manifest) => backend.ask_stream(&manifest, &request, lease),
+                    Err(error) => Told::refused(Err(error.to_string())),
+                }
+            },
+        )?;
+        let Some(told) = told else {
+            return Err("timeout: another source was ready first".into());
+        };
+        let availability = told.availability.clone();
+        self.told = Some(told);
+        availability
     }
 
     /// The source knows its song better than the app does. Only an ISRC is
@@ -210,7 +383,7 @@ impl<'a> StreamTask<'a> {
     }
 }
 
-impl ProviderTask for StreamTask<'_> {
+impl ProviderTask for StreamTask<'_, '_> {
     const KIND: ProviderKind = ProviderKind::Stream;
     const FAILED: &'static str = "Stream failed";
     const NO_PROVIDER: &'static str = "No extension could be asked for this song";
@@ -225,24 +398,17 @@ impl ProviderTask for StreamTask<'_> {
         if *id != request.source {
             self.enrich(request);
         }
+        self.told = None;
+        if *id != request.source {
+            return self.race(request, manifest);
+        }
         let lease = Arc::clone(&self.lease);
         let turn = self.begin(manifest)?;
-        if turn
-            .worker
-            .needs_verification(turn.left_ms(), &lease)
-            .map_err(|error| error.to_string())?
-        {
-            return Err(format!(
-                "verification_required: extension '{id}' needs signed-session verification"
-            ));
-        }
+        turn.verified(manifest, &lease)?;
         if direct {
             return Ok(json!({"available":true,"track_id":own_track_id(request, manifest)}));
         }
-        let known = (*id == request.source)
-            .then(|| self.source_answer.take())
-            .flatten();
-        if let Some(answer) = known {
+        if let Some(answer) = self.source_answer.take() {
             return answer;
         }
         let turn = self.turn.as_mut().expect("the provider's turn");
@@ -263,53 +429,57 @@ impl ProviderTask for StreamTask<'_> {
         direct: bool,
     ) -> Result<Outcome, String> {
         let id = &manifest.name;
-        let mut turn = self.turn.take().expect("the provider's turn");
         let key = (id.clone(), request.provider_track_id.clone());
-        if let Some(response) = self.failed.get(&key) {
-            return Ok(Outcome::Retry(response.clone()));
-        }
-        let quality = manifest.resolve_stream_quality(
-            &request.quality,
-            self.backend.quality_source(request).as_ref(),
-        );
-        let options = stream_options(request, availability, turn.left_ms());
-        let stream = turn
-            .worker
-            .resolve_stream(
-                &request.provider_track_id,
-                &quality,
-                &options,
-                turn.left_ms(),
-                &self.lease,
-            )
-            .and_then(|answer| {
-                let stream = checked_stream(&answer, &|url| turn.worker.check_url(url))
-                    .map_err(|error| StreamFailure::new("extension_error", error))?;
-                if direct || same_song(request, manifest, &stream, availability) {
-                    Ok(stream)
-                } else {
-                    Err(StreamFailure::new(
-                        "not_found",
-                        format!("provider {id} returned a different track"),
-                    ))
-                }
-            });
+        let (quality, stream, deadline) = if let Some(told) = self.told.take() {
+            let stream = told.stream.expect("a source that has the song");
+            (told.quality, stream, None)
+        } else {
+            let mut turn = self.turn.take().expect("the provider's turn");
+            if let Some(response) = self.failed.get(&key) {
+                return Ok(Outcome::Retry(response.clone()));
+            }
+            let (backend, deadline) = (self.backend, turn.deadline);
+            let quality = backend.stream_quality(manifest, request);
+            let lanes = manifest.lanes();
+            let stream = if lanes.is_empty() {
+                let how = (quality.as_str(), "");
+                turn.resolve(manifest, request, availability, how, direct, &self.lease)
+            } else {
+                drop(turn);
+                first_lane(
+                    &lanes,
+                    &self.lease,
+                    |lane, lease| {
+                        let how = (quality.as_str(), lane);
+                        backend
+                            .stream_turn(manifest, deadline, lease)
+                            .map_err(|error| StreamFailure::new("provider_unavailable", error))?
+                            .resolve(manifest, request, availability, how, direct, lease)
+                    },
+                    Result::is_ok,
+                )
+            };
+            (quality, stream, Some(deadline))
+        };
         let name = match manifest.display_name.trim() {
             "" => id.as_str(),
             name => name,
         };
         Ok(match stream {
-            Ok(stream) => Outcome::Final(json!({
-                "success":true,
-                "provider":id,
-                "provider_name":name,
-                "track_id":request.provider_track_id,
-                "quality":quality,
-                "stream":stream,
-            })),
+            Ok(stream) => {
+                self.backend.stream_rests.note(id, "", 0);
+                Outcome::Final(json!({
+                    "success":true,
+                    "provider":id,
+                    "provider_name":name,
+                    "track_id":request.provider_track_id,
+                    "quality":quality,
+                    "stream":stream,
+                }))
+            }
             Err(error) => {
                 if direct {
-                    self.source_deadline = Some(turn.deadline);
+                    self.source_deadline = deadline;
                 }
                 let response = failure(id, &error.message, &error.kind, 0);
                 self.failed.insert(key, response.clone());
@@ -360,7 +530,17 @@ impl ProviderTask for StreamTask<'_> {
         Ok(())
     }
 
+    fn upcoming(&mut self, may_pass: bool, next: Vec<String>) {
+        self.may_pass = may_pass;
+        self.next = next;
+    }
+
     fn refused(&mut self, id: &str, response: &Value) {
+        self.backend.stream_rests.note(
+            id,
+            text(response, "error_type"),
+            response["retry_after_seconds"].as_i64().unwrap_or_default(),
+        );
         let attempt = json!({"provider":id,"reason":text(response, "error")});
         if !self.attempts.contains(&attempt) {
             self.backend.log_provider_failure(

@@ -666,6 +666,29 @@ impl ExtensionManifest {
             .map_or(30_000, |seconds| seconds.clamp(1, 120) * 1000)
     }
 
+    /// The servers this extension can look for a song at side by side, by the
+    /// names it gave them; empty when it has just one way.
+    pub(crate) fn lanes(&self) -> Vec<String> {
+        let mut lanes: Vec<String> = Vec::new();
+        for lane in self
+            .capabilities
+            .get("lanes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let lane = lane.as_str().unwrap_or_default().trim();
+            if !lane.is_empty() && !lanes.iter().any(|known| known == lane) {
+                lanes.push(lane.to_owned());
+            }
+        }
+        lanes.truncate(4);
+        if lanes.len() < 2 {
+            lanes.clear();
+        }
+        lanes
+    }
+
     pub fn has_type(&self, kind: &str) -> bool {
         self.types.iter().any(|value| value == kind)
     }
