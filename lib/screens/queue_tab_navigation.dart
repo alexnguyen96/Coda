@@ -102,7 +102,10 @@ extension _QueueTabNavigation on _QueueTabState {
       PlayableMedia Function(T) convert,
     ) async {
       if (items.isEmpty) return;
-      final start = Random().nextInt(items.length);
+      final start = shuffleStartOf(ref, items, (item) {
+        final song = convert(item);
+        return (song.title, song.artist);
+      });
       await ref.read(musicPlayerControllerProvider).setShuffle(true);
       if (!mounted) return;
       await ref

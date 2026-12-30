@@ -15,6 +15,7 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/string_utils.dart' show formatClock;
 import 'package:mornye/widgets/audio_quality_badges.dart';
 import 'package:mornye/widgets/collection_hero/song_columns.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/in_library_badge.dart';
 import 'package:mornye/widgets/online_song_button.dart';
@@ -129,71 +130,75 @@ class TrackListTile extends ConsumerWidget {
             track.artistName.trim().toLowerCase() ==
                 albumArtist!.trim().toLowerCase());
 
-    return TrackCard(
-      style: collectionTrackCardStyle(context),
-      isSelectionMode: isSelectionMode,
-      isSelected: isSelected,
-      isCurrent: playback.isCurrent,
-      isPlaying: playback.isPlaying,
-      leadingArtwork: leadingArtwork,
-      leadingWidth: leadingWidth,
-      leading: leading,
+    return HiddenSongFade(
       title: track.name,
-      titleBadges: omitArtist ? badges : const [],
-      subtitle: omitArtist
-          ? null
-          : TrackMetadataBadgesLine(
-              primary: clickableArtist && !isSelectionMode
-                  ? ClickableArtistName(
-                      artistName: track.artistName,
-                      artistId: track.artistId,
-                      coverUrl: track.coverUrl,
-                      extensionId: track.source,
-                    )
-                  : Text(
-                      track.artistName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-              badges: badges,
-            ),
-      columns: SongColumns.of(
-        context,
-        // An album's own rows leave its name out.
-        album: albumArtist == null ? track.albumName : null,
+      artist: track.artistName,
+      child: TrackCard(
+        style: collectionTrackCardStyle(context),
+        isSelectionMode: isSelectionMode,
+        isSelected: isSelected,
+        isCurrent: playback.isCurrent,
+        isPlaying: playback.isPlaying,
+        leadingArtwork: leadingArtwork,
+        leadingWidth: leadingWidth,
+        leading: leading,
+        title: track.name,
+        titleBadges: omitArtist ? badges : const [],
+        subtitle: omitArtist
+            ? null
+            : TrackMetadataBadgesLine(
+                primary: clickableArtist && !isSelectionMode
+                    ? ClickableArtistName(
+                        artistName: track.artistName,
+                        artistId: track.artistId,
+                        coverUrl: track.coverUrl,
+                        extensionId: track.source,
+                      )
+                    : Text(
+                        track.artistName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                badges: badges,
+              ),
+        columns: SongColumns.of(
+          context,
+          // An album's own rows leave its name out.
+          album: albumArtist == null ? track.albumName : null,
+        ),
+        durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
+        action: OnlineSongButton(
+          track: track,
+          inLibrary: hasLocalPlaybackCandidate,
+          saved: saved,
+          queue: queue,
+          queueIndex: queueIndex,
+          onDownload: onDownload,
+        ),
+        trailing: TrackCollectionQuickActions(
+          track: track,
+          hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
+        ),
+        onTap: isSelectionMode
+            ? onToggleSelection
+            : () => _handleTap(
+                context,
+                ref,
+                isQueued: isQueued,
+                hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
+              ),
+        onLongPress:
+            onEnterSelectionMode ??
+            (isSelectionMode
+                ? null
+                : () => TrackCollectionQuickActions.showTrackOptionsSheet(
+                    context,
+                    ref,
+                    track,
+                    held: true,
+                    hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
+                  )),
       ),
-      durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
-      action: OnlineSongButton(
-        track: track,
-        inLibrary: hasLocalPlaybackCandidate,
-        saved: saved,
-        queue: queue,
-        queueIndex: queueIndex,
-        onDownload: onDownload,
-      ),
-      trailing: TrackCollectionQuickActions(
-        track: track,
-        hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
-      ),
-      onTap: isSelectionMode
-          ? onToggleSelection
-          : () => _handleTap(
-              context,
-              ref,
-              isQueued: isQueued,
-              hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
-            ),
-      onLongPress:
-          onEnterSelectionMode ??
-          (isSelectionMode
-              ? null
-              : () => TrackCollectionQuickActions.showTrackOptionsSheet(
-                  context,
-                  ref,
-                  track,
-                  held: true,
-                  hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
-                )),
     );
   }
 

@@ -51,6 +51,7 @@ import 'package:mornye/widgets/cover_viewer.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart'
     show DesktopCommand, desktopTooltip;
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/network_offline_actions.dart';
 import 'package:mornye/widgets/link/link_devices_sheet.dart';
@@ -2352,6 +2353,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       case 'networkOffline':
         await savePlayingNetworkOffline(context, ref, mediaItem);
         break;
+      case 'hide':
+        await toggleSongHidden(
+          Navigator.of(context, rootNavigator: true).context,
+          ref,
+          playingSongToHide(mediaItem),
+        );
+        break;
       case 'details':
         await showPlayerDetailsSheet(
           context,
@@ -2420,6 +2428,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   }) {
     final l10n = sheetContext.l10n;
     final stream = playingStream(mediaItem);
+    final hidden = isSongHidden(ref, playingSongToHide(mediaItem));
     return [
       [
         // Both act at once or open a sheet: no page arrow.
@@ -2439,6 +2448,19 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         if ((mediaItem.album ?? '').trim().isNotEmpty)
           _MoreRow('album', Icons.album_outlined, l10n.homeGoToAlbum),
         _MoreRow('share', Icons.share_outlined, l10n.trackMetadataShare),
+        hidden
+            ? _MoreRow(
+                'hide',
+                Icons.visibility_outlined,
+                l10n.songShow,
+                arrow: false,
+              )
+            : _MoreRow(
+                'hide',
+                Icons.visibility_off_outlined,
+                l10n.songHide,
+                arrow: false,
+              ),
       ],
       [
         _MoreRow('details', Icons.info_outline, l10n.nowPlayingDetails),

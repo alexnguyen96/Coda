@@ -18,6 +18,7 @@ import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/desktop/track_table.dart' show TrackTableLayout;
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
 import 'package:mornye/widgets/playlist_source_switch.dart';
 import 'package:mornye/widgets/service_copy_action.dart';
@@ -2165,118 +2166,122 @@ class _CollectionTrackTile extends ConsumerWidget {
         : () => _playFromHere(context, ref);
     void openDetails() => _navigateToMetadata(context, ref);
 
-    return TrackCard(
-      style: collectionTrackCardStyle(context),
-      queueSwipe: queueSwipe,
-      isSelectionMode: isSelectionMode,
-      isSelected: isSelected,
-      isCurrent: isCurrent,
-      isPlaying: isPlaying,
-      leadingArtwork: true,
-      leadingWidth: context.tokens.coverCompact,
-      leading: HeroMode(
-        enabled: heroTag != null,
-        child: Builder(
-          builder: (context) {
-            final size = context.tokens.coverCompact;
-            final cover = ClipRRect(
-              borderRadius: context.tokens.borderRadiusThumb,
-              child: TrackArtworkThumbnail(
-                source:
-                    artworkSource ??
-                    inMemoryHistoryItem?.originFilePath ??
-                    inMemoryHistoryItem?.filePath ??
-                    '',
-                title: track.name,
-                artist: track.artistName,
-                album: track.albumName,
-                size: size,
-                child: _buildTrackCover(
-                  context,
-                  effectiveCoverUrl ?? inMemoryHistoryItem?.coverUrl ?? '',
-                  size,
-                  songFile: inMemoryHistoryItem?.filePath ?? artworkSource,
-                  hasFile: hasFile,
-                ),
-              ),
-            );
-            return heroTag != null
-                ? Hero(
-                    tag: heroTag,
-                    transitionOnUserGestures: heroFollowsBackSwipe(context),
-                    child: cover,
-                  )
-                : cover;
-          },
-        ),
-      ),
+    return HiddenSongFade(
       title: track.name,
-      subtitle: Row(
-        children: [
-          Flexible(
-            child: Text(
-              track.artistName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+      artist: track.artistName,
+      child: TrackCard(
+        style: collectionTrackCardStyle(context),
+        queueSwipe: queueSwipe,
+        isSelectionMode: isSelectionMode,
+        isSelected: isSelected,
+        isCurrent: isCurrent,
+        isPlaying: isPlaying,
+        leadingArtwork: true,
+        leadingWidth: context.tokens.coverCompact,
+        leading: HeroMode(
+          enabled: heroTag != null,
+          child: Builder(
+            builder: (context) {
+              final size = context.tokens.coverCompact;
+              final cover = ClipRRect(
+                borderRadius: context.tokens.borderRadiusThumb,
+                child: TrackArtworkThumbnail(
+                  source:
+                      artworkSource ??
+                      inMemoryHistoryItem?.originFilePath ??
+                      inMemoryHistoryItem?.filePath ??
+                      '',
+                  title: track.name,
+                  artist: track.artistName,
+                  album: track.albumName,
+                  size: size,
+                  child: _buildTrackCover(
+                    context,
+                    effectiveCoverUrl ?? inMemoryHistoryItem?.coverUrl ?? '',
+                    size,
+                    songFile: inMemoryHistoryItem?.filePath ?? artworkSource,
+                    hasFile: hasFile,
+                  ),
+                ),
+              );
+              return heroTag != null
+                  ? Hero(
+                      tag: heroTag,
+                      transitionOnUserGestures: heroFollowsBackSwipe(context),
+                      child: cover,
+                    )
+                  : cover;
+            },
           ),
-          if (isInLocalLibrary || isInHistory) ...[
-            const SizedBox(width: 6),
-            const InLibraryBadge(),
+        ),
+        title: track.name,
+        subtitle: Row(
+          children: [
+            Flexible(
+              child: Text(
+                track.artistName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (isInLocalLibrary || isInHistory) ...[
+              const SizedBox(width: 6),
+              const InLibraryBadge(),
+            ],
           ],
-        ],
-      ),
-      columns: SongColumns.of(context, album: track.albumName),
-      durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
-      // The button reads its colours inside the row, which follow the fill
-      // of the current track.
-      trailing: hasFile
-          ? Builder(
-              builder: (context) {
-                final colorScheme = Theme.of(context).colorScheme;
-                // A Material phone or tablet row ends in the album rows'
-                // play button.
-                final playButton = !context.isMornye && !isDesktopPlatform
-                    ? AlbumTrackPlayButton(isPlaying: isPlaying, onPlay: play)
-                    : AppIconButton(
-                        tooltip: isPlaying
-                            ? context.l10n.actionPause
-                            : context.l10n.tooltipPlay,
-                        onPressed: play,
-                        icon: Icon(
-                          isPlaying ? Icons.pause : Icons.play_arrow,
-                          color: colorScheme.primary,
-                        ),
-                        style: IconButton.styleFrom(
-                          minimumSize: Size.square(
-                            context.tokens.minTouchTarget,
+        ),
+        columns: SongColumns.of(context, album: track.albumName),
+        durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
+        // The button reads its colours inside the row, which follow the fill
+        // of the current track.
+        trailing: hasFile
+            ? Builder(
+                builder: (context) {
+                  final colorScheme = Theme.of(context).colorScheme;
+                  // A Material phone or tablet row ends in the album rows'
+                  // play button.
+                  final playButton = !context.isMornye && !isDesktopPlatform
+                      ? AlbumTrackPlayButton(isPlaying: isPlaying, onPlay: play)
+                      : AppIconButton(
+                          tooltip: isPlaying
+                              ? context.l10n.actionPause
+                              : context.l10n.tooltipPlay,
+                          onPressed: play,
+                          icon: Icon(
+                            isPlaying ? Icons.pause : Icons.play_arrow,
+                            color: colorScheme.primary,
                           ),
-                          backgroundColor: colorScheme.primaryContainer
-                              .withValues(alpha: 0.3),
-                        ),
-                      );
-                // A wishlist tap downloads, so its button stays Play.
-                return mode == LibraryTracksFolderMode.wishlist
-                    ? playButton
-                    : SongRowButton(
-                        playButton: playButton,
-                        onOpenDetails: openDetails,
-                      );
-              },
-            )
-          : streams
-          ? OnlineSongButton(track: track, saved: true, onPlay: play)
-          : null,
-      onTap: isSelectionMode
-          ? onTap
-          : streams && ref.watch(songTapStreamsProvider)
-          ? play
-          : mode == LibraryTracksFolderMode.wishlist
-          ? () => _downloadTrack(context, ref)
-          : hasFile
-          ? songRowTap(ref, openDetails: openDetails, play: play)
-          : openDetails,
-      onLongPress: onLongPress,
+                          style: IconButton.styleFrom(
+                            minimumSize: Size.square(
+                              context.tokens.minTouchTarget,
+                            ),
+                            backgroundColor: colorScheme.primaryContainer
+                                .withValues(alpha: 0.3),
+                          ),
+                        );
+                  // A wishlist tap downloads, so its button stays Play.
+                  return mode == LibraryTracksFolderMode.wishlist
+                      ? playButton
+                      : SongRowButton(
+                          playButton: playButton,
+                          onOpenDetails: openDetails,
+                        );
+                },
+              )
+            : streams
+            ? OnlineSongButton(track: track, saved: true, onPlay: play)
+            : null,
+        onTap: isSelectionMode
+            ? onTap
+            : streams && ref.watch(songTapStreamsProvider)
+            ? play
+            : mode == LibraryTracksFolderMode.wishlist
+            ? () => _downloadTrack(context, ref)
+            : hasFile
+            ? songRowTap(ref, openDetails: openDetails, play: play)
+            : openDetails,
+        onLongPress: onLongPress,
+      ),
     );
   }
 

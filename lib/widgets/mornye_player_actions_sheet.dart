@@ -8,6 +8,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/coda/coda_action_sheet.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/playback_gain_sheet.dart';
 import 'package:mornye/widgets/player_artwork.dart';
@@ -221,6 +222,7 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
     if (!kind.isSong) return _kindMenu(context, ref, kind);
     final loved = watchPlayerItemLoved(ref, mediaItem);
     final stream = playingStream(mediaItem);
+    final hidden = isSongHidden(ref, playingSongToHide(mediaItem));
     return _MornyePlayerMenuSurface(
       child: MornyeContextMenu(
         header: codaPlayerMenuHeader(context, mediaItem),
@@ -252,6 +254,12 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
               'playlist',
               context.l10n.collectionAddToPlaylist,
               CupertinoIcons.text_badge_plus,
+            ),
+            _action(
+              context,
+              'hide',
+              hidden ? context.l10n.songShow : context.l10n.songHide,
+              hidden ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
             ),
           ],
           [

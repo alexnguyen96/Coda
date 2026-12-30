@@ -1,10 +1,9 @@
-import 'dart:math' show Random;
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/local_playback.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/collection_track_files_provider.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/song_tap_provider.dart';
@@ -65,7 +64,13 @@ Future<void> playCatalogList(
     await ref.read(musicPlayerControllerProvider).setShuffle(shuffle);
     await playback.playTrackList(
       tracks,
-      startIndex: shuffle ? Random().nextInt(tracks.length) : 0,
+      startIndex: shuffle
+          ? shuffleStartOf(
+              ref,
+              tracks,
+              (track) => (track.name, track.artistName),
+            )
+          : 0,
       stream: true,
     );
   } catch (error) {

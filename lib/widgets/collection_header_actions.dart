@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' show Random;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import 'package:mornye/models/saved_album.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/collection_playback_provider.dart';
 import 'package:mornye/providers/collection_track_files_provider.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/saved_albums_provider.dart';
@@ -422,7 +422,9 @@ class _CodaCatalogActions extends ConsumerWidget {
       await player.setShuffle(shuffle);
       await player.playAll(
         media,
-        initialIndex: shuffle ? Random().nextInt(media.length) : 0,
+        initialIndex: shuffle
+            ? shuffleStartOf(ref, media, (song) => (song.title, song.artist))
+            : 0,
       );
     }
 

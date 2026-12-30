@@ -16,6 +16,7 @@ import 'package:mornye/widgets/collection_hero/hero_scope.dart'
     show collectionListInset, collectionSongsTopGap;
 import 'package:mornye/widgets/collection_hero/song_columns.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/motion/glyph_swap.dart';
 import 'package:mornye/widgets/disc_separator_chip.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
@@ -162,70 +163,74 @@ class AlbumTrackTile extends ConsumerWidget {
           ? libraryTrackFileFormat(format, filePath, fileName: fileName)
           : null,
     );
-    return TrackCard(
-      style: collectionTrackCardStyle(context),
-      queueSwipe: queueSwipe,
-      isSelectionMode: isSelectionMode,
-      isSelected: isSelected,
-      isCurrent: isCurrent,
-      isPlaying: isPlaying,
-      onTap: isSelectionMode
-          ? onToggleSelection
-          : songRowTap(ref, openDetails: onOpen, play: onPlay),
-      onLongPress: onEnterSelectionMode,
-      leadingWidth: 24,
-      leading: SizedBox(
-        width: 24,
-        // Takes the row's supporting colour, which follows a current fill.
-        child: Text(
-          (trackNumber ?? 0) > 0 ? '$trackNumber' : '-',
-          // Material phone numbers take even widths; Mornye keeps its own.
-          style: TextStyle(
-            fontSize: codaSongRows(context) ? 15 : null,
-            fontWeight: codaSongRows(context)
-                ? FontWeight.w400
-                : FontWeight.w500,
-            fontFeatures: !context.isMornye && !isDesktopPlatform
-                ? const [FontFeature.tabularFigures()]
-                : null,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ),
+    return HiddenSongFade(
       title: trackName,
-      durationLabel: length,
-      columns: wide
-          ? SongColumns.of(
-              context,
-              quality: mode == AppSettings.libraryQualityLabelFileFormat
-                  ? null
-                  : quality?.call(mode),
-            )
-          : null,
-      subtitle: credit.isEmpty
-          ? null
-          : Text(credit, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: onMore != null
-          ? Builder(
-              builder: (button) => AppIconButton(
-                tooltip: MaterialLocalizations.of(button).showMenuTooltip,
-                constraints: songRowButton(button),
-                padding: EdgeInsets.zero,
-                icon: Icon(
-                  CupertinoIcons.ellipsis,
-                  size: 18,
-                  color: button.moreColor,
-                ),
-                onPressed: () => onMore(button),
-              ),
-            )
-          : SongRowButton(
-              playButton: AlbumTrackPlayButton(
-                isPlaying: isPlaying,
-                onPlay: onPlay,
-              ),
-              onOpenDetails: onOpen,
+      artist: artist,
+      child: TrackCard(
+        style: collectionTrackCardStyle(context),
+        queueSwipe: queueSwipe,
+        isSelectionMode: isSelectionMode,
+        isSelected: isSelected,
+        isCurrent: isCurrent,
+        isPlaying: isPlaying,
+        onTap: isSelectionMode
+            ? onToggleSelection
+            : songRowTap(ref, openDetails: onOpen, play: onPlay),
+        onLongPress: onEnterSelectionMode,
+        leadingWidth: 24,
+        leading: SizedBox(
+          width: 24,
+          // Takes the row's supporting colour, which follows a current fill.
+          child: Text(
+            (trackNumber ?? 0) > 0 ? '$trackNumber' : '-',
+            // Material phone numbers take even widths; Mornye keeps its own.
+            style: TextStyle(
+              fontSize: codaSongRows(context) ? 15 : null,
+              fontWeight: codaSongRows(context)
+                  ? FontWeight.w400
+                  : FontWeight.w500,
+              fontFeatures: !context.isMornye && !isDesktopPlatform
+                  ? const [FontFeature.tabularFigures()]
+                  : null,
             ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        title: trackName,
+        durationLabel: length,
+        columns: wide
+            ? SongColumns.of(
+                context,
+                quality: mode == AppSettings.libraryQualityLabelFileFormat
+                    ? null
+                    : quality?.call(mode),
+              )
+            : null,
+        subtitle: credit.isEmpty
+            ? null
+            : Text(credit, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: onMore != null
+            ? Builder(
+                builder: (button) => AppIconButton(
+                  tooltip: MaterialLocalizations.of(button).showMenuTooltip,
+                  constraints: songRowButton(button),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    CupertinoIcons.ellipsis,
+                    size: 18,
+                    color: button.moreColor,
+                  ),
+                  onPressed: () => onMore(button),
+                ),
+              )
+            : SongRowButton(
+                playButton: AlbumTrackPlayButton(
+                  isPlaying: isPlaying,
+                  onPlay: onPlay,
+                ),
+                onOpenDetails: onOpen,
+              ),
+      ),
     );
   }
 }

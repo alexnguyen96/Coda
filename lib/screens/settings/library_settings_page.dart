@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/controllers/clickable_metadata.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
+import 'package:mornye/screens/settings/hidden_songs_page.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_switch.dart';
@@ -541,6 +544,18 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
         ref.read(settingsProvider.notifier).setSwipeToQueue(value),
   );
 
+  Widget _hiddenSongsRow() => SettingsItem(
+    icon: Icons.visibility_off_outlined,
+    title: context.l10n.hiddenSongs,
+    subtitle: switch (ref.watch(
+      hiddenSongsProvider.select((songs) => songs.length),
+    )) {
+      0 => context.l10n.hiddenSongsDescription,
+      final count => context.l10n.tracksCount(count),
+    },
+    onTap: () => pushPage<void>(context, (_) => const HiddenSongsPage()),
+  );
+
   Widget _songTapRow() => SettingsRowLabel(
     label: context.l10n.librarySongTap,
     child: _LibrarySongTapChoice(
@@ -566,6 +581,7 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
           _artistPicturesRow(),
           if (_swipeOffered) _swipeRow(),
           _songTapRow(),
+          _hiddenSongsRow(),
         ],
       ),
     ),
@@ -1200,7 +1216,11 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
     ...settingsSectionSlivers(
       title: context.l10n.librarySectionGestures,
       connected: true,
-      children: [_songTapRow(), if (_swipeOffered) _swipeRow()],
+      children: [
+        _songTapRow(),
+        if (_swipeOffered) _swipeRow(),
+        _hiddenSongsRow(),
+      ],
     ),
   ];
 

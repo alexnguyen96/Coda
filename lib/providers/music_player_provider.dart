@@ -10,6 +10,7 @@ import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/similar_songs_provider.dart';
 import 'package:mornye/providers/song_stream_provider.dart';
+import 'package:mornye/services/hidden_songs.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/history_row_mapper.dart';
 import 'package:mornye/services/library_database.dart';
@@ -655,7 +656,7 @@ class MusicPlayerController {
     await handler.setShuffleMode(AudioServiceShuffleMode.all);
     await handler.setQueueAndPlay(
       media,
-      initialIndex: Random().nextInt(media.length),
+      initialIndex: _runtime.dependencies.hiddenSongs.shuffleStart(media),
     );
     return true;
   }
@@ -793,6 +794,12 @@ class MusicPlayerController {
   /// Plays at [db] while its slider is held, saving nothing; null ends it.
   void previewGain(double? db) {
     if (remote == null) _handler?.previewGain(db);
+  }
+
+  /// Takes the song that was just hidden out of the queue; it stops playing
+  /// when it plays now. A device playing in this one's place keeps its queue.
+  Future<void> songHidden(HiddenSong song) async {
+    if (remote == null) await _handler?.songHidden(song);
   }
 
   /// Starts the repeated part of the current item at [at], or where it plays.

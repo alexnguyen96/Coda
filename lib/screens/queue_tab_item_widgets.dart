@@ -1832,15 +1832,21 @@ extension _QueueTabItemWidgets on _QueueTabState {
       selected: isSelected,
       // Rows follow their own file, so a track change rebuilds only the rows
       // involved, and queueSwipe subscribes on this leaf Consumer's ref.
-      child: Consumer(
-        builder: (context, ref, _) {
-          final playback = ref.watch(mediaItemPlaybackUiProvider(playbackKey));
-          return card(
-            current: playback.isCurrent,
-            playing: playback.isPlaying,
-            swipe: libraryItemQueueSwipe(ref, item),
-          );
-        },
+      child: HiddenSongFade(
+        title: item.trackName,
+        artist: item.artistName,
+        child: Consumer(
+          builder: (context, ref, _) {
+            final playback = ref.watch(
+              mediaItemPlaybackUiProvider(playbackKey),
+            );
+            return card(
+              current: playback.isCurrent,
+              playing: playback.isPlaying,
+              swipe: libraryItemQueueSwipe(ref, item),
+            );
+          },
+        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/home_status_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/library_mixes_provider.dart'
@@ -109,7 +110,10 @@ final homeRecommendationFilterProvider =
                   ])
             : null;
         final candidates = <Track>[];
+        final hidden = ref.read(hiddenSongStoreProvider);
+        await hidden.load();
         for (final (index, track) in tracks.indexed) {
+          if (hidden.hides(track.name, track.artistName)) continue;
           if (local != null && local[index] != null) continue;
           candidates.add(track);
         }

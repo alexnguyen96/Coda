@@ -537,6 +537,12 @@ class SettingsSearchCatalog {
              ],
            ),
            SettingsSearchEntry(
+             icon: Icons.visibility_off_outlined,
+             title: l10n.hiddenSongs,
+             subtitle: l10n.hiddenSongsDescription,
+             keywords: const ['hide song', 'not interested', 'dislike', 'skip'],
+           ),
+           SettingsSearchEntry(
              icon: Icons.difference_outlined,
              title: l10n.libraryReviewDuplicates,
              subtitle: l10n.libraryReviewDuplicatesSubtitle,

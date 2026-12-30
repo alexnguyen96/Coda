@@ -22,6 +22,7 @@ import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart';
 import 'package:mornye/services/discord_presence_service.dart';
+import 'package:mornye/services/hidden_songs.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/download_file_recovery.dart';
 import 'package:mornye/services/library_collections_database.dart';
@@ -125,6 +126,7 @@ class PlaybackDependencies {
     StreamGateway? streamGateway,
     MediaProgressStore? progressStore,
     SongTempoStore? songTempoStore,
+    HiddenSongStore? hiddenSongs,
     SongGainStore? songGainStore,
     MediaChapters? chapters,
     AppStateDatabase? sessionDatabase,
@@ -145,6 +147,7 @@ class PlaybackDependencies {
   }) : _streamGateway = streamGateway,
        _progressStore = progressStore,
        _songTempoStore = songTempoStore,
+       _hiddenSongs = hiddenSongs,
        _songGainStore = songGainStore,
        _chapters = chapters,
        _sessionDatabase = sessionDatabase,
@@ -233,6 +236,7 @@ class PlaybackDependencies {
   final StreamGateway? _streamGateway;
   final MediaProgressStore? _progressStore;
   final SongTempoStore? _songTempoStore;
+  final HiddenSongStore? _hiddenSongs;
   final SongGainStore? _songGainStore;
   final MediaChapters? _chapters;
 
@@ -250,6 +254,9 @@ class PlaybackDependencies {
   /// The songs that keep their own speed and pitch.
   SongTempoStore get songTempoStore =>
       _songTempoStore ?? SongTempoStore.instance;
+
+  /// The songs lists and Autoplay skip.
+  HiddenSongStore get hiddenSongs => _hiddenSongs ?? HiddenSongStore.instance;
 
   /// The songs, shows and books that keep their own gain.
   SongGainStore get songGainStore => _songGainStore ?? SongGainStore.instance;

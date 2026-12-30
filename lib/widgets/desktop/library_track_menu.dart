@@ -22,6 +22,7 @@ import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/reveal_action.dart';
 import 'package:mornye/widgets/device_transfer_sheet.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/hires_batch_check_sheet.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
@@ -307,6 +308,19 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
     ],
     if (LoveControls.shown && count == 1 && onDone != null)
       [_favoriteAction(context, ref, items.single, onDone: onDone)],
+    if (count == 1)
+      [
+        hideSongMenuAction(
+          context,
+          ref,
+          songToHide(
+            title: items.single.trackName,
+            artist: items.single.artistName,
+            cover: items.single.coverUrl,
+          ),
+          onDone: onDone,
+        ),
+      ],
     [
       if (items.every((item) => item.historyItem?.originFilePath != null))
         ContextMenuAction(

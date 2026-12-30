@@ -1939,7 +1939,11 @@ Future<void> _homePlayMix(
   await controller.playMix(
     view.mix.kind,
     songs,
-    initialIndex: math.Random().nextInt(songs.length),
+    initialIndex: shuffleStartOf(
+      ref,
+      songs,
+      (song) => (song.title, song.artist),
+    ),
   );
   await controller.setShuffle(true);
 });

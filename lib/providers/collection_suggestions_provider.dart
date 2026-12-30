@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/extension_provider.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/services/collection_suggestions.dart';
 import 'package:mornye/services/platform_bridge.dart';
 
@@ -65,8 +66,16 @@ final collectionSuggestionsProvider = FutureProvider.autoDispose
               limit: 15,
             ),
       );
+      final hidden = ref.read(hiddenSongStoreProvider);
+      await hidden.load();
       final link = ref.keepAlive();
       final timer = Timer(collectionSuggestionsKeepAlive, link.close);
       ref.onDispose(timer.cancel);
-      return suggestions;
+      return CollectionSuggestions(
+        tracks: [
+          for (final track in suggestions.tracks)
+            if (!hidden.hides(track.name, track.artistName)) track,
+        ],
+        related: suggestions.related,
+      );
     }, retry: (_, _) => null);

@@ -650,16 +650,24 @@ class _MusicAutoplay {
   /// What can follow [song]. One that streams goes on with songs found
   /// online, and with the Library while there are none.
   Future<List<PlayableMedia>> _candidates(PlayableMedia song) async {
+    final hidden = handler._dependencies.hiddenSongs;
+    await hidden.load();
+    List<PlayableMedia> wanted(List<PlayableMedia> songs) => hidden.length == 0
+        ? songs
+        : [
+            for (final song in songs)
+              if (!hidden.hidesMedia(song)) song,
+          ];
     final similar = handler._runtime.similarSongs;
     if (song.isStreamed && similar != null) {
       try {
-        final found = await similar(song);
+        final found = wanted(await similar(song));
         if (found.isNotEmpty) return found;
       } catch (error) {
         _log.w('Found no songs online for Autoplay: $error');
       }
     }
-    return loadLibrary(song);
+    return wanted(await loadLibrary(song));
   }
 
   Future<void> _fill(PlayableMedia seed, int generation) async {

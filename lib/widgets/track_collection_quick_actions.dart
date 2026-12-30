@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:mornye/controllers/catalog_playback.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_icons.dart';
@@ -32,6 +33,7 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/service_track_link.dart';
 import 'package:mornye/widgets/collection_queue_actions.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
@@ -201,6 +203,12 @@ class TrackCollectionQuickActions extends ConsumerWidget {
     );
   }
 }
+
+HiddenSong _hideable(Track track) => songToHide(
+  title: track.name,
+  artist: track.artistName,
+  cover: track.coverUrl,
+);
 
 /// The text "Copy track and artist" puts on the clipboard.
 String trackAndArtistText(Track track) => '${track.name} - ${track.artistName}';
@@ -405,6 +413,7 @@ List<List<ContextMenuAction>> trackOptionMenuGroups(
           await showAddTrackToPlaylistSheet(root, ref, track);
         },
       ),
+      hideSongMenuAction(context, ref, _hideable(track)),
     ],
     [
       ContextMenuAction(
@@ -513,6 +522,9 @@ class _TrackOptionsSheet extends ConsumerWidget {
 
     final isLoved = ref.watch(
       libraryCollectionsProvider.select((state) => state.isLoved(track)),
+    );
+    final hidden = ref.watch(
+      songHiddenProvider((title: track.name, artist: track.artistName)),
     );
     final isInWishlist = ref.watch(
       libraryCollectionsProvider.select((state) => state.isInWishlist(track)),
@@ -636,6 +648,11 @@ class _TrackOptionsSheet extends ConsumerWidget {
                   ? l10n.trackOptionRemoveFromWishlist
                   : l10n.trackOptionAddToWishlist,
               onPressed: () => _toggleCollection(context, ref, wishlist: true),
+            ),
+            MornyeMenuAction(
+              icon: hidden ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
+              label: hidden ? l10n.songShow : l10n.songHide,
+              onPressed: () => _toggleHidden(context, ref),
             ),
           ],
           [
@@ -761,6 +778,14 @@ class _TrackOptionsSheet extends ConsumerWidget {
             onAction?.call(SuggestionAction.playlisted);
             showAddTrackToPlaylistSheet(rootContext, ref, track);
           },
+        ),
+        SettingsItem(
+          icon: hidden
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
+          title: hidden ? context.l10n.songShow : context.l10n.songHide,
+          showChevron: false,
+          onTap: () => _toggleHidden(context, ref),
         ),
       ],
       [
@@ -981,6 +1006,12 @@ class _TrackOptionsSheet extends ConsumerWidget {
               ? l10n.collectionAddedToLoved(track.name)
               : l10n.collectionRemovedFromLoved(track.name));
     showAppSnackBar(root, content: Text(message));
+  }
+
+  void _toggleHidden(BuildContext context, WidgetRef ref) {
+    final root = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    unawaited(toggleSongHidden(root, ref, _hideable(track)));
   }
 
   void _copyText(BuildContext context, String text) {

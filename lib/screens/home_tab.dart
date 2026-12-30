@@ -8,6 +8,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/love_controls.dart';
 import 'package:mornye/widgets/coda/coda_browse.dart';

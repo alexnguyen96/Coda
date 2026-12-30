@@ -7,6 +7,7 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 
@@ -75,6 +76,7 @@ Future<void> showQueueEntryMenu(
             onSelected: () => addPlayerItemToPlaylist(context, ref, item),
           ),
           love(readPlayerItemLoved(ref, item)),
+          hideSongMenuAction(context, ref, playingSongToHide(item)),
         ],
         [
           if (album.isNotEmpty)

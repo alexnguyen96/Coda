@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -13,6 +11,7 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/album_track_sort_provider.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/player_motion_artwork_provider.dart';
@@ -350,7 +349,15 @@ mixin LibraryAlbumRows<W extends ConsumerStatefulWidget, T extends Object>
   Future<void> playAlbum(List<T> tracks, {bool shuffle = false}) async {
     if (tracks.isEmpty) return;
     await ref.read(musicPlayerControllerProvider).setShuffle(shuffle);
-    await playAlbumRow(tracks, shuffle ? Random().nextInt(tracks.length) : 0);
+    await playAlbumRow(
+      tracks,
+      shuffle
+          ? shuffleStartOf(ref, tracks, (track) {
+              final item = albumItem(track);
+              return (item.trackName, item.artistName);
+            })
+          : 0,
+    );
   }
 
   /// A phone's toolbar supplies the transfer actions. The desktop menu

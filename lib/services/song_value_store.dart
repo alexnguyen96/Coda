@@ -19,6 +19,10 @@ abstract class SongValueStore<T extends Object> extends ChangeNotifier {
   /// The most songs kept; saving another forgets the oldest.
   static const limit = 500;
 
+  /// [limit], where a store does not set its own.
+  @protected
+  int get most => limit;
+
   final String name;
   final Future<String?> Function()? _read;
   final Future<void> Function(String)? _write;
@@ -56,6 +60,9 @@ abstract class SongValueStore<T extends Object> extends ChangeNotifier {
   bool get loaded => _loaded;
 
   int get length => _entries.length;
+
+  /// What the songs keep, the newest last.
+  Iterable<T> get values => _entries.values;
 
   /// The value the song [key] keeps, or null when it keeps none.
   T? valueFor(String key) => _entries[key];
@@ -146,7 +153,7 @@ abstract class SongValueStore<T extends Object> extends ChangeNotifier {
   }
 
   void _trim() {
-    while (_entries.length > limit) {
+    while (_entries.length > most) {
       _entries.remove(_entries.keys.first);
     }
   }

@@ -4433,6 +4433,50 @@
   "@streamOffline": { "description": "Message when a song cannot stream because the device has no connection", "placeholders": { "title": { "type": "String" } } },
   "streamFailed": "“{title}” could not be streamed.",
   "@streamFailed": { "description": "Message when a song did not stream for a reason that is not known", "placeholders": { "title": { "type": "String" } } },
+  "songHide": "Hide Song",
+  "@songHide": {
+    "description": "Action of a song's menu: lists and Autoplay skip the song from now on"
+  },
+  "songShow": "Show Song Again",
+  "@songShow": {
+    "description": "Action of a hidden song's menu, and of its row on the Hidden Songs page: it plays in lists again"
+  },
+  "songHidden": "{title} is hidden",
+  "@songHidden": {
+    "description": "Message after a song was hidden; it offers Undo",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Example Song"
+      }
+    }
+  },
+  "songShownAgain": "{title} is no longer hidden",
+  "@songShownAgain": {
+    "description": "Message after a hidden song was shown again",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Example Song"
+      }
+    }
+  },
+  "songHiddenHint": "Hidden",
+  "@songHiddenHint": {
+    "description": "What a screen reader adds to the row of a hidden song, which looks pale"
+  },
+  "hiddenSongs": "Hidden Songs",
+  "@hiddenSongs": {
+    "description": "Title of the page of hidden songs and its row in Settings > Library"
+  },
+  "hiddenSongsDescription": "Lists and Autoplay skip these songs. Tap one yourself and it still plays.",
+  "@hiddenSongsDescription": {
+    "description": "Explanation on the Hidden Songs page and under its row in Settings"
+  },
+  "hiddenSongsEmpty": "No hidden songs",
+  "@hiddenSongsEmpty": {
+    "description": "The Hidden Songs page while it has none"
+  },
   "songLoop": "A-B Repeat",
   "@songLoop": {
     "description": "Row of the player's menu and title of its sheet: plays one part of a song, episode or book over and over, from point A to point B"

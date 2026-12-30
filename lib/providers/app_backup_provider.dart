@@ -27,6 +27,7 @@ import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/services/auto_backup.dart';
 import 'package:mornye/services/backup_service.dart';
+import 'package:mornye/services/hidden_songs.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/learning_backup.dart';
 import 'package:mornye/services/saved_albums_store.dart';
@@ -106,6 +107,7 @@ Future<Map<String, dynamic>> exportChoicesBackup({
       themeBackupKey: ?ThemeNotifier.exportStored(prefs),
       SongTempoStore.backupKey: ?await SongTempoStore.instance.exportJson(),
       SongGainStore.backupKey: ?await SongGainStore.instance.exportJson(),
+      HiddenSongStore.backupKey: ?await HiddenSongStore.instance.exportJson(),
       SongBpmStore.backupKey: ?await SongBpmStore.instance.exportJson(),
     },
     if (collections)
@@ -209,6 +211,7 @@ Future<void> restoreChoicesBackup(
         read(lyricsOutputOffsetsProvider.notifier).restoreFromBackup(saved),
     SongTempoStore.backupKey: SongTempoStore.instance.restoreFromBackup,
     SongGainStore.backupKey: SongGainStore.instance.restoreFromBackup,
+    HiddenSongStore.backupKey: HiddenSongStore.instance.restoreFromBackup,
     SongBpmStore.backupKey: SongBpmStore.instance.restoreFromBackup,
     PlaylistSourceNotifier.prefsKey: (saved) =>
         read(playlistSourceProvider.notifier).restoreFromBackup(saved),

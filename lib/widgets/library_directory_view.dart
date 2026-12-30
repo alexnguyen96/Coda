@@ -9,6 +9,7 @@ import 'package:mornye/controllers/selection_mode_mixin.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/home_pin.dart';
 import 'package:mornye/models/unified_library_item.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/library_directory_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
@@ -285,7 +286,11 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
     final index = start != null
         ? max(0, playable.indexWhere((item) => item.id == start.id))
         : shuffle
-        ? Random().nextInt(playable.length)
+        ? shuffleStartOf(
+            ref,
+            playable,
+            (item) => (item.trackName, item.artistName),
+          )
         : 0;
     try {
       if (start == null) {

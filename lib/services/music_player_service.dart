@@ -59,6 +59,7 @@ import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/queue_dedup.dart';
 import 'package:mornye/services/sleep_fade.dart';
 import 'package:mornye/services/heard_songs.dart';
+import 'package:mornye/services/hidden_songs.dart';
 import 'package:mornye/services/switching_playback_deck.dart';
 import 'package:mornye/services/windows_media_playback_deck.dart'
     show WindowsMediaPlaybackDeck;
@@ -824,6 +825,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     playbackTempoSupportRevision.addListener(_tempoChanged);
     _dependencies.songTempoStore.addListener(_songTemposChanged);
     unawaited(_dependencies.songTempoStore.load());
+    unawaited(_dependencies.hiddenSongs.load());
     _dependencies.songGainStore.addListener(_ownGainsChanged);
     unawaited(_dependencies.songGainStore.load());
     usbAudioStatus.addListener(refreshPlaybackOutput);
@@ -2806,6 +2808,13 @@ class MusicPlayerHandler extends BaseAudioHandler
     bool linked = false,
   }) async {
     if (items.isEmpty) return;
+    // A linked device already left out what is hidden there.
+    if (!linked) {
+      (items, initialIndex) = _dependencies.hiddenSongs.without(
+        items,
+        picked: initialIndex.clamp(0, items.length - 1),
+      );
+    }
     _replaceQueue(items, initialIndex, shuffle, linked: linked);
     _previousQueue.settle();
     _settleHistory();
@@ -3051,8 +3060,10 @@ class MusicPlayerHandler extends BaseAudioHandler
       }
       // Preserve the playing entry, including any relocated file, cover or
       // metadata resolved while the database was reading the list.
-      final index = result.index;
-      final items = result.items;
+      final (items, index) = _dependencies.hiddenSongs.without(
+        result.items,
+        picked: result.index,
+      );
       final entries = List<MediaItem>.filled(items.length, _queueItems.single);
       for (var i = 0; i < items.length; i++) {
         if (i != 0 && i % 512 == 0) {
@@ -3149,6 +3160,13 @@ class MusicPlayerHandler extends BaseAudioHandler
     List<PlayableMedia> items, {
     bool playNext = false,
   }) async {
+    // One song was added by hand; a list leaves its hidden songs out.
+    if (items.length > 1) {
+      items = [
+        for (final item in items)
+          if (!_dependencies.hiddenSongs.hidesMedia(item)) item,
+      ];
+    }
     if (items.isEmpty) return;
     if (_pendingQueue != null && !await _ensureQueue()) return;
     if (_media.isEmpty || _index < 0) {
@@ -3428,6 +3446,38 @@ class MusicPlayerHandler extends BaseAudioHandler
       ..clear()
       ..addAll(history);
     return next;
+  }
+
+  /// Takes the song [song] names out of the queue, and goes on to the next
+  /// one when it plays now.
+  Future<void> songHidden(HiddenSong song) async {
+    if (_pendingQueue != null && !await _ensureQueue()) return;
+    if (_disposed || _index < 0 || _index >= _media.length) return;
+    bool same(PlayableMedia media) =>
+        media.kind.isSong &&
+        LibraryDatabase.matchKeyFor(media.title, media.artist) == song.key;
+    await _dropSongs(same);
+    if (_disposed || _index >= _media.length || !same(_media[_index])) return;
+    await skipToNext();
+    if (!_disposed) await _dropSongs(same);
+  }
+
+  /// Drops every entry of the queue [test] accepts but the current one.
+  Future<void> _dropSongs(bool Function(PlayableMedia) test) async {
+    final drop = Set<MediaItem>.identity()
+      ..addAll([
+        for (final (index, media) in _media.indexed)
+          if (index != _index && test(media)) _queueItems[index],
+      ]);
+    final index = _compactQueue(drop, dismiss: true);
+    if (index == null) return;
+    _index = index;
+    _markSessionQueueChanged();
+    queue.add(List<MediaItem>.unmodifiable(_queueItems));
+    _broadcastState();
+    await _cancelTransitions();
+    unawaited(_persistSession(position: playbackState.value.position));
+    unawaited(_autoplay.fill());
   }
 
   /// Drops the entry at [at], never the current one, from the queue, its

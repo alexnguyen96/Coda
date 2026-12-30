@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math show exp, max;
-import 'dart:math' show Random;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:audio_service/audio_service.dart' show MediaItem;
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/screens/saved_albums_screen.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/utils/love_controls.dart';
+import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/open_audio_button.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:flutter/foundation.dart'

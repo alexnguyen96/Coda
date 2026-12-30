@@ -1,10 +1,9 @@
-import 'dart:math' show Random;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/folder_playlists_provider.dart';
+import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
@@ -188,7 +187,15 @@ class _FolderPlaylistScreenState extends ConsumerState<FolderPlaylistScreen> {
     }
 
     void shuffleAll() {
-      if (!reading) play(Random().nextInt(tracks.length), shuffle: true);
+      if (reading) return;
+      play(
+        shuffleStartOf(
+          ref,
+          tracks,
+          (track) => (track.trackName, track.artistName),
+        ),
+        shuffle: true,
+      );
     }
 
     final canShuffle = ready && ref.watch(playerUiEnabledProvider);
