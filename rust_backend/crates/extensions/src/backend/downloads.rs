@@ -5,6 +5,9 @@
 mod account_tests;
 #[cfg(test)]
 mod container_tests;
+mod dash;
+#[cfg(test)]
+mod dash_tests;
 mod matching;
 mod metadata;
 mod paths;

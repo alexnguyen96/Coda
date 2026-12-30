@@ -11,13 +11,13 @@ import 'package:mornye/utils/stream_source.dart';
 /// players open without a conversion.
 List<String> songStreamContainers({required bool isIOS, bool casting = false}) {
   final containers = isIOS
-      ? const ['m4a', 'mp3', 'flac', 'wav', 'hls']
-      : const ['m4a', 'mp3', 'flac', 'webm', 'ogg', 'wav', 'hls'];
+      ? const ['m4a', 'mp3', 'flac', 'wav', 'hls', 'dash']
+      : const ['m4a', 'mp3', 'flac', 'webm', 'ogg', 'wav', 'hls', 'dash'];
   // Receivers get one file from the relay, never a playlist.
   return casting
       ? [
           for (final container in containers)
-            if (container != 'hls') container,
+            if (container != 'hls' && container != 'dash') container,
         ]
       : containers;
 }

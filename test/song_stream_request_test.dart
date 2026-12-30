@@ -229,6 +229,7 @@ void main() {
       'flac',
       'wav',
       'hls',
+      'dash',
     ]);
     expect(songStreamContainers(isIOS: false), [
       'm4a',
@@ -238,10 +239,11 @@ void main() {
       'ogg',
       'wav',
       'hls',
+      'dash',
     ]);
     expect(
       songStreamContainers(isIOS: false, casting: true),
-      isNot(contains('hls')),
+      allOf(isNot(contains('hls')), isNot(contains('dash'))),
     );
   });
 }

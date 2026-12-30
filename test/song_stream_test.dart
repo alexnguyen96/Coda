@@ -74,6 +74,12 @@ void main() {
     expect(read({'protocol': 'hls'}).isHls, isTrue);
     expect(read({'mime_type': 'application/vnd.apple.mpegurl'}).isHls, isTrue);
     expect(read({'protocol': 'progressive'}).isHls, isFalse);
+    const playlist = '#EXTM3U\n#EXTINF:4,\nhttps://media.example.invalid/1\n';
+    final own = read({'protocol': 'hls', 'playlist': playlist});
+    expect(own.playlist, playlist);
+    expect(own.playlistUrl, isNot(own.url));
+    expect(read({'protocol': 'hls'}).playlistUrl, own.url);
+    expect(read({'playlist': playlist}).playlist, isNull);
   });
 
   test('an expiry that has passed on arrival is not believed', () {

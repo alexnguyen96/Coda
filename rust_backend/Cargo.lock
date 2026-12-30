@@ -1947,6 +1947,7 @@ dependencies = [
  "rcgen",
  "regex",
  "ring",
+ "roxmltree",
  "rquickjs",
  "rustix",
  "rustls",

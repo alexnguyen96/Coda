@@ -81,7 +81,7 @@ extension SongStreamRelay on StreamRelay {
 
   Future<Uri> _openSong(_SongSession session) {
     final stream = session.stream;
-    if (stream.isHls) session.parts.register(stream.url, true);
+    if (stream.isHls) session.parts.register(stream.playlistUrl, true);
     _sessions[session.token] = session;
     return _local(
       session,
@@ -183,6 +183,11 @@ extension SongStreamRelay on StreamRelay {
 
   /// Reads playlist [id], with the address found again when it is refused.
   Future<OpenHttpBody> _songPlaylist(_SongSession session, int id) async {
+    // One that came with the answer asks no host. Its parts do, and have the
+    // song found again when they are refused.
+    if (id == 0 && session.stream.playlist != null) {
+      return _SongSession._ownPlaylist(session.stream);
+    }
     var renewed = false;
     if (session.stream.expires(_now())) {
       renewed = await session.renew(session.stream);
@@ -742,21 +747,30 @@ class _SongSession extends _Session {
     }
   }
 
+  static OpenHttpBody _ownPlaylist(SongStream stream) => OpenHttpBody(
+    statusCode: HttpStatus.ok,
+    headers: const {},
+    finalUrl: stream.url,
+    bytes: utf8.encode(stream.playlist!),
+  );
+
   /// Reads the playlists an engine has read again from [fresh], so the
   /// addresses in them lead to the same parts. False when they now list
   /// other parts.
   Future<bool> _moveParts(SongStream fresh) async {
-    final moved = <int, Uri>{0: fresh.url};
+    final moved = <int, Uri>{0: fresh.playlistUrl};
     // A playlist is numbered before the parts it lists.
     for (final playlist in listed.keys.toList()..sort()) {
       final numbers = listed[playlist]!;
       final url = moved[playlist] ?? parts.resources[playlist]!;
-      final body = await _relay._http.fetch(
-        url,
-        headers: headersFor(url, fresh),
-        maxBytes: StreamRelay._maxPlaylist,
-        timeout: _relay.upstreamTimeout,
-      );
+      final body = playlist == 0 && fresh.playlist != null
+          ? _ownPlaylist(fresh)
+          : await _relay._http.fetch(
+              url,
+              headers: headersFor(url, fresh),
+              maxBytes: StreamRelay._maxPlaylist,
+              timeout: _relay.upstreamTimeout,
+            );
       final targets = <Uri>{};
       StreamRelay.rewriteHlsPlaylist(body.text, body.finalUrl, (target, _) {
         targets.add(target);

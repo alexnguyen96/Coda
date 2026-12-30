@@ -590,6 +590,66 @@ void main() {
       expect(renewals, 1);
     });
 
+    test('a playlist that came with the answer asks no host', () async {
+      final asked = <String>[];
+      var renewals = 0;
+      final base = await host((request, _) {
+        final path = request.uri.path;
+        asked.add(path);
+        final out = request.response;
+        // The second part is refused at the old address.
+        if (path == '/old/2.mp4') {
+          out.statusCode = 403;
+        } else {
+          out.write(path);
+        }
+        return out.close();
+      });
+      SongStream song(String at) => SongStream(
+        url: base.resolve('/$at/0.mp4'),
+        isHls: true,
+        playlist:
+            '#EXTM3U\n#EXT-X-MAP:URI="${base.resolve('/$at/0.mp4')}"\n'
+            '#EXTINF:4,\n${base.resolve('/$at/1.mp4')}\n'
+            '#EXTINF:4,\n${base.resolve('/$at/2.mp4')}\n#EXT-X-ENDLIST\n',
+      );
+      final url = await relay.openSong(
+        'song',
+        song('old'),
+        renew: (_) async {
+          renewals++;
+          return song('new');
+        },
+      );
+      expect(StreamRelay.isSongPlaylist('$url'), isTrue);
+      final text = String.fromCharCodes(await read(await ask(url)));
+      expect(asked, isEmpty);
+      expect(text, contains('#EXT-X-ENDLIST'));
+      expect(text, isNot(contains('/old/')));
+      final parts = [
+        for (final match in RegExp(r'http://[^"\s]+').allMatches(text))
+          Uri.parse(match.group(0)!),
+      ];
+      expect(parts, hasLength(3));
+      expect(
+        [
+          for (final part in parts)
+            String.fromCharCodes(await read(await ask(part))),
+        ],
+        ['/old/0.mp4', '/old/1.mp4', '/new/2.mp4'],
+      );
+      expect(renewals, 1);
+      // The playlist is still one, and its parts are the new ones.
+      expect(
+        String.fromCharCodes(await read(await ask(url))),
+        startsWith('#EXTM3U'),
+      );
+      expect(
+        String.fromCharCodes(await read(await ask(parts[0]))),
+        '/new/0.mp4',
+      );
+    });
+
     test('a refused playlist is read from the new address', () async {
       final base = await host((request, _) {
         if (request.uri.path == '/old.m3u8') {

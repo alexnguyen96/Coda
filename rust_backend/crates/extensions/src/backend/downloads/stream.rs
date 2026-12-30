@@ -2,6 +2,7 @@
 //! order, fallback and refusals are those of downloads. Extension code runs
 //! in worker VMs, so a search in the same extension does not delay a tap.
 
+use super::dash;
 use super::matching::matches_track;
 use super::metadata::{apply_metadata, host_track, preferred_track_id};
 use super::planner::{Outcome, Plan, ProviderTask};
@@ -11,6 +12,7 @@ use crate::backend::Backend;
 use crate::download::native_error_response;
 use crate::manager::{ManagerError, ProviderKind, StreamFailure, Worker};
 use crate::manifest::ExtensionManifest;
+use base64::{Engine, engine::general_purpose::STANDARD};
 use mornye_core::cancellation::RequestLease;
 use mornye_core::downloads::DownloadRequest;
 use mornye_core::matching::lowercase;
@@ -457,6 +459,9 @@ pub(super) fn checked_stream(
     answer: &Value,
     check_url: &dyn Fn(&str) -> Result<(), String>,
 ) -> Result<Value, String> {
+    if let Some(audio) = checked_manifest(answer, check_url)? {
+        return dash_stream(answer, &audio);
+    }
     let url = text(answer, "url").trim();
     if url.is_empty() {
         return Err("the extension returned no audio address".into());
@@ -477,7 +482,11 @@ pub(super) fn checked_stream(
         "hls" => "hls",
         _ => return Err("the extension returned an unknown stream protocol".into()),
     };
-    let mut stream = json!({"url":url,"protocol":protocol});
+    described(answer, json!({"url":url,"protocol":protocol}))
+}
+
+/// Adds what the extension says about the audio to `stream`.
+fn described(answer: &Value, mut stream: Value) -> Result<Value, String> {
     let headers = checked_headers(answer)?;
     if !headers.is_empty() {
         stream["headers"] = headers.into();
@@ -511,6 +520,60 @@ pub(super) fn checked_stream(
         }
     }
     Ok(stream)
+}
+
+/// Reads the DASH manifest of an answer that has one, as text or in base64,
+/// and checks every host it names.
+fn checked_manifest(
+    answer: &Value,
+    check_url: &dyn Fn(&str) -> Result<(), String>,
+) -> Result<Option<dash::DashAudio>, String> {
+    let manifest = text(answer, "manifest").trim();
+    if manifest.is_empty() {
+        return Ok(None);
+    }
+    let audio = if manifest.starts_with('<') {
+        dash::read(manifest)?
+    } else {
+        let bytes = STANDARD
+            .decode(manifest)
+            .map_err(|_| "the extension returned an invalid audio manifest")?;
+        dash::read(&String::from_utf8_lossy(&bytes))?
+    };
+    let mut hosts = BTreeSet::new();
+    for address in &audio.addresses {
+        if hosts.insert(address.origin().ascii_serialization()) {
+            check_url(address.as_str())
+                .map_err(|error| format!("audio address refused: {error}"))?;
+        }
+    }
+    Ok(Some(audio))
+}
+
+/// The answer for a song with a DASH manifest. What the extension says of
+/// the audio goes before what the manifest does.
+fn dash_stream(answer: &Value, audio: &dash::DashAudio) -> Result<Value, String> {
+    let mut answer = answer.clone();
+    for (key, value) in [("mime_type", &audio.mime_type), ("codec", &audio.codec)] {
+        if text(&answer, key).trim().is_empty() {
+            answer[key] = value.as_str().into();
+        }
+    }
+    for (key, value) in [
+        ("bitrate", audio.bitrate),
+        ("sample_rate", audio.sample_rate),
+        ("duration_ms", audio.duration_ms),
+    ] {
+        if answer[key].as_i64().is_none_or(|value| value <= 0) {
+            answer[key] = json!(value);
+        }
+    }
+    let address = audio.addresses[0].as_str();
+    let stream = match &audio.playlist {
+        Some(playlist) => json!({"url":address,"protocol":"hls","playlist":playlist}),
+        None => json!({"url":address,"protocol":"progressive"}),
+    };
+    described(&answer, stream)
 }
 
 fn checked_headers(answer: &Value) -> Result<Map<String, Value>, String> {

@@ -178,6 +178,7 @@ class SongStream {
   const SongStream({
     required this.url,
     this.isHls = false,
+    this.playlist,
     this.headers = const {},
     this.mimeType,
     this.container,
@@ -199,6 +200,14 @@ class SongStream {
 
   final Uri url;
   final bool isHls;
+
+  /// The HLS playlist itself, when no host has one: the song came as a DASH
+  /// manifest. [url] is then its first part.
+  final String? playlist;
+
+  /// What names the first playlist of an HLS song, apart from its parts.
+  Uri get playlistUrl =>
+      playlist == null ? url : url.replace(fragment: 'playlist');
 
   /// The request headers the media host needs.
   final Map<String, String> headers;
@@ -242,6 +251,7 @@ class SongStream {
   SongStream after(List<SongStreamAttempt> attempts) => SongStream(
     url: url,
     isHls: isHls,
+    playlist: playlist,
     headers: headers,
     mimeType: mimeType,
     container: container,
@@ -300,6 +310,11 @@ class SongStream {
     return SongStream(
       url: url,
       isHls: isHls,
+      // As it came: it holds addresses, line by line.
+      playlist: switch (fields['playlist']) {
+        final String playlist when isHls && playlist.isNotEmpty => playlist,
+        _ => null,
+      },
       headers: {
         if (headers is Map)
           for (final entry in headers.entries)

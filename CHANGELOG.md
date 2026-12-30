@@ -28,6 +28,7 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 - **Picture in picture** on Android: leave Coda while a song plays, and a small window over your other apps shows its cover, or the line being sung and the next one. Turn it on in *Settings > General > Notifications and widgets*.
 - **Lyrics of streamed songs** come by themselves, in the player, on the lock screen and in the widgets, from the sources in *Settings > Lyrics*.
 - **Reverb**: *Speed and pitch* in the player's "..." menu can put songs in a room or a concert hall, or in one of your own with *Custom*. *Slowed + Reverb* plays them slower, lower and in the hall with one switch. Podcasts and audiobooks stay as they are.
+- Extensions can stream songs described by a DASH manifest, such as lossless ones in parts. For extension authors: `docs/extension_streaming.md`.
 - **Another source for a song**: *Source* in the player's "..." menu shows where a streamed song comes from and which others were tried. Choose one of them and the song goes on from there, now and the next time.
 - **Repeat once**: the repeat button has one more step after *Repeat one*. The song plays one more time, then the queue goes on.
 - **A-B Repeat**, in the player's "..." menu: set where a part of a song, episode or book begins and ends while it plays, move either point by a tenth of a second, and it repeats until you clear it or something else plays.
