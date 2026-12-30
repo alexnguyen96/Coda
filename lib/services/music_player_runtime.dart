@@ -596,10 +596,6 @@ class MusicPlayerRuntime {
     }
   }
 
-  /// How many songs after the current one have the addresses they stream from
-  /// found ahead of time.
-  int streamsAhead = 2;
-
   /// Feeds the exclusive output setting to the decks.
   void _configureExclusiveOutput(AppSettings settings) {
     final exclusive = settings.exclusiveOutput && isDesktopPlatform;

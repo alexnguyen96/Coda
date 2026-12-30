@@ -448,6 +448,12 @@ class SongStreamResolver {
   }
 
   static const _ahead = Object();
+  final _aheadOf = <String, Future<SongStream?>>{};
+
+  /// Where the song [media], one named to [prepare], streams from, once that
+  /// is found; null when it was not.
+  Future<SongStream?> found(PlayableMedia media) =>
+      _aheadOf[media.source] ?? Future.value();
 
   /// Looks up [songs], the next ones to play, so they start at once. Songs
   /// asked for ahead before and not named now are given up. A song that is
@@ -464,22 +470,27 @@ class SongStreamResolver {
         if (identical(lookup.owner, _ahead) && !lookup.released)
           lookup.media.source,
     };
+    _aheadOf.removeWhere((source, _) => !asked.contains(source));
     for (final song in songs) {
-      if (asked.add(song.source)) unawaited(_prepare(song));
+      if (asked.add(song.source)) _aheadOf[song.source] = _prepare(song);
     }
   }
 
-  Future<void> _prepare(PlayableMedia song) async {
+  Future<SongStream?> _prepare(PlayableMedia song) async {
     final lookup = _Lookup(song, _ahead);
     _lookups.add(lookup);
     try {
       final (route, key) = await _request(song);
-      if (lookup.released ||
-          _kept(key) != null ||
-          _resting().contains(route.providers.first)) {
-        return;
-      }
-      await _join(key, lookup, force: _refused.contains(key), route: route);
+      if (lookup.released) return null;
+      final kept = _refused.contains(key) ? null : _kept(key);
+      if (kept != null) return kept;
+      if (_resting().contains(route.providers.first)) return null;
+      return await _join(
+        key,
+        lookup,
+        force: _refused.contains(key),
+        route: route,
+      );
     } on SongStreamException {
       // Playing the song asks again, and reports it.
     } catch (error) {
@@ -487,6 +498,7 @@ class SongStreamResolver {
     } finally {
       _lookups.remove(lookup);
     }
+    return null;
   }
 
   static Future<Map<String, dynamic>> _askBackend(

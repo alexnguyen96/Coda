@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart'
-    show AppSettings, streamedSongsKeptChoices;
+    show AppSettings, streamedSongsAheadChoices, streamedSongsKeptChoices;
 import 'package:mornye/providers/song_tap_provider.dart';
 import 'package:mornye/utils/audio_conversion_utils.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -335,6 +335,12 @@ class _DownloadSettingsPageState extends ConsumerState<DownloadSettingsPage> {
           selected: settings.streamedSongsKept,
           onChanged: _notifier.setStreamedSongsKept,
         ),
+        // Without a place to keep them there is none to load them to.
+        if (settings.streamedSongsKept > 0)
+          _StreamedSongsAheadRow(
+            selected: settings.streamedSongsAhead,
+            onChanged: _notifier.setStreamedSongsAhead,
+          ),
       ],
     );
   }

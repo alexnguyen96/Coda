@@ -109,6 +109,12 @@ const streamedSongsKeptChoices = [0, 1, 2, 5];
 int streamedSongsKeptFromJson(Object? value) =>
     streamedSongsKeptChoices.contains(value) ? value! as int : 1;
 
+/// How many of the next songs are loaded whole while one streams.
+const streamedSongsAheadChoices = [0, 1, 2, 3];
+
+int streamedSongsAheadFromJson(Object? value) =>
+    streamedSongsAheadChoices.contains(value) ? value! as int : 2;
+
 List<String> streamingServicesFromJson(Object? value) => [
   if (value is List)
     for (final name in value)
@@ -591,6 +597,10 @@ class AppSettings {
   @JsonKey(fromJson: streamedSongsKeptFromJson)
   final int streamedSongsKept;
 
+  /// One of [streamedSongsAheadChoices].
+  @JsonKey(fromJson: streamedSongsAheadFromJson)
+  final int streamedSongsAhead;
+
   /// The linked services songs may stream from with the person's account
   /// there, by the names of `LibraryService`.
   @JsonKey(fromJson: streamingServicesFromJson)
@@ -993,6 +1003,7 @@ class AppSettings {
     this.streamQualityWifi = AppSettings.streamQualityBest,
     this.streamQualityMobile = AppSettings.streamQualityStandard,
     this.streamedSongsKept = 1,
+    this.streamedSongsAhead = 2,
     this.streamingServices = const [],
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
@@ -1263,6 +1274,7 @@ class AppSettings {
     String? streamQualityWifi,
     String? streamQualityMobile,
     int? streamedSongsKept,
+    int? streamedSongsAhead,
     List<String>? streamingServices,
     bool? askQualityBeforeDownload,
     bool? enableLogging,
@@ -1523,6 +1535,7 @@ class AppSettings {
       streamQualityWifi: streamQualityWifi ?? this.streamQualityWifi,
       streamQualityMobile: streamQualityMobile ?? this.streamQualityMobile,
       streamedSongsKept: streamedSongsKept ?? this.streamedSongsKept,
+      streamedSongsAhead: streamedSongsAhead ?? this.streamedSongsAhead,
       streamingServices: streamingServices ?? this.streamingServices,
       askQualityBeforeDownload:
           askQualityBeforeDownload ?? this.askQualityBeforeDownload,

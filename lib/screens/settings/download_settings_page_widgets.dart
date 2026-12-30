@@ -554,6 +554,33 @@ class _StreamedSongsKeptRow extends StatelessWidget {
   }
 }
 
+/// How many of the next songs load while one streams.
+class _StreamedSongsAheadRow extends StatelessWidget {
+  const _StreamedSongsAheadRow({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SettingsSegmentedRow(
+      icon: Icons.queue_music,
+      title: l10n.streamedSongsAhead,
+      description: l10n.streamedSongsAheadDescription,
+      labels: {
+        for (final choice in streamedSongsAheadChoices)
+          '$choice': choice == 0 ? l10n.streamedSongsKeptOff : '$choice',
+      },
+      selected: '$selected',
+      onChanged: (choice) => onChanged(int.parse(choice)),
+    );
+  }
+}
+
 /// How good songs stream over one kind of connection.
 class _StreamQualityRow extends StatelessWidget {
   const _StreamQualityRow({

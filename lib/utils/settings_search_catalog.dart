@@ -1657,6 +1657,12 @@ class SettingsSearchCatalog {
              subtitle: l10n.streamedSongsKeptDescription,
              keywords: const ['stream cache', 'offline', 'storage'],
            ),
+           SettingsSearchEntry(
+             icon: Icons.queue_music,
+             title: l10n.streamedSongsAhead,
+             subtitle: l10n.streamedSongsAheadDescription,
+             keywords: const ['prefetch', 'preload', 'buffer', 'data'],
+           ),
          ],
          SettingsSearchEntry(
            icon: Icons.extension_outlined,

@@ -1363,6 +1363,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
     state.copyWith(streamedSongsKept: streamedSongsKeptFromJson(gigabytes)),
   );
 
+  void setStreamedSongsAhead(int songs) => _commit(
+    state.copyWith(streamedSongsAhead: streamedSongsAheadFromJson(songs)),
+  );
+
   /// Whether songs may stream from the service called [name].
   void setStreamingService(String name, {required bool on}) => _commit(
     state.copyWith(

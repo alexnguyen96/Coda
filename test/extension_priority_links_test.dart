@@ -335,7 +335,7 @@ void main() {
         final tv = !mornye && page == DownloadSettingsPage;
         debugAndroidTvOverride = tv ? true : null;
         addTearDown(() => debugAndroidTvOverride = null);
-        tester.view.physicalSize = Size(tv ? 960 : 430, 2400);
+        tester.view.physicalSize = Size(tv ? 960 : 430, 3000);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
@@ -370,7 +370,7 @@ void main() {
 
     testWidgets('Primary Provider without a search extension keeps its width '
         'and a short choice ($mornye)', (tester) async {
-      tester.view.physicalSize = const Size(430, 2400);
+      tester.view.physicalSize = const Size(430, 3000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

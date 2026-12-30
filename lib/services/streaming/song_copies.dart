@@ -71,6 +71,9 @@ class SongCopies {
   int get maxBytes => _maxBytes;
   int _maxBytes = 0;
 
+  /// How many of the next songs are read whole before they play.
+  int ahead = 0;
+
   /// Takes a new [maxBytes] and drops what no longer fits. Without one ever
   /// set, nothing is read or written.
   Future<void> resize(int bytes) async {
@@ -324,6 +327,50 @@ class SongCopyWriter {
 
   /// The finished copy, once the whole song was read.
   SongCopy? copy;
+
+  /// Whether it takes nothing more: the song is whole, or not kept.
+  bool get ended => _ended || _closed;
+
+  /// How many bytes from [at] on it has already.
+  int held(int at) {
+    if (ended && copy == null) return 0;
+    for (final part in _parts) {
+      if (part.start <= at && part.end > at) return part.end - at;
+    }
+    return 0;
+  }
+
+  /// The [count] bytes from [at] on, which it said it [held]; null when they
+  /// are gone since.
+  Future<List<int>?> read(int at, int count) {
+    final answer = Completer<List<int>?>();
+    _work = _work.then((_) async {
+      List<int>? bytes;
+      try {
+        bytes = await _read(at, count);
+      } on FileSystemException {
+        // The system cleared the folder.
+      }
+      answer.complete(bytes == null || bytes.isEmpty ? null : bytes);
+    });
+    return answer.future;
+  }
+
+  Future<List<int>?> _read(int at, int count) async {
+    if (copy case final copy?) {
+      final file = await copy.file.open();
+      try {
+        await file.setPosition(at);
+        return await file.read(count);
+      } finally {
+        await file.close();
+      }
+    }
+    final file = _file;
+    if (file == null || held(at) < count) return null;
+    await file.setPosition(at);
+    return file.read(count);
+  }
 
   /// Takes the [bytes] of the song from [at] on. [total] is its length; a
   /// song of unknown length is not kept.

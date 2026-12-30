@@ -126,6 +126,9 @@ class _MusicSongs {
   /// Another song was asked for: nobody waits for the others.
   void abandon({required String keep}) => _songGateway?.abandon(keep: keep);
 
+  /// How many songs after the current one are looked up ahead of time.
+  int get ahead => _songGateway?.songsAhead ?? 0;
+
   void prepareAhead(List<PlayableMedia> songs) =>
       _songGateway?.prepareAhead(songs);
 

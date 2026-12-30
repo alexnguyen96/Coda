@@ -41,6 +41,44 @@ extension SongStreamRelay on StreamRelay {
     ).._copy = copy,
   );
 
+  /// Reads [stream] whole into [keep] before an engine asks for the song.
+  SongFetch fetchSong(
+    String mediaId,
+    SongStream stream, {
+    required SongStreamRenewal renew,
+    required SongCopyWriter keep,
+  }) {
+    final session = _SongSession(
+      mediaId,
+      StreamRelay._token(),
+      stream,
+      renew,
+      this,
+    )..keep = keep;
+    return SongFetch._(session, _fetch(session));
+  }
+
+  /// Starts a session that goes on from what [fetch] read, which ends.
+  Future<Uri> openFetched(SongFetch fetch) {
+    for (final pipe in fetch._session.pipes.toList()) {
+      pipe.end();
+    }
+    return _openSong(fetch._session);
+  }
+
+  Future<void> _fetch(_SongSession session) async {
+    final pipe = _attach(session);
+    try {
+      await _pump(pipe, _SongFile(session), null, null, 0, null);
+    } catch (_) {
+      // The song is asked for again when it plays.
+    } finally {
+      session.pipes.remove(pipe);
+      pipe.end();
+      await pipe.upstream?.close();
+    }
+  }
+
   Future<Uri> _openSong(_SongSession session) {
     final stream = session.stream;
     if (stream.isHls) session.parts.register(stream.url, true);
@@ -207,14 +245,18 @@ extension SongStreamRelay on StreamRelay {
         out.statusCode = HttpStatus.requestedRangeNotSatisfiable;
         return;
       }
-      final first = head
+      // What was read before needs no host, neither for its head.
+      final here = known != null && (head || remote.held(from) > 0);
+      final first = here
+          ? null
+          : head
           ? await _open(pipe, remote, 0, 0)
           : await _open(pipe, remote, from, wantedEnd, ranged: range != null);
-      if (first == null) {
+      if (first == null && !here) {
         if (!pipe.ended) out.statusCode = HttpStatus.badGateway;
         return;
       }
-      if (first.error case final status?) {
+      if (first?.error case final status?) {
         out.statusCode = status;
         if (status == HttpStatus.requestedRangeNotSatisfiable) {
           final total = remote.total ?? '*';
@@ -227,9 +269,9 @@ extension SongStreamRelay on StreamRelay {
       // body whose length the host does not tell.
       final int? end;
       out.headers.chunkedTransferEncoding = false;
-      if (range != null && (total != null || first.windowEnd != null)) {
+      if (range != null && (total != null || first?.windowEnd != null)) {
         end = total == null
-            ? first.windowEnd!
+            ? first!.windowEnd!
             : min(wantedEnd ?? total - 1, total - 1);
         out.statusCode = HttpStatus.partialContent;
         out.headers.set(
@@ -250,7 +292,7 @@ extension SongStreamRelay on StreamRelay {
       out.headers.set(
         HttpHeaders.contentTypeHeader,
         remote.contentType ??
-            first.response.headers['content-type'] ??
+            first?.response.headers['content-type'] ??
             'application/octet-stream',
       );
       if (head) return;
@@ -274,13 +316,14 @@ extension SongStreamRelay on StreamRelay {
   }
 
   /// Sends [target] the bytes from [from] to [end], the first from [window]
-  /// and the rest from further windows. One that breaks off goes on where it
-  /// stopped, in the same answer.
+  /// and the rest from what was read before or further windows. One that
+  /// breaks off goes on where it stopped, in the same answer. Without a
+  /// target the song is only read.
   Future<void> _pump(
     _Pipe pipe,
     _SongRemote remote,
-    _Window window,
-    Socket target,
+    _Window? window,
+    Socket? target,
     int from,
     int? end,
   ) async {
@@ -289,6 +332,17 @@ extension SongStreamRelay on StreamRelay {
     var steady = 0;
     _Window? current = window;
     while (!pipe.ended && (end == null || at <= end)) {
+      if (current == null) {
+        final here = await remote.read(at, end);
+        if (here != null) {
+          if (target != null && !await StreamRelay._send(target, pipe, here)) {
+            return;
+          }
+          at += here.length;
+          if (at == remote.total) return;
+          continue;
+        }
+      }
       final open = current ??= await _open(pipe, remote, at, end);
       if (open == null || open.error != null) return;
       current = null;
@@ -308,8 +362,11 @@ extension SongStreamRelay on StreamRelay {
             if (end != null && at > end) break;
             continue;
           }
-          if (!await StreamRelay._send(target, pipe, bytes)) return;
+          if (target != null && !await StreamRelay._send(target, pipe, bytes)) {
+            return;
+          }
           await remote.keep(at, bytes);
+          if (target == null && (pipe.ended || !remote.keeps)) return;
           at += bytes.length;
           steady += bytes.length;
           if (steady >= steadyBytes) failures = 0;
@@ -527,6 +584,16 @@ abstract class _SongRemote {
   /// Takes [bytes] read from [at] on for a copy.
   Future<void> keep(int at, List<int> bytes) => Future.value();
 
+  /// Whether a copy still takes what is read.
+  bool get keeps => false;
+
+  /// How many bytes from [at] on were read before and are here.
+  int held(int at) => 0;
+
+  /// Some of the bytes from [at] on, up to [end], that were read before;
+  /// null when they are not here.
+  Future<List<int>?> read(int at, int? end) => Future.value();
+
   /// Whether a file of [length] bytes is still the one served so far.
   /// Another one cannot go on where that stopped.
   bool accepts(int? length) {
@@ -556,9 +623,27 @@ class _SongFile extends _SongRemote {
   @override
   set total(int? value) => session.total = value;
 
+  static const _readAtOnce = 64 * 1024;
+
   @override
   Future<void> keep(int at, List<int> bytes) =>
       session.keep?.add(at, bytes, total) ?? Future.value();
+
+  @override
+  bool get keeps => total != null && !(session.keep?.ended ?? true);
+
+  @override
+  int held(int at) => session.keep?.held(at) ?? 0;
+
+  @override
+  Future<List<int>?> read(int at, int? end) {
+    final count = [
+      held(at),
+      _readAtOnce,
+      if (end != null) end - at + 1,
+    ].reduce(min);
+    return count <= 0 ? Future.value() : session.keep!.read(at, count);
+  }
 }
 
 class _SongPart extends _SongRemote {
@@ -574,6 +659,22 @@ class _SongPart extends _SongRemote {
 
   @override
   String? get contentType => null;
+}
+
+/// A song read before an engine asks for it.
+class SongFetch {
+  SongFetch._(this._session, this.done);
+
+  final _SongSession _session;
+
+  /// Ends with the song read whole, given up or gone to an engine.
+  final Future<void> done;
+
+  /// What it is read from now.
+  SongStream get stream => _session.stream;
+
+  /// Gives the song up. What was read of it is only kept when it is whole.
+  void stop() => _session.close();
 }
 
 class _SongSession extends _Session {

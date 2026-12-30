@@ -60,6 +60,9 @@ class _Gateway implements SongStreamGateway {
   Future<void> close(String mediaId) async => closed.add(mediaId);
 
   @override
+  int get songsAhead => 2;
+
+  @override
   void prepareAhead(List<PlayableMedia> songs) =>
       ahead.add([for (final song in songs) song.title]);
 

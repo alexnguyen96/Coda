@@ -49,8 +49,11 @@ abstract interface class SongStreamGateway implements StreamGateway {
   /// Whether a cast device plays the songs opened from now on.
   set casting(bool value);
 
+  /// How many of the next songs [prepareAhead] takes.
+  int get songsAhead;
+
   /// Finds the addresses of [songs], the next ones to play, ahead of time,
-  /// in place of the songs named before.
+  /// in place of the songs named before. Some are read whole then too.
   void prepareAhead(List<PlayableMedia> songs);
 
   /// Nobody waits for `open` any more, but for the song [keep]; a song also

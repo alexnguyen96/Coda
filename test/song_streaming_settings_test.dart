@@ -17,6 +17,7 @@ void main() {
     expect(fresh.streamQualityWifi, AppSettings.streamQualityBest);
     expect(fresh.streamQualityMobile, AppSettings.streamQualityStandard);
     expect(fresh.streamedSongsKept, 1);
+    expect(fresh.streamedSongsAhead, 2);
 
     // Settings from before the choice, or with a value that is gone.
     final old = AppSettings.fromJson(
@@ -24,12 +25,14 @@ void main() {
         ..remove('songTapMode')
         ..['streamQualityWifi'] = 'gone'
         ..['streamQualityMobile'] = 7
-        ..['streamedSongsKept'] = 3,
+        ..['streamedSongsKept'] = 3
+        ..['streamedSongsAhead'] = 9,
     );
     expect(old.songTapMode, AppSettings.songTapStream);
     expect(old.streamQualityWifi, AppSettings.streamQualityBest);
     expect(old.streamQualityMobile, AppSettings.streamQualityStandard);
     expect(old.streamedSongsKept, 1);
+    expect(old.streamedSongsAhead, 2);
 
     final chosen = AppSettings.fromJson(
       fresh
@@ -38,6 +41,7 @@ void main() {
             streamQualityWifi: AppSettings.streamQualitySaver,
             streamQualityMobile: AppSettings.streamQualityBest,
             streamedSongsKept: 0,
+            streamedSongsAhead: 0,
           )
           .toJson(),
     );
@@ -45,6 +49,7 @@ void main() {
     expect(chosen.streamQualityWifi, AppSettings.streamQualitySaver);
     expect(chosen.streamQualityMobile, AppSettings.streamQualityBest);
     expect(chosen.streamedSongsKept, 0);
+    expect(chosen.streamedSongsAhead, 0);
   });
 
   test('extensions are asked for a general quality', () {
@@ -65,6 +70,7 @@ void main() {
         l10n.songTapMode,
         l10n.streamQualityWifi,
         l10n.streamQualityMobile,
+        l10n.streamedSongsAhead,
       ]) {
         expect(titles.contains(title), !desktop, reason: title);
       }

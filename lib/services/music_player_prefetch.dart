@@ -41,7 +41,7 @@ class _MusicPrefetch {
   /// has downloaded meanwhile: its queue entry then names the file.
   Future<void> _prepareSongs(int revision) async {
     final songs = <PlayableMedia>[];
-    for (final media in _next(handler._runtime.streamsAhead)) {
+    for (final media in _next(handler._songs.ahead)) {
       if (!media.isStreamed) {
         final song = await handler._songs.streamsAgain(media);
         if (revision != _revision || handler._disposed) return;

@@ -165,6 +165,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings().streamedSongsKept, 5);
 
+    // Nothing is loaded ahead without a place to keep it.
+    final ahead = find.ancestor(
+      of: find.text(l10n.streamedSongsAhead),
+      matching: find.byType(SettingsSegmentedRow),
+    );
+    await tester.tap(
+      find.descendant(of: ahead, matching: find.text('3')).first,
+    );
+    await tester.pumpAndSettle();
+    expect(settings().streamedSongsAhead, 3);
+    container.read(settingsProvider.notifier).setStreamedSongsKept(0);
+    await tester.pumpAndSettle();
+    expect(ahead, findsNothing);
+
     container.read(settingsProvider.notifier).setPlayerMode('external');
     await tester.pumpAndSettle();
     expect(find.text(l10n.sectionOnlineSongs), findsNothing);

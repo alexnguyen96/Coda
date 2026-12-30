@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:mornye/services/media_kind.dart';
@@ -8,6 +9,7 @@ import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/icy.dart';
 import 'package:mornye/services/streaming/open_http.dart';
 import 'package:mornye/services/streaming/song_copies.dart';
+import 'package:mornye/services/streaming/song_fetcher.dart';
 import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/services/streaming/song_stream_resolver.dart';
 import 'package:mornye/services/streaming/stream_playlist.dart';
@@ -96,6 +98,13 @@ class RelayStreamGateway implements SongStreamGateway {
       songs = songs ?? SongStreamResolver.instance,
       copies = copies ?? SongCopies.instance;
 
+  late final _fetcher = SongFetcher(
+    relay: _relay,
+    copies: copies,
+    songs: songs,
+    plan: _planFor,
+  );
+
   static RelayStreamGateway? _installed;
 
   /// Makes one shared gateway the one the player uses.
@@ -167,6 +176,9 @@ class RelayStreamGateway implements SongStreamGateway {
       if (copy == null) rethrow;
       return _relay.openCopy(media.id, copy);
     }
+    if (_fetcher.take(media.source, stream) case final fetch?) {
+      return _relay.openFetched(fetch);
+    }
     return _relay.openSong(
       media.id,
       stream,
@@ -200,13 +212,21 @@ class RelayStreamGateway implements SongStreamGateway {
   int _ahead = 0;
 
   @override
+  int get songsAhead => max(copies.ahead, 1);
+
+  @override
   void prepareAhead(List<PlayableMedia> songs) {
     final asked = ++_ahead;
     if (songs.any((song) => copies.holds(song.source))) {
       unawaited(_prepareMissing(songs, () => asked == _ahead));
     } else {
-      this.songs.prepare(songs);
+      _prepare(songs);
     }
+  }
+
+  void _prepare(List<PlayableMedia> songs) {
+    this.songs.prepare(songs);
+    _fetcher.want(songs);
   }
 
   /// Looks up those of [songs] no copy plays for.
@@ -221,7 +241,7 @@ class RelayStreamGateway implements SongStreamGateway {
         missing.add(song);
       }
     }
-    if (current()) this.songs.prepare(missing);
+    if (current()) _prepare(missing);
   }
 
   @override
@@ -302,7 +322,10 @@ class RelayStreamGateway implements SongStreamGateway {
   }
 
   /// Ends every session.
-  Future<void> dispose() => _relay.dispose();
+  Future<void> dispose() {
+    _fetcher.want(const []);
+    return _relay.dispose();
+  }
 
   static Uri? _webUrl(String source) {
     final url = Uri.tryParse(source.trim());

@@ -210,12 +210,40 @@ void main() {
     var asked = 0;
     var served = 0;
     var offline = false;
+    var quality = '';
+    // Where the host stops answering a request for the whole song.
+    int? stall;
+    final ranges = <String?>[];
 
     setUp(() async {
       (asked, served, offline) = (0, 0, false);
+      (quality, stall) = ('', null);
+      ranges.clear();
       host = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       host.listen((request) {
         served++;
+        final range = request.headers.value('range');
+        ranges.add(range);
+        final from = int.tryParse(
+          RegExp(r'^bytes=(\d+)-').firstMatch(range ?? '')?.group(1) ?? '',
+        );
+        if (from != null && from > 0) {
+          final last = _bytes.length - 1;
+          request.response
+            ..statusCode = 206
+            ..headers.set('content-range', 'bytes $from-$last/${last + 1}')
+            ..contentLength = last + 1 - from
+            ..add(_bytes.sublist(from))
+            ..close().ignore();
+          return;
+        }
+        if (stall case final stall?) {
+          request.response
+            ..bufferOutput = false
+            ..contentLength = _bytes.length
+            ..add(_bytes.sublist(0, stall));
+          return;
+        }
         request.response
           ..contentLength = _bytes.length
           ..add(_bytes)
@@ -249,6 +277,7 @@ void main() {
           ),
         ),
       );
+      songs.choose = (_) => (quality: quality, provider: null);
       gateway = RelayStreamGateway(songs: songs, copies: copies);
     });
 
@@ -304,6 +333,69 @@ void main() {
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(asked, 2, reason: 'only the song without a copy');
+    });
+
+    test('loads the next songs whole, as many as wanted', () async {
+      copies.ahead = 2;
+      gateway.prepareAhead([_song('one'), _song('two'), _song('three')]);
+      await kept('one');
+      await kept('two');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(copies.holds(_song('three').source), isFalse);
+      expect((asked, served), (3, 2));
+      offline = true;
+      expect((await read(await gateway.open(_song('two')))).$2, _bytes);
+      expect(served, 2);
+    });
+
+    test('loads none ahead while data is saved', () async {
+      copies.ahead = 2;
+      quality = 'low';
+      gateway.prepareAhead([_song('one')]);
+      for (var i = 0; i < 100 && asked < 1; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect((asked, served), (1, 0));
+    });
+
+    test('goes on from what was loaded of a song', () async {
+      copies.ahead = 1;
+      stall = 80000;
+      gateway.prepareAhead([_song('one')]);
+      var loaded = 0;
+      for (var i = 0; i < 200 && loaded < stall!; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        loaded = [
+          for (final file in files()) File(file).lengthSync(),
+        ].fold(0, (sum, size) => sum + size);
+      }
+      expect(loaded, 80000);
+
+      final url = await gateway.open(_song('one'));
+      final part = await read(url, 'bytes=1000-1999');
+      expect(part.$1, 206);
+      expect(part.$2, _bytes.sublist(1000, 2000));
+      expect(served, 1, reason: 'the host is not asked again for it');
+      expect((await read(url)).$2, _bytes);
+      expect(ranges.last, 'bytes=80000-199999');
+      await kept('one');
+      expect((asked, served), (1, 2));
+    });
+
+    test('drops a half loaded song that is not next any more', () async {
+      copies.ahead = 1;
+      stall = 80000;
+      gateway.prepareAhead([_song('one')]);
+      for (var i = 0; i < 200 && files().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(files(), hasLength(1));
+      stall = null;
+      gateway.prepareAhead([_song('two')]);
+      await kept('two');
+      expect(files(), hasLength(1));
+      expect(copies.holds(_song('one').source), isFalse);
     });
 
     test('plays any copy offline, and fails for other songs', () async {

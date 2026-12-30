@@ -30,6 +30,11 @@ final songStreamsProvider = Provider<SongStreamResolver>((ref) {
         unawaited(SongCopies.instance.resize(gigabytes * 1024 * 1024 * 1024)),
     fireImmediately: true,
   );
+  ref.listen(
+    settingsProvider.select((settings) => settings.streamedSongsAhead),
+    (_, songs) => SongCopies.instance.ahead = songs,
+    fireImmediately: true,
+  );
   // Read for each song, as the connection changes while a list plays.
   SongStreamResolver.instance.choose = (media) async {
     final settings = container.read(settingsProvider);
