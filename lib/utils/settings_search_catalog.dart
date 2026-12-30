@@ -1314,6 +1314,12 @@ class SettingsSearchCatalog {
              keywords: const ['notification', 'alert', 'scan'],
            ),
            SettingsSearchEntry(
+             icon: Icons.album_outlined,
+             title: l10n.outsideNoticeReleases,
+             subtitle: l10n.outsideNoticeReleasesSubtitle,
+             keywords: const ['notification', 'alert', 'album', 'artist'],
+           ),
+           SettingsSearchEntry(
              icon: Icons.podcasts,
              title: l10n.settingsPodcastNotice,
              subtitle: l10n.settingsPodcastNoticeSubtitle,

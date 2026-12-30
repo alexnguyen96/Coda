@@ -3,15 +3,18 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/weekly_releases_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/radio_tab.dart';
+import 'package:mornye/screens/weekly_releases_screen.dart';
 import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/notification_link.dart';
@@ -118,6 +121,30 @@ Future<bool> openNotificationLink(
           _pushPage(
             (_) => const Scaffold(body: QueueTab(librarySection: 'downloads')),
           );
+    case NotificationPage.releases:
+      final release = link.release;
+      if (release == null) {
+        return openPageOverTab(
+          ShellTab.home,
+          (_) => const WeeklyReleasesScreen(days: homeReleaseDays),
+          patience: patience,
+        );
+      }
+      if (!await _reachTab(ShellTab.home, patience)) return false;
+      final navigator = ShellNavigationService.activeTabNavigator();
+      if (navigator == null || !navigator.mounted) return false;
+      navigator.popUntil((route) => route.isFirst);
+      unawaited(
+        navigateToAlbum(
+          navigator.context,
+          albumName: release.name,
+          albumId: release.id,
+          artistName: release.artist,
+          coverUrl: release.coverUrl,
+          extensionId: release.providerId,
+        ),
+      );
+      return true;
     case NotificationPage.episodes:
       radioTabPage.value = RadioTabPage.podcasts;
       final feedUrl = link.feedUrl;

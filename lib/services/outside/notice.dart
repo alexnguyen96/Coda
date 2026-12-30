@@ -5,6 +5,7 @@ enum NoticeChannel {
   libraryScan('library_scan'),
   libraryActions('library_actions'),
   newEpisodes('new_episodes'),
+  newReleases('new_releases'),
   versions('app_updates');
 
   const NoticeChannel(this.id);

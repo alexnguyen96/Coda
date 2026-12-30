@@ -45,6 +45,7 @@ class OutsideLook {
     this.pictures = true,
     this.downloads = true,
     this.library = true,
+    this.releases = true,
     this.versions = true,
   });
 
@@ -55,6 +56,7 @@ class OutsideLook {
     pictures: json['pictures'] != false,
     downloads: json['downloads'] != false,
     library: json['library'] != false,
+    releases: json['releases'] != false,
     versions: json['versions'] != false,
   );
 
@@ -74,6 +76,9 @@ class OutsideLook {
   /// Say what a library scan has found.
   final bool library;
 
+  /// Say that a followed artist has a new album or single.
+  final bool releases;
+
   /// Say that a new version is out.
   final bool versions;
 
@@ -86,6 +91,7 @@ class OutsideLook {
     bool? pictures,
     bool? downloads,
     bool? library,
+    bool? releases,
     bool? versions,
   }) => OutsideLook(
     shape: shape ?? this.shape,
@@ -94,6 +100,7 @@ class OutsideLook {
     pictures: pictures ?? this.pictures,
     downloads: downloads ?? this.downloads,
     library: library ?? this.library,
+    releases: releases ?? this.releases,
     versions: versions ?? this.versions,
   );
 
@@ -104,6 +111,7 @@ class OutsideLook {
     'pictures': pictures,
     'downloads': downloads,
     'library': library,
+    'releases': releases,
     'versions': versions,
   };
 
@@ -125,6 +133,7 @@ class OutsideLook {
       other.pictures == pictures &&
       other.downloads == downloads &&
       other.library == library &&
+      other.releases == releases &&
       other.versions == versions;
 
   @override
@@ -135,6 +144,7 @@ class OutsideLook {
     pictures,
     downloads,
     library,
+    releases,
     versions,
   );
 }

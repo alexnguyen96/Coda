@@ -1,11 +1,16 @@
 import 'dart:convert';
 
+import 'package:mornye/services/weekly_releases.dart';
+
 enum NotificationPage {
   downloads,
   episodes,
 
   /// The Library, after a scan has found songs.
   library,
+
+  /// New albums and singles of the followed artists.
+  releases,
 
   /// The notice of a new version.
   update;
@@ -25,6 +30,7 @@ class NotificationLink {
     this.feedUrl,
     this.episode,
     this.count = 0,
+    this.release,
     this.version,
     this.button = '',
   });
@@ -40,6 +46,9 @@ class NotificationLink {
   /// How many of the newest songs it is about.
   final int count;
 
+  /// The new album or single, when it is only one.
+  final WeeklyRelease? release;
+
   /// The version an update notice is about.
   final String? version;
 
@@ -51,6 +60,7 @@ class NotificationLink {
     feedUrl: feedUrl,
     episode: episode,
     count: count,
+    release: release,
     version: version,
     button: button,
   );
@@ -61,6 +71,7 @@ class NotificationLink {
     if (feedUrl != null) 'feed': feedUrl,
     if (episode != null) 'episode': episode,
     if (count > 0) 'count': count,
+    if (release != null) 'release': release!.toJson(),
     if (version != null) 'version': version,
     if (button.isNotEmpty) 'button': button,
   });
@@ -77,11 +88,15 @@ class NotificationLink {
         _ => null,
       };
       final count = value['count'];
+      final release = value['release'];
       return NotificationLink(
         page,
         feedUrl: text('feed'),
         episode: text('episode'),
         count: count is int ? count : 0,
+        release: release is Map<String, dynamic>
+            ? WeeklyRelease.fromMetadata(release, providerId: '', artist: '')
+            : null,
         version: text('version'),
         button: text('button') ?? '',
       );

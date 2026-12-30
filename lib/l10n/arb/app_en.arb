@@ -21175,6 +21175,19 @@
   "@noticeNewEpisode": {
     "description": "Small heading of the system notification about one new podcast episode, above its show and title"
   },
+  "noticeNewRelease": "New release",
+  "@noticeNewRelease": {
+    "description": "Small heading of the system notification about one new album or single, above its title and artist"
+  },
+  "notifNewReleases": "{count, plural, =1{1 new release} other{{count} new releases}}",
+  "@notifNewReleases": {
+    "description": "Title of the system notification about several new albums and singles of the artists you follow",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "noticeMoreSongs": "{count, plural, =1{1 more song in your Library} other{{count} more songs in your Library}}",
   "@noticeMoreSongs": {
     "description": "Title of the system notification when a library scan has found new songs",
@@ -21263,6 +21276,14 @@
   "outsideNoticeLibrary": "New songs in the Library",
   "@outsideNoticeLibrary": {
     "description": "Switch under Notify me about: what a library scan has found"
+  },
+  "outsideNoticeReleases": "New music from your artists",
+  "@outsideNoticeReleases": {
+    "description": "Switch under Notify me about: new albums and singles"
+  },
+  "outsideNoticeReleasesSubtitle": "Show a notification when one of them has a new album or single",
+  "@outsideNoticeReleasesSubtitle": {
+    "description": "Explanation under the New music from your artists switch"
   },
   "outsideNoticeVersions": "New versions of Coda",
   "@outsideNoticeVersions": {

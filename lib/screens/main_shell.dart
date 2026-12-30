@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/controllers/open_audio_controller.dart';
+import 'package:mornye/providers/release_notices_provider.dart';
 import 'package:mornye/services/audio_file_open_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
@@ -476,6 +477,7 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(
         ref.read(extensionAutoUpdateProvider.notifier).checkAfterStartup(),
       );
+      unawaited(_lookForReleases());
       if (ref.read(settingsProvider).usesBuiltInPlayer) {
         unawaited(() async {
           // Feeds wait behind the extensions, and refresh without them too.
@@ -618,6 +620,7 @@ class _MainShellState extends ConsumerState<MainShell>
     if (state == AppLifecycleState.resumed && _initialSafRepairComplete) {
       unawaited(_repairSafAccessIfNeeded());
       unawaited(ref.read(extensionAutoUpdateProvider.notifier).checkOnResume());
+      unawaited(ref.read(releaseNoticesProvider).checkOnResume());
       if (ref.read(settingsProvider).usesBuiltInPlayer) {
         unawaited(ref.read(podcastRefresherProvider).checkOnResume());
       }
@@ -627,6 +630,16 @@ class _MainShellState extends ConsumerState<MainShell>
         ref.read(musicPlayerRuntimeProvider).handler?.persistCurrentSession(),
       );
     }
+  }
+
+  /// The extensions know what is new, so the first look waits for them.
+  Future<void> _lookForReleases() async {
+    try {
+      await ref.read(extensionProvider.notifier).ensureInitialized();
+    } catch (_) {
+      return;
+    }
+    if (mounted) await ref.read(releaseNoticesProvider).checkAfterStartup();
   }
 
   void _setupShareListener() {

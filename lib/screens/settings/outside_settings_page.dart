@@ -19,19 +19,20 @@ import 'package:mornye/widgets/settings_page_frame.dart';
 class OutsideSettingsPage extends ConsumerWidget {
   const OutsideSettingsPage({super.key});
 
-  Future<void> _tellEpisodes(
+  /// Turns a notice on or off with [set], asking for the permission first.
+  Future<void> _tell(
     BuildContext context,
     WidgetRef ref,
     bool enabled,
+    void Function(bool enabled) set,
   ) async {
-    final notifier = ref.read(settingsProvider.notifier);
     if (!enabled) {
-      notifier.setPodcastNewEpisodeNotice(false);
+      set(false);
       return;
     }
     final granted = await ref.read(notificationPermissionRequestProvider)();
     if (granted) {
-      notifier.setPodcastNewEpisodeNotice(true);
+      set(true);
     } else if (context.mounted) {
       showAppSnackBar(
         context,
@@ -139,6 +140,20 @@ class OutsideSettingsPage extends ConsumerWidget {
               title: l10n.outsideNoticeLibrary,
               value: look.library,
               onChanged: (on) => set(look.copyWith(library: on)),
+            ),
+            SettingsSwitchItem(
+              icon: Icons.album_outlined,
+              title: l10n.outsideNoticeReleases,
+              subtitle: l10n.outsideNoticeReleasesSubtitle,
+              value: look.releases,
+              onChanged: (on) => unawaited(
+                _tell(
+                  context,
+                  ref,
+                  on,
+                  (on) => set(look.copyWith(releases: on)),
+                ),
+              ),
               showDivider: builtInPlayer || hasVersionNotice,
             ),
             if (builtInPlayer)
@@ -147,7 +162,16 @@ class OutsideSettingsPage extends ConsumerWidget {
                 title: l10n.settingsPodcastNotice,
                 subtitle: l10n.settingsPodcastNoticeSubtitle,
                 value: episodes,
-                onChanged: (on) => unawaited(_tellEpisodes(context, ref, on)),
+                onChanged: (on) => unawaited(
+                  _tell(
+                    context,
+                    ref,
+                    on,
+                    ref
+                        .read(settingsProvider.notifier)
+                        .setPodcastNewEpisodeNotice,
+                  ),
+                ),
                 showDivider: hasVersionNotice,
               ),
             if (hasVersionNotice)

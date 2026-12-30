@@ -151,6 +151,21 @@ void main() {
     expect(asked, ['notification']);
   });
 
+  testWidgets('new releases turn off at once, and on once allowed', (
+    tester,
+  ) async {
+    final asked = <String>[];
+    final container = await _pump(tester, asked: asked);
+    bool told() => container.read(settingsProvider).outsideLook.releases;
+    expect(told(), isTrue);
+    await _tap(tester, 'New music from your artists');
+    expect(told(), isFalse);
+    expect(asked, isEmpty);
+    await _tap(tester, 'New music from your artists');
+    expect(told(), isTrue);
+    expect(asked, ['notification']);
+  });
+
   testWidgets('new versions wait for the check for updates', (tester) async {
     final container = await _pump(
       tester,

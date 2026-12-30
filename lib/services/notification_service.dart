@@ -15,6 +15,7 @@ import 'package:mornye/services/outside/outside_bridge.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/player_widget_service.dart';
 import 'package:mornye/services/verification_notification.dart';
+import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/utils/user_facing_error.dart';
@@ -376,6 +377,10 @@ class NotificationService {
   static const String newEpisodesChannelName = 'New Episodes';
   static const String newEpisodesChannelDescription =
       'Tells when a followed show has a new episode';
+  static const int newReleasesId = 6;
+  static const String newReleasesChannelName = 'New Releases';
+  static const String newReleasesChannelDescription =
+      'Tells when an artist you follow has a new album or single';
 
   /// Windows toast identity. Keep both values stable: Windows ties the
   /// notification settings and activation callback to them.
@@ -517,6 +522,16 @@ class NotificationService {
           enableVibration: false,
         ),
       );
+      await androidImpl?.createNotificationChannel(
+        AndroidNotificationChannel(
+          NoticeChannel.newReleases.id,
+          newReleasesChannelName,
+          description: newReleasesChannelDescription,
+          importance: Importance.defaultImportance,
+          playSound: false,
+          enableVibration: false,
+        ),
+      );
     }
 
     _isInitialized = true;
@@ -606,6 +621,10 @@ class NotificationService {
       NoticeChannel.newEpisodes => (
         newEpisodesChannelName,
         newEpisodesChannelDescription,
+      ),
+      NoticeChannel.newReleases => (
+        newReleasesChannelName,
+        newReleasesChannelDescription,
       ),
       NoticeChannel.versions => (
         'New versions',
@@ -1245,6 +1264,38 @@ class NotificationService {
         buttons: _buttons([
           if (episode != null) ...[NoticeButton.play, NoticeButton.download],
         ]),
+        badge: true,
+      ),
+    );
+  }
+
+  /// Tells of new [releases], the newest first. A single one opens its own
+  /// page, several open the list of new releases.
+  Future<void> showNewReleases(List<WeeklyRelease> releases) async {
+    if (releases.isEmpty) return;
+    final only = releases.length == 1 ? releases.single : null;
+    await post(
+      Notice(
+        id: newReleasesId,
+        channel: NoticeChannel.newReleases,
+        title:
+            only?.name ??
+            _l10n?.notifNewReleases(releases.length) ??
+            '${releases.length} new releases',
+        text:
+            only?.artist ??
+            {for (final release in releases) release.artist}.join(', '),
+        header: only == null ? '' : _l10n?.noticeNewRelease ?? '',
+        lines: [
+          if (only == null)
+            for (final release in releases.take(5))
+              '${release.artist}: ${release.name}',
+        ],
+        link: NotificationLink(
+          NotificationPage.releases,
+          release: only,
+        ).encode(),
+        covers: {for (final release in releases) ?release.coverUrl}.toList(),
         badge: true,
       ),
     );

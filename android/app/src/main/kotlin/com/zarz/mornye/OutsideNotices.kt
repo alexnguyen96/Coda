@@ -84,6 +84,12 @@ internal object OutsideNotices {
             Channel("Library actions", "Progress and results for groups of songs", NotificationManager.IMPORTANCE_DEFAULT),
         "new_episodes" to
             Channel("New Episodes", "Tells when a followed show has a new episode", NotificationManager.IMPORTANCE_DEFAULT),
+        "new_releases" to
+            Channel(
+                "New Releases",
+                "Tells when an artist you follow has a new album or single",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
         "app_updates" to
             Channel("New versions", "Tells when a new version of the app is out", NotificationManager.IMPORTANCE_DEFAULT),
     )

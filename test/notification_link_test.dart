@@ -9,6 +9,7 @@ import 'package:mornye/services/notification_link.dart';
 import 'package:mornye/services/notification_service.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/verification_notification.dart';
+import 'package:mornye/services/weekly_releases.dart';
 
 class _Notifications extends Fake implements FlutterLocalNotificationsPlugin {
   final payloads = <int, String?>{};
@@ -100,6 +101,39 @@ void main() {
     // The waiting tap is delivered once.
     service.onOpen = opened.add;
     expect(opened, hasLength(2));
+  });
+
+  test('one new release carries its album, several only their page', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final notifications = _Notifications();
+    final service = NotificationService.forTesting(notifications);
+    NotificationLink? link() => NotificationLink.parse(
+      notifications.payloads[NotificationService.newReleasesId],
+    );
+    WeeklyRelease release(String name) => WeeklyRelease(
+      id: 'id-$name',
+      name: name,
+      artist: 'Example Artist',
+      providerId: 'example-a',
+      date: DateTime(2026, 3, 20),
+    );
+    await service.showNewReleases([release('One')]);
+    expect(link()?.page, NotificationPage.releases);
+    expect(link()?.release?.id, 'id-One');
+    expect(link()?.release?.name, 'One');
+    expect(link()?.release?.artist, 'Example Artist');
+    expect(link()?.release?.providerId, 'example-a');
+    await service.showNewReleases([release('One'), release('Two')]);
+    expect(link()?.page, NotificationPage.releases);
+    expect(link()?.release, isNull);
+    // An album without a name opens the list.
+    expect(
+      NotificationLink.parse(
+        '{"kind":"page","page":"releases","release":{"id":"x"}}',
+      )?.release,
+      isNull,
+    );
   });
 
   testWidgets('a link waits for the shell and shows the tab it needs', (
