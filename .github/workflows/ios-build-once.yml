@@ -1,0 +1,111 @@
+name: iPhone build, one try
+
+# Called by ios-build.yml. Says whether GitHub had a machine for it, as those
+# with Xcode 27 are sometimes all taken.
+on:
+  workflow_call:
+    outputs:
+      machine:
+        description: "`true` once a machine took the build"
+        value: ${{ jobs.ios.outputs.machine }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The Lite build, which has everything but the status on Discord from phones.
+  MORNYE_DISCORD_SDK: "0"
+
+jobs:
+  ios:
+    name: iOS app
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      machine: ${{ steps.machine.outputs.found }}
+
+    steps:
+      - name: Note that a machine was free
+        id: machine
+        run: echo "found=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode 27.1
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          xcodebuild -version
+
+      - name: Activate pinned Rust toolchain
+        working-directory: rust_backend
+        run: rustup show
+
+      - name: Cache Cargo registry and build output
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rust_backend/target
+          key: cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml', 'scripts/build_rust_backend.sh') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml', 'scripts/build_rust_backend.sh') }}-
+
+      - name: Build Rust backend for iOS
+        run: bash scripts/build_ios.sh 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: "stable"
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Prepare Flutter framework patch
+        run: dart scripts/prepare_flutter_sdk.dart
+
+      - name: Configure Rust application pods
+        run: |
+          flutter pub get
+          dart scripts/gen_l10n.dart
+          cd ios
+          pod install 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Build and audit the app (unsigned)
+        run: |
+          flutter build ios --release --no-codesign --target lib/main.dart \
+            --dart-define=MORNYE_MOBILE=true \
+            --dart-define="GIT_COMMIT=$(git rev-parse --short=8 HEAD)" 2>&1 \
+            | tee "$RUNNER_TEMP/build.log"
+          test -s build/ios/iphoneos/Runner.app/Extensions/LinkNowPlaying.appex/LinkNowPlaying
+          python3 scripts/check_backend_ios.py build/ios/iphoneos/Runner.app \
+            --dsym build/ios/Release-iphoneos/Runner.app.dSYM \
+            --backend rust --archs arm64 --platform ios --release
+
+      - name: Show the build errors
+        if: failure()
+        run: |
+          if [[ -f "$RUNNER_TEMP/build.log" ]]; then python3 scripts/build_errors.py "$RUNNER_TEMP/build.log"; fi
+
+      - name: Package the app
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto build/ios/iphoneos/Runner.app "$RUNNER_TEMP/ipa/Payload/Runner.app"
+          dart scripts/filter_native_assets.dart ios \
+            "$RUNNER_TEMP/ipa/Payload/Runner.app/Frameworks/App.framework/flutter_assets"
+          cd "$RUNNER_TEMP/ipa"
+          zip -q -r -9 -y Coda-ios-unsigned-test.ipa Payload
+          ls -la Coda-ios-unsigned-test.ipa
+
+      - name: Keep the app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coda-ios-test
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/ipa/Coda-ios-unsigned-test.ipa

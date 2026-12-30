@@ -1,0 +1,53 @@
+name: iPhone builds
+
+# Test builds of the iOS app for a branch that is not released yet, unsigned.
+# Apart from phone-build.yml, so that waiting for a machine with Xcode 27 holds
+# nothing else up. Without a free one it tries again; a build that failed on
+# a machine is not repeated.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - streaming-sources
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  first:
+    name: Try 1
+    uses: ./.github/workflows/ios-build-once.yml
+
+  second:
+    name: Try 2
+    needs: first
+    if: ${{ !cancelled() && needs.first.result != 'skipped' && needs.first.result != 'success' && needs.first.outputs.machine != 'true' }}
+    uses: ./.github/workflows/ios-build-once.yml
+
+  third:
+    name: Try 3
+    needs: second
+    if: ${{ !cancelled() && needs.second.result != 'skipped' && needs.second.result != 'success' && needs.second.outputs.machine != 'true' }}
+    uses: ./.github/workflows/ios-build-once.yml
+
+  fourth:
+    name: Try 4
+    needs: third
+    if: ${{ !cancelled() && needs.third.result != 'skipped' && needs.third.result != 'success' && needs.third.outputs.machine != 'true' }}
+    uses: ./.github/workflows/ios-build-once.yml
+
+  fifth:
+    name: Try 5
+    needs: fourth
+    if: ${{ !cancelled() && needs.fourth.result != 'skipped' && needs.fourth.result != 'success' && needs.fourth.outputs.machine != 'true' }}
+    uses: ./.github/workflows/ios-build-once.yml
+
+  sixth:
+    name: Try 6
+    needs: fifth
+    if: ${{ !cancelled() && needs.fifth.result != 'skipped' && needs.fifth.result != 'success' && needs.fifth.outputs.machine != 'true' }}
+    uses: ./.github/workflows/ios-build-once.yml
