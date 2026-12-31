@@ -31,6 +31,7 @@ import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/reveal_in_file_manager.dart';
 import 'package:mornye/utils/saf_display_path.dart' show readableFolderPath;
+import 'package:mornye/utils/string_utils.dart' show formatClock;
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/album_track_tile.dart' show AlbumTrackPlayButton;
 import 'package:mornye/widgets/animation_utils.dart';
@@ -1204,6 +1205,11 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          durationLabel: switch (item.historyItem?.duration ??
+              item.localItem?.duration) {
+            final seconds? when seconds > 0 => formatClock(seconds),
+            _ => null,
+          },
           isCurrent: playback.isCurrent,
           isPlaying: playback.isPlaying,
           trailing: SongRowButton(

@@ -21,6 +21,7 @@ import 'package:mornye/widgets/home_feed/feed_tone.dart' show feedCoverOf;
 import 'package:mornye/widgets/now_playing_indicator.dart';
 import 'package:mornye/widgets/search_sleeves/sleeve_button.dart'
     show SleeveAction;
+import 'package:mornye/widgets/song_length.dart';
 
 /// The form a section of a feed takes in Coda.
 enum CodaFeedForm { banners, songs, artists, covers, moods }
@@ -423,6 +424,7 @@ class CodaFeedSong extends ConsumerWidget {
               }),
               onPressed: song.press,
             ),
+          SongLength.seconds(item.durationMs ~/ 1000),
           Builder(
             builder: (button) => AppIconButton(
               tooltip: MaterialLocalizations.of(context).moreButtonTooltip,

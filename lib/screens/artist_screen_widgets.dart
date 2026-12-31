@@ -1387,6 +1387,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                         ],
                       ),
                     ),
+                    SongLength.seconds(track.duration),
                     RowActionReveal(
                       child: TrackCollectionQuickActions(
                         track: track,

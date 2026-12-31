@@ -152,17 +152,12 @@ class TrackListTile extends ConsumerWidget {
         context,
         // An album's own rows leave its name out.
         album: albumArtist == null ? track.albumName : null,
-        time: track.duration > 0 ? formatClock(track.duration) : null,
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PreviewButton(track: track),
-          TrackCollectionQuickActions(
-            track: track,
-            hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
-          ),
-        ],
+      durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
+      action: PreviewButton(track: track),
+      trailing: TrackCollectionQuickActions(
+        track: track,
+        hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
       ),
       onTap: isSelectionMode
           ? onToggleSelection

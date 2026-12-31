@@ -26,6 +26,7 @@ import 'package:mornye/widgets/preview_button.dart' show SongPreview;
 import 'package:mornye/widgets/search_sleeves/sleeve_button.dart'
     show SleeveAction, SleeveFill;
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/song_length.dart';
 
 const double _rowGap = 2;
 const double _columnGap = 12;
@@ -460,6 +461,10 @@ class FeedSongRow extends StatelessWidget {
                               song: song,
                               state: state,
                               ink: quiet,
+                            ),
+                            SongLength.seconds(
+                              song.durationMs ~/ 1000,
+                              color: quiet,
                             ),
                             const SizedBox(width: 4),
                           ],

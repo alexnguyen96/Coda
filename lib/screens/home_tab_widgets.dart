@@ -697,6 +697,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
                     ),
                   ),
                   PreviewButton(track: track),
+                  SongLength.seconds(track.duration),
                   TrackCollectionQuickActions(
                     track: track,
                     hasLocalPlaybackCandidate: isInHistory || isInLocalLibrary,
@@ -804,6 +805,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
         ],
       ),
       trailing: [
+        SongLength.seconds(track.duration),
         TrackCollectionQuickActions(
           track: track,
           hasLocalPlaybackCandidate: hasLocalCandidate,
@@ -829,7 +831,8 @@ class _TrackItemWithStatus extends ConsumerWidget {
   }
 
   /// The Material phone row, boxed by its connected run: the preview on the
-  /// cover, quality as plain text and More as the one trailing control.
+  /// cover, quality as plain text, and More after the length as the one
+  /// trailing control.
   Widget _buildPlain(
     BuildContext context,
     WidgetRef ref, {
@@ -961,20 +964,8 @@ class _TrackItemWithStatus extends ConsumerWidget {
                   style: supporting,
                 ),
               ),
-              SizedBox(width: context.tokens.gapLg),
-              SizedBox(
-                width: 44,
-                child: Text(
-                  track.duration > 0 ? formatClock(track.duration) : '',
-                  maxLines: 1,
-                  textAlign: TextAlign.end,
-                  style: supporting?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              SizedBox(width: context.tokens.gapSm),
             ],
+            SongLength.seconds(track.duration),
             RowActionReveal(
               child: TrackCollectionQuickActions(
                 track: track,

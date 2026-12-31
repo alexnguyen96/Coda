@@ -13,6 +13,7 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/utils/adaptive_layout.dart' show wideListInset;
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
+import 'package:mornye/utils/string_utils.dart' show formatClock;
 import 'package:mornye/widgets/album_detail_header.dart'
     show HeaderCircleButton, HeaderMoreButton;
 import 'package:mornye/widgets/app_icon_button.dart';
@@ -385,6 +386,13 @@ class _FolderPlaylistScreenState extends ConsumerState<FolderPlaylistScreen> {
                         ),
                         title: track.trackName,
                         subtitle: Text(track.artistName),
+                        durationLabel: switch (track.historyItem?.duration ??
+                            track.localItem?.duration) {
+                          final seconds? when seconds > 0 => formatClock(
+                            seconds,
+                          ),
+                          _ => null,
+                        },
                         style: collectionTrackCardStyle(context),
                         onTap: () => play(index),
                       ),

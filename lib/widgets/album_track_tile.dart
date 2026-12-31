@@ -193,14 +193,13 @@ class AlbumTrackTile extends ConsumerWidget {
         ),
       ),
       title: trackName,
-      durationLabel: wide ? null : length,
+      durationLabel: length,
       columns: wide
           ? SongColumns.of(
               context,
               quality: mode == AppSettings.libraryQualityLabelFileFormat
                   ? null
                   : quality?.call(mode),
-              time: length,
             )
           : null,
       subtitle: credit.isEmpty

@@ -2224,11 +2224,8 @@ class _CollectionTrackTile extends ConsumerWidget {
           ],
         ],
       ),
-      columns: SongColumns.of(
-        context,
-        album: track.albumName,
-        time: track.duration > 0 ? formatClock(track.duration) : null,
-      ),
+      columns: SongColumns.of(context, album: track.albumName),
+      durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
       // The button reads its colours inside the row, which follow the fill
       // of the current track.
       trailing: hasFile
@@ -2265,10 +2262,12 @@ class _CollectionTrackTile extends ConsumerWidget {
                       );
               },
             )
-          // A song with no file yet can still be sampled.
-          : track.hasPreview
-          ? PreviewButton(track: track)
-          : null,
+          // A song with no file yet can still be sampled. Its place stays
+          // without a preview, so the lengths of the list keep one line.
+          : SizedBox(
+              width: context.tokens.minTouchTarget,
+              child: track.hasPreview ? PreviewButton(track: track) : null,
+            ),
       onTap: isSelectionMode
           ? onTap
           : mode == LibraryTracksFolderMode.wishlist

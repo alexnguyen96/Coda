@@ -12,6 +12,7 @@ import 'package:mornye/theme/coda_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/string_utils.dart' show formatClock;
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -551,16 +552,12 @@ class _SuggestionRow extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PreviewButton(track: track),
-          AppIconButton(
-            icon: const AppIcon.adaptive(Icons.add_circle_outline),
-            tooltip: addTooltip,
-            onPressed: onAdd,
-          ),
-        ],
+      durationLabel: track.duration > 0 ? formatClock(track.duration) : null,
+      action: PreviewButton(track: track),
+      trailing: AppIconButton(
+        icon: const AppIcon.adaptive(Icons.add_circle_outline),
+        tooltip: addTooltip,
+        onPressed: onAdd,
       ),
       onTap: () => LiftedCover.opening(context, onDownload),
       onLongPress: () => TrackCollectionQuickActions.showTrackOptionsSheet(

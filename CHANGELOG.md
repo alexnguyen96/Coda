@@ -17,6 +17,10 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 - **Albums, artists and playlists you keep at both Spotify and Apple Music show once** in the Library. Albums and artists show with Apple Music. For playlists a switch over *Library > Playlists* chooses whose version you see, Apple Music at first, and the same switch on a playlist's page chooses for that one alone. Nothing changes at the services, and each one's own page still lists all it has.
 
+### Changed
+
+- **Song lengths stand at the right** of every list, in one straight column before the "..." button.
+
 ## [5.6.14] - 2026-12-29
 
 ### Added

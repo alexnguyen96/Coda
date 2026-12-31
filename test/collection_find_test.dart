@@ -33,6 +33,7 @@ import 'package:mornye/widgets/collection_find.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
+import 'package:mornye/widgets/preview_button.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:mornye/widgets/track_card.dart';
@@ -260,6 +261,40 @@ void main() {
     expect(find.tracks, same(tracks));
     expect(find.showQuality, isNull);
   });
+
+  for (final mornye in [false, true]) {
+    for (final mode in [
+      LibraryTracksFolderMode.loved,
+      LibraryTracksFolderMode.wishlist,
+    ]) {
+      testWidgets('lengths keep one line with and without a file or preview '
+          '(Mornye: $mornye, ${mode.name})', (tester) async {
+        await _openSaved(
+          tester,
+          mornye: mornye,
+          mode: mode,
+          entries: [
+            for (final (index, track) in _tracks.take(3).indexed)
+              CollectionTrackEntry(
+                key: track.id,
+                addedAt: DateTime(2026),
+                track: track.copyWith(
+                  duration: 180 + index,
+                  previewUrl: index == 0 ? 'https://example.com/a.mp3' : null,
+                ),
+              ),
+          ],
+        );
+        expect(find.byType(PreviewButton), findsOneWidget);
+        final ends = {
+          for (final length in ['3:00', '3:01', '3:02'])
+            tester.getTopRight(find.text(length)).dx.round(),
+        };
+        expect(ends, hasLength(1));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   for (final mornye in [false, true]) {
     testWidgets('a phone finds songs from More and plays on through the '
