@@ -11,6 +11,7 @@ import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/player_page/player_page.dart';
 import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
+import 'package:mornye/services/spotify_connect/spotify_page_rules.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -191,6 +192,7 @@ class _CastDeviceListState extends State<CastDeviceList>
           fullscreenDialog: true,
           builder: (context) => PlayerPageSignInScreen(
             address: ConnectHere.signIn,
+            rules: spotifyPageRules,
             about: context.l10n.audioOutputConnectSignIn,
             signedIn: () => PlayerPage.instance.hasCookie(
               ConnectHere.player,

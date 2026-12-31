@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart' show PlatformException;
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/player_page/player_page.dart';
 import 'package:mornye/services/service_library/spotify_song_lookup.dart';
 import 'package:mornye/services/spotify_connect/connect_channel.dart';
+import 'package:mornye/services/spotify_connect/connect_cluster.dart';
 import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/connect_neighbours.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
@@ -216,6 +218,92 @@ void main() {
     phone.settle();
     expect(phone.last, containsPair('connected', false));
     expect(phone.connect.connected, isFalse);
+  });
+
+  trial('another speaker takes the place of the player', (phone) {
+    phone.ready();
+    phone.choose();
+    phone.play('A');
+    phone.ask('connect', {'deviceId': 'spotify:kitchen'});
+    expect(phone.page.done.last, 'close');
+    expect(phone.last, containsPair('deviceId', 'spotify:kitchen'));
+    expect(phone.last['volume'], closeTo(0.5, 0.001));
+  });
+
+  trial('nobody hears an advertisement', (phone) {
+    phone.ready();
+    phone.choose();
+    expect(phone.page.rules.blocked, contains('spotify.com/ad-logic/'));
+    expect(phone.page.rules.sites, ['https://open.spotify.com']);
+    phone.play('A', next: ['B']);
+    phone.spotify.plays('spotify:ad:one', on: _own, length: 30000);
+    phone.settle();
+    expect(phone.page.done.last, 'mute true');
+    // Unplugged during one, it stays silent.
+    phone.page.tell(PageEvent.unplugged);
+    phone.settle();
+    expect(phone.page.done.last, 'mute true');
+    phone.spotify.plays('spotify:track:B', on: _own);
+    phone.settle();
+    expect(phone.page.done.last, 'mute false');
+  });
+
+  trial('a speaker is silent during an advertisement', (phone) {
+    List<double> volumes() => [
+      for (final request in phone.spotify.asked)
+        if (request.url.path.contains('/volume/'))
+          ((jsonDecode(request.body) as Map<String, dynamic>)['volume']
+                  as num) /
+              ConnectSpeaker.loudest,
+    ];
+    void advert() {
+      phone.spotify.plays('spotify:ad:one', length: 30000);
+      phone.settle();
+    }
+
+    void song(String name) {
+      phone.spotify.plays('spotify:track:$name');
+      phone.settle();
+    }
+
+    phone.ask('connect', {'deviceId': 'spotify:kitchen'});
+    phone.play('A', next: ['B', 'C']);
+    song('A');
+    advert();
+    expect(volumes(), [0]);
+    // It is not shown, and the listener can still set what comes after.
+    phone.spotify.devices['kitchen'] = ('Kitchen', 0);
+    phone.settle(const Duration(seconds: 3));
+    phone.spotify.push();
+    phone.settle();
+    expect(phone.last['volume'], closeTo(0.5, 0.001));
+    phone.ask('volume', {'volume': 0.25});
+    expect(volumes(), [0]);
+    song('B');
+    expect(volumes().last, closeTo(0.25, 0.001));
+
+    // One that is left in between gets its volume back.
+    advert();
+    expect(volumes().last, 0);
+    phone.ask('disconnect');
+    expect(volumes().last, closeTo(0.25, 0.001));
+  });
+
+  trial('a speaker does not stay silent for good', (phone) {
+    phone.ask('connect', {'deviceId': 'spotify:kitchen'});
+    phone.play('A');
+    int count() =>
+        phone.spotify.told.where((told) => told.startsWith('volume')).length;
+    phone.spotify.plays('spotify:track:A');
+    phone.settle();
+    phone.spotify.plays('spotify:ad:one', length: 30000);
+    phone.settle();
+    expect(count(), 1);
+    phone.settle(const Duration(seconds: 91));
+    expect(count(), 2);
+    phone.spotify.push();
+    phone.settle();
+    expect(count(), 2);
   });
 
   trial('waits for the end of an advertisement', (phone) {

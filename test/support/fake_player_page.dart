@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/services/player_page/player_page.dart';
 
 /// The page of a service, which does what a test says.
@@ -11,6 +12,7 @@ class FakePlayerPage implements PlayerPage {
   /// Answers a script, and hears that a page was opened.
   String? Function(String script)? answer;
   void Function(Uri address)? opened;
+  PageRules rules = const PageRules();
 
   @override
   bool offered = true;
@@ -25,7 +27,8 @@ class FakePlayerPage implements PlayerPage {
       _news.add((event: event, about: about));
 
   @override
-  Future<void> open(Uri address) async {
+  Future<void> open(Uri address, {PageRules rules = const PageRules()}) async {
+    this.rules = rules;
     done.add('open ${address.host}');
     opened?.call(address);
   }

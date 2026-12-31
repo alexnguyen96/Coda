@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:mornye/services/player_page/player_page.dart';
+import 'package:mornye/services/spotify_connect/spotify_page_rules.dart';
 
 /// Makes this phone one of the devices that play Spotify: Spotify's own web
 /// player, which the app keeps out of sight.
@@ -30,7 +31,7 @@ class ConnectHere {
 
   static bool isPlayer(String name) => name.toLowerCase().startsWith(_called);
 
-  /// The headphones were unplugged; the player is silent until [speakUp].
+  /// The headphones were unplugged; the player is silent until [hush].
   Stream<void> get unplugged =>
       _page.news.where((news) => news.event == PageEvent.unplugged);
 
@@ -60,8 +61,8 @@ class ConnectHere {
       "performance.getEntriesByType('resource').map((e) => e.name)"
       ".filter((e) => e.includes('/connect-state/v1/devices/')).join(' ')";
 
-  Future<void> open() => _page.open(player);
-  Future<void> speakUp() => _page.mute(false);
+  Future<void> open() => _page.open(player, rules: spotifyPageRules);
+  Future<void> hush(bool on) => _page.mute(on);
 
   Future<void> close() async {
     if (!offered) return;

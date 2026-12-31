@@ -28,18 +28,24 @@ final class PlayerPagePlugin: NSObject, FlutterPlatformViewFactory {
     private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
         switch call.method {
         case "open":
-            guard let address = (call.arguments as? String).flatMap(URL.init(string:)) else {
+            let given = call.arguments as? [String: Any] ?? [:]
+            guard let address = (given["address"] as? String).flatMap(URL.init(string:)) else {
                 result(FlutterError(code: "failed", message: "Not an address", details: nil))
                 return
             }
-            open(address)
+            open(
+                address,
+                blocked: given["blocked"] as? [String] ?? [],
+                script: given["script"] as? String ?? "",
+                sites: given["sites"] as? [String] ?? []
+            )
             result(nil)
         case "close":
             close()
             result(nil)
         case "mute":
-            // The system pauses a page itself when the headphones go.
-            result(nil)
+            // A web view here cannot be told to; the script in the page can.
+            result(false)
         case "run":
             guard let page, let script = call.arguments as? String else {
                 result(FlutterError(code: "closed", message: "No page is open", details: nil))
@@ -63,14 +69,16 @@ final class PlayerPagePlugin: NSObject, FlutterPlatformViewFactory {
         }
     }
 
-    private func open(_ address: URL) {
+    private func open(_ address: URL, blocked: [String], script: String, sites: [String]) {
         let page = self.page ?? PlayerPage { [weak self] event, about in
             if event == "gone" { self?.close() }
             self?.channel.invokeMethod(event, arguments: about)
         }
         self.page = page
         if let frame { page.show(in: frame) } else { page.hide(in: window()) }
-        page.web.load(URLRequest(url: address))
+        page.follow(blocked: blocked, script: script, sites: sites) { [weak page] in
+            page?.web.load(URLRequest(url: address))
+        }
     }
 
     private func close() {
@@ -140,6 +148,34 @@ private final class PlayerPage: NSObject, WKNavigationDelegate, WKUIDelegate {
         }
     }
 
+    /// Takes what the page may not load, and the `script` that runs on its
+    /// `sites` before their own. Calls `ready` once a page may load with it.
+    func follow(blocked: [String], script: String, sites: [String], ready: @escaping () -> Void) {
+        let content = web.configuration.userContentController
+        content.removeAllUserScripts()
+        if !script.isEmpty, let list = try? JSONEncoder().encode(sites) {
+            let places = String(decoding: list, as: UTF8.self)
+            content.addUserScript(WKUserScript(
+                source: "if (\(places).includes(location.origin)) {\n\(script)\n}",
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
+        }
+        guard !blocked.isEmpty, let rules = blockingRules(blocked) else {
+            content.removeAllContentRuleLists()
+            ready()
+            return
+        }
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "PlayerPage",
+            encodedContentRuleList: rules
+        ) { list, _ in
+            content.removeAllContentRuleLists()
+            if let list { content.add(list) }
+            ready()
+        }
+    }
+
     func show(in frame: UIView) {
         web.removeFromSuperview()
         web.isUserInteractionEnabled = true
@@ -191,6 +227,17 @@ private final class PlayerPage: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         tell("gone", nil)
     }
+}
+
+/// The `rules` as WebKit takes them. A rule is a host with all below it, and
+/// what the path starts with where it names one: `example.com/ads/`.
+private func blockingRules(_ rules: [String]) -> String? {
+    let list = rules.map { rule -> [String: Any] in
+        let whole = rule.contains("/") ? rule : rule + "[:/]"
+        let pattern = "^https?://([^/]*\\.)?" + whole.replacingOccurrences(of: ".", with: "\\.")
+        return ["trigger": ["url-filter": pattern], "action": ["type": "block"]]
+    }
+    return (try? JSONSerialization.data(withJSONObject: list)).map { String(decoding: $0, as: UTF8.self) }
 }
 
 /// Whether one of the `cookies` called `name` goes to `host` with something

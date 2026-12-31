@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/services/player_page/player_page.dart';
 import 'package:mornye/theme/app_tokens.dart';
 
@@ -15,6 +16,7 @@ class PlayerPageSignInScreen extends StatefulWidget {
     required this.address,
     required this.about,
     required this.signedIn,
+    this.rules = const PageRules(),
     this.page,
     this.view,
   });
@@ -23,6 +25,7 @@ class PlayerPageSignInScreen extends StatefulWidget {
   final Uri address;
   final String about;
   final Future<bool> Function() signedIn;
+  final PageRules rules;
   final PlayerPage? page;
 
   /// Takes the place of the native view in a test.
@@ -56,7 +59,7 @@ class _PlayerPageSignInScreenState extends State<PlayerPageSignInScreen> {
   Future<void> _open() async {
     setState(() => _failed = false);
     try {
-      await _page.open(widget.address);
+      await _page.open(widget.address, rules: widget.rules);
     } on PlatformException {
       if (mounted) setState(() => _failed = true);
     }

@@ -26,6 +26,17 @@ class PlayerPageTest {
     }
 
     @Test
+    fun aRuleBlocksAHostAndWhatIsBelowIt() {
+        val rules = listOf("ads.example.invalid", "example.invalid/ad-logic/")
+        assertTrue(isBlocked("ads.example.invalid", "/a.js", rules))
+        assertTrue(isBlocked("one.Ads.example.invalid", "", rules))
+        assertTrue(isBlocked("one.example.invalid", "/ad-logic/state", rules))
+        assertFalse(isBlocked("one.example.invalid", "/songs", rules))
+        assertFalse(isBlocked("badads.example.invalid", "/", rules))
+        assertFalse(isBlocked("ads.example.invalid.other.invalid", "/", rules))
+    }
+
+    @Test
     fun aSignInIsKnownByItsCookie() {
         assertTrue(hasCookie("a=1; pass=xyz", "pass"))
         assertTrue(hasCookie("pass=xyz", "pass"))

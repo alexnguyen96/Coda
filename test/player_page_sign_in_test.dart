@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/player_page_sign_in_screen.dart';
+import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/services/player_page/player_page.dart';
 
 import 'support/fake_player_page.dart';
@@ -93,12 +94,20 @@ void main() {
     final news = <PageNews>[];
     page.news.listen(news.add);
 
-    await page.open(Uri.https('play.example.invalid', '/'));
+    await page.open(
+      Uri.https('play.example.invalid', '/'),
+      rules: const PageRules(blocked: ['ads.example.invalid'], script: '1'),
+    );
+    await page.mute(true);
     final site = Uri.https('play.example.invalid');
     expect(await page.hasCookie(site, 'pass'), isTrue);
     expect(await page.run('1'), isNull);
     expect(calls, [
-      'open https://play.example.invalid/',
+      'open {address: https://play.example.invalid/, '
+          'blocked: [ads.example.invalid], script: 1, sites: []}',
+      // Not every web view can be silenced; the page does it then.
+      'mute true',
+      'run ${hushCall(true)}',
       'hasCookie {site: https://play.example.invalid, name: pass}',
       'run 1',
     ]);

@@ -8,6 +8,7 @@ import 'package:mornye/services/spotify_connect/connect_channel.dart';
 import 'package:mornye/services/spotify_connect/connect_cluster.dart';
 import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/connect_neighbours.dart';
+import 'package:mornye/services/spotify_connect/speaker_volume.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('SpotifyConnect');
@@ -129,10 +130,14 @@ class SpotifyConnect {
   Timer? _answer;
   Timer? _tick;
 
-  double? _volume;
-  DateTime _volumeHeld = DateTime(0);
-  double? _volumeWanted;
-  bool _volumeGoing = false;
+  late final _volume = SpeakerVolume(
+    send: (level) async {
+      final speaker = _speaker;
+      if (speaker == null) return;
+      await _account?.talk<void>((c) => c.connectVolume(speaker, level));
+    },
+    now: _now,
+  );
 
   /// Session snapshots and lists of devices, as a receiver's come.
   Stream<Map<Object?, Object?>> get events => _events.stream;
@@ -183,7 +188,8 @@ class SpotifyConnect {
       case 'seek':
         await _seek(Duration(milliseconds: (given['position'] as num).toInt()));
       case 'volume':
-        _setVolume((given['volume'] as num).toDouble());
+        _volume.set((given['volume'] as num).toDouble());
+        _tell();
       case 'position':
         return _position.inMilliseconds;
     }
@@ -262,16 +268,15 @@ class SpotifyConnect {
       _fail(refused);
     }
     _forgetSong();
+    if (_speaker case final before? when before != speaker.id) _letGo(before);
     _speaker = speaker.id;
-    _name = _playsOnHere ? _account?.here?.name ?? '' : speaker.name;
-    _volume = _playsOnHere ? null : speaker.volume;
+    final phone = _playsOnHere ? _account?.here : null;
+    _name = phone?.name ?? speaker.name;
+    _volume.begin(phone == null ? speaker.volume : null, hush: phone?.hush);
     _revision++;
     _tell();
     // The buttons of the phone make it quieter than that.
-    if (_playsOnHere) {
-      _volumeWanted = 1;
-      unawaited(_sendVolume());
-    }
+    if (phone != null) _volume.give(1);
   }
 
   /// Signs a speaker of this network in to the account, as Spotify's own app
@@ -351,7 +356,7 @@ class SpotifyConnect {
     if (!_playsOnHere) return;
     try {
       await _pause();
-      await phone.speakUp();
+      await phone.hush(_volume.silent);
     } on Object catch (error) {
       _log.w('The player of this phone did not pause: $error');
       await _leave('it could not be paused');
@@ -365,23 +370,34 @@ class SpotifyConnect {
     _ => refused,
   };
 
+  /// Gives [speaker] its volume back, or closes the player of this phone.
+  void _letGo(String speaker) {
+    final level = _volume.end(), account = _account;
+    if (speaker == _hereId) {
+      _hereId = null;
+      unawaited(account?.here?.close());
+    } else if (level != null && account != null) {
+      unawaited(
+        account
+            .talk<void>((client) => client.connectVolume(speaker, level))
+            .catchError((Object _) {}),
+      );
+    }
+  }
+
   Future<void> _leave(String why, {bool pause = false}) async {
     if (_speaker == null) return;
-    final phone = _playsOnHere ? _account?.here : null;
     final stops =
-        phone == null &&
+        !_playsOnHere &&
         pause &&
         _phase == _Song.on &&
         (_said?.playing ?? false);
     final speaker = _speaker!;
     _forgetSong();
+    _letGo(speaker);
     _gone?.cancel();
     _gone = null;
     _speaker = null;
-    if (phone != null) {
-      _hereId = null;
-      unawaited(phone.close());
-    }
     _events.add({'connected': false, 'reason': why});
     if (stops) {
       try {
@@ -643,8 +659,10 @@ class SpotifyConnect {
     }
     _gone?.cancel();
     _gone = null;
-    if (_now().isAfter(_volumeHeld) && !_playsOnHere) _volume = speaker.volume;
     final song = cluster.song;
+    _volume
+      ..silence(cluster.active == id && (song?.advert ?? false))
+      ..hear(speaker.volume);
     switch (_phase) {
       case _Song.none || _Song.held || _Song.past || _Song.over:
         _tell();
@@ -722,35 +740,6 @@ class SpotifyConnect {
           !song.playing &&
               song.duration - song.position < const Duration(seconds: 2));
 
-  // The volume
-
-  void _setVolume(double volume) {
-    if (_volume == null) return;
-    _volume = volume;
-    _volumeHeld = _now().add(const Duration(milliseconds: 1500));
-    _volumeWanted = volume;
-    _tell();
-    if (!_volumeGoing) unawaited(_sendVolume());
-  }
-
-  /// Sends one level after the other, and of many only the last.
-  Future<void> _sendVolume() async {
-    _volumeGoing = true;
-    try {
-      while (_volumeWanted != null) {
-        final wanted = _volumeWanted!, speaker = _speaker;
-        _volumeWanted = null;
-        if (speaker == null) return;
-        await _account?.talk<void>((c) => c.connectVolume(speaker, wanted));
-      }
-    } on Object catch (error) {
-      _log.w('The speaker did not take the volume: $error');
-      _volumeHeld = DateTime(0);
-    } finally {
-      _volumeGoing = false;
-    }
-  }
-
   void _tell([Map<Object?, Object?> more = const {}]) {
     final speaker = _speaker;
     if (speaker == null) return;
@@ -761,7 +750,7 @@ class SpotifyConnect {
       'deviceName': _name,
       'kind': kind,
       'revision': _revision,
-      'volume': ?_volume,
+      'volume': ?_volume.level,
       if (_phase == _Song.on && said != null) ...{
         'token': _token,
         'position': _position.inMilliseconds,

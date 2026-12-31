@@ -15,6 +15,7 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -22,6 +23,7 @@ import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
+import androidx.webkit.ScriptHandler
 import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
@@ -33,6 +35,7 @@ import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
 import org.json.JSONTokener
+import java.io.ByteArrayInputStream
 
 /**
  * The web player of a music service, which plays its songs by itself in this app. It belongs to the
@@ -71,9 +74,21 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         // Any of this throws on a phone without a web view, or while it is being updated.
         try {
             when (call.method) {
-                "open" -> result.success(open(call.arguments as String))
-                "close" -> result.success(close())
-                "mute" -> result.success(page?.mute(call.arguments as Boolean))
+                "open" -> {
+                    open(
+                        call.argument<String>("address")!!,
+                        call.argument<List<String>>("blocked").orEmpty(),
+                        call.argument<String>("script").orEmpty(),
+                        call.argument<List<String>>("sites").orEmpty(),
+                    )
+                    result.success(null)
+                }
+                "close" -> {
+                    close()
+                    result.success(null)
+                }
+                // Whether it could be done here.
+                "mute" -> result.success(page?.mute(call.arguments as Boolean) ?: false)
                 "run" -> {
                     val page = page
                     if (page == null) result.error("closed", "No page is open", null)
@@ -95,7 +110,7 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    private fun open(address: String) {
+    private fun open(address: String, blocked: List<String>, script: String, sites: List<String>) {
         val page = page ?: PlayerPage(context, ::tell).also {
             page = it
             ContextCompat.registerReceiver(
@@ -106,6 +121,7 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             )
             frame?.take(it)
         }
+        page.follow(blocked, script, sites)
         page.open(address)
     }
 
@@ -165,6 +181,12 @@ private class PlayerPage(private val context: Context, private val tell: (String
     private val around = MutableContextWrapper(context)
     private val web = WebView(around)
 
+    /** Read by a thread of the web view. */
+    @Volatile
+    private var blocked = emptyList<String>()
+    private var script = ""
+    private var scripted: ScriptHandler? = null
+
     init {
         PlayerPagePlugin.profile()?.let { WebViewCompat.setProfile(web, it.name) }
         prepare()
@@ -198,14 +220,29 @@ private class PlayerPage(private val context: Context, private val tell: (String
         web.webChromeClient = Chrome()
     }
 
+    /** What the page may not load, and the [script] that runs on its [sites] before their own. */
+    fun follow(blocked: List<String>, script: String, sites: List<String>) {
+        this.blocked = blocked
+        if (script == this.script) return
+        this.script = script
+        scripted?.remove()
+        scripted = if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(web, script, sites.toSet())
+        } else {
+            null
+        }
+    }
+
     fun open(address: String) = web.loadUrl(address)
 
     fun run(script: String, answer: (String?) -> Unit) = web.evaluateJavascript(script) { value ->
         answer(runCatching { JSONTokener(value).nextValue() as? String }.getOrNull())
     }
 
-    fun mute(on: Boolean) {
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.MUTE_AUDIO)) WebViewCompat.setAudioMuted(web, on)
+    fun mute(on: Boolean): Boolean {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.MUTE_AUDIO)) return false
+        WebViewCompat.setAudioMuted(web, on)
+        return true
     }
 
     fun showIn(frame: FrameLayout) {
@@ -238,6 +275,12 @@ private class PlayerPage(private val context: Context, private val tell: (String
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
             request.url.scheme != "https"
 
+        /** Runs on a thread of the web view. */
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (!isBlocked(request.url.host.orEmpty(), request.url.path.orEmpty(), blocked)) return null
+            return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", ALLOWED, ByteArrayInputStream(ByteArray(0)))
+        }
+
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = tell("address", url)
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -266,6 +309,9 @@ private class PlayerPage(private val context: Context, private val tell: (String
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val WIDTH = 1280
         const val HEIGHT = 800
+
+        /** Lets the page see the refusal instead of a broken connection. */
+        val ALLOWED = mapOf("Access-Control-Allow-Origin" to "*")
     }
 }
 
@@ -273,6 +319,16 @@ private class PlayerPage(private val context: Context, private val tell: (String
 internal fun desktopAgent(agent: String): String = agent
     .replaceFirst(Regex("\\([^)]*\\)"), "(X11; Linux x86_64)")
     .replace(Regex(" (?:Version/\\S+|Mobile)(?= )"), "")
+
+/**
+ * Whether one of [rules] is about [path] on [host]. A rule is a host with all below it, and what the
+ * path starts with where it names one: `example.com` or `example.com/ads/`.
+ */
+internal fun isBlocked(host: String, path: String, rules: List<String>): Boolean = rules.any { rule ->
+    val site = rule.substringBefore('/')
+    (host.equals(site, ignoreCase = true) || host.endsWith(".$site", ignoreCase = true)) &&
+        path.startsWith(rule.substring(site.length))
+}
 
 /** Whether the [cookies] of a site, as `a=1; b=2`, have one called [name] with something in it. */
 internal fun hasCookie(cookies: String?, name: String): Boolean =

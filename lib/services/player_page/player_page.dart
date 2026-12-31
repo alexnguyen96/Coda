@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
+import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('PlayerPage');
@@ -64,13 +65,23 @@ class PlayerPage {
     _news.add((event: event, about: about));
   }
 
-  /// Loads [address], in the page that is open or in a new one.
-  Future<void> open(Uri address) =>
-      _channel.invokeMethod<void>('open', '$address');
+  /// Loads [address] by [rules], in the page that is open or in a new one.
+  Future<void> open(Uri address, {PageRules rules = const PageRules()}) =>
+      _channel.invokeMethod<void>('open', {
+        'address': '$address',
+        'blocked': rules.blocked,
+        'script': rules.script,
+        'sites': rules.sites,
+      });
 
   Future<void> close() => _channel.invokeMethod<void>('close');
 
-  Future<void> mute(bool on) => _channel.invokeMethod<void>('mute', on);
+  /// Makes the page silent, whatever it plays, or lets it be heard again.
+  /// Where the web view cannot be told to, [hushScript] has to be in it.
+  Future<void> mute(bool on) async {
+    if (await _channel.invokeMethod<bool>('mute', on) ?? false) return;
+    await run(hushCall(on));
+  }
 
   /// Runs [script] in the page. Answers with the text it ends on, or null.
   Future<String?> run(String script) =>

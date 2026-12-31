@@ -19042,7 +19042,7 @@
   "@audioOutputConnectHere": {
     "description": "What the This phone row in the list of speakers plays with: the web player of Spotify, which runs unseen in the app"
   },
-  "audioOutputConnectSignIn": "Sign in with the account you linked. Spotify's own player then runs unseen in the app. Without Premium, it plays ads.",
+  "audioOutputConnectSignIn": "Sign in with the account you linked. Spotify's own player then runs unseen in the app. The app blocks Spotify's ads and silences the rest, which Spotify's terms do not allow: Spotify may limit or close an account for it.",
   "@audioOutputConnectSignIn": {
     "description": "Above Spotify's website, shown once for the person to sign in before Spotify's own player can play on this phone"
   },
