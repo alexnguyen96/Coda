@@ -7,12 +7,14 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/services/service_library/service_client.dart';
-import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/service_library_settings.dart';
+import 'package:mornye/widgets/spotify_blend_sheet.dart';
+import 'package:mornye/widgets/spotify_scan_sheet.dart';
 
 /// Makes the playlist [name] at each service the person is signed in at,
 /// other than the one it follows.
@@ -63,71 +65,91 @@ Future<void> _copy(
   }
 }
 
-/// Renames or deletes at its service the playlist that the Library's own
-/// playlist [playlistId] follows, where that is the person's and the service
-/// allows it.
+/// What can be done at its service with the playlist that the Library's own
+/// playlist [playlistId] follows: rename or delete it where that is the
+/// person's and the service allows it, or see who else is in it.
 List<ContextMenuAction> servicePlaylistActions(
   BuildContext context,
   WidgetRef ref,
   String playlistId,
 ) {
   final service = LibraryService.ofPlaylist(playlistId);
-  if (service == null || !service.editsPlaylists) return const [];
+  if (service == null) return const [];
   final account = ref.read(serviceLibraryProvider(service));
   final row = account.library.playlists
       .where((row) => service.localPlaylistId(row.id) == playlistId)
       .firstOrNull;
-  if (!account.connected || row == null || !row.editable) return const [];
+  if (!account.connected || row == null) return const [];
   final l10n = context.l10n;
+  final edits = service.editsPlaylists && row.editable;
+  final root = Navigator.of(context, rootNavigator: true).context;
   return [
-    ContextMenuAction(
-      icon: Icons.drive_file_rename_outline,
-      label: l10n.servicePlaylistRename(service.label),
-      kind: MenuKind.asks,
-      onSelected: () async {
-        final name = await promptPlaylistName(
-          context,
-          title: l10n.servicePlaylistRename(service.label),
-          confirmLabel: l10n.dialogSave,
-          initialName: row.name,
-        );
-        final next = name?.trim() ?? '';
-        if (next.isEmpty || next == row.name || !context.mounted) return;
-        await _edit(
-          context,
-          ref,
-          service,
-          row.id,
-          (editor) => editor.renamePlaylist(row.id, next),
-          done: l10n.collectionPlaylistRenamed,
-        );
-      },
-    ),
-    ContextMenuAction(
-      icon: Icons.delete_outline,
-      label: l10n.servicePlaylistDelete(service.label),
-      kind: MenuKind.asks,
-      destructive: true,
-      onSelected: () async {
-        final sure = await showAppConfirmDialog(
-          context,
-          title: l10n.servicePlaylistDeleteTitle(row.name, service.label),
-          message: l10n.servicePlaylistDeleteMessage(service.label),
-          confirmLabel: l10n.dialogDelete,
-          destructive: true,
-          errorConfirm: true,
-        );
-        if (!sure || !context.mounted) return;
-        await _edit(
-          context,
-          ref,
-          service,
-          row.id,
-          (editor) => editor.deletePlaylist(row.id),
-          done: l10n.servicePlaylistDeleted(service.label),
-        );
-      },
-    ),
+    if (row.blend)
+      ContextMenuAction(
+        icon: Icons.group_outlined,
+        label: l10n.blendMenu,
+        kind: MenuKind.asks,
+        onSelected: () =>
+            unawaited(showBlendMembers(root, playlist: row.id, name: row.name)),
+      ),
+    if (service == LibraryService.spotify)
+      ?spotifyScanAction(
+        context,
+        address: 'spotify:playlist:${row.id}',
+        name: row.name,
+      ),
+    if (edits || row.blend)
+      ContextMenuAction(
+        icon: Icons.drive_file_rename_outline,
+        label: l10n.servicePlaylistRename(service.label),
+        kind: MenuKind.asks,
+        onSelected: () async {
+          final name = await promptPlaylistName(
+            context,
+            title: l10n.servicePlaylistRename(service.label),
+            confirmLabel: l10n.dialogSave,
+            initialName: row.name,
+          );
+          final next = name?.trim() ?? '';
+          if (next.isEmpty || next == row.name || !context.mounted) return;
+          await _edit(
+            context,
+            ref,
+            service,
+            row.id,
+            (client) => row.blend && client is SpotifyLibraryClient
+                ? client.blends.rename(row.id, next)
+                : client.editor.renamePlaylist(row.id, next),
+            done: l10n.collectionPlaylistRenamed,
+          );
+        },
+      ),
+    if (edits)
+      ContextMenuAction(
+        icon: Icons.delete_outline,
+        label: l10n.servicePlaylistDelete(service.label),
+        kind: MenuKind.asks,
+        destructive: true,
+        onSelected: () async {
+          final sure = await showAppConfirmDialog(
+            context,
+            title: l10n.servicePlaylistDeleteTitle(row.name, service.label),
+            message: l10n.servicePlaylistDeleteMessage(service.label),
+            confirmLabel: l10n.dialogDelete,
+            destructive: true,
+            errorConfirm: true,
+          );
+          if (!sure || !context.mounted) return;
+          await _edit(
+            context,
+            ref,
+            service,
+            row.id,
+            (client) => client.editor.deletePlaylist(row.id),
+            done: l10n.servicePlaylistDeleted(service.label),
+          );
+        },
+      ),
   ];
 }
 
@@ -136,14 +158,14 @@ Future<void> _edit(
   WidgetRef ref,
   LibraryService service,
   String playlist,
-  Future<void> Function(ServiceEditor editor) change, {
+  Future<void> Function(ServiceClient client) change, {
   required String done,
 }) async {
   final l10n = context.l10n;
   final account = ref.read(serviceLibraryProvider(service).notifier);
   String said;
   try {
-    await account.talk((client) => change(client.editor));
+    await account.talk(change);
     unawaited(account.reread(playlist));
     said = done;
   } on ServiceException catch (error) {

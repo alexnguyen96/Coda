@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/service_feeds.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/utils/request_pace.dart';
 
@@ -89,6 +90,10 @@ abstract interface class ServiceClient {
 
   /// Changes single things of the library.
   ServiceEditor get editor;
+
+  /// Reads the pages made for the person; null when the sign-in is not for
+  /// that.
+  ServiceFeeds? get feeds;
 
   void close();
 }

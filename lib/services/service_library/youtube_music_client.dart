@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:mornye/models/service_feed.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
@@ -11,10 +12,12 @@ import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/services/player_page/player_page.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/service_feeds.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/youtube_music_pages.dart';
 
 part 'youtube_music_editor.dart';
+part 'youtube_music_feeds.dart';
 part 'youtube_music_writer.dart';
 
 /// The sign-in at YouTube Music, which stays in the web view that the person
@@ -242,11 +245,7 @@ class YouTubeMusicClient implements ServiceClient {
     // A list that leads back to itself would never end.
     final seen = <String>{};
     while (rest != null && seen.add(rest) && seen.length < _mostPages) {
-      final next = await _ask(
-        'browse',
-        {'continuation': rest},
-        query: {'ctoken': rest, 'continuation': rest, 'type': 'next'},
-      );
+      final next = await _more(rest);
       final Object? part =
           next?['onResponseReceivedActions'] ?? next?['continuationContents'];
       // It would look as if the rest had been taken out.
@@ -255,6 +254,13 @@ class YouTubeMusicClient implements ServiceClient {
       rest = pageRest(part);
     }
   }
+
+  /// What follows a part that led to [rest].
+  Future<PagePart?> _more(String rest) => _ask(
+    'browse',
+    {'continuation': rest},
+    query: {'ctoken': rest, 'continuation': rest, 'type': 'next'},
+  );
 
   /// Fails for a page that has no list and does not say so.
   static void _checkEmpty(Object page) {
@@ -524,6 +530,9 @@ class YouTubeMusicClient implements ServiceClient {
 
   @override
   ServiceEditor get editor => _YouTubeMusicEditor(this);
+
+  @override
+  ServiceFeeds get feeds => _YouTubeMusicFeeds(this);
 
   @override
   void close() => _web.close();

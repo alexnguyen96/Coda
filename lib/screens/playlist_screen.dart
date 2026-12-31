@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/catalog_track_selection.dart';
 import 'package:mornye/controllers/library_save.dart';
 import 'package:mornye/controllers/track_history_snapshot.dart';
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/providers/service_library_provider.dart';
+import 'package:mornye/providers/service_song_provider.dart';
 import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
@@ -33,6 +36,7 @@ import 'package:mornye/widgets/cover_viewer.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/row_player.dart' show RowPlayerHeroes;
+import 'package:mornye/widgets/spotify_scan_sheet.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -236,6 +240,30 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     _find.close();
   }
 
+  /// Shows a playlist of a music service the person is signed in at as it is
+  /// read there, which also has those made for them alone. False when it is
+  /// not one.
+  Future<bool> _showServicePlaylist() async {
+    final id = widget.playlistId!;
+    final service = widget.metadataProviderId == null
+        ? LibraryService.of(id)
+        : null;
+    if (service == null ||
+        !ref.read(linkedServicesProvider).contains(service)) {
+      return false;
+    }
+    final tracks = await ref
+        .read(serviceLibraryProvider(service).notifier)
+        .playlist(id, name: widget.playlistName);
+    if (!mounted) return true;
+    setState(() {
+      if (tracks.isEmpty) _error = context.l10n.errorNoTracksFound;
+      _fetchedTracks = tracks;
+      _isLoading = false;
+    });
+    return true;
+  }
+
   Future<void> _fetchTracksIfNeeded() async {
     if (widget.tracks.isNotEmpty || widget.playlistId == null) return;
 
@@ -245,6 +273,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     });
 
     try {
+      if (await _showServicePlaylist()) return;
       String playlistId = widget.playlistId!;
       late final Map<String, dynamic> result;
       final providerId = _metadataProviderId(playlistId);
@@ -539,6 +568,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                 playlistName: _playlistName,
               ),
               ?_extensions(),
+              ?_scan(),
             ],
           )
         else
@@ -571,6 +601,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
                     ?onDesktop,
                     ?_transferPlaylist(),
                     ?_extensions(),
+                    ?_scan(),
                   ],
                 ),
               );
@@ -592,6 +623,12 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     title: _playlistName,
     id: 'catalog-playlist:${widget.metadataProviderId}:${widget.playlistId ?? _playlistName}',
   ));
+
+  ContextMenuAction? _scan() => spotifyScanAction(
+    context,
+    address: widget.playlistId,
+    name: _playlistName,
+  );
 
   ContextMenuAction? _extensions() => extensionMenuAction(
     context,

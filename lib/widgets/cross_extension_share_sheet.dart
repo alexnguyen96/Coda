@@ -7,6 +7,7 @@ import 'package:mornye/theme/corners.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/utils/spotify_address.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/error_card.dart' show EmptyState;
 import 'package:mornye/widgets/song_action_sheet.dart' show SheetGroupInset;
@@ -21,6 +22,7 @@ import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/services/cross_extension_share_service.dart';
 import 'package:mornye/services/share_intent_service.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/spotify_scan_sheet.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// [results] with the services that found the item first, each group in
@@ -326,11 +328,27 @@ class _CrossExtensionShareTile extends StatelessWidget {
         ),
       ),
       trailing: hasUrl
-          ? AppIconButton(
-              tooltip: context.l10n.shareSheetCopyLink,
-              icon: const Icon(Icons.copy_rounded, size: 20),
-              color: colorScheme.onSurfaceVariant,
-              onPressed: copyLink,
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (spotifyUriIn(url) case final uri?)
+                  AppIconButton(
+                    tooltip: context.l10n.spotifyScan,
+                    icon: const Icon(Icons.qr_code_scanner, size: 20),
+                    color: colorScheme.onSurfaceVariant,
+                    onPressed: () => showSpotifyScan(
+                      context,
+                      uri: uri,
+                      name: result.itemName ?? result.displayName,
+                    ),
+                  ),
+                AppIconButton(
+                  tooltip: context.l10n.shareSheetCopyLink,
+                  icon: const Icon(Icons.copy_rounded, size: 20),
+                  color: colorScheme.onSurfaceVariant,
+                  onPressed: copyLink,
+                ),
+              ],
             )
           : null,
       onTap: hasUrl ? () => _open(context, url) : null,

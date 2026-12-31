@@ -86,6 +86,7 @@ class ServicePlaylist {
     this.shownCover,
     this.added,
     this.readAt,
+    this.blend = false,
   });
 
   static ServicePlaylist? fromJson(Object? json) {
@@ -107,6 +108,7 @@ class ServicePlaylist {
       shownCover: json['shownCover'] as String?,
       added: _date(json['added']),
       readAt: _date(json['readAt']),
+      blend: json['blend'] == true,
     );
   }
 
@@ -136,6 +138,9 @@ class ServicePlaylist {
   /// When its songs were last read.
   final DateTime? readAt;
 
+  /// Whether the service makes it from what several people play.
+  final bool blend;
+
   /// How many songs it has, by the last look at them.
   int get songs => keys.isEmpty ? count : keys.length;
 
@@ -158,6 +163,7 @@ class ServicePlaylist {
     shownCover: shownCover == null ? this.shownCover : shownCover(),
     added: added,
     readAt: readAt ?? this.readAt,
+    blend: blend,
   );
 
   Map<String, Object?> toJson() => {
@@ -173,6 +179,7 @@ class ServicePlaylist {
     'shownCover': ?shownCover,
     'added': ?added?.toIso8601String(),
     'readAt': ?readAt?.toIso8601String(),
+    if (blend) 'blend': true,
   };
 }
 

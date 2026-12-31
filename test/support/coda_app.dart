@@ -279,9 +279,23 @@ class _Explore extends ExploreNotifier {
   ExploreState build() => initial;
 }
 
+/// Has no files.
 class _History extends DownloadHistoryNotifier {
   @override
   DownloadHistoryState build() => DownloadHistoryState(loadedIndexVersion: 1);
+
+  @override
+  Future<DownloadHistoryItem?> getBySpotifyIdAsync(String spotifyId) async =>
+      null;
+
+  @override
+  Future<DownloadHistoryItem?> getByIsrcAsync(String isrc) async => null;
+
+  @override
+  Future<DownloadHistoryItem?> findByTrackAndArtistAsync(
+    String trackName,
+    String artistName,
+  ) async => null;
 }
 
 class _Recent extends RecentAccessNotifier {

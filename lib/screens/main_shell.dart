@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/controllers/open_audio_controller.dart';
+import 'package:mornye/models/service_library.dart';
+import 'package:mornye/models/spotify_blend.dart';
 import 'package:mornye/providers/library_copy_provider.dart';
 import 'package:mornye/providers/release_notices_provider.dart';
+import 'package:mornye/providers/service_feed_provider.dart';
 import 'package:mornye/services/audio_file_open_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
@@ -69,6 +72,7 @@ import 'package:mornye/widgets/picture_sheet/picture_sheet.dart'
     show showPictureSheet;
 import 'package:mornye/widgets/open_audio_button.dart';
 import 'package:mornye/widgets/opening/opening_places.dart';
+import 'package:mornye/widgets/spotify_blend_sheet.dart';
 import 'package:mornye/widgets/update_dialog.dart';
 import 'package:mornye/widgets/nav_destination_icons.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -690,6 +694,11 @@ class _MainShellState extends ConsumerState<MainShell>
 
   Future<void> _handleSharedUrl(String url) async {
     if (!mounted) return;
+
+    if (blendInvitationIn(url) case final invitation?
+        when ref.read(feedServicesProvider).contains(LibraryService.spotify)) {
+      return showSpotifyBlend(context, invitation: invitation);
+    }
 
     // A podcast feed opens its show before any extension reads the link:
     // in Radio, or on the open tab while Radio is off.

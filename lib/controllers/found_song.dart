@@ -13,11 +13,23 @@ import 'package:mornye/widgets/track_detail_actions.dart';
 
 /// Plays a song another service told of: from the Library when it is there,
 /// else online, or downloads it, as a tap on a song does ([songTapStreamsProvider]).
+/// One of a [queue], at [queueIndex], goes on with it where it plays online.
 Future<void> openFoundSong(
   BuildContext context,
   WidgetRef ref,
-  Track song,
-) async {
+  Track song, {
+  List<Track>? queue,
+  int queueIndex = 0,
+}) async {
+  if (queue != null && ref.read(songTapStreamsProvider)) {
+    return playCatalogSong(
+      context,
+      ref,
+      song,
+      queue: queue,
+      queueIndex: queueIndex,
+    );
+  }
   final library = ref.read(recognitionLibraryProvider);
   RecognitionLibraryMatch? match;
   try {

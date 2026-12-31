@@ -982,6 +982,8 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
           ),
         if (reads(HomeSection.hiRes) && _HomeHiResSection.hasContent(ref))
           HomeSection.hiRes: _HomeHiResSection(inset: inset),
+        if (reads(HomeSection.services) && hasItems(homeServiceShelvesProvider))
+          HomeSection.services: _HomeServicesSection(inset: inset),
         // Built after startup settles when nothing is cached: the sections'
         // size animation opens its space rather than letting it jump in.
         if (refreshed)
@@ -1511,6 +1513,7 @@ final _homeNetworkLoads = <ProviderListenable<AsyncValue<Object?>>>{
   homeNewReleasesProvider,
   homeRecommendationsProvider,
   for (final shelf in LastfmShelf.values) lastfmShelfProvider(shelf),
+  homeServiceShelvesProvider,
 };
 
 /// Sections that show without any music: with only these, Home still says
@@ -1524,6 +1527,7 @@ const _homeStandingSections = {
   HomeSection.newEpisodes,
   HomeSection.stations,
   HomeSection.extensionBlocks,
+  HomeSection.services,
 };
 
 /// Whether Home had music when it last stood complete.

@@ -6,6 +6,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/service_feeds.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
@@ -317,6 +318,10 @@ class SpotifyClient implements ServiceClient, SpotifyEpisodes {
 
   @override
   ServiceEditor get editor => _SpotifyEditor(this);
+
+  /// Only Spotify's own apps get those.
+  @override
+  ServiceFeeds? get feeds => null;
 
   @override
   void close() => _web.close();

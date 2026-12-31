@@ -2,6 +2,7 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/service_feeds.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 
 /// A song of the world, which the services call by names of their own.
@@ -130,6 +131,10 @@ class FakeMusicService implements ServiceClient, ServiceWriter, ServiceEditor {
 
   @override
   ServiceEditor get editor => this;
+
+  /// Has no pages unless a test gives it some.
+  @override
+  ServiceFeeds? feeds;
 
   /// The songs with a thumb down.
   final disliked = <String>{};

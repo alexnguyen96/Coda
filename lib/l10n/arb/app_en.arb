@@ -23510,5 +23510,117 @@
   "songStation": "Create Station",
   "@songStation": {
     "description": "Song menu: plays the song and then goes on with songs like it, as a radio station"
+  },
+  "homeSectionServices": "From Your Services",
+  "@homeSectionServices": {
+    "description": "Name of the Home section with shelves that linked music services such as Spotify make for the person"
+  },
+  "homeSectionAboutServices": "What your linked music services picked for you",
+  "@homeSectionAboutServices": {
+    "description": "One line on the Home section homeSectionServices"
+  },
+  "homeSourceServices": "Linked services",
+  "@homeSourceServices": {
+    "description": "Says that a Home section comes from the music services the person is signed in at"
+  },
+  "serviceFeedRecent": "Recent",
+  "@serviceFeedRecent": {
+    "description": "Short tab of a music service's page: what the person played there last"
+  },
+  "serviceFeedReleases": "New",
+  "@serviceFeedReleases": {
+    "description": "Short tab of a music service's page: what the artists the person follows brought out"
+  },
+  "serviceFeedMost": "Top",
+  "@serviceFeedMost": {
+    "description": "Short tab of a music service's page: what the person plays the most"
+  },
+  "serviceFeedMonth": "Last 4 weeks",
+  "@serviceFeedMonth": {
+    "description": "Choice of how far back the most played songs and artists look"
+  },
+  "serviceFeedHalfYear": "Last 6 months",
+  "@serviceFeedHalfYear": {
+    "description": "Choice of how far back the most played songs and artists look"
+  },
+  "serviceFeedEmpty": "Nothing here yet",
+  "@serviceFeedEmpty": {
+    "description": "Shown where a music service has nothing to show the person"
+  },
+  "blendTitle": "Blend",
+  "@blendTitle": {
+    "description": "Spotify's name for a playlist made from what several people play; do not translate"
+  },
+  "blendAbout": "One playlist from what you and others play",
+  "@blendAbout": {
+    "description": "Explains a Blend in the sheet that makes and joins them"
+  },
+  "blendInvite": "Invite Someone",
+  "@blendInvite": {
+    "description": "Row that makes the link of an invitation to a Blend and shares it"
+  },
+  "blendEnter": "Open an Invitation",
+  "@blendEnter": {
+    "description": "Row and title of the page where the link of a Blend invitation is pasted"
+  },
+  "blendLinkHint": "Link to the invitation",
+  "@blendLinkHint": {
+    "description": "Hint of the field for the link of a Blend invitation"
+  },
+  "blendLinkWrong": "This is not the link of a Blend invitation",
+  "@blendLinkWrong": {
+    "description": "Shown when the pasted text is no Blend invitation"
+  },
+  "blendWaiting": "Nobody has joined yet. Send the link to someone.",
+  "@blendWaiting": {
+    "description": "State of the person's own Blend invitation"
+  },
+  "blendFull": "This Blend is full",
+  "@blendFull": {
+    "description": "State of a Blend invitation"
+  },
+  "blendJoined": "You are in this Blend",
+  "@blendJoined": {
+    "description": "State of a Blend invitation"
+  },
+  "blendEnded": "This invitation does not work any more",
+  "@blendEnded": {
+    "description": "State of a Blend invitation"
+  },
+  "blendJoin": "Join",
+  "@blendJoin": {
+    "description": "Button that joins a Blend"
+  },
+  "blendOpen": "Open the Playlist",
+  "@blendOpen": {
+    "description": "Button that opens the playlist of a Blend"
+  },
+  "blendMembers": "Members",
+  "@blendMembers": {
+    "description": "Heading over the people in a Blend"
+  },
+  "blendMenu": "Blend Members",
+  "@blendMenu": {
+    "description": "Row in a playlist menu that shows who is in the Blend and lets the person invite others or leave"
+  },
+  "blendLeave": "Leave Blend",
+  "@blendLeave": {
+    "description": "Button that takes the person out of a Blend"
+  },
+  "blendLeaveMessage": "The playlist goes away for you. To come back you need a new invitation.",
+  "@blendLeaveMessage": {
+    "description": "Asked before the person leaves a Blend"
+  },
+  "spotifyScan": "Spotify Code",
+  "@spotifyScan": {
+    "description": "Name of the picture that the camera in Spotify's search can scan; do not translate"
+  },
+  "spotifyScanAbout": "Scan it with the camera in Spotify's search",
+  "@spotifyScanAbout": {
+    "description": "Explains how a Spotify Code is used"
+  },
+  "spotifyScanShare": "Share Picture",
+  "@spotifyScanShare": {
+    "description": "Button that shares the picture of a Spotify Code"
   }
 }

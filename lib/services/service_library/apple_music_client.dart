@@ -2,14 +2,17 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
+import 'package:mornye/models/service_feed.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/service_feeds.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 
 part 'apple_music_editor.dart';
+part 'apple_music_feeds.dart';
 part 'apple_music_writer.dart';
 
 /// A sign-in at Apple Music: the token its web player keeps for the person,
@@ -328,7 +331,7 @@ class AppleMusicClient implements ServiceClient {
 
   @override
   Future<List<Track>?> playlistTracks(ServicePlaylist playlist) async {
-    final path = '/me/library/playlists/${Uri.encodeComponent(playlist.id)}';
+    final path = await _place('playlists', playlist.id);
     List<Map<String, dynamic>>? rows;
     try {
       rows = await _all(_uri('$path/tracks', {'limit': '100'}));
@@ -365,6 +368,14 @@ class AppleMusicClient implements ServiceClient {
       return null;
     }
   }
+
+  static final _inShop = RegExp(r'^(?:\d+|pl\..+)$');
+
+  /// Where the album or playlist [id] is: in the person's library, or in the
+  /// shop, whose ids look different.
+  Future<String> _place(String kind, String id) async => _inShop.hasMatch(id)
+      ? '/catalog/${await _storefront()}/$kind/${Uri.encodeComponent(id)}'
+      : '/me/library/$kind/${Uri.encodeComponent(id)}';
 
   static final _albumPrefix = '${LibraryService.appleMusic.scheme}:album:';
 
@@ -404,9 +415,7 @@ class AppleMusicClient implements ServiceClient {
         final id = waiting.removeAt(0);
         try {
           songs[id] = await _all(
-            _uri('/me/library/albums/${Uri.encodeComponent(id)}/tracks', {
-              'limit': '100',
-            }),
+            _uri('${await _place('albums', id)}/tracks', {'limit': '100'}),
           );
         } on ServiceException catch (error) {
           if (error.problem.passing) continue;
@@ -636,6 +645,9 @@ class AppleMusicClient implements ServiceClient {
   ServiceEditor get editor => _AppleMusicEditor(this);
 
   @override
+  ServiceFeeds get feeds => _AppleMusicFeeds(this);
+
+  @override
   void close() => _web.close();
 }
 
@@ -672,6 +684,7 @@ String? _picture(Object? artwork) {
 /// from a computer have none.
 String? _catalogId(Map<String, dynamic> row) =>
     switch (_attributes(row)['playParams']) {
+      _ when row['type'] == 'songs' => row['id'] as String?,
       {'catalogId': final String id} => id,
       _ => null,
     };

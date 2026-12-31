@@ -104,6 +104,7 @@ String homeSectionName(
   HomeSection.pins => l10n.homePinned,
   HomeSection.link => l10n.homeSectionLink,
   HomeSection.hiRes => l10n.homeHiResInYourLibrary,
+  HomeSection.services => l10n.homeSectionServices,
   HomeSection.mixes => l10n.homeMixesForYou,
   HomeSection.recentlyAdded => l10n.homeRecentlyAdded,
   HomeSection.unfinished => l10n.homeUnfinishedTitle,
@@ -149,6 +150,7 @@ String homeSectionAbout(
   HomeSection.pins => l10n.homeSectionAboutPins,
   HomeSection.link => l10n.homeSectionAboutLink,
   HomeSection.hiRes => l10n.homeSectionAboutHiRes,
+  HomeSection.services => l10n.homeSectionAboutServices,
   HomeSection.mixes => l10n.homeSectionAboutMixes,
   HomeSection.recentlyAdded => l10n.homeSectionAboutRecentlyAdded,
   HomeSection.unfinished => l10n.homeSectionAboutUnfinished,
@@ -180,6 +182,7 @@ String homeSourceName(
 }) => switch (section.source) {
   HomeSource.lastfm => listening?.label ?? l10n.homeSourceListening,
   HomeSource.mornye => 'Mornye',
+  HomeSource.services => l10n.homeSourceServices,
   HomeSource.extensions => l10n.homeSourceExtensions,
 };
 
@@ -199,6 +202,7 @@ IconData homeSectionIcon(HomeSection section, {bool stage = false}) =>
       HomeSection.pins => Icons.push_pin_outlined,
       HomeSection.link => Icons.devices_outlined,
       HomeSection.hiRes => Icons.high_quality_outlined,
+      HomeSection.services => Icons.cloud_outlined,
       HomeSection.mixes => Icons.queue_music,
       HomeSection.recentlyAdded => Icons.library_add_outlined,
       HomeSection.unfinished => Icons.checklist,

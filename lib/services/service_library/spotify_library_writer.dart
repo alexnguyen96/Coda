@@ -132,7 +132,49 @@ class _SpotifyLibraryWriter implements ServiceWriter {
     return uri;
   }
 
-  Future<void> _show(String uri) => _client._add(
+  Future<void> _add(
+    String path,
+    List<String> uris, {
+    required bool last,
+  }) async {
+    final time = '${_client._now().millisecondsSinceEpoch}';
+    await _client._ask(
+      'POST',
+      path,
+      body: utf8.encode(
+        jsonEncode({
+          'deltas': [
+            {
+              'ops': [
+                {
+                  'kind': 'ADD',
+                  'add': {
+                    'items': [
+                      for (final uri in uris)
+                        {
+                          'uri': uri,
+                          'attributes': {
+                            'timestamp': time,
+                            // Only a playlist can be shown to others.
+                            if (!last) 'public': false,
+                          },
+                        },
+                    ],
+                    last ? 'addLast' : 'addFirst': true,
+                  },
+                },
+              ],
+              'info': {
+                'source': {'client': 'WEBPLAYER'},
+              },
+            },
+          ],
+        }),
+      ),
+    );
+  }
+
+  Future<void> _show(String uri) => _add(
     '/playlist/v2/user/${_client._user}/rootlist/changes',
     [uri],
     last: false,
@@ -141,11 +183,7 @@ class _SpotifyLibraryWriter implements ServiceWriter {
   @override
   Future<void> addSongs(String playlist, List<String> songs) async {
     for (final part in inParts(songs, 100)) {
-      await _client._add(
-        '/playlist/v2/playlist/$playlist/changes',
-        part,
-        last: true,
-      );
+      await _add('/playlist/v2/playlist/$playlist/changes', part, last: true);
     }
   }
 }

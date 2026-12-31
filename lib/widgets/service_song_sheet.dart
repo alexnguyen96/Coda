@@ -8,6 +8,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/service_song_provider.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/utils/spotify_address.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
@@ -15,6 +16,7 @@ import 'package:mornye/widgets/library_view_toggle.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/service_library_settings.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/spotify_scan_sheet.dart';
 
 /// Whether a song menu has a row for the person's services.
 bool serviceSongOffered(WidgetRef ref) =>
@@ -257,6 +259,21 @@ class _AtServiceState extends ConsumerState<_AtService> {
         ),
         if (!service.editsPlaylists)
           _Note(l10n.serviceSongOnlyAdds(service.label)),
+        if (spotifyUriIn(found.id) case final uri?) ...[
+          const SizedBox(height: 12),
+          SettingsGroup(
+            children: [
+              SettingsItem(
+                icon: Icons.qr_code_scanner,
+                title: l10n.spotifyScan,
+                showDivider: false,
+                onTap: () => unawaited(
+                  showSpotifyScan(context, uri: uri, name: widget.track.name),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

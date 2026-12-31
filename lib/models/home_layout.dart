@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mornye/models/lastfm_pick.dart';
 
 /// Where a part of Home gets what it shows.
-enum HomeSource { lastfm, mornye, extensions }
+enum HomeSource { lastfm, mornye, services, extensions }
 
 /// A part of Home the person can move or hide, in the order Home ships.
 /// Settings store the names, so renaming a value drops it from saved layouts.
@@ -32,6 +32,9 @@ enum HomeSection {
 
   /// The person's Hi-Res albums, while a DAC or exclusive output plays.
   hiRes,
+
+  /// The first shelves of the Home each linked music service makes.
+  services,
 
   /// Albums by artists like the ones heard most, those artists, and songs
   /// like the ones heard lately.
@@ -83,6 +86,7 @@ enum HomeSection {
 
   HomeSource get source => switch (this) {
     _ when lastfm != null => HomeSource.lastfm,
+    services => HomeSource.services,
     // Found by asking the installed extensions.
     recommended || newReleases || extensionBlocks => HomeSource.extensions,
     _ => HomeSource.mornye,
@@ -112,6 +116,8 @@ enum HomeSection {
     shortcuts => !mornye,
     // Material phones and tablets show the pins among the Shortcuts.
     pins => mornye || desktop,
+    // Its songs play over the internet, which a computer does not do.
+    services => !desktop,
     mixes => !mornye && player,
     _ => true,
   };

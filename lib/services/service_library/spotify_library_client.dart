@@ -5,11 +5,14 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:mornye/models/service_feed.dart';
 import 'package:mornye/models/service_library.dart';
+import 'package:mornye/models/spotify_blend.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/service_feeds.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_episodes.dart';
@@ -18,7 +21,9 @@ import 'package:mornye/services/service_library/wire_message.dart';
 import 'package:mornye/services/song_credits.dart';
 import 'package:mornye/services/spotify_connect/connect_cluster.dart';
 
+part 'spotify_blends.dart';
 part 'spotify_connect_calls.dart';
+part 'spotify_feeds.dart';
 part 'spotify_library_editor.dart';
 part 'spotify_library_writer.dart';
 part 'spotify_song_facts.dart';
@@ -77,10 +82,11 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
     List<int>? body,
     Map<String, String> headers = const {},
     int attempts = 4,
+    String host = _host,
   }) async {
     final uri = Uri(
       scheme: 'https',
-      host: _host,
+      host: host,
       path: path,
       queryParameters: query,
     );
@@ -225,6 +231,7 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
               about['ownerUsername'] == _pass.session.user ||
               (about['attributes'] as Map)['collaborative'] == true,
           revision: about['revision'] as String?,
+          blend: (about['attributes'] as Map)['format'] == 'blend',
         ),
     ];
   }
@@ -391,8 +398,17 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
   Stream<ServicePart<ServiceAlbum>> albums() => _parts('album', _albums);
 
   @override
-  Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums) async =>
-      albums;
+  Future<List<ServiceAlbum>> withSongs(List<ServiceAlbum> albums) async {
+    // Those of the library come with theirs.
+    final read = {
+      for (final album in await _albums([
+        for (final album in albums)
+          if (album.tracks.isEmpty) album.id,
+      ]))
+        album.id: album,
+    };
+    return [for (final album in albums) read[album.id] ?? album];
+  }
 
   Future<List<ServiceAlbum>> _albums(List<String> uris) async {
     final found = await _about(_Kind.album, uris);
@@ -715,47 +731,10 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
   @override
   ServiceEditor get editor => _SpotifyLibraryEditor(this);
 
-  Future<void> _add(
-    String path,
-    List<String> uris, {
-    required bool last,
-  }) async {
-    final time = '${_now().millisecondsSinceEpoch}';
-    await _ask(
-      'POST',
-      path,
-      body: utf8.encode(
-        jsonEncode({
-          'deltas': [
-            {
-              'ops': [
-                {
-                  'kind': 'ADD',
-                  'add': {
-                    'items': [
-                      for (final uri in uris)
-                        {
-                          'uri': uri,
-                          'attributes': {
-                            'timestamp': time,
-                            // Only a playlist can be shown to others.
-                            if (!last) 'public': false,
-                          },
-                        },
-                    ],
-                    last ? 'addLast' : 'addFirst': true,
-                  },
-                },
-              ],
-              'info': {
-                'source': {'client': 'WEBPLAYER'},
-              },
-            },
-          ],
-        }),
-      ),
-    );
-  }
+  @override
+  ServiceFeeds get feeds => _SpotifyFeeds(this);
+
+  SpotifyBlends get blends => SpotifyBlends._(this);
 
   @override
   void close() => _web.close();

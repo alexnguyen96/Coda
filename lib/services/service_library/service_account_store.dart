@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:mornye/models/service_feed.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/services/scrobbling/scrobble_store.dart';
 import 'package:path/path.dart' as p;
@@ -11,6 +12,9 @@ import 'package:path_provider/path_provider.dart';
 /// Someone signed in at a service: the name to show and what signs the
 /// requests.
 typedef ServiceAccount = ({String user, Map<String, dynamic> session});
+
+/// The page a service made for someone, and when it was read.
+typedef KeptFeed = ({DateTime at, ServiceFeed feed});
 
 /// Keeps the sign-ins in OS secure storage and what was read from each
 /// service in a file of its own.
@@ -68,11 +72,11 @@ class ServiceAccountStore {
     }
   }
 
-  Future<File> _file(LibraryService service) async => File(
+  Future<File> _file(LibraryService service, [String part = '']) async => File(
     p.join(
       (await directory()).path,
       'service_library',
-      '${service.scheme}.json',
+      '${service.scheme}$part.json',
     ),
   );
 
@@ -90,18 +94,44 @@ class ServiceAccountStore {
   Future<void> writeLibrary(
     LibraryService service,
     ServiceLibrary library,
-  ) async {
-    final file = await _file(service);
+  ) async =>
+      _write(await _file(service), await compute(_encode, library.toJson()));
+
+  static Future<void> _write(File file, String text) async {
     await file.parent.create(recursive: true);
     // A write that breaks off leaves the old file whole.
     final next = File('${file.path}.new');
-    await next.writeAsString(await compute(_encode, library), flush: true);
+    await next.writeAsString(text, flush: true);
     await next.rename(file.path);
   }
 
+  static const _home = '.home';
+
+  /// The Home of the service as it was read last, to show until it answers.
+  Future<KeptFeed?> readHome(LibraryService service) async {
+    final file = await _file(service, _home);
+    if (!await file.exists()) return null;
+    try {
+      return await compute(_decodeHome, await file.readAsString());
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> writeHome(LibraryService service, KeptFeed home) async => _write(
+    await _file(service, _home),
+    await compute(_encode, {
+      'at': home.at.toIso8601String(),
+      'feed': home.feed.toJson(),
+    }),
+  );
+
+  /// Deletes all that was read from [service].
   Future<void> deleteLibrary(LibraryService service) async {
-    final file = await _file(service);
-    if (await file.exists()) await file.delete();
+    for (final part in const ['', _home]) {
+      final file = await _file(service, part);
+      if (await file.exists()) await file.delete();
+    }
   }
 }
 
@@ -112,4 +142,12 @@ ServiceLibrary _decode(String text) {
       : ServiceLibrary.empty;
 }
 
-String _encode(ServiceLibrary library) => jsonEncode(library.toJson());
+KeptFeed? _decodeHome(String text) => switch (jsonDecode(text)) {
+  {'at': final String at, 'feed': final Map<String, dynamic> feed} => (
+    at: DateTime.parse(at),
+    feed: ServiceFeed.fromJson(feed),
+  ),
+  _ => null,
+};
+
+String _encode(Map<String, Object?> json) => jsonEncode(json);

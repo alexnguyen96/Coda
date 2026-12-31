@@ -262,13 +262,14 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
   }
 
   /// The album called [id] as the service listed it. Asks for its songs when
-  /// a sync has not come to them.
-  Future<ServiceAlbum?> album(String id) async {
+  /// a sync has not come to them, or when it is only known from [seen].
+  Future<ServiceAlbum?> album(String id, {ServiceAlbum? seen}) async {
     await _loading;
     if (!ref.mounted) return null;
-    final album = state.library.albums
+    final kept = state.library.albums
         .where((album) => album.id == id)
         .firstOrNull;
+    final album = kept ?? seen;
     final session = _session;
     if (album == null || album.tracks.isNotEmpty || session == null) {
       return album;
@@ -280,7 +281,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       final read = (await client.withSongs([album])).firstOrNull;
       if (read == null || read.tracks.isEmpty) return album;
       // A sync under way comes to it by itself, and has a list of its own.
-      if (turn == _turn && ref.mounted && !state.syncing) {
+      if (kept != null && turn == _turn && ref.mounted && !state.syncing) {
         state = state.copyWith(
           library: state.library.copyWith(
             albums: [
@@ -298,6 +299,16 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     } finally {
       client?.close();
     }
+  }
+
+  /// The songs of the playlist [id], which need not be in the library.
+  Future<List<Track>> playlist(String id, {String name = ''}) async {
+    final playlist = ServicePlaylist(
+      id: id.replaceFirst('${service.scheme}:playlist:', ''),
+      name: name,
+    );
+    final songs = await talk((client) => client.playlistTracks(playlist));
+    return songs ?? const [];
   }
 
   Future<String?> spotifyApp() => _store.readSpotifyApp();

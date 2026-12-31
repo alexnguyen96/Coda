@@ -16,10 +16,9 @@ import 'package:mornye/theme/corners.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/online_song_row.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/song_length.dart';
-import 'package:mornye/widgets/track_collection_quick_actions.dart';
 
 /// What an extension is told of a song or collection it may add to.
 Map<String, Object?> extensionSubject({
@@ -211,7 +210,7 @@ class _Addition extends StatelessWidget {
         SettingsGroup(
           children: [
             for (final (index, song) in items.indexed)
-              _SongRow(
+              OnlineSongRow(
                 song: song,
                 showDivider: index < items.length - 1,
                 onTap: () => onTap(OpensItem(song)),
@@ -275,37 +274,6 @@ class _Picture extends StatelessWidget {
           : SizedBox.square(dimension: size, child: picture),
     );
   }
-}
-
-class _SongRow extends ConsumerWidget {
-  const _SongRow({
-    required this.song,
-    required this.showDivider,
-    required this.onTap,
-  });
-
-  final Track song;
-  final bool showDivider;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => GestureDetector(
-    onLongPress: () => TrackCollectionQuickActions.showTrackOptionsSheet(
-      context,
-      ref,
-      song,
-      held: true,
-    ),
-    child: SettingsItem(
-      leading: _Picture(song.coverUrl, size: 44),
-      title: song.name,
-      subtitle: song.artistName.isEmpty ? null : song.artistName,
-      trailing: SongLength.seconds(song.duration),
-      showDivider: showDivider,
-      showChevron: false,
-      onTap: onTap,
-    ),
-  );
 }
 
 /// Albums, playlists or artists side by side.

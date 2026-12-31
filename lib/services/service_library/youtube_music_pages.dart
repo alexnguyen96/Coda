@@ -278,6 +278,48 @@ List<PageSong> pageSongs(Object? part) => [
     ?pageSong(row),
 ];
 
+/// The song or video a tile plays; null for a tile of something else.
+Track? pageTileSong(PagePart tile) {
+  final watch = partAt<PagePart>(tile, const [
+    'navigationEndpoint',
+    'watchEndpoint',
+  ]);
+  final id = watch?['videoId'], name = pageText(tile['title']);
+  if (id is! String || !isYouTubeSongId(id) || name.isEmpty) return null;
+  final kind = partCalled('watchEndpointMusicConfig', watch)?['musicVideoType'];
+  if ('$kind'.contains('PODCAST')) return null;
+  final artists = _artists(_groups(tile['subtitle']));
+  return Track(
+    id: id,
+    source: LibraryService.youtubeMusic.scheme,
+    name: name,
+    artistName: artists.names,
+    artistId: artists.id,
+    albumName: '',
+    coverUrl: pagePicture(tile['thumbnailRenderer']),
+    duration: 0,
+    externalUrl: 'https://music.youtube.com/watch?v=$id',
+    explicit: '${tile['subtitleBadges']}'.contains('EXPLICIT') ? true : null,
+  );
+}
+
+/// The shelves of [page], each with its name and the parts in it.
+List<({String title, List<PagePart> parts})> pageShelves(Object? page) => [
+  for (final (shelf, title) in [
+    for (final shelf in partsCalled('musicCarouselShelfRenderer', page))
+      (
+        shelf,
+        partCalled('musicCarouselShelfBasicHeaderRenderer', shelf)?['title'],
+      ),
+    for (final shelf in partsCalled('musicShelfRenderer', page))
+      (shelf, shelf['title']),
+  ])
+    (
+      title: pageText(title),
+      parts: [...((shelf['contents'] as List?) ?? const []).whereType()],
+    ),
+];
+
 /// An album, an artist or a playlist, as a tile or a row of a page.
 class PageEntry {
   PageEntry._({

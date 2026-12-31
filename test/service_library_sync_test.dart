@@ -18,6 +18,7 @@ import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/service_editor.dart';
+import 'package:mornye/services/service_library/service_feeds.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -54,6 +55,9 @@ class _Service implements ServiceClient {
 
   @override
   ServiceEditor get editor => throw UnimplementedError();
+
+  @override
+  ServiceFeeds? get feeds => null;
 
   /// Keeps the songs of a playlist back until it is completed.
   final gates = <String, Completer<void>>{};
@@ -729,7 +733,8 @@ void main() {
             ],
           }),
           '/v1/me/library/playlists/p.1/tracks' ||
-          '/v1/me/library/albums/l.1/tracks' when songsGiven => json({
+          '/v1/me/library/albums/l.1/tracks' ||
+          '/v1/me/library/albums/l.9/tracks' when songsGiven => json({
             'data': [
               {
                 'id': 'i.1',
@@ -879,6 +884,16 @@ void main() {
       expect((await account().album(id))!.tracks.single.name, 'Song');
       expect(state().library.albums.single.tracks, hasLength(1));
       expect(await account().album('apple-music:album:l.2'), isNull);
+
+      // One the person came across is read too, and not put in the library.
+      const met = ServiceAlbum(
+        id: 'apple-music:album:l.9',
+        name: 'Red',
+        artist: 'Ann',
+      );
+      final read = await account().album(met.id, seen: met);
+      expect(read!.tracks.single.name, 'Song');
+      expect(state().library.albums.single.id, id);
     });
 
     group('a playlist without a picture there', () {

@@ -44,6 +44,7 @@ import 'package:mornye/widgets/cross_extension_share_sheet.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/row_player.dart' show RowPlayerHeroes;
 import 'package:mornye/widgets/coda/coda_action_row.dart' show codaHeaders;
+import 'package:mornye/widgets/spotify_scan_sheet.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -274,15 +275,23 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
     }
   }
 
-  /// Shows an album of the library at a music service as it was read there,
-  /// which needs no catalog. False when it is not one.
+  /// Shows an album of a music service the person is signed in at as it is
+  /// read there, which needs no catalog. False when it is not one.
   Future<bool> _showServiceAlbum() async {
     if (widget.extensionId != null) return false;
     final service = LibraryService.of(widget.albumId);
     if (service == null) return false;
     final album = await ref
         .read(serviceLibraryProvider(service).notifier)
-        .album(widget.albumId);
+        .album(
+          widget.albumId,
+          seen: ServiceAlbum(
+            id: widget.albumId,
+            name: widget.albumName,
+            artist: widget.artistName ?? '',
+            cover: widget.coverUrl,
+          ),
+        );
     if (album == null || album.tracks.isEmpty) return false;
     if (mounted) {
       setState(() {
@@ -882,6 +891,11 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                     ),
                     openInOtherServices(),
                     ?extensions(),
+                    ?spotifyScanAction(
+                      context,
+                      address: widget.albumId,
+                      name: albumName,
+                    ),
                   ],
                 )
               else
@@ -914,6 +928,11 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                           ?_transferAlbum(tracks, artistName),
                           openInOtherServices(),
                           ?extensions(),
+                          ?spotifyScanAction(
+                            context,
+                            address: widget.albumId,
+                            name: albumName,
+                          ),
                         ],
                       ),
                     );

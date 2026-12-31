@@ -147,7 +147,7 @@ class _Account extends ServiceLibraryNotifier {
       calls.add('back $playlistId');
 
   @override
-  Future<ServiceAlbum?> album(String id) async =>
+  Future<ServiceAlbum?> album(String id, {ServiceAlbum? seen}) async =>
       _library.albums.where((album) => album.id == id).firstOrNull;
 }
 

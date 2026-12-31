@@ -10,7 +10,11 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/found_song.dart';
 import 'package:mornye/models/extension_block.dart';
+import 'package:mornye/models/service_feed.dart';
+import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/extension_surfaces_provider.dart';
+import 'package:mornye/providers/service_feed_provider.dart';
+import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/widgets/extension_blocks.dart';
 import 'package:mornye/providers/hidden_songs_provider.dart';
 import 'package:mornye/theme/corners.dart';
@@ -25,7 +29,11 @@ import 'package:mornye/widgets/backup_restore_flow.dart'
     show pickAndRestoreBackup;
 import 'package:mornye/widgets/create_playlist_sheet.dart'
     show importPlaylistFile;
+import 'package:mornye/widgets/library_view_toggle.dart';
+import 'package:mornye/widgets/online_song_row.dart';
+import 'package:mornye/widgets/service_library_settings.dart';
 import 'package:mornye/widgets/song_length.dart';
+import 'package:mornye/widgets/spotify_blend_sheet.dart';
 import 'package:mornye/widgets/tv_navigation.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/coda_theme.dart';
@@ -335,6 +343,7 @@ part 'home_tab_search_desktop.dart';
 part 'home_tab_search_results.dart';
 part 'home_tab_search_sleeves.dart';
 part 'home_tab_search_wide.dart';
+part 'home_tab_services.dart';
 part 'home_tab_shelf_pages.dart';
 part 'home_tab_spoken.dart';
 part 'home_tab_stage.dart';
@@ -1378,8 +1387,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
     ];
     final refreshesListening =
         _showsHome &&
-        context.isCoda &&
-        ref.watch(homeListenerProvider.select((s) => s != null));
+        (context.isCoda &&
+                ref.watch(homeListenerProvider.select((s) => s != null)) ||
+            ref.watch(feedServicesProvider.select((s) => s.isNotEmpty)));
     final page = GestureDetector(
       onTap: () {
         if (_searchFocusNode.hasFocus) {
@@ -1413,7 +1423,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
             : folding(
                 AppRefreshIndicator(
                   onRefresh: () => refreshesListening
-                      ? _refreshLastfm()
+                      ? _refreshHome()
                       : ref.read(exploreProvider.notifier).refresh(),
                   notificationPredicate: (notification) =>
                       showExplore || showFeedError || refreshesListening,
@@ -1529,7 +1539,21 @@ class _HomeTabState extends ConsumerState<HomeTab>
     );
   }
 
-  /// Pulling Home down asks Last.fm again.
+  /// Pulling Home down asks Last.fm and the linked services again.
+  Future<void> _refreshHome() => Future.wait([
+    if (ref.read(homeListenerProvider) != null) _refreshLastfm(),
+    for (final service in ref.read(feedServicesProvider))
+      ref
+          .read(
+            serviceFeedProvider((
+              service: service,
+              page: ServicePage.home,
+              topic: '',
+            )).notifier,
+          )
+          .refresh(),
+  ]);
+
   Future<void> _refreshLastfm() async {
     ref.read(lastfmRefreshProvider.notifier).now();
     // The rest arrives while the page is read.
