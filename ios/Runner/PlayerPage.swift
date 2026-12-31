@@ -1,0 +1,206 @@
+import Flutter
+import UIKit
+import WebKit
+
+/// The web player of a music service, which plays its songs by itself in this
+/// app. It stands behind the app's own view, where nobody sees it; a platform
+/// view shows it for as long as the listener signs in on it.
+final class PlayerPagePlugin: NSObject, FlutterPlatformViewFactory {
+    static let channelName = "com.zarz.mornye/player_page"
+    static let viewType = "\(channelName)/view"
+
+    private let channel: FlutterMethodChannel
+    private let window: () -> UIWindow?
+    private var page: PlayerPage?
+
+    /// The view that shows the page now.
+    private weak var frame: PageFrame?
+
+    init(messenger: FlutterBinaryMessenger, window: @escaping () -> UIWindow?) {
+        self.window = window
+        channel = FlutterMethodChannel(name: Self.channelName, binaryMessenger: messenger)
+        super.init()
+        channel.setMethodCallHandler { [weak self] call, result in
+            self?.handle(call, result)
+        }
+    }
+
+    private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+        switch call.method {
+        case "open":
+            guard let address = (call.arguments as? String).flatMap(URL.init(string:)) else {
+                result(FlutterError(code: "failed", message: "Not an address", details: nil))
+                return
+            }
+            open(address)
+            result(nil)
+        case "close":
+            close()
+            result(nil)
+        case "mute":
+            // The system pauses a page itself when the headphones go.
+            result(nil)
+        case "run":
+            guard let page, let script = call.arguments as? String else {
+                result(FlutterError(code: "closed", message: "No page is open", details: nil))
+                return
+            }
+            page.web.evaluateJavaScript(script) { value, _ in result(value as? String) }
+        case "hasCookie":
+            let given = call.arguments as? [String: String] ?? [:]
+            let host = given["site"].flatMap(URL.init(string:))?.host ?? ""
+            WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+                result(hasCookie(cookies, name: given["name"] ?? "", host: host))
+            }
+        case "forget":
+            close()
+            WKWebsiteDataStore.default().removeData(
+                ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+                modifiedSince: .distantPast
+            ) { result(nil) }
+        default:
+            result(FlutterMethodNotImplemented)
+        }
+    }
+
+    private func open(_ address: URL) {
+        let page = self.page ?? PlayerPage { [weak self] event, about in
+            if event == "gone" { self?.close() }
+            self?.channel.invokeMethod(event, arguments: about)
+        }
+        self.page = page
+        if let frame { page.show(in: frame) } else { page.hide(in: window()) }
+        page.web.load(URLRequest(url: address))
+    }
+
+    private func close() {
+        page?.web.stopLoading()
+        page?.web.removeFromSuperview()
+        page = nil
+    }
+
+    // The view that shows it
+
+    func create(withFrame rect: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
+        let frame = PageFrame(frame: rect)
+        frame.left = { [weak self, weak frame] in
+            // It can have moved on to another view.
+            guard let self, self.frame == nil || self.frame === frame else { return }
+            self.frame = nil
+            self.page?.hide(in: self.window())
+        }
+        self.frame = frame
+        page?.show(in: frame)
+        return PageView(frame)
+    }
+}
+
+/// Holds the page while it is shown.
+private final class PageFrame: UIView {
+    var left: (() -> Void)?
+}
+
+private final class PageView: NSObject, FlutterPlatformView {
+    private let frame: PageFrame
+
+    init(_ frame: PageFrame) {
+        self.frame = frame
+    }
+
+    deinit {
+        let left = frame.left
+        DispatchQueue.main.async { left?() }
+    }
+
+    func view() -> UIView { frame }
+}
+
+private final class PlayerPage: NSObject, WKNavigationDelegate, WKUIDelegate {
+    let web: WKWebView
+    private let tell: (String, String?) -> Void
+    private var following: NSKeyValueObservation?
+
+    init(tell: @escaping (String, String?) -> Void) {
+        self.tell = tell
+        let configuration = WKWebViewConfiguration()
+        // To a phone the services only offer their app.
+        configuration.defaultWebpagePreferences.preferredContentMode = .desktop
+        configuration.applicationNameForUserAgent = "Version/18.0 Safari/605.1.15"
+        configuration.allowsInlineMediaPlayback = true
+        // The song starts because the listener chose it outside the page.
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        web = WKWebView(frame: CGRect(x: 0, y: 0, width: 1280, height: 800), configuration: configuration)
+        super.init()
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.allowsLinkPreview = false
+        following = web.observe(\.url, options: [.new]) { [weak self] web, _ in
+            guard let address = web.url?.absoluteString else { return }
+            self?.tell("address", address)
+        }
+    }
+
+    func show(in frame: UIView) {
+        web.removeFromSuperview()
+        web.isUserInteractionEnabled = true
+        web.accessibilityElementsHidden = false
+        web.frame = frame.bounds
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        frame.addSubview(web)
+    }
+
+    /// A page in no window stops. This one lies behind everything else.
+    func hide(in window: UIWindow?) {
+        web.removeFromSuperview()
+        web.isUserInteractionEnabled = false
+        web.accessibilityElementsHidden = true
+        web.autoresizingMask = []
+        web.frame = CGRect(x: 0, y: 0, width: 1280, height: 800)
+        window?.insertSubview(web, at: 0)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        let scheme = navigationAction.request.url?.scheme?.lowercased()
+        let main = navigationAction.targetFrame?.isMainFrame ?? true
+        decisionHandler(scheme == "https" || !main && scheme == "about" ? .allow : .cancel)
+    }
+
+    /// A new window opens in this one.
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        webView.load(navigationAction.request)
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let error = error as NSError
+        // Another page took its place.
+        let replaced = (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled)
+            || (error.domain == "WebKitErrorDomain" && error.code == 102)
+        if !replaced { tell("failed", error.localizedDescription) }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        tell("gone", nil)
+    }
+}
+
+/// Whether one of the `cookies` called `name` goes to `host` with something
+/// in it.
+private func hasCookie(_ cookies: [HTTPCookie], name: String, host: String) -> Bool {
+    cookies.contains { cookie in
+        guard cookie.name == name, !cookie.value.isEmpty, (cookie.expiresDate ?? .distantFuture) > Date() else {
+            return false
+        }
+        let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+        return host == domain || host.hasSuffix(".\(domain)")
+    }
+}

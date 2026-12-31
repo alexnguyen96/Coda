@@ -46,6 +46,7 @@ class ConnectSong {
     this.playing = false,
     this.waiting = false,
     this.added = false,
+    this.advert = false,
     this.session = '',
   });
 
@@ -61,6 +62,9 @@ class ConnectSong {
 
   /// Spotify chose it itself, after the songs it was given.
   final bool added;
+
+  /// No song at all but an advertisement between two.
+  final bool advert;
 
   /// Names the one time a list of songs was put on.
   final String session;
@@ -145,9 +149,22 @@ class ConnectCluster {
       playing: playing,
       waiting: state.flag(14),
       added: track.text(6) == 'autoplay',
+      advert: _isAdvert(track),
       session: state.text(23),
     );
   }
+
+  /// Some have an address like that of a song.
+  static bool _isAdvert(WireMessage track) =>
+      track.text(1).startsWith('spotify:ad:') ||
+      track.text(6) == 'ad' ||
+      track
+          .messages(3)
+          .any(
+            (about) =>
+                about.text(1) == 'ad_id' ||
+                about.text(1) == 'is_advertisement' && about.text(2) == 'true',
+          );
 
   /// The device that plays, or did last; empty when none does.
   final String active;

@@ -19086,6 +19086,22 @@
       }
     }
   },
+  "audioOutputThisPhone": "This phone",
+  "@audioOutputThisPhone": {
+    "description": "A row in the list of speakers: the phone itself, playing with Spotify's own player"
+  },
+  "audioOutputConnectHere": "Spotify's own player",
+  "@audioOutputConnectHere": {
+    "description": "What the This phone row in the list of speakers plays with: the web player of Spotify, which runs unseen in the app"
+  },
+  "audioOutputConnectSignIn": "Sign in with the account you linked. Spotify's own player then runs unseen in the app. Without Premium, it plays ads.",
+  "@audioOutputConnectSignIn": {
+    "description": "Above Spotify's website, shown once for the person to sign in before Spotify's own player can play on this phone"
+  },
+  "audioOutputConnectStrange": "Spotify's player did not start for the linked account. Choose This phone again and sign in with that account.",
+  "@audioOutputConnectStrange": {
+    "description": "Shown in the device list when Spotify's own player on this phone did not become a device of the linked account; This phone is audioOutputThisPhone"
+  },
   "snackbarPlaybackAbsent": "{service} does not have this song",
   "@snackbarPlaybackAbsent": {
     "description": "Message when a speaker that fetches songs itself, over Spotify Connect, cannot play the current song because its service lacks it",
@@ -22715,9 +22731,9 @@
   "@spotifySongsSignIn": {
     "description": "Row under the Stream with Spotify Premium switch when the sign-in does not allow it; tapping signs in"
   },
-  "spotifySongsPremium": "Spotify says this account has no Premium, so songs play from your extensions",
+  "spotifySongsPremium": "Spotify says this account has no Premium, so songs play from your extensions. Spotify's own player works without it: choose This phone in the list of speakers.",
   "@spotifySongsPremium": {
-    "description": "Row under the Stream with Spotify Premium switch when the account is a free one"
+    "description": "Row under the Stream with Spotify Premium switch when the account is a free one; This phone is audioOutputThisPhone"
   },
   "serviceDisconnect": "Disconnect {service}",
   "@serviceDisconnect": {

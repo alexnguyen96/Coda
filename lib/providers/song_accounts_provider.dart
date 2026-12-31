@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -10,6 +11,7 @@ import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/services/service_library/spotify_lyrics_account.dart';
 import 'package:mornye/services/service_library/spotify_song_lookup.dart';
 import 'package:mornye/services/service_library/spotify_songs.dart';
+import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/services/streaming/song_account.dart';
 import 'package:mornye/utils/request_pace.dart';
@@ -52,6 +54,14 @@ final spotifySongLookupProvider = Provider<SpotifySongLookup>((ref) {
 final spotifyConnectProvider = Provider<SpotifyConnect>((ref) {
   final container = ref.container;
   final connect = SpotifyConnect.instance;
+  ConnectHere here() {
+    final l10n = appLocalizationsFor(ref.read(settingsProvider).locale);
+    return ConnectHere(
+      name: l10n.audioOutputThisPhone,
+      about: l10n.audioOutputConnectHere,
+    );
+  }
+
   ref
     ..listen(
       serviceLibraryProvider(LibraryService.spotify).select(
@@ -66,9 +76,15 @@ final spotifyConnectProvider = Provider<SpotifyConnect>((ref) {
               ? ConnectAccount(
                   talk: <T>(use) => talkToSpotify(container, use),
                   find: ref.read(spotifySongLookupProvider).addressOf,
+                  here: here(),
                 )
               : null,
         );
+        // The player of this phone does not stay signed in to an account
+        // that is no longer the one here.
+        if (before?.user != null && before?.user != now.user) {
+          unawaited(here().forget());
+        }
       },
       fireImmediately: true,
     )

@@ -5,8 +5,11 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/screens/player_page_sign_in_screen.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/music_player_service.dart';
+import 'package:mornye/services/player_page/player_page.dart';
+import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -181,6 +184,23 @@ class _CastDeviceListState extends State<CastDeviceList>
     return coded ? (code: text, password: null) : (code: null, password: text);
   }
 
+  /// Shows the player of this phone for a sign-in of its own.
+  Future<bool> _signInHere() async =>
+      await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (context) => PlayerPageSignInScreen(
+            address: ConnectHere.signIn,
+            about: context.l10n.audioOutputConnectSignIn,
+            signedIn: () => PlayerPage.instance.hasCookie(
+              ConnectHere.player,
+              ConnectHere.pass,
+            ),
+          ),
+        ),
+      ) ??
+      false;
+
   Future<void> _connect(
     CastDevice device, {
     String? code,
@@ -212,6 +232,12 @@ class _CastDeviceListState extends State<CastDeviceList>
       if (!mounted) return;
       final l10n = context.l10n;
       final message = error is PlatformException ? error.message ?? '' : '';
+      if (message.contains(SpotifyConnect.signIn)) {
+        final signedIn = await _signInHere();
+        if (!mounted) return;
+        setState(() => _connecting = null);
+        return signedIn ? _connect(device) : null;
+      }
       final again = code != null || password != null;
       setState(() => _connecting = null);
       final given = await _ask(device, message, again: again);
@@ -234,6 +260,8 @@ class _CastDeviceListState extends State<CastDeviceList>
             null,
           _ when message.contains(SpotifyConnect.grouped) =>
             l10n.audioOutputConnectGrouped(device.name),
+          _ when message.contains(SpotifyConnect.strange) =>
+            l10n.audioOutputConnectStrange,
           _ when message.contains(SpotifyConnect.refused) =>
             l10n.audioOutputConnectRefused(device.name),
           _ when message.contains('AIRPLAY_BUSY') =>
@@ -253,13 +281,15 @@ class _CastDeviceListState extends State<CastDeviceList>
     if (mounted) settleThen(() => Navigator.pop(context));
   }
 
-  static IconData _icon(CastKind kind, bool connected) => switch (kind) {
-    CastKind.airplay ||
-    CastKind.dlna ||
-    CastKind.bluos ||
-    CastKind.spotify => Icons.speaker_outlined,
-    _ => connected ? Icons.cast_connected : Icons.cast,
-  };
+  static IconData _icon(CastDevice device, bool connected) =>
+      switch (device.kind) {
+        _ when device.id == SpotifyConnect.here => Icons.smartphone,
+        CastKind.airplay ||
+        CastKind.dlna ||
+        CastKind.bluos ||
+        CastKind.spotify => Icons.speaker_outlined,
+        _ => connected ? Icons.cast_connected : Icons.cast,
+      };
 
   /// The protocol, then the model when the receiver gives one.
   static Widget? _describe(CastDevice device) {
@@ -294,7 +324,7 @@ class _CastDeviceListState extends State<CastDeviceList>
           if (!refreshed) {
             return _connecting == device.id
                 ? const AppLoadingIndicator(size: 24, strokeWidth: 2.5)
-                : Icon(_icon(device.kind, live));
+                : Icon(_icon(device, live));
           }
           return AnimatedSwitcher(
             duration: swap.duration,
@@ -307,8 +337,8 @@ class _CastDeviceListState extends State<CastDeviceList>
                     strokeWidth: 2.5,
                   )
                 : AppIcon.adaptive(
-                    _icon(device.kind, live),
-                    key: ValueKey(_icon(device.kind, live)),
+                    _icon(device, live),
+                    key: ValueKey(_icon(device, live)),
                   ),
           );
         }
@@ -443,7 +473,7 @@ class _CastDeviceListState extends State<CastDeviceList>
                       ? const AppLoadingIndicator(size: 14, strokeWidth: 1.5)
                       : Icon(
                           _icon(
-                            device.kind,
+                            device,
                             connected && output.deviceId == device.id,
                           ),
                         ),

@@ -34,6 +34,7 @@ import UniformTypeIdentifiers
     private var linkHost: LinkHostPlugin?
     private var codeScanner: CodeScannerPlugin?
     private var voiceSearch: VoiceSearchPlugin?
+    private var playerPage: PlayerPagePlugin?
     private let coreBackend: CoreBackend = createCoreBackend()
     private var pendingSessionGrantEvents: [[String: Any]] = []
 
@@ -282,6 +283,9 @@ import UniformTypeIdentifiers
             ExtensionWebViewFactory(messenger: messenger),
             withId: ExtensionWebViewFactory.viewType
         )
+        let playerPage = PlayerPagePlugin(messenger: messenger) { [weak self] in self?.activeWindow }
+        registry.registrar(forPlugin: "PlayerPage")?.register(playerPage, withId: PlayerPagePlugin.viewType)
+        self.playerPage = playerPage
     }
 
     /// The window of the foreground scene. Under the UIScene lifecycle the

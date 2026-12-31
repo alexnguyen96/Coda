@@ -6,6 +6,7 @@ import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/services/service_library/spotify_song_lookup.dart';
 import 'package:mornye/services/spotify_connect/connect_channel.dart';
 import 'package:mornye/services/spotify_connect/connect_cluster.dart';
+import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/connect_neighbours.dart';
 import 'package:mornye/utils/logger.dart';
 
@@ -13,12 +14,15 @@ final _log = AppLogger('SpotifyConnect');
 
 /// What the linked account lets this app do with its speakers.
 class ConnectAccount {
-  const ConnectAccount({required this.talk, required this.find});
+  const ConnectAccount({required this.talk, required this.find, this.here});
 
   final ConnectTalk talk;
 
   /// The address of a song at Spotify, null for one it does not have.
   final Future<String?> Function(WantedSong song) find;
+
+  /// Makes this phone one of the speakers; null where it cannot be one.
+  final ConnectHere? here;
 }
 
 /// How far the song of the player has come on the speaker.
@@ -62,11 +66,20 @@ class SpotifyConnect {
   static const _prefix = '$kind:';
   static const _nearby = '${_prefix}nearby:';
 
+  /// This phone among the speakers.
+  static const here = '${_prefix}here';
+
   /// Why a song or a speaker was no good, in the message of the error.
   static const notFound = 'SPOTIFY_SONG_NOT_FOUND';
   static const refused = 'SPOTIFY_CONNECT_REFUSED';
   static const unreachable = 'SPOTIFY_CONNECT_UNREACHABLE';
   static const grouped = 'SPOTIFY_CONNECT_GROUPED';
+
+  /// The player of this phone wants a sign-in of its own first.
+  static const signIn = 'SPOTIFY_PLAYER_SIGN_IN';
+
+  /// It was signed in, and yet no device of the linked account.
+  static const strange = 'SPOTIFY_PLAYER_STRANGE';
 
   /// How many of the next songs a speaker is given.
   static const songsAhead = 20;
@@ -83,10 +96,13 @@ class SpotifyConnect {
 
   ConnectAccount? _account;
   ConnectChannel? _channel;
-  StreamSubscription<ConnectCluster>? _following;
+  final _following = <StreamSubscription<void>>[];
   bool _looking = false;
 
   String? _speaker;
+
+  /// The device this phone is while its own player is open.
+  String? _hereId;
   String _name = '';
   int _revision = 0;
   Timer? _gone;
@@ -124,6 +140,7 @@ class SpotifyConnect {
   /// Whether an account is linked that has speakers to offer.
   bool get offered => _account != null;
   bool get connected => _speaker != null;
+  bool get _playsOnHere => _speaker != null && _speaker == _hereId;
 
   static bool owns(Object? deviceId) =>
       deviceId is String && deviceId.startsWith(_prefix);
@@ -131,13 +148,21 @@ class SpotifyConnect {
   /// Takes the speakers of [account] from now on; none for null.
   void use(ConnectAccount? account) {
     if (_speaker != null) unawaited(_leave('the account was unlinked'));
-    unawaited(_following?.cancel());
+    for (final following in _following) {
+      unawaited(following.cancel());
+    }
+    _following.clear();
     _channel?.close();
     _channel = null;
     _account = account;
     if (account == null) return;
     final channel = _channel = _createChannel(account.talk);
-    _following = channel.clusters.listen(_follow);
+    _following.add(channel.clusters.listen(_follow));
+    if (account.here case final here?) {
+      _following
+        ..add(here.gone.listen((_) => _onHereGone()))
+        ..add(here.unplugged.listen((_) => unawaited(_onUnplugged(here))));
+    }
     if (_looking) unawaited(_look());
   }
 
@@ -200,8 +225,11 @@ class SpotifyConnect {
     };
     _events.add({
       'devices': [
+        if (_account?.here case final phone? when phone.offered)
+          row(here, phone.name, phone.about),
         for (final speaker in speakers)
-          row('$_prefix${speaker.id}', speaker.name, speaker.model),
+          if (speaker.id != _hereId)
+            row('$_prefix${speaker.id}', speaker.name, speaker.model),
         for (final speaker in _neighbours.speakers)
           if (!known.contains(speaker.id) && !known.contains(speaker.name))
             row('$_nearby${speaker.id}', speaker.name, speaker.model),
@@ -218,7 +246,9 @@ class SpotifyConnect {
     final ConnectSpeaker speaker;
     try {
       await channel.open();
-      speaker = deviceId.startsWith(_nearby)
+      speaker = deviceId == here
+          ? await _startHere(channel)
+          : deviceId.startsWith(_nearby)
           ? await _signIn(channel, deviceId.substring(_nearby.length))
           : channel.last.speaker(deviceId.substring(_prefix.length)) ??
                 _fail(unreachable);
@@ -233,10 +263,15 @@ class SpotifyConnect {
     }
     _forgetSong();
     _speaker = speaker.id;
-    _name = speaker.name;
-    _volume = speaker.volume;
+    _name = _playsOnHere ? _account?.here?.name ?? '' : speaker.name;
+    _volume = _playsOnHere ? null : speaker.volume;
     _revision++;
     _tell();
+    // The buttons of the phone make it quieter than that.
+    if (_playsOnHere) {
+      _volumeWanted = 1;
+      unawaited(_sendVolume());
+    }
   }
 
   /// Signs a speaker of this network in to the account, as Spotify's own app
@@ -244,16 +279,83 @@ class SpotifyConnect {
   Future<ConnectSpeaker> _signIn(ConnectChannel channel, String id) async {
     final neighbour = _neighbours.find(id) ?? _fail(unreachable);
     await _account!.talk((client) => _neighbours.signIn(neighbour, client));
-    for (var tries = 0; tries < 20; tries++) {
+    return await _await(
+          channel,
+          (speaker) =>
+              speaker.id == neighbour.id || speaker.name == neighbour.name,
+        ) ??
+        _fail(unreachable);
+  }
+
+  /// The first speaker that is [wanted], null when none comes in time.
+  Future<ConnectSpeaker?> _await(
+    ConnectChannel channel,
+    bool Function(ConnectSpeaker speaker) wanted, {
+    int tries = 20,
+    Future<bool> Function()? stop,
+  }) async {
+    for (; tries > 0; tries--) {
       await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!identical(channel, _channel)) return null;
       await channel.refresh();
+      if (await stop?.call() ?? false) return null;
       for (final speaker in channel.last.speakers) {
-        if (speaker.id == neighbour.id || speaker.name == neighbour.name) {
-          return speaker;
-        }
+        if (wanted(speaker)) return speaker;
       }
     }
-    _fail(unreachable);
+    return null;
+  }
+
+  /// Opens the player of this phone and waits until it is among the devices.
+  Future<ConnectSpeaker> _startHere(ConnectChannel channel) async {
+    final phone = _account?.here ?? _fail(unreachable);
+    if (!await phone.signedIn) _fail(signIn);
+    await channel.refresh();
+    final others = {for (final speaker in channel.last.speakers) speaker.id};
+    var failed = false;
+    final failing = phone.failed.listen((_) => failed = true);
+    ConnectSpeaker? speaker;
+    try {
+      await phone.open();
+      String? own;
+      speaker = await _await(
+        channel,
+        (speaker) => own != null
+            ? speaker.id.startsWith(own!)
+            : !others.contains(speaker.id) &&
+                  ConnectHere.isPlayer(speaker.name),
+        tries: 30,
+        stop: () async {
+          own ??= await phone.device;
+          return failed;
+        },
+      );
+    } finally {
+      unawaited(failing.cancel());
+      _hereId = speaker?.id;
+      if (speaker == null) await phone.close();
+    }
+    if (speaker != null) return speaker;
+    if (failed || !identical(channel, _channel)) _fail(unreachable);
+    // Its sign-in has run out or is that of another account.
+    await phone.forget();
+    _fail(strange);
+  }
+
+  void _onHereGone() {
+    if (_playsOnHere) unawaited(_leave('the player of this phone stopped'));
+  }
+
+  /// The player is silent already. It pauses, and may be heard again then.
+  Future<void> _onUnplugged(ConnectHere phone) async {
+    if (!_playsOnHere) return;
+    try {
+      await _pause();
+      await phone.speakUp();
+    } on Object catch (error) {
+      _log.w('The player of this phone did not pause: $error');
+      await _leave('it could not be paused');
+    }
   }
 
   static String _reason(ServiceException error) => switch (error.problem) {
@@ -265,12 +367,21 @@ class SpotifyConnect {
 
   Future<void> _leave(String why, {bool pause = false}) async {
     if (_speaker == null) return;
-    final stops = pause && _phase == _Song.on && (_said?.playing ?? false);
+    final phone = _playsOnHere ? _account?.here : null;
+    final stops =
+        phone == null &&
+        pause &&
+        _phase == _Song.on &&
+        (_said?.playing ?? false);
     final speaker = _speaker!;
     _forgetSong();
     _gone?.cancel();
     _gone = null;
     _speaker = null;
+    if (phone != null) {
+      _hereId = null;
+      unawaited(phone.close());
+    }
     _events.add({'connected': false, 'reason': why});
     if (stops) {
       try {
@@ -457,7 +568,7 @@ class SpotifyConnect {
   }
 
   /// Shows what was asked for until the speaker says so itself.
-  void _pretend({bool? playing, Duration? position}) {
+  void _pretend({bool? playing, Duration? position, bool waiting = false}) {
     final said = _said;
     if (said == null) return;
     _hear(
@@ -466,6 +577,7 @@ class SpotifyConnect {
         position: position ?? _position,
         duration: said.duration,
         playing: playing ?? said.playing,
+        waiting: waiting,
         session: said.session,
       ),
     );
@@ -531,7 +643,7 @@ class SpotifyConnect {
     }
     _gone?.cancel();
     _gone = null;
-    if (_now().isAfter(_volumeHeld)) _volume = speaker.volume;
+    if (_now().isAfter(_volumeHeld) && !_playsOnHere) _volume = speaker.volume;
     final song = cluster.song;
     switch (_phase) {
       case _Song.none || _Song.held || _Song.past || _Song.over:
@@ -554,6 +666,11 @@ class SpotifyConnect {
   /// Waits for the song that was asked for: until then the speaker still
   /// tells about the one before.
   void _awaitSong(ConnectSong song) {
+    if (song.advert) {
+      // The song comes after it, however long that takes.
+      _answer?.cancel();
+      return;
+    }
     if (_placeOf(song) < 0) {
       if (song.uri == _before || song.added) return;
       // Spotify plays some songs from another album than the one asked for.
@@ -566,6 +683,7 @@ class SpotifyConnect {
   }
 
   void _followSong(ConnectSong song) {
+    if (song.advert) return _pretend(playing: song.playing, waiting: true);
     var place = _placeOf(song);
     if (place < 0 && !song.added) {
       if (song.session != _session) {
@@ -639,7 +757,7 @@ class SpotifyConnect {
     final said = _said;
     _events.add({
       'connected': true,
-      'deviceId': '$_prefix$speaker',
+      'deviceId': _playsOnHere ? here : '$_prefix$speaker',
       'deviceName': _name,
       'kind': kind,
       'revision': _revision,

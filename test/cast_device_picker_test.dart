@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart'
+    show MethodChannel, PlatformException, SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,8 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/cast_output.dart';
+import 'package:mornye/services/player_page/player_page.dart';
+import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -23,6 +26,9 @@ class _FakeSender implements CastTransport {
   final sent = StreamController<Object?>.broadcast(sync: true);
   final kinds = <String, String>{};
 
+  /// Why the next `connect` fails.
+  String? refusal;
+
   @override
   Future<Object?> invoke(
     String method, [
@@ -33,6 +39,10 @@ class _FakeSender implements CastTransport {
       case 'state':
         return {'connected': false};
       case 'connect':
+        if (refusal case final message?) {
+          refusal = null;
+          throw PlatformException(code: 'SPOTIFY_CONNECT', message: message);
+        }
         final id = arguments!['deviceId']! as String;
         sent.add({
           'connected': true,
@@ -137,6 +147,49 @@ void main() {
 
   Map<String, Object?>? lastCall(String method) =>
       sender.calls.lastWhere((call) => call.$1 == method).$2;
+
+  testWidgets('this phone asks for its sign-in, then plays', (tester) async {
+    var signedIn = false;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const page = MethodChannel(PlayerPage.channelName);
+    messenger
+      ..setMockMethodCallHandler(
+        page,
+        (call) async => call.method == 'hasCookie' ? signedIn : null,
+      )
+      ..setMockMethodCallHandler(
+        SystemChannels.platform_views,
+        (call) async => null,
+      );
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(page, null)
+        ..setMockMethodCallHandler(SystemChannels.platform_views, null);
+    });
+    await open(tester, mornye: false);
+    sender
+      ..refusal = SpotifyConnect.signIn
+      ..devices([
+        {
+          'id': SpotifyConnect.here,
+          'name': 'This phone',
+          'model': "Spotify's own player",
+          'kind': 'spotify',
+        },
+      ]);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.smartphone), findsOneWidget);
+    await tester.tap(find.text('This phone'));
+    await tester.pumpAndSettle();
+    expect(find.text('accounts.spotify.com'), findsOneWidget);
+
+    signedIn = true;
+    PlayerPage.instance.hear(PageEvent.address, 'https://open.spotify.com/');
+    await tester.pumpAndSettle();
+    expect(output.deviceId, SpotifyConnect.here);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('This phone'), findsNothing);
+  });
 
   for (final mornye in [false, true]) {
     final style = mornye ? 'Mornye' : 'Material';

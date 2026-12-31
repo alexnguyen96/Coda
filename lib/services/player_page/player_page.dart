@@ -1,0 +1,90 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart';
+import 'package:mornye/utils/logger.dart';
+
+final _log = AppLogger('PlayerPage');
+
+/// What happens to the page.
+enum PageEvent {
+  /// It went to another address.
+  address,
+
+  /// It could not be loaded.
+  failed,
+
+  /// It stopped, and has to be opened again.
+  gone,
+
+  /// The headphones were unplugged. The page is silent until told otherwise.
+  unplugged,
+}
+
+typedef PageNews = ({PageEvent event, String about});
+
+/// The web player of a music service, which plays its songs by itself on
+/// this phone and out of sight. There is one at a time.
+class PlayerPage {
+  PlayerPage({
+    MethodChannel channel = const MethodChannel(channelName),
+    bool? offered,
+  }) : _channel = channel,
+       offered = offered ?? (Platform.isAndroid || Platform.isIOS) {
+    if (this.offered) {
+      channel.setMethodCallHandler((call) async {
+        final event = PageEvent.values.asNameMap()[call.method];
+        final about = call.arguments;
+        if (event != null) hear(event, about is String ? about : '');
+      });
+    }
+  }
+
+  static final instance = PlayerPage();
+
+  static const channelName = 'com.zarz.mornye/player_page';
+
+  /// The platform view that shows the page.
+  static const viewType = '$channelName/view';
+
+  final MethodChannel _channel;
+
+  /// Whether this device has a web view to play in.
+  final bool offered;
+  final _news = StreamController<PageNews>.broadcast(sync: true);
+
+  Stream<PageNews> get news => _news.stream;
+
+  @visibleForTesting
+  void hear(PageEvent event, String about) {
+    if (event == PageEvent.failed || event == PageEvent.gone) {
+      _log.w('The page of a service: ${event.name} $about');
+    }
+    _news.add((event: event, about: about));
+  }
+
+  /// Loads [address], in the page that is open or in a new one.
+  Future<void> open(Uri address) =>
+      _channel.invokeMethod<void>('open', '$address');
+
+  Future<void> close() => _channel.invokeMethod<void>('close');
+
+  Future<void> mute(bool on) => _channel.invokeMethod<void>('mute', on);
+
+  /// Runs [script] in the page. Answers with the text it ends on, or null.
+  Future<String?> run(String script) =>
+      _channel.invokeMethod<String>('run', script);
+
+  /// Whether the page has a cookie called [name] for [site], by which a site
+  /// knows who is signed in.
+  Future<bool> hasCookie(Uri site, String name) async =>
+      await _channel.invokeMethod<bool>('hasCookie', {
+        'site': '$site',
+        'name': name,
+      }) ??
+      false;
+
+  /// Closes the page and forgets who was signed in on it.
+  Future<void> forget() => _channel.invokeMethod<void>('forget');
+}
