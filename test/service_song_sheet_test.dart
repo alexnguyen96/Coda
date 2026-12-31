@@ -14,6 +14,7 @@ import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/service_copy_action.dart';
 import 'package:mornye/widgets/service_song_sheet.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_music_service.dart';
 import 'support/pocket_playlists.dart';
@@ -68,6 +69,7 @@ void main() {
         ..list('theirs', [one], name: 'Theirs', editable: false);
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     shops = {};
     changed = [];
   });
