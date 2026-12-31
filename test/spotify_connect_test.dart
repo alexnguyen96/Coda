@@ -319,6 +319,18 @@ void main() {
     expect(player.connect.connected, isFalse);
   });
 
+  trial('the loss of a speaker does not end the one chosen after it', (player) {
+    player.choose();
+    player.play('A');
+    player.spotify.devices.remove('kitchen');
+    player.spotify.push();
+    player.settle(const Duration(seconds: 5));
+    player.choose('spotify:den');
+    player.settle(const Duration(seconds: 6));
+    expect(player.connect.connected, isTrue);
+    expect(player.last['deviceId'], 'spotify:den');
+  });
+
   trial('says why a song or a speaker is no good', (player) {
     player.choose();
     expect(

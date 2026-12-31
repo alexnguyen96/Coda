@@ -21647,10 +21647,6 @@
   "@outsideCountPercent": {
     "description": "Choice of that setting: how much is downloaded, in percent"
   },
-  "outsideSmallWindow": "Small window",
-  "@outsideSmallWindow": {
-    "description": "Settings section about the small window over other apps (picture in picture)"
-  },
   "outsideNotices": "Notify me about",
   "@outsideNotices": {
     "description": "Heading over switches such as Finished downloads and New versions"

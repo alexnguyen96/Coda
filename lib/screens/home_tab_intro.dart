@@ -302,6 +302,7 @@ Future<List<HomeRepeatTrack>> _homeReplayableTracks(
   final includeLocal = ref.watch(
     settingsProvider.select((s) => s.localLibraryEnabled),
   );
+  final streams = ref.watch(songsStreamProvider);
   final history = ref.read(downloadHistoryProvider.notifier);
   final memo = ref.read(_homeShelfMemoProvider);
   // Library matches hold until the Library changes, so a new track only
@@ -327,8 +328,8 @@ Future<List<HomeRepeatTrack>> _homeReplayableTracks(
     ;
     offset += page, page = math.min(page * 2, _homeRepeatPage * 8)
   ) {
-    // Played files and network songs only: remote sources cannot be
-    // replayed from their recorded key.
+    // Played files, network songs and catalog songs only: other remote
+    // sources cannot be replayed from their recorded key.
     final totals = await ListeningStatisticsStore.instance.loadReplayableTracks(
       start,
       end,
@@ -350,6 +351,7 @@ Future<List<HomeRepeatTrack>> _homeReplayableTracks(
         history: history,
         includeLocal: includeLocal,
         matches: matches,
+        streams: streams,
       );
       tracks.addAll(found.take(missing));
     }
@@ -3279,14 +3281,7 @@ void _homePlayRepeatTracks(
 ) => ref.read(musicPlayerControllerProvider).playAll([
   for (final (:track, :item) in tracks)
     (item == null ? null : _homePlayableFromLibrary(item)) ??
-        PlayableMedia(
-          id: track.key,
-          source: track.key,
-          title: track.title,
-          artist: track.artist,
-          album: track.album,
-          artUri: track.artwork,
-        ),
+        playableFromPlayed(track),
 ], initialIndex: index);
 
 /// The day's mixes of the Library's own songs, larger than the other

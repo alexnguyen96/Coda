@@ -75,6 +75,9 @@ final class VoiceSearchPlugin {
         request.shouldReportPartialResults = true
         request.taskHint = .search
         let engine = AVAudioEngine()
+        // Whatever fails from here on, `close` lets the others play on.
+        self.engine = engine
+        self.request = request
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
@@ -88,8 +91,6 @@ final class VoiceSearchPlugin {
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
                 request.append(buffer)
             }
-            self.engine = engine
-            self.request = request
             engine.prepare()
             try engine.start()
         } catch {

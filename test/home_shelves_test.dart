@@ -17,6 +17,8 @@ import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/played_songs_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/song_tap_provider.dart';
+import 'package:mornye/utils/stream_source.dart';
 import 'package:mornye/screens/home_tab.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_database.dart';
@@ -806,6 +808,34 @@ void main() {
       expect(_ran(_statisticsRead), 5);
       expect(_lookupsRan(), lessThan(60));
     });
+
+    for (final streams in [true, false]) {
+      test('songs that streamed are ${streams ? '' : 'not '}offered where '
+          'songs ${streams ? '' : 'do not '}stream', () async {
+        final key = streamSource(extensionId: 'fixture', trackId: 'song/1');
+        await _played(key, 100000, artwork: 'https://covers.test/1.jpg');
+        await _addScanned('s0', _path('s0.flac'));
+        await _played(_path('s0.flac'), 50000);
+        final container = _container(
+          includeLocal: true,
+          overrides: [songsStreamProvider.overrideWithValue(streams)],
+        );
+        container.listen(homeOnRepeatProvider, (_, _) {});
+        final songs = await container.read(homeOnRepeatProvider.future);
+        expect(
+          [for (final song in songs) song.track.key],
+          [if (streams) key, _path('s0.flac')],
+        );
+        if (!streams) return;
+        expect(songs.first.item, isNull);
+        final media = playableFromPlayed(songs.first.track);
+        expect((media.isStreamed, media.source), (true, key));
+        expect(media.title, 'Title of $key');
+        expect(media.artUri, 'https://covers.test/1.jpg');
+        final song = media.catalogTrack!;
+        expect((song.id, song.source), ('song/1', 'fixture'));
+      });
+    }
 
     test(
       'rechecks memoized files outside the Library after deletion',

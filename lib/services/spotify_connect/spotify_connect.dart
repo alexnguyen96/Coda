@@ -270,6 +270,9 @@ class SpotifyConnect implements SongSpeakers {
       _fail(refused);
     }
     _forgetSong();
+    // The one before may have been about to be given up.
+    _gone?.cancel();
+    _gone = null;
     if (_speaker case final before? when before != speaker.id) _letGo(before);
     _speaker = speaker.id;
     final phone = _playsOnHere ? _account?.here : null;

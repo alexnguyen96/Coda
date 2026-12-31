@@ -1,16 +1,49 @@
 import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/models/track.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/library_song_reads.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/listening_statistics.dart';
+import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/file_access.dart';
+import 'package:mornye/utils/stream_source.dart';
 
 /// A song of the listening record with its Library entry, or none for a file
-/// played from outside the Library.
+/// played from outside the Library and for a song that streamed.
 typedef PlayedSong = ({ListeningTrack track, UnifiedLibraryItem? item});
+
+/// The catalog song [played] was when it streamed, or null for a file.
+Track? streamedSongOf(ListeningTrack played) {
+  final song = parseStreamSource(played.key);
+  return song == null
+      ? null
+      : Track(
+          id: song.trackId,
+          source: song.extensionId.isEmpty ? null : song.extensionId,
+          name: played.title,
+          artistName: played.artist,
+          albumName: played.album,
+          coverUrl: played.artwork,
+          duration: 0,
+        );
+}
+
+/// What plays [played] again without a Library entry.
+PlayableMedia playableFromPlayed(ListeningTrack played) =>
+    switch (streamedSongOf(played)) {
+      final song? => PlayableMedia.streamedFromTrack(song),
+      null => PlayableMedia(
+        id: played.key,
+        source: played.key,
+        title: played.title,
+        artist: played.artist,
+        album: played.album,
+        artUri: played.artwork,
+      ),
+    };
 
 /// A played key's Library entry: a download or a scanned file, or none.
 /// [hidden] is a scanned file while Local Library is off.
@@ -18,17 +51,21 @@ typedef PlayedSongMatch = ({UnifiedLibraryItem? item, bool hidden});
 
 /// [totals] that can still play, in order, matched to their Library entry
 /// as a download first, then as a scanned file. Home also shows playable
-/// files outside the Library. Statistics only offers Library actions.
+/// files outside the Library and, with [streams], songs that streamed.
+/// Statistics only offers Library actions.
 Future<List<PlayedSong>> matchPlayedSongs(
   List<ListeningTotal> totals, {
   required DownloadHistoryNotifier history,
   required bool includeLocal,
   required Map<String, PlayedSongMatch> matches,
   bool libraryOnly = false,
+  bool streams = false,
 }) async {
   final missing = [
     for (final total in totals)
-      if (!matches.containsKey(total.track.key)) total.track.key,
+      if (!matches.containsKey(total.track.key) &&
+          !isStreamSource(total.track.key))
+        total.track.key,
   ];
   if (missing.isNotEmpty) {
     final database = LibraryDatabase.instance;
@@ -84,7 +121,9 @@ Future<List<PlayedSong>> matchPlayedSongs(
       : await _presentFiles(outside.values.toSet());
   return [
     for (final total in totals)
-      if (matches[total.track.key] case (
+      if (isStreamSource(total.track.key)) ...[
+        if (streams && !libraryOnly) (track: total.track, item: null),
+      ] else if (matches[total.track.key] case (
         item: final item,
         hidden: false,
       ) when item != null || present[outside[total.track.key]] == true)
