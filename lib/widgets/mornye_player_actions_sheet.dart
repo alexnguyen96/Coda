@@ -17,7 +17,6 @@ import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/services/network_offline_saver.dart';
-import 'package:mornye/widgets/song_loop_sheet.dart';
 import 'package:mornye/widgets/song_source_sheet.dart';
 
 /// Navigation for the title/artist, separate from playback and file actions.
@@ -159,14 +158,6 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
     ),
   );
 
-  MornyeMenuAction _loopAction(BuildContext context, WidgetRef ref) => _action(
-    context,
-    'loop',
-    context.l10n.songLoop,
-    CupertinoIcons.repeat,
-    subtitle: songLoopSummary(ref.watch(playerLoopProvider)),
-  );
-
   /// The menu of a station, episode or audiobook file: its own actions and
   /// the playback ones that apply, none of a song's.
   Widget _kindMenu(BuildContext context, WidgetRef ref, MediaKind kind) {
@@ -186,7 +177,6 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
           CupertinoIcons.gauge,
           subtitle: tempoSubtitle,
         ),
-      if (canLoop(ref)) _loopAction(context, ref),
       _gainAction(context, ref),
       if (!context.isCoda)
         _action(
@@ -399,7 +389,6 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
               CupertinoIcons.gauge,
               subtitle: tempoSubtitle,
             ),
-            if (canLoop(ref)) _loopAction(context, ref),
             _gainAction(context, ref),
             if (!context.isCoda)
               _action(

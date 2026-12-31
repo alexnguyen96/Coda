@@ -251,14 +251,6 @@ class ServiceLibrarySettings extends ConsumerWidget {
         ),
         if (state.playsSongs) ...[
           _PlaySongsRow(onSignIn: () => unawaited(_connect(context, ref))),
-          SettingsSwitchItem(
-            key: const ValueKey('service-canvas'),
-            icon: Icons.motion_photos_on_outlined,
-            title: l10n.songCanvas,
-            subtitle: l10n.songCanvasDescription,
-            value: ref.watch(settingsProvider.select((s) => s.songCanvas)),
-            onChanged: ref.read(settingsProvider.notifier).setSongCanvas,
-          ),
         ],
         SettingsItem(
           icon: Icons.logout,

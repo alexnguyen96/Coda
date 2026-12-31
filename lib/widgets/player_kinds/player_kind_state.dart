@@ -16,7 +16,7 @@ import 'package:mornye/services/music_player_service.dart';
 export 'package:mornye/services/media_chapters.dart' show MediaChapter;
 export 'package:mornye/services/media_kind.dart';
 export 'package:mornye/services/music_player_service.dart'
-    show SleepTimerMode, SongLoop, SongTempo;
+    show SleepTimerMode, SongTempo;
 
 /// The kind of the item the player screens show.
 final playerMediaKindProvider = Provider<MediaKind>(
@@ -86,11 +86,6 @@ final playerSongEffectiveTempoProvider = Provider<SongTempo>(
 /// plays at the app's.
 final playerOwnGainProvider = Provider<double?>(
   (ref) => _handlerValue(ref, (handler) => handler.ownGain, null),
-);
-
-/// The part of the playing item that repeats, or null.
-final playerLoopProvider = Provider<SongLoop?>(
-  (ref) => _handlerValue(ref, (handler) => handler.songLoop, null),
 );
 
 /// Whether the playing song repeats one more time only.

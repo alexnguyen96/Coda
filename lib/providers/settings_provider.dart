@@ -857,9 +857,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setPodcastNewEpisodeNotice(bool enabled) =>
       _commit(state.copyWith(podcastNewEpisodeNotice: enabled));
 
-  void setPictureInPicture(bool enabled) =>
-      _commit(state.copyWith(pictureInPicture: enabled));
-
   void setPodcastAutoDownload(bool enabled) =>
       _commit(state.copyWith(podcastAutoDownload: enabled));
 
@@ -1426,8 +1423,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
       ],
     ),
   );
-
-  void setSongCanvas(bool on) => _commit(state.copyWith(songCanvas: on));
 
   void setLibrarySongTap(String mode) => _commit(
     state.copyWith(

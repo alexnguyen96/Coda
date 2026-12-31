@@ -108,7 +108,6 @@ part 'music_player_cast.dart';
 part 'music_player_formats.dart';
 part 'music_player_failures.dart';
 part 'music_player_gapless.dart';
-part 'music_player_loop.dart';
 part 'music_player_skips.dart';
 part 'music_player_prefetch.dart';
 part 'music_player_previous_queue.dart';
@@ -270,7 +269,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   late final _MusicCast _cast;
   late final _MusicAutoMix _autoMix;
   late final _MusicGapless _gapless = _MusicGapless(this);
-  late final _MusicLoop _loop = _MusicLoop(this);
   late final _MusicSkips _skips = _MusicSkips(this);
   late final _MusicPrefetch _prefetch = _MusicPrefetch(this);
   late final _MusicFormats _formats = _MusicFormats(this);
@@ -444,20 +442,6 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   /// Whether the current item has an end to sleep at: false for a station.
   bool get canSleepAtItemEnd => !_currentKind.isLive;
-
-  /// The part of the current item that repeats, or null.
-  ValueListenable<SongLoop?> get songLoop => _loop.current;
-
-  /// Starts the repeated part at [at], or at the current position.
-  Future<void> setLoopStart([Duration? at]) async =>
-      _loop.setStart(at ?? await _currentPositionForPersist());
-
-  /// Ends the repeated part at [at], or at the current position, and repeats
-  /// it from then on.
-  Future<void> setLoopEnd([Duration? at]) async =>
-      _loop.setEnd(at ?? await _currentPositionForPersist());
-
-  void clearLoop() => _loop.clear();
 
   /// Whether the song plays only one more time. The mode is "repeat one"
   /// until then, and off from there on or once another song plays.
@@ -833,7 +817,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       }),
     );
     _subscriptions.add(mediaItem.listen((_) => _updateHaptics()));
-    _subscriptions.add(mediaItem.listen(_loop.itemChanged));
     _subscriptions.add(
       mediaItem.listen((item) {
         if (!_repeatsOnce.value || item?.id == _onceItem) return;
@@ -1976,7 +1959,6 @@ class MusicPlayerHandler extends BaseAudioHandler
               chapterSleep - estimate > _positionBroadcastInterval) &&
           !_autoMix.wantsPosition(estimate) &&
           !_gapless.wantsPosition(estimate) &&
-          !_loop.wantsPosition(estimate) &&
           !_skips.wantsPosition(estimate) &&
           !_autoplay.wouldFill) {
         return false;
@@ -1995,7 +1977,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     _autoMix.onPosition(position);
     _prefetch.onPosition(position);
     _gapless.onPosition(position);
-    _loop.onPosition(position);
     _skips.onPosition(position);
     unawaited(_autoplay.fill());
     _checkChapterSleep(position);
@@ -4389,16 +4370,10 @@ class MusicPlayerHandler extends BaseAudioHandler
       _pausedBySleepTimer.value = true;
       _log.i('Song ended with the end-of-song sleep timer; pausing');
     }
-    final loop = _loop.runs ? _loop.current.value : null;
     final repeats = _repeatMode == AudioServiceRepeatMode.one;
-    if (loop == null) _endRepeatOnce();
-    if ((loop != null || repeats) && _index >= 0 && _index < _media.length) {
-      await _playIndex(
-        _index,
-        recordHistory: false,
-        startPaused: sleep,
-        startPosition: loop?.start ?? Duration.zero,
-      );
+    _endRepeatOnce();
+    if (repeats && _index >= 0 && _index < _media.length) {
+      await _playIndex(_index, recordHistory: false, startPaused: sleep);
       return;
     }
     if (_index == _media.length - 1 &&
@@ -4452,7 +4427,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     try {
       _runtime.personalization.finish();
       // An episode or audiobook file heard to its end counts as finished.
-      if (!_loop.runs) _saveProgress(_current, Duration.zero, finished: true);
+      _saveProgress(_current, Duration.zero, finished: true);
       if (await _gapless.handoff()) return;
       await _progressWrite;
       // A media button or a loss of audio focus can take over while the
@@ -5404,7 +5379,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     TrackArtworkFolder.instance.removeListener(_covers.refreshTrackArtwork);
     _autoplay.reset();
     _prefetch.stop();
-    _loop.clear();
     _disposed = true;
     playbackSpeed.removeListener(_tempoChanged);
     playbackTempoSupportRevision.removeListener(_tempoChanged);

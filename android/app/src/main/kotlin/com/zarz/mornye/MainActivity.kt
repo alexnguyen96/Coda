@@ -623,16 +623,6 @@ open class MainActivity: DiscordRpcActivity() {
         }
     }
 
-    // The app waits under a window it opened for an answer, such as a file picker.
-    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
-    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
-        if (requestCode >= 0) {
-            (flutterEngine?.plugins?.get(PictureInPicturePlugin::class.java) as? PictureInPicturePlugin)
-                ?.waitsForWindow()
-        }
-        super.startActivityForResult(intent, requestCode, options)
-    }
-
     override fun onNewIntent(intent: Intent) {
         AudioOpenBridge.consume(this, intent)
         super.onNewIntent(intent)

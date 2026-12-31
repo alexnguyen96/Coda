@@ -672,15 +672,10 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
       final stations = showRadio && reads(HomeSection.stations)
           ? ref.watch(radioProvider.select((s) => s.favorites))
           : const <RadioStation>[];
-      final friends = reads(HomeSection.friends) && !offline
-          ? shelf(loads, friendListensProvider) ?? const <FriendListen>[]
-          : const <FriendListen>[];
       final hasExtensionBlocks =
           reads(HomeSection.extensionBlocks) &&
           !offline &&
           ref.watch(extensionsOnHomeProvider);
-      void showFriends() =>
-          pushPage<void>(context, (_) => const FriendsScreen());
       final readsUnfinished = reads(HomeSection.unfinished);
       if (readsUnfinished) {
         loads.addAll([
@@ -850,15 +845,6 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
               covers: [
                 for (final station in stations)
                   _homeStationCover(context, ref, station, stations),
-              ],
-            ),
-          if (friends.isNotEmpty)
-            HomeSection.friends: _HomeCoverSection(
-              title: l10n.friends,
-              onShowAll: showFriends,
-              covers: [
-                for (final friend in friends)
-                  _homeFriendCover(context, ref, friend),
               ],
             ),
           if (hasExtensionBlocks)
@@ -1052,17 +1038,6 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
                 pushPage<void>(context, (_) => const RadioScreen()),
             child: _HomeStationsShelf(
               stations: stations,
-              inset: mornye ? inset + 8 : inset,
-            ),
-          ),
-        if (friends.isNotEmpty)
-          HomeSection.friends: _HomeSection(
-            title: l10n.friends,
-            inset: inset,
-            shelf: true,
-            onShowAll: showFriends,
-            child: _HomeFriendsShelf(
-              friends: friends,
               inset: mornye ? inset + 8 : inset,
             ),
           ),
@@ -1535,7 +1510,6 @@ class _HomeSectionsState extends ConsumerState<_HomeSections> {
 final _homeNetworkLoads = <ProviderListenable<AsyncValue<Object?>>>{
   homeNewReleasesProvider,
   homeRecommendationsProvider,
-  friendListensProvider,
   for (final shelf in LastfmShelf.values) lastfmShelfProvider(shelf),
 };
 
@@ -1549,7 +1523,6 @@ const _homeStandingSections = {
   HomeSection.spokenContinue,
   HomeSection.newEpisodes,
   HomeSection.stations,
-  HomeSection.friends,
   HomeSection.extensionBlocks,
 };
 

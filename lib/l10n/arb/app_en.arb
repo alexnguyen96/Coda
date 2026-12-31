@@ -1148,22 +1148,6 @@
   "@homeSectionAboutStations": {
     "description": "Edit Home line that explains the Your stations shelf"
   },
-  "homeSectionAboutFriends": "What the people you follow at Spotify played last",
-  "@homeSectionAboutFriends": {
-    "description": "Edit Home line that explains the Friends shelf"
-  },
-  "friends": "Friends",
-  "@friends": {
-    "description": "Title of the Home shelf and the page with the songs the listener's friends at Spotify played last"
-  },
-  "friendsNone": "Nobody you follow shares what they play right now.",
-  "@friendsNone": {
-    "description": "On the Friends page while it is empty"
-  },
-  "friendsPlaying": "Playing now",
-  "@friendsPlaying": {
-    "description": "Beside a friend's song on the Friends page while it plays"
-  },
   "spokenTimeLeft": "{time} left",
   "@spokenTimeLeft": {
     "description": "How much of a podcast episode or audiobook is still to hear, for example 12 min left",
@@ -4655,42 +4639,6 @@
   "musicVideoFailed": "The music video could not be shown. Tap to try again.",
   "@musicVideoFailed": {
     "description": "Over the cover when the song's music video could not be found out or did not play"
-  },
-  "songLoop": "A-B Repeat",
-  "@songLoop": {
-    "description": "Row of the player's menu and title of its sheet: plays one part of a song, episode or book over and over, from point A to point B"
-  },
-  "songLoopDescription": "Set A where the part begins and B where it ends. It repeats until you clear it or something else plays.",
-  "@songLoopDescription": {
-    "description": "Explanation at the top of the A-B Repeat sheet"
-  },
-  "songLoopStart": "A, the start",
-  "@songLoopStart": {
-    "description": "Row of the A-B Repeat sheet: where the repeated part begins"
-  },
-  "songLoopEnd": "B, the end",
-  "@songLoopEnd": {
-    "description": "Row of the A-B Repeat sheet: where the repeated part ends"
-  },
-  "songLoopNotSet": "Not set",
-  "@songLoopNotSet": {
-    "description": "Value of point A or B in the A-B Repeat sheet while it has none"
-  },
-  "songLoopSet": "Set",
-  "@songLoopSet": {
-    "description": "Button of a row in the A-B Repeat sheet: puts the point where the song plays now"
-  },
-  "songLoopEarlier": "0.1 seconds earlier",
-  "@songLoopEarlier": {
-    "description": "Tooltip of the minus button beside point A or B in the A-B Repeat sheet"
-  },
-  "songLoopLater": "0.1 seconds later",
-  "@songLoopLater": {
-    "description": "Tooltip of the plus button beside point A or B in the A-B Repeat sheet"
-  },
-  "songLoopClear": "Clear",
-  "@songLoopClear": {
-    "description": "Button of the A-B Repeat sheet: removes both points, so the song plays on"
   },
   "songSource": "Source",
   "@songSource": {
@@ -21668,14 +21616,6 @@
   "@outsideSmallWindow": {
     "description": "Settings section about the small window over other apps (picture in picture)"
   },
-  "outsidePictureInPicture": "Picture in picture",
-  "@outsidePictureInPicture": {
-    "description": "Setting: Android's small window over other apps. Use the name Android has for it in this language"
-  },
-  "outsidePictureInPictureSubtitle": "Leave Coda while a song plays, and a small window goes on with its cover and lyrics",
-  "@outsidePictureInPictureSubtitle": {
-    "description": "Description of the picture in picture setting"
-  },
   "outsideNotices": "Notify me about",
   "@outsideNotices": {
     "description": "Heading over switches such as Finished downloads and New versions"
@@ -22718,14 +22658,6 @@
   "spotifySongsDescription": "Songs play from Spotify first, in its quality, and from your extensions when it lacks one. Spotify does not support this in other apps and may stop it or limit your account. Songs only stream: none are saved.",
   "@spotifySongsDescription": {
     "description": "Explains the Stream with Spotify Premium switch"
-  },
-  "songCanvas": "Show Canvas",
-  "@songCanvas": {
-    "description": "Switch: show Spotify's short looping videos (called Canvas, a name that stays as it is) in the player"
-  },
-  "songCanvasDescription": "Short looping videos in place of the cover, for songs without an animated one",
-  "@songCanvasDescription": {
-    "description": "Under the switch Show Canvas"
   },
   "spotifySongsSignIn": "Connect Spotify again to stream from it",
   "@spotifySongsSignIn": {

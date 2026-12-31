@@ -19,7 +19,6 @@ import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/song_canvas_provider.dart';
 import 'package:mornye/providers/song_clip_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/providers/song_meaning_provider.dart';
@@ -90,7 +89,6 @@ import 'package:mornye/widgets/player_lyrics_controls.dart';
 import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
 import 'package:mornye/widgets/song_credits_sheet.dart';
-import 'package:mornye/widgets/song_loop_sheet.dart';
 import 'package:mornye/widgets/song_meaning_sheet.dart';
 import 'package:mornye/widgets/song_source_sheet.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
@@ -113,6 +111,7 @@ import 'package:mornye/widgets/mornye_motion_glow.dart';
 import 'package:mornye/widgets/mornye_moving_backdrop.dart';
 import 'package:mornye/widgets/mornye_player_artwork.dart';
 import 'package:mornye/providers/player_artwork_video_provider.dart';
+import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/services/app_status_bar.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/services/playback_deck.dart' show playbackTempoSupport;
@@ -671,7 +670,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         !mornye && fullScreenCover && !materialPlayerShort(context);
     // Two-pane landscape keeps its side-by-side cover over the blurred surface.
     final materialFullScreen = materialBackdrop && !_twoPane;
-    final motionSong = playedSongOf(mediaItem);
+    final motionSong = (
+      album: mediaItem.album ?? '',
+      artist: mediaItem.artist ?? '',
+      source: source,
+    );
     // Material plays motion artwork only as the full-screen cover, which its
     // backdrop looks up itself; the card cover stays still.
     final customCover = mediaItem.extras?['trackArtwork'] == true;
@@ -1600,11 +1603,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   static AsyncValue<MotionArtwork?>? _watchMotionArtwork(
     BuildContext context,
     WidgetRef ref,
-    PlayedSong song,
+    PlayerArtworkSong song,
   ) =>
       ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) &&
           !MediaQuery.disableAnimationsOf(context)
-      ? ref.watch(playedSongMotionProvider(song))
+      ? ref.watch(songMotionArtworkProvider(song))
       : null;
 
   /// The Mornye player's motion cover, as [_shownMotion] picks it, and
@@ -1613,7 +1616,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   ({MotionArtwork? artwork, bool resolving}) _watchShownMotion(
     BuildContext context,
     WidgetRef ref,
-    PlayedSong song,
+    PlayerArtworkSong song,
   ) {
     if (!ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) ||
         MediaQuery.disableAnimationsOf(context)) {
@@ -1621,7 +1624,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
     final shown = _shownMotionArtwork;
     final (:artwork, :resolving) = ref.watch(
-      playedSongMotionProvider(song).select((state) {
+      songMotionArtworkProvider(song).select((state) {
         final lookingUp = state.isLoading && !state.hasValue;
         final artwork = lookingUp ? shown : state.value;
         // A lookup only holds a video that is on screen, and only matters
@@ -2437,9 +2440,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       case 'gain':
         await showPlaybackGainSheet(context);
         break;
-      case 'loop':
-        await showSongLoopSheet(context);
-        break;
       case 'volume':
         ref
             .read(settingsProvider.notifier)
@@ -2688,13 +2688,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     _MoreRow('equalizer', Icons.equalizer, l10n.equalizerTitle),
     if (tempo case (final title, final value))
       _MoreRow('tempo', Icons.speed, title, subtitle: value),
-    if (canLoop(ref))
-      _MoreRow(
-        'loop',
-        Icons.repeat,
-        l10n.songLoop,
-        subtitle: songLoopSummary(ref.read(playerLoopProvider)),
-      ),
     _MoreRow(
       'gain',
       Icons.trending_up,
@@ -2761,7 +2754,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             ) ??
             playbackGainLabel(l10n, 0),
       ),
-      'loop' => (MenuKind.hostedValue, row.subtitle ?? off),
       'details' ||
       'credits' ||
       'extensions' ||

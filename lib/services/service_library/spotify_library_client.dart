@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:mornye/models/friend_listen.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
@@ -765,8 +764,7 @@ enum _Kind {
   track(10),
 
   /// The files a song plays from, where it does not list them itself.
-  files(5),
-  canvas(1);
+  files(5);
 
   const _Kind(this.number);
 

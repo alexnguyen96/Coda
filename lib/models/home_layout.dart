@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mornye/models/lastfm_pick.dart';
 
 /// Where a part of Home gets what it shows.
-enum HomeSource { lastfm, mornye, extensions, friends }
+enum HomeSource { lastfm, mornye, extensions }
 
 /// A part of Home the person can move or hide, in the order Home ships.
 /// Settings store the names, so renaming a value drops it from saved layouts.
@@ -57,9 +57,6 @@ enum HomeSection {
   /// The favorite live radio stations.
   stations,
 
-  /// What the people the listener follows at a linked service played last.
-  friends,
-
   /// What the installed extensions add.
   extensionBlocks,
 
@@ -88,7 +85,6 @@ enum HomeSection {
     _ when lastfm != null => HomeSource.lastfm,
     // Found by asking the installed extensions.
     recommended || newReleases || extensionBlocks => HomeSource.extensions,
-    friends => HomeSource.friends,
     _ => HomeSource.mornye,
   };
 

@@ -119,7 +119,6 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   showRadioTab: json['showRadioTab'] as bool? ?? true,
   podcastAutoRefresh: json['podcastAutoRefresh'] as bool? ?? true,
   podcastNewEpisodeNotice: json['podcastNewEpisodeNotice'] as bool? ?? false,
-  pictureInPicture: json['pictureInPicture'] as bool? ?? false,
   podcastAutoDownload: json['podcastAutoDownload'] as bool? ?? false,
   podcastRemovePlayedDownloads:
       json['podcastRemovePlayedDownloads'] as bool? ?? true,
@@ -250,7 +249,6 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   streamingServices: json['streamingServices'] == null
       ? const []
       : streamingServicesFromJson(json['streamingServices']),
-  songCanvas: json['songCanvas'] as bool? ?? true,
   askQualityBeforeDownload: json['askQualityBeforeDownload'] as bool? ?? true,
   enableLogging: json['enableLogging'] as bool? ?? false,
   useExtensionProviders: json['useExtensionProviders'] as bool? ?? true,
@@ -481,7 +479,6 @@ Map<String, dynamic> _$AppSettingsToJson(
   'showRadioTab': instance.showRadioTab,
   'podcastAutoRefresh': instance.podcastAutoRefresh,
   'podcastNewEpisodeNotice': instance.podcastNewEpisodeNotice,
-  'pictureInPicture': instance.pictureInPicture,
   'podcastAutoDownload': instance.podcastAutoDownload,
   'podcastRemovePlayedDownloads': instance.podcastRemovePlayedDownloads,
   'podcastSkip': instance.podcastSkip,
@@ -562,7 +559,6 @@ Map<String, dynamic> _$AppSettingsToJson(
   'streamedSongsKept': instance.streamedSongsKept,
   'streamedSongsAhead': instance.streamedSongsAhead,
   'streamingServices': instance.streamingServices,
-  'songCanvas': instance.songCanvas,
   'askQualityBeforeDownload': instance.askQualityBeforeDownload,
   'enableLogging': instance.enableLogging,
   'useExtensionProviders': instance.useExtensionProviders,

@@ -809,18 +809,6 @@ class MusicPlayerController {
     if (remote == null) await _handler?.songHidden(song);
   }
 
-  /// Starts the repeated part of the current item at [at], or where it plays.
-  Future<void> setLoopStart([Duration? at]) async {
-    if (remote == null) await _handler?.setLoopStart(at);
-  }
-
-  /// Ends the repeated part of the current item at [at], or where it plays.
-  Future<void> setLoopEnd([Duration? at]) async {
-    if (remote == null) await _handler?.setLoopEnd(at);
-  }
-
-  void clearLoop() => _handler?.clearLoop();
-
   void cancelSleepTimer() => _handler?.cancelSleepTimer();
 
   /// Moves the end of a timed sleep timer by [more].

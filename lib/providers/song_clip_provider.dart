@@ -15,7 +15,6 @@ import 'package:mornye/services/network_stream_quality.dart';
 import 'package:mornye/services/song_clip_picture.dart';
 import 'package:mornye/services/song_clip_sync.dart';
 import 'package:mornye/services/song_clips.dart';
-import 'package:mornye/services/song_picture_in_picture.dart';
 import 'package:mornye/services/streaming/song_stream_request.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -167,10 +166,7 @@ class SongClipNotifier extends Notifier<SongClipState> {
       playbackStateProvider,
       (_, _) => _song == null ? _changed() : _tick(),
     );
-    final small = SongPictureInPicture.instance.shown;
-    small.addListener(_tick);
     ref.onDispose(() {
-      small.removeListener(_tick);
       _lifecycle?.dispose();
       _start?.cancel();
       _release();
@@ -178,9 +174,7 @@ class SongClipNotifier extends Notifier<SongClipState> {
     return const SongClipState();
   }
 
-  bool get _seen =>
-      _viewers.isNotEmpty &&
-      (!_background || SongPictureInPicture.instance.shown.value);
+  bool get _seen => _viewers.isNotEmpty && !_background;
 
   void toggle() => state.on ? turnOff() : turnOn();
 

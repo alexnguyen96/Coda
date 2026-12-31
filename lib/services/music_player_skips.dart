@@ -61,9 +61,7 @@ class _MusicSkips {
       unawaited(_find(loader, media, length));
       return;
     }
-    if (_jumping ||
-        handler._loop.runs ||
-        handler._player.state != PlaybackDeckState.playing) {
+    if (_jumping || handler._player.state != PlaybackDeckState.playing) {
       return;
     }
     for (final skip in _skips) {

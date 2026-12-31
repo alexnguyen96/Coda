@@ -8,18 +8,12 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/outside_look.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/song_picture_in_picture.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/notification_permission.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_page_frame.dart';
-
-/// Whether this phone can keep an app in a small window.
-final pictureInPictureSupportedProvider = FutureProvider<bool>(
-  (ref) => SongPictureInPicture.instance.supported(),
-);
 
 /// How the app looks outside its window, and which notices it sends.
 class OutsideSettingsPage extends ConsumerWidget {
@@ -194,26 +188,6 @@ class OutsideSettingsPage extends ConsumerWidget {
               ),
           ],
         ),
-        if (builtInPlayer &&
-            hasHomeScreenWidgets &&
-            (ref.watch(pictureInPictureSupportedProvider).value ?? true))
-          ...settingsSectionSlivers(
-            title: l10n.outsideSmallWindow,
-            children: [
-              SettingsSwitchItem(
-                icon: Icons.picture_in_picture_alt_outlined,
-                title: l10n.outsidePictureInPicture,
-                subtitle: l10n.outsidePictureInPictureSubtitle,
-                value: ref.watch(
-                  settingsProvider.select((s) => s.pictureInPicture),
-                ),
-                onChanged: ref
-                    .read(settingsProvider.notifier)
-                    .setPictureInPicture,
-                showDivider: false,
-              ),
-            ],
-          ),
         if (hasHomeScreenWidgets)
           ...settingsSectionSlivers(
             title: l10n.outsideWidgets,

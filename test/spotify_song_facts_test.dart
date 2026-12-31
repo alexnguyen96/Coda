@@ -34,12 +34,11 @@ const WantedSong _song = (
 void main() {
   late List<String> paths;
   late Map<String, Object?> pages;
-  Uint8List? canvas;
   var length = 200;
   late SpotifyLibraryClient client;
   late SpotifySongLookup lookup;
 
-  /// The answer about a song: kind 10 is the song itself, 1 its canvas.
+  /// The answer about a song.
   Uint8List about(int kind, String uri) => _bytes(
     (answer) => answer.message(2, (list) {
       list
@@ -48,18 +47,14 @@ void main() {
           entity
             ..message(1, (head) => head.number(1, 200))
             ..text(2, uri);
-          final value = kind == 1
-              ? canvas
-              : _bytes(
-                  (song) => song
-                    ..bytes(1, _gid(7))
-                    ..text(2, 'Song')
-                    ..message(4, (artist) => artist.text(2, 'Ann'))
-                    ..number(7, length * 1000 * 2),
-                );
-          if (value != null) {
-            entity.message(3, (any) => any.bytes(2, value));
-          }
+          final song = _bytes(
+            (song) => song
+              ..bytes(1, _gid(7))
+              ..text(2, 'Song')
+              ..message(4, (artist) => artist.text(2, 'Ann'))
+              ..number(7, length * 1000 * 2),
+          );
+          entity.message(3, (any) => any.bytes(2, song));
         });
     }),
   );
@@ -67,7 +62,6 @@ void main() {
   setUp(() {
     paths = [];
     pages = {};
-    canvas = null;
     length = 200;
     client = SpotifyLibraryClient(
       SpotifyPass(
@@ -122,35 +116,11 @@ void main() {
     lookup = SpotifySongLookup(<T>(use) => use(client));
   });
 
-  Uint8List canvasOf(String address, int type) => _bytes(
-    (message) => message
-      ..text(1, 'id')
-      ..text(2, address)
-      ..number(4, type),
-  );
-
-  test('a song has the canvas that moves', () async {
-    const address = 'https://canvas.example.invalid/a.mp4';
-    for (final (value, expected) in [
-      (canvasOf(address, 2), Uri.parse(address)),
-      (canvasOf(address, 1), Uri.parse(address)),
-      // A still, a GIF, and an address in the open.
-      (canvasOf(address, 0), null),
-      (canvasOf(address, 4), null),
-      (canvasOf('http://canvas.example.invalid/a.mp4', 2), null),
-      (null, null),
-    ]) {
-      canvas = value;
-      expect(await client.canvasOf(_uri), expected);
-    }
-  });
-
   test('a song of another service is found once by its name', () async {
-    canvas = canvasOf('https://canvas.example.invalid/a.mp4', 2);
-    Future<Uri?> find(WantedSong song) =>
-        lookup.about(song, (client, uri) => client.canvasOf(uri));
-    expect(await find(_song), isNotNull);
-    expect(await find(_song), isNotNull);
+    Future<String?> find(WantedSong song) =>
+        lookup.about(song, (_, uri) async => uri);
+    expect(await find(_song), _uri);
+    expect(await find(_song), _uri);
     expect(
       paths.where((path) => path.startsWith('/context-resolve/')),
       hasLength(1),
@@ -165,9 +135,9 @@ void main() {
         seconds: 0,
         source: streamSource(extensionId: 'example-a', trackId: _uri),
       )),
-      isNotNull,
+      _uri,
     );
-    expect(paths, ['/extended-metadata/v0/extended-metadata']);
+    expect(paths, isEmpty);
     length = 320;
     expect(
       await find((
@@ -227,44 +197,5 @@ void main() {
     );
     pages.clear();
     expect(await client.creditsOf(_uri), isEmpty);
-  });
-
-  test('friends come with their last song, the newest first', () async {
-    Map<String, Object?> friend(String id, int at, {String? name}) => {
-      'timestamp': at,
-      'user': {
-        'uri': 'spotify:user:$id',
-        'name': ?name,
-        'imageUrl': 'http://pictures.example.invalid/$id',
-      },
-      'track': {
-        'uri': _uri,
-        'name': 'Song',
-        'imageUrl': 'http://covers.example.invalid/a',
-        'album': {'uri': 'spotify:album:a', 'name': 'Blue'},
-        'artist': {'uri': 'spotify:artist:a', 'name': 'Ann'},
-        'context': {'uri': 'spotify:playlist:a', 'name': 'Mix', 'index': 0},
-      },
-    };
-    pages['/presence-view/v1/buddylist'] = {
-      'friends': [
-        friend('bo%20b', 1000),
-        friend('cy', 5000, name: 'Cy'),
-        {
-          'user': {'uri': 'spotify:user:quiet', 'name': 'Quiet'},
-        },
-      ],
-    };
-    final friends = await client.friends();
-    expect(friends.map((friend) => friend.name), ['Cy', 'bo b']);
-    final cy = friends.first;
-    expect(cy.song.id, _uri);
-    expect((cy.song.name, cy.song.artistName, cy.from), ('Song', 'Ann', 'Mix'));
-    expect(cy.song.coverUrl, 'https://covers.example.invalid/a');
-    expect(cy.picture, 'https://pictures.example.invalid/cy');
-    expect(cy.isPlaying(cy.at.add(const Duration(minutes: 14))), isTrue);
-    expect(cy.isPlaying(cy.at.add(const Duration(minutes: 15))), isFalse);
-    pages['/presence-view/v1/buddylist'] = {'friends': <Object?>[]};
-    expect(await client.friends(), isEmpty);
   });
 }

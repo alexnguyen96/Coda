@@ -423,9 +423,6 @@ class AppSettings {
   /// Post a notification when a followed show has a new episode.
   final bool podcastNewEpisodeNotice;
 
-  /// Show the playing song in a small window when the app is left.
-  final bool pictureInPicture;
-
   /// Download new episodes of followed shows as they appear.
   final bool podcastAutoDownload;
 
@@ -649,8 +646,6 @@ class AppSettings {
   @JsonKey(fromJson: streamingServicesFromJson)
   final List<String> streamingServices;
 
-  /// Whether songs show their short video from a linked service that has them.
-  final bool songCanvas;
   final bool askQualityBeforeDownload;
   final bool enableLogging;
   final bool useExtensionProviders;
@@ -980,7 +975,6 @@ class AppSettings {
     this.showRadioTab = true,
     this.podcastAutoRefresh = true,
     this.podcastNewEpisodeNotice = false,
-    this.pictureInPicture = false,
     this.podcastAutoDownload = false,
     this.podcastRemovePlayedDownloads = true,
     this.podcastSkip = false,
@@ -1058,7 +1052,6 @@ class AppSettings {
     this.streamedSongsKept = 1,
     this.streamedSongsAhead = 2,
     this.streamingServices = const [],
-    this.songCanvas = true,
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
     this.useExtensionProviders = true,
@@ -1259,7 +1252,6 @@ class AppSettings {
     bool? showRadioTab,
     bool? podcastAutoRefresh,
     bool? podcastNewEpisodeNotice,
-    bool? pictureInPicture,
     bool? podcastAutoDownload,
     bool? podcastRemovePlayedDownloads,
     bool? podcastSkip,
@@ -1337,7 +1329,6 @@ class AppSettings {
     int? streamedSongsKept,
     int? streamedSongsAhead,
     List<String>? streamingServices,
-    bool? songCanvas,
     bool? askQualityBeforeDownload,
     bool? enableLogging,
     bool? useExtensionProviders,
@@ -1508,7 +1499,6 @@ class AppSettings {
       podcastAutoRefresh: podcastAutoRefresh ?? this.podcastAutoRefresh,
       podcastNewEpisodeNotice:
           podcastNewEpisodeNotice ?? this.podcastNewEpisodeNotice,
-      pictureInPicture: pictureInPicture ?? this.pictureInPicture,
       podcastAutoDownload: podcastAutoDownload ?? this.podcastAutoDownload,
       podcastRemovePlayedDownloads:
           podcastRemovePlayedDownloads ?? this.podcastRemovePlayedDownloads,
@@ -1606,7 +1596,6 @@ class AppSettings {
       streamedSongsKept: streamedSongsKept ?? this.streamedSongsKept,
       streamedSongsAhead: streamedSongsAhead ?? this.streamedSongsAhead,
       streamingServices: streamingServices ?? this.streamingServices,
-      songCanvas: songCanvas ?? this.songCanvas,
       askQualityBeforeDownload:
           askQualityBeforeDownload ?? this.askQualityBeforeDownload,
       enableLogging: enableLogging ?? this.enableLogging,
