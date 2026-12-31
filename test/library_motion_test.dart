@@ -14,6 +14,7 @@ import 'package:mornye/providers/folder_playlists_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/library_counts_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
+import 'package:mornye/providers/saved_albums_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/services/history_database.dart';
@@ -179,6 +180,7 @@ void main() {
               ],
             ),
           ),
+          savedAlbumsProvider.overrideWithBuild((ref, notifier) => const []),
           libraryCollectionsProvider.overrideWithBuild(
             (ref, notifier) => LibraryCollectionsState(
               isLoaded: true,
@@ -349,6 +351,7 @@ void main() {
           localLibraryProvider.overrideWithBuild(
             (ref, notifier) => LocalLibraryState(totalCount: 3),
           ),
+          savedAlbumsProvider.overrideWithBuild((ref, notifier) => const []),
           libraryCollectionsProvider.overrideWithBuild(
             (ref, notifier) => LibraryCollectionsState(isLoaded: true),
           ),
