@@ -190,6 +190,21 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
         onTap: () =>
             navigateToArtistCredits(screenContext, artistNames: artistName),
       ),
+      if (serviceSongOffered(ref))
+        if ((localItem == null
+                    ? null
+                    : UnifiedLibraryItem.fromLocalLibrary(localItem)) ??
+                (downloadItem == null
+                    ? null
+                    : UnifiedLibraryItem.fromDownloadHistory(downloadItem))
+            case final item?)
+          _MetadataOption(
+            icon: Icons.library_add_outlined,
+            label: serviceSongLabel(screenContext, ref),
+            group: _MenuGroup.go,
+            kind: MenuKind.asks,
+            onTap: () => showServiceSong(screenContext, item.toTrack()),
+          ),
       _MetadataOption(
         icon: Icons.groups_outlined,
         label: l10n.songCredits,

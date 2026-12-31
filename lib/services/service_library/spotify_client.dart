@@ -5,10 +5,12 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_episodes.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 
+part 'spotify_editor.dart';
 part 'spotify_writer.dart';
 
 /// Reads the library through an app the person made at Spotify, by the
@@ -312,6 +314,9 @@ class SpotifyClient implements ServiceClient, SpotifyEpisodes {
 
   @override
   late final ServiceWriter writer = _SpotifyWriter(this);
+
+  @override
+  ServiceEditor get editor => _SpotifyEditor(this);
 
   @override
   void close() => _web.close();

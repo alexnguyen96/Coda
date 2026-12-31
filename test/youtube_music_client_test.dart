@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/youtube_music_client.dart';
 import 'package:mornye/utils/request_pace.dart';
 
@@ -194,6 +195,12 @@ final _failed = throwsA(
   ),
 );
 
+/// Records compare what they hold by `==`, which lists do not have.
+Matcher _same((String, String, Object?) sent) =>
+    isA<(String, Object?, Object?)>()
+        .having((it) => (it.$1, it.$2), 'request', (sent.$1, sent.$2))
+        .having((it) => it.$3, 'actions', sent.$3);
+
 void main() {
   final asked = <http.Request>[];
   String? cookies;
@@ -322,7 +329,9 @@ void main() {
             {
               'musicTwoRowItemRenderer': {
                 'title': _text(['New playlist']),
-                'navigationEndpoint': {'createPlaylistEndpoint': {}},
+                'navigationEndpoint': {
+                  'createPlaylistEndpoint': const <String, Object>{},
+                },
               },
             },
             _tile('VLLM', 'PLAYLIST', 'Liked Music', ['Auto playlist']),
@@ -430,7 +439,7 @@ void main() {
       });
       await expectLater(client().playlistTracks(playlist), _failed);
       pages({
-        'FEmusic_liked_albums': const {'contents': {}},
+        'FEmusic_liked_albums': const {'contents': <String, Object>{}},
       });
       await expectLater(client().albums().drain<void>(), _failed);
       pages({'FEmusic_liked_albums': _empty});
@@ -620,6 +629,110 @@ void main() {
         'like/like {playlistId: OLAK5uy_blue}',
         'subscription/subscribe [UCann]',
       ]);
+    });
+
+    test('tells of a song what its menu tells', () async {
+      final sent = <(String, _Json)>[];
+      _Json option(String id, String name, String holds) => {
+        'playlistAddToOptionRenderer': {
+          'playlistId': id,
+          'title': _text([name]),
+          'containsSelectedVideos': holds,
+        },
+      };
+      _Json thumbs(String song, String status) => {
+        'likeButtonRenderer': {
+          'target': {'videoId': song},
+          'likeStatus': status,
+        },
+      };
+      answer = (path, body) {
+        sent.add((path, body));
+        return path == 'next'
+            ? {
+                'playerOverlays': [
+                  thumbs('bbbbbbbbbbb', 'LIKE'),
+                  thumbs('aaaaaaaaaaa', 'DISLIKE'),
+                ],
+              }
+            : {
+                'contents': [
+                  {
+                    'addToPlaylistRenderer': {
+                      'playlists': [
+                        option('LM', 'Liked Music', 'ALL'),
+                        option('PLone', 'Road', 'ALL'),
+                        option('PLtwo', 'Rain', 'NONE'),
+                      ],
+                    },
+                  },
+                ],
+              };
+      };
+      final standing = await client().editor.standing('aaaaaaaaaaa');
+      expect(standing.rating, SongRating.disliked);
+      expect(standing.places, [
+        (id: 'PLone', name: 'Road', holds: true),
+        (id: 'PLtwo', name: 'Rain', holds: false),
+      ]);
+      expect(sent.map((it) => it.$1), ['next', 'playlist/get_add_to_playlist']);
+      expect(sent.last.$2['videoIds'], ['aaaaaaaaaaa']);
+      answer = (path, _) => path == 'next' ? {'a': 1} : {'b': 1};
+      final unknown = await client().editor.standing('aaaaaaaaaaa');
+      expect(unknown.rating, SongRating.none);
+      expect(unknown.places, isEmpty);
+    });
+
+    test('changes thumbs and playlists', () async {
+      final sent = <(String, _Json)>[];
+      answer = (path, body) {
+        sent.add((path, body));
+        return {'status': 'STATUS_SUCCEEDED'};
+      };
+      final editor = client().editor;
+      for (final rating in SongRating.values) {
+        await editor.rate('aaaaaaaaaaa', rating);
+      }
+      expect(
+        [for (final it in sent) '${it.$1} ${it.$2['target']}'],
+        [
+          'like/removelike {videoId: aaaaaaaaaaa}',
+          'like/like {videoId: aaaaaaaaaaa}',
+          'like/dislike {videoId: aaaaaaaaaaa}',
+        ],
+      );
+      sent.clear();
+      await editor.takeOut('PLone', 'aaaaaaaaaaa');
+      await editor.renamePlaylist('PLone', '<Road> trip');
+      await editor.deletePlaylist('PLone');
+      expect(
+        [for (final it in sent) (it.$1, it.$2['playlistId'], it.$2['actions'])],
+        [
+          (
+            'browse/edit_playlist',
+            'PLone',
+            [
+              {
+                'action': 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID',
+                'removedVideoId': 'aaaaaaaaaaa',
+              },
+            ],
+          ),
+          (
+            'browse/edit_playlist',
+            'PLone',
+            [
+              {
+                'action': 'ACTION_SET_PLAYLIST_NAME',
+                'playlistName': 'Road trip',
+              },
+            ],
+          ),
+          ('playlist/delete', 'PLone', null),
+        ].map(_same),
+      );
+      answer = (_, _) => {'status': 'STATUS_FAILED'};
+      await expectLater(editor.takeOut('PLone', 'a'), _failed);
     });
 
     test('finds the edition of an album, and an artist', () async {

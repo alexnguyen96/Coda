@@ -2,10 +2,12 @@ import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
+import 'package:mornye/widgets/service_song_sheet.dart';
 
 /// A menu built once at the pointer takes a snapshot of the current star.
 bool readPlayerItemLoved(WidgetRef ref, MediaItem item) {
@@ -64,24 +66,46 @@ Future<void> addPlayerItemToPlaylist(
   MediaItem item,
 ) => _updatePlayerCollection(context, ref, item, favorite: false);
 
-/// Resolve the selected queue entry to the Library's own record. A failed
-/// lookup is retried when the listener chooses an action again.
+/// Opens what the person's services keep of the playing [item].
+Future<void> showPlayerItemServices(
+  BuildContext context,
+  WidgetRef ref,
+  MediaItem item,
+) => _withPlayerTrack(
+  context,
+  ref,
+  item,
+  (context, track) => showServiceSong(context, track),
+);
+
 Future<void> _updatePlayerCollection(
   BuildContext context,
   WidgetRef ref,
   MediaItem item, {
   required bool favorite,
-}) async {
+}) => _withPlayerTrack(
+  context,
+  ref,
+  item,
+  (context, track) => favorite
+      ? ref.read(libraryCollectionsProvider.notifier).toggleLoved(track)
+      : showAddTrackToPlaylistSheet(context, ref, track),
+);
+
+/// Resolve the selected queue entry to the Library's own record. A failed
+/// lookup is retried when the listener chooses an action again.
+Future<void> _withPlayerTrack(
+  BuildContext context,
+  WidgetRef ref,
+  MediaItem item,
+  Future<void> Function(BuildContext context, Track track) use,
+) async {
   try {
     final provider = playerCollectionTrackProvider(item);
     if (ref.read(provider).hasError) ref.invalidate(provider);
     final track = await ref.read(provider.future);
     if (!context.mounted) return;
-    if (favorite) {
-      await ref.read(libraryCollectionsProvider.notifier).toggleLoved(track);
-    } else {
-      await showAddTrackToPlaylistSheet(context, ref, track);
-    }
+    await use(context, track);
   } catch (error) {
     if (!context.mounted) return;
     showAppSnackBar(

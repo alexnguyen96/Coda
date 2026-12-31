@@ -23419,5 +23419,96 @@
   "libraryCopyNeedsTwo": "Connect two music services under Accounts first.",
   "@libraryCopyNeedsTwo": {
     "description": "Shown on the page that copies a library when a service is not connected"
+  },
+  "serviceSong": "Save to {service}",
+  "@serviceSong": {
+    "description": "Song menu: opens a page to like the song at a music service and sort it into the playlists there",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSongAll": "Save to Your Services",
+  "@serviceSongAll": {
+    "description": "Song menu and page title: like the song at the music services one is signed in at and sort it into the playlists there"
+  },
+  "serviceSongLike": "Like",
+  "@serviceSongLike": {
+    "description": "Row with a check: the song has a thumb up or a heart at the music service"
+  },
+  "serviceSongDislike": "Dislike",
+  "@serviceSongDislike": {
+    "description": "Row with a check: the song has a thumb down at the music service, which then plays it less"
+  },
+  "serviceSongNone": "{service} doesn't have this song.",
+  "@serviceSongNone": {
+    "description": "Shown instead of the playlists when the music service does not have the song",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSongOnlyAdds": "{service} only lets Coda add songs. Take them out of a playlist in its own app.",
+  "@serviceSongOnlyAdds": {
+    "description": "Note under the playlists of a music service that lets no other app remove songs",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "servicePlaylistRename": "Rename at {service}",
+  "@servicePlaylistRename": {
+    "description": "Playlist menu and dialog title: gives the playlist another name at the music service it comes from",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "servicePlaylistDelete": "Delete at {service}",
+  "@servicePlaylistDelete": {
+    "description": "Playlist menu: deletes the playlist at the music service it comes from",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "servicePlaylistDeleteTitle": "Delete “{name}” at {service}?",
+  "@servicePlaylistDeleteTitle": {
+    "description": "Title of the question before a playlist is deleted at a music service",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "servicePlaylistDeleteMessage": "It goes from your {service} account on every device. Here it stays only if you added songs of your own to it.",
+  "@servicePlaylistDeleteMessage": {
+    "description": "Text of the question before a playlist is deleted at a music service",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "servicePlaylistDeleted": "Deleted at {service}",
+  "@servicePlaylistDeleted": {
+    "description": "Shown once a playlist was deleted at a music service",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "songStation": "Create Station",
+  "@songStation": {
+    "description": "Song menu: plays the song and then goes on with songs like it, as a radio station"
   }
 }

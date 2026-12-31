@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/utils/request_pace.dart';
 
@@ -85,6 +86,9 @@ abstract interface class ServiceClient {
 
   /// Adds to the library itself.
   ServiceWriter get writer;
+
+  /// Changes single things of the library.
+  ServiceEditor get editor;
 
   void close();
 }

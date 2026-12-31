@@ -9,6 +9,7 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
+import 'package:mornye/widgets/service_song_sheet.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 
 /// The right-click menu of [item], the entry at [index] of the play queue
@@ -76,6 +77,13 @@ Future<void> showQueueEntryMenu(
             onSelected: () => addPlayerItemToPlaylist(context, ref, item),
           ),
           love(readPlayerItemLoved(ref, item)),
+          if (serviceSongOffered(ref))
+            ContextMenuAction(
+              icon: Icons.library_add_outlined,
+              label: serviceSongLabel(context, ref),
+              kind: MenuKind.asks,
+              onSelected: () => showPlayerItemServices(context, ref, item),
+            ),
           hideSongMenuAction(context, ref, playingSongToHide(item)),
         ],
         [

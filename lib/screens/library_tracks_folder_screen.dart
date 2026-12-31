@@ -2017,6 +2017,12 @@ class _TracksFolderPageState extends ConsumerState<_TracksFolderPage>
             onSelected: _removeCoverImage,
           ),
         ],
+      if (isPlaylistMode)
+        servicePlaylistActions(
+          context,
+          ref,
+          widget.playlistId ?? playlist?.id ?? '',
+        ),
     ];
   }
 

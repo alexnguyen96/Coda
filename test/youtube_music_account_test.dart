@@ -14,17 +14,17 @@ import 'support/coda_app.dart';
 const _service = LibraryService.youtubeMusic;
 
 class _Account extends ServiceLibraryNotifier {
-  _Account(super.service, this._initial);
+  _Account(super.service, this._initial, [this._connected]);
 
   final ServiceLibraryState _initial;
-  int connects = 0;
+  final void Function()? _connected;
 
   @override
   ServiceLibraryState build() => _initial;
 
   @override
   Future<bool> usePage() async {
-    connects++;
+    _connected?.call();
     state = state.copyWith(user: () => 'Ann', problem: () => null);
     return true;
   }
@@ -35,6 +35,7 @@ void main() {
   final calls = <String>[];
   late String? cookies;
   late _Account account;
+  var connects = 0;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -61,6 +62,7 @@ void main() {
     account = _Account(
       _service,
       ServiceLibraryState(loaded: true, problem: problem),
+      () => connects++,
     );
     await pumpCoda(
       tester,
@@ -91,6 +93,7 @@ void main() {
   }
 
   setUp(() {
+    connects = 0;
     calls.clear();
     cookies = null;
   });
@@ -106,7 +109,7 @@ void main() {
     PlayerPage.instance.hear(PageEvent.address, 'https://music.youtube.com/');
     await settleCoda(tester);
     expect(find.byType(PlayerPageSignInScreen), findsNothing);
-    expect(account.connects, 1);
+    expect(connects, 1);
     expect(calls, contains('close'));
     expect(find.text('Ann'), findsOneWidget);
   });
@@ -117,7 +120,7 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await settleCoda(tester);
     expect(find.byType(PlayerPageSignInScreen), findsNothing);
-    expect(account.connects, 0);
+    expect(connects, 0);
   });
 
   testWidgets('a sign-in of the player here counts, until it runs out', (
@@ -126,7 +129,7 @@ void main() {
     cookies = 'SAPISID=key';
     await pump(tester);
     await connect(tester);
-    expect(account.connects, 1);
+    expect(connects, 1);
     expect(calls, isNot(contains('open')));
   });
 

@@ -10,9 +10,11 @@ import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/services/player_page/player_page.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/youtube_music_pages.dart';
 
+part 'youtube_music_editor.dart';
 part 'youtube_music_writer.dart';
 
 /// The sign-in at YouTube Music, which stays in the web view that the person
@@ -186,6 +188,33 @@ class YouTubeMusicClient implements ServiceClient {
       }
     }
     return answer;
+  }
+
+  /// The answer to [body] at [path], which has to be there.
+  Future<PagePart> _do(String path, Map<String, Object?> body) async =>
+      await _ask(path, body) ??
+      (throw const ServiceException(ServiceProblem.unexpected, 404));
+
+  /// Does [actions] to [playlist], one after the other.
+  Future<void> _edit(
+    String playlist,
+    List<Map<String, Object?>> actions,
+  ) async {
+    final done = await _do('browse/edit_playlist', {
+      'playlistId': playlist,
+      'actions': actions,
+    });
+    final status = done['status'];
+    if (status != null && status != 'STATUS_SUCCEEDED') {
+      throw const ServiceException(ServiceProblem.unexpected);
+    }
+  }
+
+  /// [name] as a playlist can have it.
+  static String _title(String name) {
+    // These two are not allowed.
+    final title = name.replaceAll(RegExp('[<>]'), '').trim();
+    return title.isEmpty ? LibraryService.youtubeMusic.label : title;
   }
 
   /// What a list can be on a page. The songs suggested for a playlist stand
@@ -492,6 +521,9 @@ class YouTubeMusicClient implements ServiceClient {
 
   @override
   ServiceWriter get writer => _YouTubeMusicWriter(this);
+
+  @override
+  ServiceEditor get editor => _YouTubeMusicEditor(this);
 
   @override
   void close() => _web.close();

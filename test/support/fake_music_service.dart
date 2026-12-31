@@ -1,6 +1,7 @@
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 
 /// A song of the world, which the services call by names of their own.
@@ -23,7 +24,7 @@ Track worldSong(
 
 /// A music service that keeps one library, and sells the songs, albums and
 /// artists a test names.
-class FakeMusicService implements ServiceClient, ServiceWriter {
+class FakeMusicService implements ServiceClient, ServiceWriter, ServiceEditor {
   FakeMusicService(this.service);
 
   final LibraryService service;
@@ -126,6 +127,81 @@ class FakeMusicService implements ServiceClient, ServiceWriter {
 
   @override
   ServiceWriter get writer => this;
+
+  @override
+  ServiceEditor get editor => this;
+
+  /// The songs with a thumb down.
+  final disliked = <String>{};
+
+  /// Whether it tells which playlists have a song.
+  bool tellsPlaces = false;
+
+  @override
+  String? get likedId => 'liked';
+
+  @override
+  Future<SongStanding> standing(String song) async {
+    _may('standing');
+    final id = service.songId(song);
+    return (
+      rating: marked.any((track) => track.id == id)
+          ? SongRating.liked
+          : disliked.contains(song)
+          ? SongRating.disliked
+          : SongRating.none,
+      places: !tellsPlaces
+          ? null
+          : [
+              for (final MapEntry(:key, :value) in lists.entries)
+                if (value.editable)
+                  (
+                    id: key,
+                    name: value.name,
+                    holds: value.songs.any((track) => track.id == id),
+                  ),
+            ],
+    );
+  }
+
+  @override
+  Future<void> rate(String song, SongRating rating) async {
+    _may('rate');
+    final id = service.songId(song);
+    marked.removeWhere((track) => track.id == id);
+    disliked.remove(song);
+    if (rating == SongRating.liked) marked.insert(0, _named([song]).single);
+    if (rating == SongRating.disliked) disliked.add(song);
+    log.add('rate ${song.split(':').last} ${rating.name}');
+  }
+
+  @override
+  Future<void> takeOut(String playlist, String song) async {
+    _may('take');
+    final id = service.songId(song);
+    lists[playlist]!.songs.removeWhere((track) => track.id == id);
+    log.add('take ${song.split(':').last} from $playlist');
+  }
+
+  @override
+  Future<void> renamePlaylist(String playlist, String name) async {
+    _may('rename');
+    final list = lists[playlist]!;
+    lists[playlist] = (
+      name: name,
+      songs: list.songs,
+      editable: list.editable,
+      revision: list.revision,
+    );
+    log.add('rename $playlist $name');
+  }
+
+  @override
+  Future<void> deletePlaylist(String playlist) async {
+    _may('delete');
+    lists.remove(playlist);
+    log.add('delete $playlist');
+  }
 
   @override
   int get sideBySide => 1;

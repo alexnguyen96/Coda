@@ -9,6 +9,7 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_episodes.dart';
@@ -18,6 +19,7 @@ import 'package:mornye/services/song_credits.dart';
 import 'package:mornye/services/spotify_connect/connect_cluster.dart';
 
 part 'spotify_connect_calls.dart';
+part 'spotify_library_editor.dart';
 part 'spotify_library_writer.dart';
 part 'spotify_song_facts.dart';
 part 'spotify_song_files.dart';
@@ -709,6 +711,9 @@ class SpotifyLibraryClient implements ServiceClient, SpotifyEpisodes {
 
   @override
   ServiceWriter get writer => _writer;
+
+  @override
+  ServiceEditor get editor => _SpotifyLibraryEditor(this);
 
   Future<void> _add(
     String path,

@@ -9,6 +9,7 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/utils/request_pace.dart';
@@ -320,6 +321,40 @@ void main() {
       );
       await spotify.writer.addArtists(['spotify:artist:1']);
       expect(log.last.url.queryParameters, {'uris': 'spotify:artist:1'});
+    });
+
+    test('changes single songs and playlists', () async {
+      final log = <http.Request>[];
+      final spotify = client(
+        (request) =>
+            request.url.path.endsWith('/contains') ? const [true] : 200,
+        log: log,
+      );
+      final editor = spotify.editor;
+      final standing = await editor.standing('spotify:track:1');
+      expect(standing.rating, SongRating.liked);
+      expect(standing.places, isNull);
+      await editor.rate('spotify:track:1', SongRating.none);
+      await editor.rate('spotify:track:1', SongRating.liked);
+      await editor.takeOut('road', 'spotify:track:1');
+      await editor.renamePlaylist('road', 'Rain');
+      await editor.deletePlaylist('road');
+      expect(
+        [
+          for (final request in log)
+            '${request.method} ${request.url.path} '
+                '${request.url.queryParameters['uris'] ?? request.body}',
+        ],
+        [
+          'GET /v1/me/library/contains spotify:track:1',
+          'DELETE /v1/me/library spotify:track:1',
+          'PUT /v1/me/library spotify:track:1',
+          'DELETE /v1/playlists/road/items '
+              '{"items":[{"uri":"spotify:track:1"}]}',
+          'PUT /v1/playlists/road {"name":"Rain"}',
+          'DELETE /v1/me/library spotify:playlist:road',
+        ],
+      );
     });
 
     test('a sign-in without the right to add is refused', () async {
@@ -766,6 +801,51 @@ void main() {
           'POST /v1/me/library ids[albums] 2',
           'POST /v1/me/favorites ids[artists] 1',
         ],
+      );
+    });
+
+    test('rates songs, and says when there is no rating', () async {
+      final log = <http.Request>[];
+      Object? rated;
+      final apple = client(
+        (request) => request.method == 'GET' ? rated : http.Response('', 204),
+        kept: app,
+        log: log,
+      );
+      expect((await apple.editor.standing('7')).rating, SongRating.none);
+      for (final (value, rating) in [
+        (1, SongRating.liked),
+        (-1, SongRating.disliked),
+      ]) {
+        rated = {
+          'data': [
+            {
+              'attributes': {'value': value},
+            },
+          ],
+        };
+        expect((await apple.editor.standing('7')).rating, rating);
+      }
+      log.clear();
+      for (final rating in SongRating.values) {
+        await apple.editor.rate('7', rating);
+      }
+      expect(
+        [
+          for (final request in log)
+            '${request.method} ${request.url.path} ${request.body}',
+        ],
+        [
+          'DELETE /v1/me/ratings/songs/7 ',
+          'PUT /v1/me/ratings/songs/7 '
+              '{"type":"rating","attributes":{"value":1}}',
+          'PUT /v1/me/ratings/songs/7 '
+              '{"type":"rating","attributes":{"value":-1}}',
+        ],
+      );
+      expect(
+        () => apple.editor.takeOut('p', '7'),
+        throwsA(isA<ServiceException>()),
       );
     });
 

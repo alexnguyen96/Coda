@@ -6,8 +6,10 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 
+part 'apple_music_editor.dart';
 part 'apple_music_writer.dart';
 
 /// A sign-in at Apple Music: the token its web player keeps for the person,
@@ -629,6 +631,9 @@ class AppleMusicClient implements ServiceClient {
 
   @override
   late final ServiceWriter writer = _AppleMusicWriter(this);
+
+  @override
+  ServiceEditor get editor => _AppleMusicEditor(this);
 
   @override
   void close() => _web.close();

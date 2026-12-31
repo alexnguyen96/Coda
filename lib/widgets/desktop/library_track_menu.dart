@@ -27,11 +27,13 @@ import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/hires_batch_check_sheet.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
+import 'package:mornye/widgets/service_song_sheet.dart';
 import 'package:mornye/widgets/settings_group.dart'
     show materialRefreshedLayout;
 import 'package:mornye/widgets/sheet_pages.dart' show SheetFlow;
 import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/song_share_sheet.dart' show showSongShare;
+import 'package:mornye/widgets/song_station_action.dart';
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
 import 'package:mornye/services/network_offline_saver.dart';
 import 'package:mornye/widgets/network_offline_actions.dart';
@@ -119,6 +121,13 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
           label: l10n.trackAddToQueue,
           kind: MenuKind.addToQueue,
           onSelected: () => enqueue(playNext: false),
+        ),
+      if (showPlayer && count == 1)
+        songStationMenuAction(
+          context,
+          ref,
+          items.single.toTrack(),
+          onDone: onDone,
         ),
     ],
     [
@@ -312,6 +321,12 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
       [_favoriteAction(context, ref, items.single, onDone: onDone)],
     if (count == 1)
       [
+        ?serviceSongMenuAction(
+          context,
+          ref,
+          items.single.toTrack(),
+          onDone: onDone,
+        ),
         hideSongMenuAction(
           context,
           ref,

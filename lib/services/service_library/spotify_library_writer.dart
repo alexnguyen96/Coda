@@ -123,16 +123,7 @@ class _SpotifyLibraryWriter implements ServiceWriter {
   /// The address of a new playlist, which is on no list yet.
   Future<String> _make(String name) async {
     final made = await _client._write('/playlist/v2/playlist', {
-      'ops': [
-        {
-          'kind': 'UPDATE_LIST_ATTRIBUTES',
-          'updateListAttributes': {
-            'newAttributes': {
-              'values': {'name': name},
-            },
-          },
-        },
-      ],
+      'ops': [_named(name)],
     });
     final uri = made['uri'];
     if (uri is! String || !SpotifyLibraryClient._isPlaylist(uri)) {

@@ -88,6 +88,7 @@ import 'package:mornye/widgets/mornye_player_layout.dart';
 import 'package:mornye/widgets/player_lyrics_controls.dart';
 import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
 import 'package:mornye/widgets/player_lyrics_section.dart';
+import 'package:mornye/widgets/service_song_sheet.dart';
 import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/song_meaning_sheet.dart';
 import 'package:mornye/widgets/song_source_sheet.dart';
@@ -2352,6 +2353,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       case 'playlist':
         await addPlayerItemToPlaylist(this.context, ref, mediaItem);
         break;
+      case 'services':
+        await showPlayerItemServices(this.context, ref, mediaItem);
+        break;
       case 'artist':
         await _goToCurrentArtist(mediaItem);
         break;
@@ -2511,6 +2515,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       ],
       [
         _MoreRow('details', Icons.info_outline, l10n.nowPlayingDetails),
+        if (serviceSongOffered(ref))
+          _MoreRow(
+            'services',
+            Icons.library_add_outlined,
+            serviceSongLabel(context, ref),
+          ),
         _MoreRow('credits', Icons.groups_outlined, l10n.songCredits),
         if (extensionMenuOffered(
           ref,
@@ -2755,6 +2765,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             playbackGainLabel(l10n, 0),
       ),
       'details' ||
+      'services' ||
       'credits' ||
       'extensions' ||
       'meaning' => (MenuKind.asks, null),

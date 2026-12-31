@@ -17,6 +17,7 @@ import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/services/network_offline_saver.dart';
+import 'package:mornye/widgets/service_song_sheet.dart';
 import 'package:mornye/widgets/song_source_sheet.dart';
 
 /// Navigation for the title/artist, separate from playback and file actions.
@@ -278,6 +279,13 @@ class MornyePlayerActionsSheet extends ConsumerWidget {
                 'details',
                 context.l10n.nowPlayingDetails,
                 CupertinoIcons.info,
+              ),
+            if (serviceSongOffered(ref))
+              _action(
+                context,
+                'services',
+                serviceSongLabel(context, ref),
+                Icons.library_add_outlined,
               ),
             _action(
               context,

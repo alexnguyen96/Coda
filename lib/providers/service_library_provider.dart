@@ -9,8 +9,7 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/service_library_covers.dart';
 import 'package:mornye/providers/service_library_state.dart';
 import 'package:mornye/providers/service_library_sync.dart';
-import 'package:mornye/services/player_page/player_page.dart';
-import 'package:mornye/services/playlist_cover_art.dart';
+import 'package:mornye/providers/service_library_tools.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
 import 'package:mornye/services/service_library/service_client.dart';
@@ -26,53 +25,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 export 'package:mornye/providers/service_library_state.dart';
+export 'package:mornye/providers/service_library_tools.dart';
 
 final _log = AppLogger('ServiceLibrary');
 
 final serviceAccountStoreProvider = Provider<ServiceAccountStore>(
   (_) => const ServiceAccountStore(),
-);
-
-/// Makes the connection for one sign-in or one sync.
-final serviceHttpProvider = Provider<ServiceHttp Function()>(
-  (_) => ServiceHttp.new,
-);
-
-/// Draws the covers of playlists that have none at their service.
-final servicePlaylistCoverProvider = Provider<DrawPlaylistCover>(
-  (_) => drawPlaylistCover,
-);
-
-/// The page people sign in to YouTube Music on.
-final youTubeMusicSignInProvider = Provider<YouTubeMusicSignIn>(
-  (_) => YouTubeMusicSignIn(PlayerPage.instance),
-);
-
-/// The services an account can be linked at on this device.
-final offeredServicesProvider = Provider<List<LibraryService>>(
-  (ref) => [
-    for (final service in LibraryService.values)
-      if (service != LibraryService.youtubeMusic ||
-          ref.watch(youTubeMusicSignInProvider).offered)
-        service,
-  ],
-);
-
-/// Opens Spotify's sign-in page.
-final serviceBrowserProvider = Provider<Future<bool> Function(Uri page)>(
-  (_) =>
-      (page) => launchUrl(
-        page,
-        // Over the app on a phone, which has to stay awake for the answer.
-        mode: Platform.isIOS || Platform.isAndroid
-            ? LaunchMode.inAppBrowserView
-            : LaunchMode.externalApplication,
-      ),
-);
-
-/// Lets time pass between two looks at whether the person has said yes.
-final serviceWaitProvider = Provider<Future<void> Function(Duration time)>(
-  (_) => Future<void>.delayed,
 );
 
 /// What a person keeps at a music service.
@@ -117,6 +75,14 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
   /// Whether covers are being drawn, and whether to look once more then.
   bool _drawing = false;
   bool _drawAgain = false;
+
+  /// Playlists the person changed at the service since they were read.
+  final _changed = <String>{};
+  int _changes = 0;
+
+  /// So long after the last change they are read again, as one rarely comes
+  /// alone.
+  static const _changesTake = Duration(seconds: 3);
 
   ServiceAccountStore get _store => ref.read(serviceAccountStoreProvider);
 
@@ -725,6 +691,21 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     await retry();
   }
 
+  /// Brings what the person changed about playlist [id] at the service to the
+  /// Library soon.
+  Future<void> reread(String id) async {
+    _changed.add(id);
+    final last = ++_changes;
+    await ref.read(serviceWaitProvider)(_changesTake);
+    if (last != _changes) return;
+    await _sync;
+    if (!ref.mounted || _changed.isEmpty) return;
+    final changed = {..._changed};
+    _changed.clear();
+    state = state.copyWith(library: state.library.outdated(changed));
+    await retry();
+  }
+
   /// Copies [tracks] to a new private playlist at the service. Tells which
   /// of them it does not have.
   Future<List<Track>> copyPlaylist(String name, List<Track> tracks) =>
@@ -745,6 +726,7 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     await _loading;
     if (!ref.mounted) return;
     _turn++;
+    _changed.clear();
     _client?.close();
     await cancelSignIn();
     final library = state.library;

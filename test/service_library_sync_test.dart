@@ -17,6 +17,7 @@ import 'package:mornye/providers/service_library_sync.dart';
 import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -50,6 +51,9 @@ class _Service implements ServiceClient {
 
   @override
   ServiceWriter get writer => throw UnimplementedError();
+
+  @override
+  ServiceEditor get editor => throw UnimplementedError();
 
   /// Keeps the songs of a playlist back until it is completed.
   final gates = <String, Completer<void>>{};
@@ -195,6 +199,7 @@ void main() {
             ServiceAccountStore(directory: () async => folder),
           ),
           if (web != null) serviceHttpProvider.overrideWithValue(web),
+          serviceWaitProvider.overrideWithValue((_) async {}),
           servicePlaylistCoverProvider.overrideWithValue((name, art) async {
             if (!draws) return null;
             drawn.add((name, art));
@@ -225,6 +230,8 @@ void main() {
   tearDown(() async {
     container.dispose();
     await db.close();
+    // The account may still be putting away what it read last.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
     await folder.delete(recursive: true);
   });
 
@@ -429,6 +436,23 @@ void main() {
       await sync();
       expect(songs('one'), ['a']);
       expect(kept.unread, 0);
+    });
+
+    test('reads again what the person changed at the service', () async {
+      service
+        ..lists.addAll({
+          'one': ['a'],
+          'two': ['b'],
+        })
+        ..revisions.addAll({'one': '1', 'two': '1'});
+      await sync();
+      service
+        ..asked.clear()
+        ..lists['one'] = ['a', 'c'];
+      kept = kept.outdated({'one'});
+      await sync(again: true);
+      expect(service.asked, ['one']);
+      expect(songs('one'), ['a', 'c']);
     });
 
     test('goes on where it broke off, and reads all of it later', () async {
@@ -655,6 +679,7 @@ void main() {
     /// What Apple says of a second playlist, if there is one.
     Map<String, Object>? favourites;
     late Completer<void> gate;
+    final asked = <String>[];
 
     final app = [
       for (final part in [
@@ -679,6 +704,7 @@ void main() {
             return http.Response('"$app"', 200);
         }
         if (status != 200) return http.Response('', status);
+        asked.add(request.url.path);
         await gate.future;
         return switch (request.url.path) {
           '/v1/me/storefront' => json({
@@ -936,6 +962,15 @@ void main() {
         expect(state().library.playlists.single.shownCover, picture);
         expect(drawn, hasLength(1));
       });
+    });
+
+    test('follows changes made at the service, once for all', () async {
+      await account().useMediaUserToken(token);
+      await account().sync();
+      asked.clear();
+      await Future.wait([account().reread('p.1'), account().reread('p.1')]);
+      expect(asked.where((path) => path.endsWith('/p.1/tracks')), hasLength(1));
+      expect(names(), ['Road']);
     });
 
     test('a deleted playlist can be brought back', () async {

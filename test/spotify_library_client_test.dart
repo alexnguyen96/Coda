@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:mornye/models/service_library.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/service_client.dart';
+import 'package:mornye/services/service_library/service_editor.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
@@ -67,6 +68,9 @@ class _Spotify {
       };
     }),
   );
+
+  /// Whether a song asked about is saved.
+  bool heart = false;
 
   Iterable<String> get paths => log.map((request) => request.url.path);
 
@@ -143,6 +147,9 @@ class _Spotify {
     }
     if (path == '/collection/v2/paging') return _collection(request);
     if (path == '/collection/v2/write') return Uint8List(0);
+    if (path == '/collection/v2/contains') {
+      return _bytes((found) => found.bytes(1, [heart ? 1 : 0]));
+    }
     if (path == '/extended-metadata/v0/extended-metadata') {
       return answersMany ? _many(request) : http.Response('', 400);
     }
@@ -743,6 +750,71 @@ void main() {
       expect(albums.text(2), 'collection');
       expect(artists.text(2), 'artist');
       expect(artists.message(3).text(1), _uri('artist', 4));
+    });
+
+    test('changes single songs and playlists', () async {
+      final editor = client().editor;
+      for (final (heart, rating) in [
+        (true, SongRating.liked),
+        (false, SongRating.none),
+      ]) {
+        spotify.heart = heart;
+        final standing = await editor.standing(_uri('track', 1));
+        expect(standing.rating, rating);
+        expect(standing.places, isNull);
+      }
+      final asked = WireMessage.parse(spotify.log.last.bodyBytes);
+      expect(asked.text(1), 'ann b');
+      expect(asked.text(2), 'collection');
+      expect(asked.message(3).text(1), _uri('track', 1));
+
+      await editor.rate(_uri('track', 1), SongRating.none);
+      final gone = WireMessage.parse(spotify.log.last.bodyBytes).message(3);
+      expect(gone.text(1), _uri('track', 1));
+      expect(gone.flag(3), isTrue);
+      await editor.rate(_uri('track', 1), SongRating.liked);
+      final back = WireMessage.parse(spotify.log.last.bodyBytes).message(3);
+      expect(back.flag(3), isFalse);
+      expect(back.number(2), 1786645835);
+
+      Object? change() {
+        final body = jsonDecode(utf8.decode(spotify.log.last.bodyBytes));
+        return ((((body as Map)['deltas'] as List).single as Map)['ops']
+                as List)
+            .single;
+      }
+
+      await editor.takeOut('road', _uri('track', 1));
+      expect(spotify.paths.last, '/playlist/v2/playlist/road/changes');
+      expect(change(), {
+        'kind': 'REM',
+        'rem': {
+          'items': [
+            {'uri': _uri('track', 1)},
+          ],
+          'itemsAsKey': true,
+        },
+      });
+      await editor.renamePlaylist('road', 'Rain');
+      expect(change(), {
+        'kind': 'UPDATE_LIST_ATTRIBUTES',
+        'updateListAttributes': {
+          'newAttributes': {
+            'values': {'name': 'Rain'},
+          },
+        },
+      });
+      await editor.deletePlaylist('road');
+      expect(spotify.paths.last, '/playlist/v2/user/ann%20b/rootlist/changes');
+      expect(change(), {
+        'kind': 'REM',
+        'rem': {
+          'items': [
+            {'uri': 'spotify:playlist:road'},
+          ],
+          'itemsAsKey': true,
+        },
+      });
     });
 
     test('many go in several requests', () async {

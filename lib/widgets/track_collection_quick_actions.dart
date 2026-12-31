@@ -38,6 +38,7 @@ import 'package:mornye/widgets/hidden_song.dart';
 import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
+import 'package:mornye/widgets/service_song_sheet.dart';
 import 'package:mornye/widgets/song_action_sheet.dart';
 import 'package:mornye/widgets/song_credits_sheet.dart';
 import 'package:mornye/widgets/song_menu/song_menu_sheet.dart';
@@ -48,6 +49,7 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/song_station_action.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_collection_action_policy.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
@@ -315,6 +317,7 @@ List<List<ContextMenuAction>> trackOptionMenuGroups(
           },
         ),
         ...trackListQueueActions(root, ref, () async => [track]),
+        songStationMenuAction(context, ref, track),
       ],
     [
       if (qualityVariantAction == QualityVariantMenuAction.playLocal &&
@@ -415,6 +418,7 @@ List<List<ContextMenuAction>> trackOptionMenuGroups(
           await showAddTrackToPlaylistSheet(root, ref, track);
         },
       ),
+      ?serviceSongMenuAction(context, ref, track),
       hideSongMenuAction(context, ref, _hideable(track)),
       songCreditsMenuAction(context, creditedTrack(track)),
       ?extensionMenuAction(context, ref, extensionSubjectOf(track)),
@@ -550,11 +554,14 @@ class _TrackOptionsSheet extends ConsumerWidget {
     // Its file when it has one, else over the internet.
     final streams = ref.watch(songsStreamProvider);
     final queueActions = streams
-        ? trackListQueueActions(
-            Navigator.of(context, rootNavigator: true).context,
-            ref,
-            () async => [track],
-          )
+        ? [
+            ...trackListQueueActions(
+              Navigator.of(context, rootNavigator: true).context,
+              ref,
+              () async => [track],
+            ),
+            songStationMenuAction(context, ref, track),
+          ]
         : const <ContextMenuAction>[];
 
     if (context.isMornye) {
@@ -644,6 +651,12 @@ class _TrackOptionsSheet extends ConsumerWidget {
                 showAddTrackToPlaylistSheet(root, ref, track);
               },
             ),
+            if (serviceSongOffered(ref))
+              MornyeMenuAction(
+                icon: Icons.library_add_outlined,
+                label: serviceSongLabel(context, ref),
+                onPressed: () => _showServices(context),
+              ),
             MornyeMenuAction(
               icon: isInWishlist
                   ? CupertinoIcons.checkmark_circle
@@ -794,6 +807,13 @@ class _TrackOptionsSheet extends ConsumerWidget {
             showAddTrackToPlaylistSheet(rootContext, ref, track);
           },
         ),
+        if (serviceSongOffered(ref))
+          SettingsItem(
+            icon: Icons.library_add_outlined,
+            title: serviceSongLabel(context, ref),
+            showChevron: false,
+            onTap: () => _showServices(context),
+          ),
         SettingsItem(
           icon: hidden
               ? Icons.visibility_outlined
@@ -1046,6 +1066,12 @@ class _TrackOptionsSheet extends ConsumerWidget {
     final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.pop(context);
     unawaited(showSongCredits(root, creditedTrack(track)));
+  }
+
+  void _showServices(BuildContext context) {
+    final root = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    unawaited(showServiceSong(root, track));
   }
 
   void _showExtensions(BuildContext context) {

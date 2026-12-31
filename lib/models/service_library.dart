@@ -29,6 +29,13 @@ enum LibraryService {
   String songId(String id) =>
       this == youtubeMusic || id.startsWith('$scheme:') ? id : '$scheme:$id';
 
+  /// Whether songs can be disliked there, and not only liked.
+  bool get dislikes => this != spotify;
+
+  /// Whether it lets Coda rename and delete playlists and take songs out of
+  /// them. Apple only lets it add.
+  bool get editsPlaylists => this != appleMusic;
+
   /// The id of the Library's own playlist that follows playlist [id]. Always
   /// the same one, so a sync that broke off never makes a second.
   String localPlaylistId(String id) => 'pl_${name}_$id';
@@ -328,6 +335,16 @@ class ServiceLibrary {
       playlists.where((row) => row.link == PlaylistLink.unread).length;
 
   bool get isEmpty => playlists.isEmpty && albums.isEmpty && artists.isEmpty;
+
+  /// The same, as if [playlists] had not been read for a long time.
+  ServiceLibrary outdated(Set<String> playlists) => copyWith(
+    playlists: [
+      for (final row in this.playlists)
+        playlists.contains(row.id)
+            ? row.copyWith(readAt: DateTime(0), revision: () => null)
+            : row,
+    ],
+  );
 
   ServiceLibrary copyWith({
     DateTime? startedAt,
