@@ -9,7 +9,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/services/app_state_database.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/service_library/spotify_song_lookup.dart';
+import 'package:mornye/services/wanted_song.dart';
 import 'package:mornye/services/spotify_connect/connect_channel.dart';
 import 'package:mornye/services/spotify_connect/connect_neighbours.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
@@ -167,7 +167,7 @@ void main() {
           );
       output = CastOutput(
         transport: platform,
-        connect: connect,
+        speakers: [connect],
         nativePicker: false,
       );
       runtime = MusicPlayerRuntime(

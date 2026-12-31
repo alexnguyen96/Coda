@@ -44,6 +44,11 @@ final extensionsFollowingPlaybackProvider = Provider<List<Extension>>(
   (ref) => _having(ref, (extension) => extension.followsPlayback),
 );
 
+/// The extensions that bring the web player of a service.
+final extensionsWithWebPlayersProvider = Provider<List<Extension>>(
+  (ref) => _having(ref, (extension) => extension.hasWebPlayer),
+);
+
 /// A place of the app an extension is asked about. [about] is JSON with what
 /// the place shows: a search, or a song.
 typedef BlocksRequest = ({

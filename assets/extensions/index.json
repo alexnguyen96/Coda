@@ -3,9 +3,9 @@
     {
       "id": "youtube-music",
       "name": "YouTube Music",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "file": "youtube-music.mornye-ext",
-      "sha256": "69f6f5d8be2e8f72ac4e98f613ecb9c6cb123a823d21ee4e4e4129c76832f42b"
+      "sha256": "d101fa89552e372a34a8100fbb88eaf8819a5ee65c0e7c1bb99fec0dcd710f32"
     },
     {
       "id": "soundcloud",

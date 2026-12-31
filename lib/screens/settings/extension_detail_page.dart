@@ -192,6 +192,11 @@ class _InstalledExtensionPageState
         icon: Icons.login,
         title: context.l10n.extensionSignsInOnWebsites,
         enabled: extension.signsInOnWebsites,
+      ),
+      _CapabilityItem(
+        icon: Icons.web_asset,
+        title: context.l10n.extensionWebPlayer,
+        enabled: extension.hasWebPlayer,
         showDivider: false,
       ),
     ];

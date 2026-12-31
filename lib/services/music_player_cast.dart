@@ -98,7 +98,7 @@ class _MusicCast {
     _appliedDevice = device;
     if (handler._player case final CastPlaybackDeck deck) {
       deck.upcoming = () => [
-        for (final media in handler._prefetch._next(SpotifyConnect.songsAhead))
+        for (final media in handler._prefetch._next(SongSpeakers.songsAhead))
           handler._toMediaItem(media),
       ];
     }

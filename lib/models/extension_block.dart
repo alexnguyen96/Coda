@@ -31,6 +31,9 @@ extension ExtensionAdditions on Extension {
   /// May open a website to sign in on (`onSignIn`).
   bool get signsInOnWebsites => capabilities['webSignIn'] == true;
 
+  /// Knows how to operate the web player of its service (`getWebPlayer`).
+  bool get hasWebPlayer => capabilities['webPlayer'] == true;
+
   /// Whether it adds something to [surface] (`getBlocks`).
   bool addsTo(ExtensionSurface surface) => switch (capabilities['surfaces']) {
     final List<dynamic> surfaces => surfaces.contains(surface.name),

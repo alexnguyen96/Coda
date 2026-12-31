@@ -3,6 +3,7 @@ import 'package:mornye/services/player_page/page_rules.dart';
 /// Keeps advertisements out of Spotify's web player. One that comes all the
 /// same is silent, see `SpotifyConnect`.
 const spotifyPageRules = PageRules(
+  account: 'spotify',
   blocked: [
     ...advertHosts,
     'adeventtracker.spotify.com',

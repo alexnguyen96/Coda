@@ -66,6 +66,12 @@ class PackageExtensionsTest(unittest.TestCase):
             self.assertEqual(archive.read("index.js").decode("utf-8"), 'a();\nb();\nc("\u00e9");\nd();\n')
             self.assertEqual(json.loads(archive.read("manifest.json"))["version"], "1.2.0")
 
+    def test_a_file_can_be_put_in_as_text(self):
+        self.add("example", {"index.js": "//#text PAGE page/a.js\nuse(PAGE);\n", "page/a.js": 'say("\u00e9\\n");\n'})
+        code, whole, _ = self.run_main("--print", "example")
+        self.assertEqual(code, 0)
+        self.assertEqual(whole, 'const PAGE = "say(\\"\\u00e9\\\\n\\");\\n";\nuse(PAGE);\n')
+
     def test_index_names_every_package_with_its_checksum(self):
         self.add("second", version="0.3.0")
         self.add("first")
@@ -124,6 +130,8 @@ class PackageExtensionsTest(unittest.TestCase):
             "missing include": {"index.js": "//#include src/none.js\n"},
             "include outside": {"index.js": "//#include ../../secret.js\n"},
             "included twice": {"index.js": "//#include src/b.js\n//#include src/b.js\n", "src/b.js": "b();\n"},
+            "missing text": {"index.js": "//#text PAGE src/none.js\n"},
+            "text without a name": {"index.js": "//#text src/b.js\n", "src/b.js": "b();\n"},
             "misspelled include": {"index.js": "// #include src/b.js\n", "src/b.js": "b();\n"},
             "other name": {"manifest.json": '{"name": "other", "version": "1.0.0"}'},
             "no version": {"manifest.json": '{"name": "example"}'},

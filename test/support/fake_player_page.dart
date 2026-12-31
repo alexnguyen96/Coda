@@ -12,7 +12,7 @@ class FakePlayerPage implements PlayerPage {
   /// Answers a script, and hears that a page was opened.
   String? Function(String script)? answer;
   void Function(Uri address)? opened;
-  PageRules rules = const PageRules();
+  PageRules rules = const PageRules(account: '');
 
   @override
   bool offered = true;
@@ -27,7 +27,7 @@ class FakePlayerPage implements PlayerPage {
       _news.add((event: event, about: about));
 
   @override
-  Future<void> open(Uri address, {PageRules rules = const PageRules()}) async {
+  Future<void> open(Uri address, {required PageRules rules}) async {
     this.rules = rules;
     done.add('open ${address.host}');
     opened?.call(address);
@@ -43,10 +43,11 @@ class FakePlayerPage implements PlayerPage {
   Future<String?> run(String script) async => answer?.call(script);
 
   @override
-  Future<bool> hasCookie(Uri site, String name) async => cookies.contains(name);
+  Future<bool> hasCookie(String account, Uri site, String name) async =>
+      cookies.contains(name);
 
   @override
-  Future<void> forget() async {
+  Future<void> forget(String account, List<Uri> sites) async {
     cookies.clear();
     done.add('forget');
   }

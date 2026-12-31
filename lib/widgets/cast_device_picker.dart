@@ -8,10 +8,9 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/player_page_sign_in_screen.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/player_page/player_page.dart';
-import 'package:mornye/services/spotify_connect/connect_here.dart';
+import 'package:mornye/services/player_page/player_visit.dart';
+import 'package:mornye/services/player_page/web_player_speakers.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
-import 'package:mornye/services/spotify_connect/spotify_page_rules.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -185,20 +184,12 @@ class _CastDeviceListState extends State<CastDeviceList>
     return coded ? (code: text, password: null) : (code: null, password: text);
   }
 
-  /// Shows the player of this phone for a sign-in of its own.
-  Future<bool> _signInHere() async =>
+  /// Shows the page of a player on this phone, for what it wants first.
+  Future<bool> _show(PlayerVisit visit) async =>
       await Navigator.of(context, rootNavigator: true).push<bool>(
         MaterialPageRoute(
           fullscreenDialog: true,
-          builder: (context) => PlayerPageSignInScreen(
-            address: ConnectHere.signIn,
-            rules: spotifyPageRules,
-            about: context.l10n.audioOutputConnectSignIn,
-            signedIn: () => PlayerPage.instance.hasCookie(
-              ConnectHere.player,
-              ConnectHere.pass,
-            ),
-          ),
+          builder: (_) => PlayerPageSignInScreen(visit: visit),
         ),
       ) ??
       false;
@@ -234,11 +225,11 @@ class _CastDeviceListState extends State<CastDeviceList>
       if (!mounted) return;
       final l10n = context.l10n;
       final message = error is PlatformException ? error.message ?? '' : '';
-      if (message.contains(SpotifyConnect.signIn)) {
-        final signedIn = await _signInHere();
+      if (error case PlatformException(details: final PlayerVisit visit)) {
+        final done = await _show(visit);
         if (!mounted) return;
         setState(() => _connecting = null);
-        return signedIn ? _connect(device) : null;
+        return done ? _connect(device) : null;
       }
       final again = code != null || password != null;
       setState(() => _connecting = null);
@@ -266,6 +257,8 @@ class _CastDeviceListState extends State<CastDeviceList>
             l10n.audioOutputConnectStrange,
           _ when message.contains(SpotifyConnect.refused) =>
             l10n.audioOutputConnectRefused(device.name),
+          _ when message.contains(WebPlayerSpeakers.unreachable) =>
+            l10n.webPlayerUnreachable,
           _ when message.contains('AIRPLAY_BUSY') =>
             l10n.audioOutputAirplayBusy(device.name),
           _ => l10n.audioOutputCastConnectFailed(device.name),
@@ -286,6 +279,7 @@ class _CastDeviceListState extends State<CastDeviceList>
   static IconData _icon(CastDevice device, bool connected) =>
       switch (device.kind) {
         _ when device.id == SpotifyConnect.here => Icons.smartphone,
+        CastKind.page => Icons.smartphone,
         CastKind.airplay ||
         CastKind.dlna ||
         CastKind.bluos ||

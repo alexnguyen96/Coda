@@ -12,6 +12,8 @@ import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/player_page/player_page.dart';
+import 'package:mornye/services/player_page/web_player_speakers.dart';
+import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -28,6 +30,7 @@ class _FakeSender implements CastTransport {
 
   /// Why the next `connect` fails.
   String? refusal;
+  Object? details;
 
   @override
   Future<Object?> invoke(
@@ -41,7 +44,11 @@ class _FakeSender implements CastTransport {
       case 'connect':
         if (refusal case final message?) {
           refusal = null;
-          throw PlatformException(code: 'SPOTIFY_CONNECT', message: message);
+          throw PlatformException(
+            code: 'SPOTIFY_CONNECT',
+            message: message,
+            details: details,
+          );
         }
         final id = arguments!['deviceId']! as String;
         sent.add({
@@ -169,6 +176,11 @@ void main() {
     await open(tester, mornye: false);
     sender
       ..refusal = SpotifyConnect.signIn
+      ..details = ConnectHere(
+        name: 'This phone',
+        about: '',
+        asks: 'Sign in',
+      ).visit
       ..devices([
         {
           'id': SpotifyConnect.here,
@@ -189,6 +201,28 @@ void main() {
     expect(output.deviceId, SpotifyConnect.here);
     expect(find.text('Open'), findsOneWidget);
     expect(find.text('This phone'), findsNothing);
+  });
+
+  testWidgets('the player of a service names it', (tester) async {
+    await open(tester, mornye: false);
+    sender.devices([
+      {
+        'id': 'page:example-a',
+        'name': 'This phone',
+        'model': "Example's own player",
+        'kind': 'page',
+      },
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.smartphone), findsOneWidget);
+    expect(find.text("Example's own player"), findsOneWidget);
+    sender.refusal = WebPlayerSpeakers.unreachable;
+    await tester.tap(find.text('This phone'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('did not answer'), findsOneWidget);
+    await tester.tap(find.text('This phone'));
+    await tester.pumpAndSettle();
+    expect(output.kind, CastKind.page);
   });
 
   for (final mornye in [false, true]) {

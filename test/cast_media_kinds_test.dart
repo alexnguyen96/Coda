@@ -7,8 +7,8 @@ import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/service_library/spotify_song_lookup.dart';
-import 'package:mornye/services/spotify_connect/spotify_connect.dart';
+import 'package:mornye/services/song_speakers.dart';
+import 'package:mornye/services/wanted_song.dart';
 
 /// A receiver that is given the names of songs.
 class _ByName implements CastTransport {
@@ -26,7 +26,7 @@ class _ByName implements CastTransport {
     if (missing) {
       throw PlatformException(
         code: 'CAST_UNAVAILABLE',
-        message: SpotifyConnect.notFound,
+        message: SongSpeakers.notFound,
       );
     }
     loads.add(arguments!);

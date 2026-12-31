@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_library_client.dart';
-import 'package:mornye/services/service_library/spotify_song_lookup.dart';
+import 'package:mornye/services/song_speakers.dart';
+import 'package:mornye/services/speaker_volume.dart';
 import 'package:mornye/services/spotify_connect/connect_channel.dart';
 import 'package:mornye/services/spotify_connect/connect_cluster.dart';
 import 'package:mornye/services/spotify_connect/connect_here.dart';
 import 'package:mornye/services/spotify_connect/connect_neighbours.dart';
-import 'package:mornye/services/spotify_connect/speaker_volume.dart';
+import 'package:mornye/services/wanted_song.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('SpotifyConnect');
@@ -49,9 +50,7 @@ enum _Song {
 /// Plays the queue on a speaker, a television or another device that plays
 /// Spotify by itself. It gets the songs by name, with the next ones, so that
 /// it goes from one to the other without a gap; this app follows along.
-///
-/// Answers like the platform's sender for receivers, see `CastTransport`.
-class SpotifyConnect {
+class SpotifyConnect implements SongSpeakers {
   SpotifyConnect({
     ConnectChannel Function(ConnectTalk talk)? channel,
     ConnectNeighbours? neighbours,
@@ -71,7 +70,6 @@ class SpotifyConnect {
   static const here = '${_prefix}here';
 
   /// Why a song or a speaker was no good, in the message of the error.
-  static const notFound = 'SPOTIFY_SONG_NOT_FOUND';
   static const refused = 'SPOTIFY_CONNECT_REFUSED';
   static const unreachable = 'SPOTIFY_CONNECT_UNREACHABLE';
   static const grouped = 'SPOTIFY_CONNECT_GROUPED';
@@ -81,9 +79,6 @@ class SpotifyConnect {
 
   /// It was signed in, and yet no device of the linked account.
   static const strange = 'SPOTIFY_PLAYER_STRANGE';
-
-  /// How many of the next songs a speaker is given.
-  static const songsAhead = 20;
 
   /// How long the start of a song waits for the names of the next ones.
   static const _aheadWithin = Duration(milliseconds: 1500);
@@ -139,16 +134,19 @@ class SpotifyConnect {
     now: _now,
   );
 
-  /// Session snapshots and lists of devices, as a receiver's come.
+  @override
+  String get speakerKind => kind;
+
+  @override
   Stream<Map<Object?, Object?>> get events => _events.stream;
 
   /// Whether an account is linked that has speakers to offer.
+  @override
   bool get offered => _account != null;
+
+  @override
   bool get connected => _speaker != null;
   bool get _playsOnHere => _speaker != null && _speaker == _hereId;
-
-  static bool owns(Object? deviceId) =>
-      deviceId is String && deviceId.startsWith(_prefix);
 
   /// Takes the speakers of [account] from now on; none for null.
   void use(ConnectAccount? account) {
@@ -171,6 +169,7 @@ class SpotifyConnect {
     if (_looking) unawaited(_look());
   }
 
+  @override
   Future<Object?> invoke(String method, Map<String, Object?> given) async {
     switch (method) {
       case 'discover':
@@ -243,8 +242,11 @@ class SpotifyConnect {
     });
   }
 
-  Never _fail(String message) =>
-      throw PlatformException(code: 'SPOTIFY_CONNECT', message: message);
+  Never _fail(String message, {Object? details}) => throw PlatformException(
+    code: 'SPOTIFY_CONNECT',
+    message: message,
+    details: details,
+  );
 
   Future<void> _connect(String deviceId) async {
     final channel = _channel;
@@ -314,7 +316,7 @@ class SpotifyConnect {
   /// Opens the player of this phone and waits until it is among the devices.
   Future<ConnectSpeaker> _startHere(ConnectChannel channel) async {
     final phone = _account?.here ?? _fail(unreachable);
-    if (!await phone.signedIn) _fail(signIn);
+    if (!await phone.signedIn) _fail(signIn, details: phone.visit);
     await channel.refresh();
     final others = {for (final speaker in channel.last.speakers) speaker.id};
     var failed = false;
@@ -329,7 +331,8 @@ class SpotifyConnect {
             ? speaker.id.startsWith(own!)
             : !others.contains(speaker.id) &&
                   ConnectHere.isPlayer(speaker.name),
-        tries: 30,
+        // The output gives up after 45 seconds.
+        tries: 22,
         stop: () async {
           own ??= await phone.device;
           return failed;
@@ -441,7 +444,7 @@ class SpotifyConnect {
       _fail(_reason(error));
     }
     if (token != _token) return;
-    if (uri == null) _fail(notFound);
+    if (uri == null) _fail(SongSpeakers.notFound);
     _ahead = _findAhead(account, next, token);
     final song = _playsHere ? _channel!.last.song : null;
     final wanted = _uris.indexOf(uri), there = _placeOf(song);

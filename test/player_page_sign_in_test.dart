@@ -5,6 +5,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/player_page_sign_in_screen.dart';
 import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/services/player_page/player_page.dart';
+import 'package:mornye/services/player_page/player_visit.dart';
 
 import 'support/fake_player_page.dart';
 
@@ -12,7 +13,7 @@ void main() {
   late FakePlayerPage page;
   bool? result;
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(WidgetTester tester, {bool skips = false}) async {
     page = FakePlayerPage();
     result = null;
     await tester.pumpWidget(
@@ -24,9 +25,13 @@ void main() {
             onPressed: () async => result = await Navigator.of(context).push(
               MaterialPageRoute<bool>(
                 builder: (_) => PlayerPageSignInScreen(
-                  address: Uri.https('accounts.example.invalid', '/login'),
-                  about: 'Sign in here',
-                  signedIn: () async => page.cookies.isNotEmpty,
+                  visit: PlayerVisit(
+                    address: Uri.https('accounts.example.invalid', '/login'),
+                    rules: const PageRules(account: 'example'),
+                    about: 'Sign in here',
+                    done: () async => page.cookies.isNotEmpty,
+                    skip: skips ? () => page.done.add('skip') : null,
+                  ),
                   page: page,
                   view: const Text('The page'),
                 ),
@@ -68,6 +73,23 @@ void main() {
     expect(page.done.last, 'close');
   });
 
+  testWidgets('a page can be done without going anywhere', (tester) async {
+    await show(tester);
+    expect(find.text('As a Guest'), findsNothing);
+    page.cookies.add('pass');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+  });
+
+  testWidgets('a sign-in that is no must can be skipped', (tester) async {
+    await show(tester, skips: true);
+    await tester.tap(find.text('As a Guest'));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+    expect(page.done, ['open accounts.example.invalid', 'skip']);
+  });
+
   testWidgets('a page that did not load can be tried again', (tester) async {
     await show(tester);
     page.tell(PageEvent.failed, 'no network');
@@ -96,19 +118,24 @@ void main() {
 
     await page.open(
       Uri.https('play.example.invalid', '/'),
-      rules: const PageRules(blocked: ['ads.example.invalid'], script: '1'),
+      rules: const PageRules(
+        account: 'example',
+        blocked: ['ads.example.invalid'],
+        script: '1',
+      ),
     );
     await page.mute(true);
     final site = Uri.https('play.example.invalid');
-    expect(await page.hasCookie(site, 'pass'), isTrue);
+    expect(await page.hasCookie('example', site, 'pass'), isTrue);
     expect(await page.run('1'), isNull);
     expect(calls, [
-      'open {address: https://play.example.invalid/, '
+      'open {address: https://play.example.invalid/, account: example, '
           'blocked: [ads.example.invalid], script: 1, sites: []}',
       // Not every web view can be silenced; the page does it then.
       'mute true',
       'run ${hushCall(true)}',
-      'hasCookie {site: https://play.example.invalid, name: pass}',
+      'hasCookie {account: example, site: https://play.example.invalid, '
+          'name: pass}',
       'run 1',
     ]);
 

@@ -7,7 +7,9 @@ import 'package:mornye/services/cast_access_store.dart';
 import 'package:mornye/services/cast_bonjour.dart';
 import 'package:mornye/services/cast_feed.dart';
 import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/spotify_connect/connect_transport.dart';
+import 'package:mornye/services/player_page/web_player_speakers.dart';
+import 'package:mornye/services/song_speakers.dart';
+import 'package:mornye/services/speaker_transport.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
@@ -26,6 +28,9 @@ enum CastKind {
   /// A speaker of the linked account, which fetches the songs itself.
   spotify(SpotifyConnect.kind, 'Spotify Connect'),
 
+  /// The web player of a service on this phone, which says itself whose.
+  page(WebPlayerSpeakers.kind, null),
+
   /// A kind this build does not know; listed without a protocol name.
   other(null, null);
 
@@ -37,11 +42,11 @@ enum CastKind {
   final String? label;
 
   /// Whether a receiver gets songs by name in place of a file or a stream.
-  bool get playsByName => this == spotify;
+  bool get playsByName => this == spotify || this == page;
 
   /// The kinds the app's text names, in this order. The only list to edit
   /// when the sender gains or drops a protocol. On iOS the system's own
-  /// picker has AirPlay. [spotify] is only there with an account.
+  /// picker has AirPlay. Those that play by name are not always there.
   static List<CastKind> get named => [
     cast,
     if (defaultTargetPlatform != TargetPlatform.iOS) airplay,
@@ -156,24 +161,26 @@ class CastOutput extends ChangeNotifier {
     BluosBonjour? bonjour,
     Future<void> Function(Map<Object?, Object?> wish) feed = feedCast,
     CastAccessStore access = const CastAccessStore(),
-    SpotifyConnect? connect,
+    List<SongSpeakers> speakers = const [],
   }) : _transport = _with(
-         connect,
+         speakers,
          transport ??
              MethodChannelCastTransport(channel: channel, eventStream: events),
        ),
-       _connect = connect,
+       _speakers = speakers,
        _nativePicker = nativePicker,
        _bonjour = bonjour,
        _access = access,
        _feed = feed;
 
-  static CastTransport _with(SpotifyConnect? connect, CastTransport platform) =>
-      connect == null ? platform : ConnectTransport(platform, connect);
+  static CastTransport _with(
+    List<SongSpeakers> speakers,
+    CastTransport platform,
+  ) => speakers.isEmpty ? platform : SpeakerTransport(platform, speakers);
 
   static final instance = CastOutput(
     transport: isDesktopPlatform ? const DesktopCastTransport() : null,
-    connect: SpotifyConnect.instance,
+    speakers: [WebPlayerSpeakers.instance, SpotifyConnect.instance],
     bonjour: Platform.isIOS ? BluosBonjour() : null,
   );
 
@@ -184,7 +191,7 @@ class CastOutput extends ChangeNotifier {
       _nativePicker ?? defaultTargetPlatform == TargetPlatform.android;
   final bool? _nativePicker;
   final CastTransport _transport;
-  final SpotifyConnect? _connect;
+  final List<SongSpeakers> _speakers;
   final BluosBonjour? _bonjour;
 
   /// The kinds the app's text names while the ones [kinds] are listed, every
@@ -192,7 +199,11 @@ class CastOutput extends ChangeNotifier {
   List<CastKind> namedAmong(Set<CastKind>? kinds) => [
     for (final kind in [
       ...CastKind.named,
-      if (_connect?.offered ?? false) CastKind.spotify,
+      for (final speakers in _speakers)
+        if (speakers.offered)
+          if (CastKind.parse(speakers.speakerKind) case final kind
+              when kind.label != null)
+            kind,
     ])
       if (kinds == null || kinds.contains(kind)) kind,
   ];
@@ -219,6 +230,9 @@ class CastOutput extends ChangeNotifier {
 
   /// Whether the receiver reports its volume; some only step it.
   bool get hasVolume => _status['volume'] is num;
+
+  /// The service the receiver plays from by itself, else the protocol.
+  String? get serviceName => _status['service'] as String? ?? kind.label;
 
   /// The protocol of the connected session.
   CastKind get kind => CastKind.parse(_status['kind']);
@@ -315,7 +329,8 @@ class CastOutput extends ChangeNotifier {
           for (final kind in CastKind.values)
             if (kinds.contains(kind) &&
                 kind.wireName != null &&
-                (kind != CastKind.spotify || _connect != null))
+                (!kind.playsByName ||
+                    _speakers.any((s) => s.speakerKind == kind.wireName)))
               kind.wireName,
         ],
     });

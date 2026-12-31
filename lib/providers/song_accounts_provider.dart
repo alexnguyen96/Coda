@@ -59,6 +59,7 @@ final spotifyConnectProvider = Provider<SpotifyConnect>((ref) {
     return ConnectHere(
       name: l10n.audioOutputThisPhone,
       about: l10n.audioOutputConnectHere,
+      asks: l10n.audioOutputConnectSignIn,
     );
   }
 

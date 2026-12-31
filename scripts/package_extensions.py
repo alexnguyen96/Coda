@@ -3,8 +3,10 @@
 
 The sources under extensions/ are split into small files. An extension's
 index.js names them in lines such as `//#include src/api.js`, relative to its
-directory, and this puts them together. The result is one .mornye-ext file per
-extension and an index.json that lists them for the app:
+directory, and this puts them together. `//#text PAGE src/page.js` puts a file
+in as the text PAGE instead, for a script that runs somewhere else. The result
+is one .mornye-ext file per extension and an index.json that lists them for the
+app:
 
     {"extensions": [{"id": ..., "name": ..., "version": ..., "file": ..., "sha256": ...}]}
 
@@ -27,7 +29,7 @@ SUFFIX = ".mornye-ext"
 INDEX = "index.json"
 # Names, one per line, in the order the app asks them. The others follow.
 ORDER = "order.txt"
-INCLUDE = re.compile(r"//#include\s+(\S+)\s*")
+INCLUDE = re.compile(r"//#(?:include|text\s+([A-Z][A-Z0-9_]*))\s+(\S+)\s*")
 # What the app accepts as an extension's name.
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9._-]*")
 # The first moment a ZIP archive can state.
@@ -49,17 +51,22 @@ def script(directory: Path) -> str:
     for number, line in enumerate(entry.read_text(encoding="utf-8").splitlines(), 1):
         match = INCLUDE.fullmatch(line)
         if match is None:
-            if "#include" in line:
+            if "#include" in line or "//#text" in line:
                 raise PackageError(f"{entry}:{number}: unreadable include")
             lines.append(line)
             continue
-        path = (directory / match.group(1)).resolve()
+        constant, name = match.groups()
+        path = (directory / name).resolve()
         if root not in path.parents or path.suffix != ".js" or not path.is_file():
-            raise PackageError(f"{entry}:{number}: no such source: {match.group(1)}")
+            raise PackageError(f"{entry}:{number}: no such source: {name}")
         if path in used:
-            raise PackageError(f"{entry}:{number}: included twice: {match.group(1)}")
+            raise PackageError(f"{entry}:{number}: included twice: {name}")
         used.add(path)
-        lines.extend(path.read_text(encoding="utf-8").splitlines())
+        content = path.read_text(encoding="utf-8")
+        if constant:
+            lines.append(f"const {constant} = {json.dumps(content)};")
+        else:
+            lines.extend(content.splitlines())
     return "\n".join(lines) + "\n"
 
 

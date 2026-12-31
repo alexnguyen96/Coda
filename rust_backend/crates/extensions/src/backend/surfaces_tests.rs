@@ -17,7 +17,9 @@ const METHODS: &str = "
     onPlaybackEvent(event){note(event.type);},
     getPage(){return {title:'Page',html:'<p>'+(storage.get('told')||'')+'</p>'};},
     onPageMessage(message){storage.set('told',message.name);return {hello:message.name};},
-    onSignIn(result){storage.set('told',result.url);return {message:'In'};}";
+    onSignIn(result){storage.set('told',result.url);return {message:'In'};},
+    getWebPlayer(){return {address:'https://play.example.com/',script:'operate()'};},
+    findWebPlayerSong(track){return track.name==='Known'?{id:'7'}:null;}";
 
 fn fixture(capabilities: Value) -> Fixture {
     Fixture::new(&[(ID, json!({ "capabilities": capabilities }), METHODS)])
@@ -63,6 +65,8 @@ fn only_what_the_manifest_names_is_asked() {
         ("page", json!([])),
         ("message", json!(["x"])),
         ("signIn", json!([{}])),
+        ("player", json!([])),
+        ("playerSong", json!([{}])),
         ("download", json!([])),
     ] {
         assert!(ask(&offered, hook, arguments).is_err(), "{hook}");
@@ -104,6 +108,23 @@ fn a_finished_sign_in_reaches_the_extension() {
 }
 
 #[test]
+fn a_web_player_comes_with_the_script_that_operates_it() {
+    let fixture = fixture(json!({"webPlayer":true}));
+    assert_eq!(
+        ask(&fixture, "player", json!([])).unwrap(),
+        json!({"address":"https://play.example.com/","script":"operate()"})
+    );
+    assert_eq!(
+        ask(&fixture, "playerSong", json!([{"name":"Known"}])).unwrap(),
+        json!({"id":"7"})
+    );
+    assert_eq!(
+        ask(&fixture, "playerSong", json!([{"name":"Other"}])).unwrap(),
+        Value::Null
+    );
+}
+
+#[test]
 fn leaving_a_page_stops_what_it_asked() {
     use mornye_core::cancellation::{CancellationDomain, CancellationRegistry};
     let fixture = fixture(json!({"surfaces":["home"]}));
@@ -120,4 +141,43 @@ fn leaving_a_page_stops_what_it_asked() {
             .unwrap_err();
         assert!(error.contains("cancelled"), "{error}");
     });
+}
+
+#[test]
+fn the_included_extensions_hand_over_their_web_players() {
+    let packages = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../assets/extensions")
+        .read_dir()
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|kind| kind == "mornye-ext"));
+    let directory = tempfile::tempdir().unwrap();
+    let backend = Backend::new(
+        &directory.path().join("sources"),
+        &directory.path().join("data"),
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "99.0.0",
+        crate::RuntimeLimits::default(),
+    )
+    .unwrap();
+    let mut players = 0;
+    for package in packages {
+        backend.manager.install(&package).unwrap();
+        let id = package.file_stem().unwrap().to_str().unwrap();
+        backend.set_enabled(id, true).unwrap();
+        let manifest = backend.manager.download_manifest(id).unwrap();
+        if !manifest.has_capability("webPlayer") {
+            continue;
+        }
+        players += 1;
+        let raw = backend
+            .ask_extension_surface_json(id, "player", "[]", None)
+            .unwrap();
+        let player: Value = serde_json::from_str(&raw).unwrap();
+        let text = |name: &str| player[name].as_str().unwrap().to_owned();
+        assert!(text("address").starts_with("https://"), "{id}");
+        assert!(text("sign_in").starts_with("https://"), "{id}");
+        assert!(text("script").contains("window.codaPlayer = {"), "{id}");
+    }
+    assert!(players > 0);
 }

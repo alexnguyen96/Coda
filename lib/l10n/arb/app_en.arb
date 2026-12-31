@@ -19036,7 +19036,42 @@
   },
   "audioOutputThisPhone": "This phone",
   "@audioOutputThisPhone": {
-    "description": "A row in the list of speakers: the phone itself, playing with Spotify's own player"
+    "description": "A row in the list of speakers: the phone itself, playing with a service's own player"
+  },
+  "webPlayerOwn": "{service}'s own player",
+  "@webPlayerOwn": {
+    "description": "What a This phone row in the list of speakers plays with: the web player of a music service, which runs unseen in the app",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "webPlayerSignIn": "Sign in to {service}, or play as a guest. Its own player then runs unseen in the app, and the {service} extension operates it. The app blocks its ads and silences the rest, which the terms of {service} may not allow.",
+  "@webPlayerSignIn": {
+    "description": "Above the website of a music service, shown for the person to sign in before the service's own player plays on this phone",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "webPlayerAsGuest": "As a Guest",
+  "@webPlayerAsGuest": {
+    "description": "Button beside the sign-in on a music service's website: plays there without an account"
+  },
+  "webPlayerUnreachable": "The player of the service did not answer. Check the connection and choose it again.",
+  "@webPlayerUnreachable": {
+    "description": "Shown when the web player of a music service did not load or stopped answering"
+  },
+  "webPlayerWantsSignIn": "{service} wants a sign-in before it plays this. Choose This phone in the list of speakers again.",
+  "@webPlayerWantsSignIn": {
+    "description": "Shown when the web player of a music service plays a song only to people who are signed in; This phone is audioOutputThisPhone, and choosing it opens the sign-in",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
   },
   "audioOutputConnectHere": "Spotify's own player",
   "@audioOutputConnectHere": {
@@ -22361,6 +22396,10 @@
   "extensionSignsInOnWebsites": "Signs In on Websites",
   "@extensionSignsInOnWebsites": {
     "description": "Capability of an extension: it can open a website to sign in on"
+  },
+  "extensionWebPlayer": "Operates the Service's Own Player",
+  "@extensionWebPlayer": {
+    "description": "Capability of an extension: it can play songs with the web player of its music service, which the app runs unseen"
   },
   "extensionBlocksFrom": "From {name}",
   "@extensionBlocksFrom": {

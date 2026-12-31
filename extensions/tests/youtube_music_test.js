@@ -483,3 +483,16 @@ test("lyrics have line times when there are any and plain words otherwise", () =
   handlers.next = () => ({tabs: []});
   assert.throws(() => open(handlers).extension.fetchLyrics("Glass Harbor", "Nova Lane", "", 215), /no lyrics found/);
 });
+
+test("the site's own player gets the songs by their ids", () => {
+  const app = open({search: () => SONGS});
+  const player = plain(app.extension.getWebPlayer());
+  assert.strictEqual(player.address, "https://music.youtube.com/");
+  assert.ok(player.sign_in.startsWith("https://accounts.google.com/"));
+  assert.ok(player.script.includes("window.codaPlayer"));
+  assert.deepStrictEqual(plain(app.extension.findWebPlayerSong({name: "x", id: "song0000007", provider_id: ID})), {id: "song0000007"});
+  assert.strictEqual(app.requests.length, 0);
+  const wanted = {name: "Glass Harbor", artists: "Nova Lane", duration_ms: 214000};
+  assert.deepStrictEqual(plain(app.extension.findWebPlayerSong(wanted)), {id: "song0000001"});
+  assert.strictEqual(app.extension.findWebPlayerSong({name: "Other Song", artists: "Nova Lane"}), null);
+});

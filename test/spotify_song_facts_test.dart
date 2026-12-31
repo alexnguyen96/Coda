@@ -10,6 +10,7 @@ import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/spotify_song_lookup.dart';
 import 'package:mornye/services/service_library/wire_message.dart';
 import 'package:mornye/services/song_credits.dart';
+import 'package:mornye/services/wanted_song.dart';
 import 'package:mornye/utils/request_pace.dart';
 import 'package:mornye/utils/stream_source.dart';
 

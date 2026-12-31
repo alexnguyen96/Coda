@@ -2,17 +2,25 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:mornye/services/player_page/player_page.dart';
+import 'package:mornye/services/player_page/player_visit.dart';
 import 'package:mornye/services/spotify_connect/spotify_page_rules.dart';
 
 /// Makes this phone one of the devices that play Spotify: Spotify's own web
 /// player, which the app keeps out of sight.
 class ConnectHere {
-  ConnectHere({required this.name, required this.about, PlayerPage? page})
-    : _page = page ?? PlayerPage.instance;
+  ConnectHere({
+    required this.name,
+    required this.about,
+    this.asks = '',
+    PlayerPage? page,
+  }) : _page = page ?? PlayerPage.instance;
 
   /// What the phone is called among the devices, and what it plays with.
   final String name;
   final String about;
+
+  /// Said above its sign-in.
+  final String asks;
 
   final PlayerPage _page;
 
@@ -43,7 +51,16 @@ class ConnectHere {
   Stream<void> get failed =>
       _page.news.where((news) => news.event == PageEvent.failed);
 
-  Future<bool> get signedIn => _page.hasCookie(player, pass);
+  Future<bool> get signedIn =>
+      _page.hasCookie(spotifyPageRules.account, player, pass);
+
+  /// Shows the player for a sign-in of its own.
+  PlayerVisit get visit => PlayerVisit(
+    address: signIn,
+    rules: spotifyPageRules,
+    about: asks,
+    done: () => signedIn,
+  );
 
   /// The device the player has signed on as, as far as the page shows it.
   Future<String?> get device async {
@@ -77,7 +94,7 @@ class ConnectHere {
   Future<void> forget() async {
     if (!offered) return;
     try {
-      await _page.forget();
+      await _page.forget(spotifyPageRules.account, [player, signIn]);
     } on PlatformException {
       // The phone has no web view.
     }

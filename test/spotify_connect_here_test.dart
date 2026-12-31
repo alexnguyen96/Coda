@@ -5,7 +5,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/player_page/player_page.dart';
-import 'package:mornye/services/service_library/spotify_song_lookup.dart';
+import 'package:mornye/services/wanted_song.dart';
 import 'package:mornye/services/spotify_connect/connect_channel.dart';
 import 'package:mornye/services/spotify_connect/connect_cluster.dart';
 import 'package:mornye/services/spotify_connect/connect_here.dart';

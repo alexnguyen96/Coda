@@ -13,6 +13,8 @@
 //#include src/home.js
 //#include src/stream.js
 //#include src/clips.js
+//#text PLAYER_PAGE page/player.js
+//#include src/web_player.js
 //#include src/lyrics.js
 //#include src/links.js
 
@@ -27,6 +29,8 @@ registerExtension({
   getArtist,
   getRelatedTracks,
   getMusicVideo,
+  getWebPlayer,
+  findWebPlayerSong,
   getHomeFeed,
   handleUrl,
   fetchLyrics,

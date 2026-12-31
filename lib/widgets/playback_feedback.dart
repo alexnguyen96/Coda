@@ -10,6 +10,7 @@ import 'package:mornye/services/music_playback_deck.dart'
     show UsbDsdUnavailable;
 import 'package:mornye/services/music_player_runtime.dart'
     show SkippedPart, StreamFailure, UnplayableSong;
+import 'package:mornye/services/player_page/web_player_speakers.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/settings_group.dart' show materialPhoneLayout;
@@ -23,6 +24,12 @@ String _playbackErrorText(BuildContext context, String message) {
     return l10n.audioOutputConnectRefused(
       CastOutput.instance.deviceName ?? l10n.audioOutputCastOther,
     );
+  }
+  if (message.contains(WebPlayerSpeakers.signIn)) {
+    return l10n.webPlayerWantsSignIn(CastOutput.instance.serviceName ?? '');
+  }
+  if (message.contains(WebPlayerSpeakers.unreachable)) {
+    return l10n.webPlayerUnreachable;
   }
   if (!materialPhoneLayout(context)) {
     return l10n.snackbarCannotOpenFile(context.friendlyError(message));

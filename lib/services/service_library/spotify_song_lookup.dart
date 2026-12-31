@@ -1,34 +1,8 @@
-import 'package:audio_service/audio_service.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/services/service_library/spotify_songs.dart';
+import 'package:mornye/services/wanted_song.dart';
 import 'package:mornye/utils/stream_source.dart';
-
-/// A song wherever it plays from, by what everyone calls it.
-typedef WantedSong = ({
-  String title,
-  String artist,
-  String isrc,
-
-  /// Zero while it is not known.
-  int seconds,
-
-  /// Where it plays from, which may name the song at Spotify.
-  String source,
-});
-
-/// What everyone calls the song of the player's [item].
-WantedSong wantedSongOf(MediaItem item) {
-  final tags = item.extras?['displayMetadata'];
-  final isrc = tags is Map ? tags['isrc'] : null;
-  return (
-    title: item.title,
-    artist: item.artist ?? '',
-    isrc: isrc?.toString().trim() ?? '',
-    seconds: item.duration?.inSeconds ?? 0,
-    source: item.extras?['source']?.toString() ?? item.id,
-  );
-}
 
 /// Knows which song at Spotify a song of the player is, for what Spotify
 /// tells about songs.

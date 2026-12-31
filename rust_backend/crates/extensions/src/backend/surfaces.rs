@@ -1,6 +1,6 @@
 //! What an extension adds to the app beside songs: blocks on the app's own
-//! pages, a page of its own, and word of what is playing. The answers are
-//! data, which the app checks and draws.
+//! pages, a page of its own, the web player of its service, and word of what
+//! is playing. The answers are data, which the app checks and draws.
 
 use super::Backend;
 use crate::manager::ManagerError;
@@ -17,7 +17,7 @@ struct Hook {
     max_bytes: usize,
 }
 
-const HOOKS: [Hook; 6] = [
+const HOOKS: [Hook; 8] = [
     Hook {
         name: "blocks",
         method: "getBlocks",
@@ -54,6 +54,18 @@ const HOOKS: [Hook; 6] = [
         timeout_ms: 20_000,
         max_bytes: 256 * 1024,
     },
+    Hook {
+        name: "player",
+        method: "getWebPlayer",
+        timeout_ms: 15_000,
+        max_bytes: 512 * 1024,
+    },
+    Hook {
+        name: "playerSong",
+        method: "findWebPlayerSong",
+        timeout_ms: 20_000,
+        max_bytes: 64 * 1024,
+    },
 ];
 
 /// Why `manifest` may not be asked, if it may not.
@@ -75,6 +87,7 @@ fn refusal(manifest: &ExtensionManifest, hook: &str, arguments: &[Value]) -> Opt
             manifest.has_capability("webSignIn"),
             "does not sign in on websites",
         ),
+        "player" | "playerSong" => (manifest.has_capability("webPlayer"), "has no web player"),
         _ => (manifest.has_capability("page"), "has no page"),
     };
     (!offered).then(|| format!("extension '{}' {what}", manifest.name))

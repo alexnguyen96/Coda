@@ -30,7 +30,7 @@ import 'package:mornye/services/app_icon_service.dart' show AppIconService;
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_library_browser.dart';
-import 'package:mornye/services/spotify_connect/spotify_connect.dart';
+import 'package:mornye/services/song_speakers.dart';
 import 'package:mornye/services/sqlite_helpers.dart' show normalizeLookupText;
 import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/song_stream.dart';

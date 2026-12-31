@@ -4,10 +4,14 @@ import 'package:flutter/foundation.dart';
 @immutable
 class PageRules {
   const PageRules({
+    required this.account,
     this.blocked = const [],
     this.script = '',
     this.sites = const [],
   });
+
+  /// Whose sign-in the page has. Each service has its own.
+  final String account;
 
   /// What the page may not load: a host with all below it, such as
   /// `example.com`, or a part of one, such as `example.com/ads/`.

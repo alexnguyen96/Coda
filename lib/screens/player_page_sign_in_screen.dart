@@ -4,28 +4,21 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/services/player_page/page_rules.dart';
 import 'package:mornye/services/player_page/player_page.dart';
+import 'package:mornye/services/player_page/player_visit.dart';
 import 'package:mornye/theme/app_tokens.dart';
 
 /// Shows the web player of a service for the listener to sign in on. Ends
-/// with true once [signedIn] says so.
+/// with true once the [visit] says so, or was skipped.
 class PlayerPageSignInScreen extends StatefulWidget {
   const PlayerPageSignInScreen({
     super.key,
-    required this.address,
-    required this.about,
-    required this.signedIn,
-    this.rules = const PageRules(),
+    required this.visit,
     this.page,
     this.view,
   });
 
-  /// Where the service takes a sign-in.
-  final Uri address;
-  final String about;
-  final Future<bool> Function() signedIn;
-  final PageRules rules;
+  final PlayerVisit visit;
   final PlayerPage? page;
 
   /// Takes the place of the native view in a test.
@@ -38,18 +31,25 @@ class PlayerPageSignInScreen extends StatefulWidget {
 class _PlayerPageSignInScreenState extends State<PlayerPageSignInScreen> {
   late final PlayerPage _page = widget.page ?? PlayerPage.instance;
   late final StreamSubscription<PageNews> _news;
-  late String _host = widget.address.host;
+  late final Timer _watch;
+  late String _host = widget.visit.address.host;
   bool _failed = false, _done = false;
 
   @override
   void initState() {
     super.initState();
     _news = _page.news.listen(_onNews);
+    // A page can finish without going anywhere.
+    _watch = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => unawaited(_look()),
+    );
     unawaited(_open());
   }
 
   @override
   void dispose() {
+    _watch.cancel();
     unawaited(_news.cancel());
     // Nothing plays from it yet.
     if (!_done) unawaited(_page.close().catchError((Object _) {}));
@@ -59,7 +59,7 @@ class _PlayerPageSignInScreenState extends State<PlayerPageSignInScreen> {
   Future<void> _open() async {
     setState(() => _failed = false);
     try {
-      await _page.open(widget.address, rules: widget.rules);
+      await _page.open(widget.visit.address, rules: widget.visit.rules);
     } on PlatformException {
       if (mounted) setState(() => _failed = true);
     }
@@ -79,8 +79,12 @@ class _PlayerPageSignInScreenState extends State<PlayerPageSignInScreen> {
   }
 
   Future<void> _look() async {
-    final done = await widget.signedIn();
-    if (!done || _done || !mounted) return;
+    final done = await widget.visit.done();
+    if (done) _leave();
+  }
+
+  void _leave() {
+    if (_done || !mounted) return;
     _done = true;
     Navigator.of(context).pop(true);
   }
@@ -100,6 +104,16 @@ class _PlayerPageSignInScreenState extends State<PlayerPageSignInScreen> {
           icon: const Icon(Icons.close),
         ),
         title: Text(_host, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (widget.visit.skip case final skip?)
+            TextButton(
+              onPressed: () {
+                skip();
+                _leave();
+              },
+              child: Text(l10n.webPlayerAsGuest),
+            ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -111,7 +125,7 @@ class _PlayerPageSignInScreenState extends State<PlayerPageSignInScreen> {
                 vertical: tokens.gapSm,
               ),
               child: Text(
-                widget.about,
+                widget.visit.about,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),

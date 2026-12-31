@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:mornye/utils/logger.dart';
 
-final _log = AppLogger('SpotifyConnect');
+final _log = AppLogger('SpeakerVolume');
 
 /// How loud a speaker is, and its silence during advertisements.
 class SpeakerVolume {

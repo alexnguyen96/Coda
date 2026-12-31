@@ -336,7 +336,8 @@
             ["new_file_uri","s","newFileUri"],["error","s"],["bit_depth","i","bitDepth"],["sample_rate","i","sampleRate"]], ["success"])
     };
     // Data the app reads itself. It stays the JSON the extension makes of it.
-    const plain = new setType(["getHomeFeed", "getBlocks", "onBlockTap", "onPlaybackEvent", "getPage", "onPageMessage", "onSignIn"]);
+    const plain = new setType(["getHomeFeed", "getBlocks", "onBlockTap", "onPlaybackEvent", "getPage", "onPageMessage", "onSignIn",
+        "getWebPlayer", "findWebPlayerSong"]);
     const isPlain = method => apply(setHas, plain, [method]);
     function invoke(method, args) {
         const extension = globalThis.extension;

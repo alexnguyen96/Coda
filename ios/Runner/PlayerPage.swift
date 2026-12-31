@@ -13,6 +13,9 @@ final class PlayerPagePlugin: NSObject, FlutterPlatformViewFactory {
     private let window: () -> UIWindow?
     private var page: PlayerPage?
 
+    /// Whose sign-in the open page has.
+    private var account = ""
+
     /// The view that shows the page now.
     private weak var frame: PageFrame?
 
@@ -33,6 +36,7 @@ final class PlayerPagePlugin: NSObject, FlutterPlatformViewFactory {
                 result(FlutterError(code: "failed", message: "Not an address", details: nil))
                 return
             }
+            account = given["account"] as? String ?? ""
             open(
                 address,
                 blocked: given["blocked"] as? [String] ?? [],
@@ -59,11 +63,17 @@ final class PlayerPagePlugin: NSObject, FlutterPlatformViewFactory {
                 result(hasCookie(cookies, name: given["name"] ?? "", host: host))
             }
         case "forget":
-            close()
-            WKWebsiteDataStore.default().removeData(
-                ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
-                modifiedSince: .distantPast
-            ) { result(nil) }
+            let given = call.arguments as? [String: Any] ?? [:]
+            let hosts = given["sites"] as? [String] ?? []
+            // All pages keep what they know in one place, by website.
+            let store = WKWebsiteDataStore.default(), types = WKWebsiteDataStore.allWebsiteDataTypes()
+            if given["account"] as? String == account { close() }
+            store.fetchDataRecords(ofTypes: types) { records in
+                let known = records.filter { record in
+                    hosts.contains { $0 == record.displayName || $0.hasSuffix(".\(record.displayName)") }
+                }
+                store.removeData(ofTypes: types, for: known) { result(nil) }
+            }
         default:
             result(FlutterMethodNotImplemented)
         }

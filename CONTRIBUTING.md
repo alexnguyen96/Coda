@@ -474,7 +474,8 @@ in `handleDownloadByStrategy`; iOS in `CoreBackend.swift`.
 - Contracts of single features are in `docs/`:
   [concerts](docs/artist_concerts.md),
   [streaming](docs/extension_streaming.md),
-  [music videos](docs/extension_music_videos.md) and
+  [music videos](docs/extension_music_videos.md),
+  [the web player of a service](docs/extension_web_player.md) and
   [pages, menus and playback events](docs/extension_surfaces.md).
 - Tests: `rust_backend/crates/extensions/src/runtime/tests.rs`,
   `rust_backend/crates/extensions/src/manager/tests.rs`,

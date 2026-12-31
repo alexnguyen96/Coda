@@ -66,9 +66,10 @@ class PlayerPage {
   }
 
   /// Loads [address] by [rules], in the page that is open or in a new one.
-  Future<void> open(Uri address, {PageRules rules = const PageRules()}) =>
+  Future<void> open(Uri address, {required PageRules rules}) =>
       _channel.invokeMethod<void>('open', {
         'address': '$address',
+        'account': rules.account,
         'blocked': rules.blocked,
         'script': rules.script,
         'sites': rules.sites,
@@ -87,15 +88,20 @@ class PlayerPage {
   Future<String?> run(String script) =>
       _channel.invokeMethod<String>('run', script);
 
-  /// Whether the page has a cookie called [name] for [site], by which a site
-  /// knows who is signed in.
-  Future<bool> hasCookie(Uri site, String name) async =>
+  /// Whether a page of [account] has a cookie called [name] for [site], by
+  /// which a site knows who is signed in.
+  Future<bool> hasCookie(String account, Uri site, String name) async =>
       await _channel.invokeMethod<bool>('hasCookie', {
+        'account': account,
         'site': '$site',
         'name': name,
       }) ??
       false;
 
-  /// Closes the page and forgets who was signed in on it.
-  Future<void> forget() => _channel.invokeMethod<void>('forget');
+  /// Closes a page of [account] and forgets who was signed in on its [sites].
+  Future<void> forget(String account, List<Uri> sites) =>
+      _channel.invokeMethod<void>('forget', {
+        'account': account,
+        'sites': [for (final site in sites) site.host],
+      });
 }

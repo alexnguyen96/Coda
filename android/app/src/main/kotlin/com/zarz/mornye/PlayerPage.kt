@@ -77,6 +77,7 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 "open" -> {
                     open(
                         call.argument<String>("address")!!,
+                        call.argument<String>("account").orEmpty(),
                         call.argument<List<String>>("blocked").orEmpty(),
                         call.argument<String>("script").orEmpty(),
                         call.argument<List<String>>("sites").orEmpty(),
@@ -94,13 +95,17 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     if (page == null) result.error("closed", "No page is open", null)
                     else page.run(call.arguments as String, result::success)
                 }
-                "hasCookie" -> result.success(
-                    hasCookie(cookies().getCookie(call.argument<String>("site")), call.argument<String>("name")!!),
-                )
+                "hasCookie" -> {
+                    val cookies = cookies(call.argument<String>("account").orEmpty())
+                    result.success(
+                        hasCookie(cookies.getCookie(call.argument<String>("site")), call.argument<String>("name")!!),
+                    )
+                }
                 "forget" -> {
-                    close()
-                    cookies().removeAllCookies(null)
-                    (profile()?.webStorage ?: WebStorage.getInstance()).deleteAllData()
+                    val account = call.argument<String>("account").orEmpty()
+                    if (page?.account == account) close()
+                    cookies(account).removeAllCookies(null)
+                    (profile(account)?.webStorage ?: WebStorage.getInstance()).deleteAllData()
                     result.success(null)
                 }
                 else -> result.notImplemented()
@@ -110,8 +115,16 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    private fun open(address: String, blocked: List<String>, script: String, sites: List<String>) {
-        val page = page ?: PlayerPage(context, ::tell).also {
+    private fun open(
+        address: String,
+        account: String,
+        blocked: List<String>,
+        script: String,
+        sites: List<String>,
+    ) {
+        // A page keeps the account it began with.
+        if (page?.account != account) close()
+        val page = page ?: PlayerPage(context, account, ::tell).also {
             page = it
             ContextCompat.registerReceiver(
                 context,
@@ -162,21 +175,27 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         const val CHANNEL = "com.zarz.mornye/player_page"
         const val VIEW_TYPE = "$CHANNEL/view"
 
-        /** The page keeps its sign-in apart from what extensions open, which is forgotten each time. */
-        private const val PROFILE = "player_page"
-
-        internal fun profile(): Profile? =
+        /**
+         * Keeps the sign-in of an [account] apart from the others, and from what extensions open, which is
+         * forgotten each time. An older web view has one for all.
+         */
+        internal fun profile(account: String): Profile? =
             if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-                ProfileStore.getInstance().getOrCreateProfile(PROFILE)
+                ProfileStore.getInstance().getOrCreateProfile("player_page_$account")
             } else {
                 null
             }
 
-        private fun cookies(): CookieManager = profile()?.cookieManager ?: CookieManager.getInstance()
+        private fun cookies(account: String): CookieManager =
+            profile(account)?.cookieManager ?: CookieManager.getInstance()
     }
 }
 
-private class PlayerPage(private val context: Context, private val tell: (String, String?) -> Unit) {
+private class PlayerPage(
+    private val context: Context,
+    val account: String,
+    private val tell: (String, String?) -> Unit,
+) {
     /** A web view keeps its context, and needs the one of the view it is in to show a menu. */
     private val around = MutableContextWrapper(context)
     private val web = WebView(around)
@@ -188,7 +207,7 @@ private class PlayerPage(private val context: Context, private val tell: (String
     private var scripted: ScriptHandler? = null
 
     init {
-        PlayerPagePlugin.profile()?.let { WebViewCompat.setProfile(web, it.name) }
+        PlayerPagePlugin.profile(account)?.let { WebViewCompat.setProfile(web, it.name) }
         prepare()
         hide()
     }

@@ -5,8 +5,8 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/service_library/spotify_song_lookup.dart';
-import 'package:mornye/services/spotify_connect/spotify_connect.dart';
+import 'package:mornye/services/song_speakers.dart';
+import 'package:mornye/services/wanted_song.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('CastPlaybackDeck');
@@ -94,12 +94,14 @@ class CastPlaybackDeck implements PlaybackDeck {
     if (event['failed'] == true || event['error'] != null) {
       _ready = false;
       _setState(PlaybackDeckState.paused);
-      _states.addError(
-        CastSongRefused(
+      _states.addError(switch (event['reason']) {
+        // It is not about the song, so the next one would fare no better.
+        final String reason => PlatformException(code: 'CAST', message: reason),
+        _ => CastSongRefused(
           _format,
           StateError('The cast device could not play this audio file'),
         ),
-      );
+      });
       return;
     }
     _position = Duration(
@@ -228,7 +230,7 @@ class CastPlaybackDeck implements PlaybackDeck {
   /// Names the song to a receiver that has its own way to it.
   Future<void> _loadByName(int token, MediaKind kind, MediaItem? item) async {
     if (item == null || !kind.isSong) throw CastUnsupportedMedia(kind);
-    _format = output.kind.label ?? '';
+    _format = output.serviceName ?? '';
     try {
       await output.command('load', {
         'token': token,
@@ -241,7 +243,7 @@ class CastPlaybackDeck implements PlaybackDeck {
         ],
       }, CastOutput.loadTimeout);
     } on PlatformException catch (error) {
-      if (error.message != SpotifyConnect.notFound) rethrow;
+      if (error.message != SongSpeakers.notFound) rethrow;
       throw CastSongRefused(_format, error);
     }
     if (token != _token || _state == PlaybackDeckState.disposed) return;

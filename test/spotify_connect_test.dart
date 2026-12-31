@@ -6,7 +6,8 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mornye/services/service_library/service_client.dart';
-import 'package:mornye/services/service_library/spotify_song_lookup.dart';
+import 'package:mornye/services/song_speakers.dart';
+import 'package:mornye/services/wanted_song.dart';
 import 'package:mornye/services/spotify_connect/connect_channel.dart';
 import 'package:mornye/services/spotify_connect/connect_neighbours.dart';
 import 'package:mornye/services/spotify_connect/spotify_connect.dart';
@@ -325,7 +326,7 @@ void main() {
       isA<PlatformException>().having(
         (e) => e.message,
         'message',
-        SpotifyConnect.notFound,
+        SongSpeakers.notFound,
       ),
     );
 
