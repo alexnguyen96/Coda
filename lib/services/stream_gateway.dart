@@ -63,6 +63,12 @@ abstract interface class SongStreamGateway implements StreamGateway {
   /// What the song at [address] plays from; null when it runs no more.
   SongStream? songAt(String address);
 
+  /// The file that has all of the song at [address]; null until there is one.
+  String? fileAt(String address);
+
+  /// Whether all of [song] is on its way to a file, ahead of its turn.
+  bool arriving(PlayableMedia song);
+
   /// An engine could not play the song at [address]: opening it again looks
   /// for another one.
   void reject(String address);

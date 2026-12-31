@@ -35,7 +35,15 @@ class _AnalysisBackend extends Fake implements RustFfiBackend {
     expect(method, 'runNativeDataJob');
     final args = arguments as Map<Object?, Object?>;
     final result = switch (args['operation']) {
-      'automix' => {'bpm': 120, 'phase': 0, 'confidence': 1, 'first_sound': 0},
+      'automix' => {
+        'bpm': 120,
+        'phase': 0,
+        'confidence': 1,
+        'first_sound': 0,
+        'last_sound': 24,
+        'bar': 4,
+        'downbeat': 0.5,
+      },
       'audio_features' => {
         'version': SongFeatures.version,
         'features': List.filled(SongFeatures.length, 1),
@@ -81,8 +89,8 @@ void main() {
       final result = await features.analyze(source.path);
       expect(result.features, hasLength(SongFeatures.length));
       expect(decoder.windows, [
-        ('3.123456', '11025'),
-        ('3.123456', '11025'),
+        ('3.123456', '22050'),
+        ('3.123456', '22050'),
         ('30.000', '22050'),
         ('90.000', '22050'),
       ]);

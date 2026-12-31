@@ -83,6 +83,95 @@ void main() {
     );
   });
 
+  group('songs whose bars are known', () {
+    const minutes = Duration(minutes: 3);
+    // A window from 2:36, at 120 beats a minute; its bars begin at 1.1 s.
+    AutoMixBeatGrid outro({int bar = 4, double lastSound = 0}) =>
+        AutoMixBeatGrid(
+          bpm: 120,
+          phase: 0.1,
+          confidence: 0.9,
+          firstSound: 0,
+          lastSound: lastSound,
+          bar: bar,
+          downbeat: 1.1,
+        );
+    AutoMixBeatGrid intro({double bpm = 120, int bar = 4}) => AutoMixBeatGrid(
+      bpm: bpm,
+      phase: 0.2,
+      confidence: 0.9,
+      firstSound: 0.15,
+      bar: bar,
+      downbeat: 0.2 + 60 / bpm,
+    );
+    AutoMixPlan plan(
+      AutoMixBeatGrid outro,
+      AutoMixBeatGrid intro, {
+      AutoMixOptions options = const AutoMixOptions(),
+    }) => AutoMixPlan.create(
+      outgoingDuration: minutes,
+      incomingDuration: minutes,
+      outro: outro,
+      intro: intro,
+      outroOffset: 156,
+      options: options,
+    )!;
+    double seconds(Duration time) => time.inMicroseconds / 1e6;
+
+    test('mix over whole bars that begin together', () {
+      final mix = plan(outro(), intro());
+      expect(mix.barMatched, isTrue);
+      expect(seconds(mix.duration), 8);
+      // The next song keeps the beat before its first bar.
+      expect(seconds(mix.incomingStart), closeTo(0.2, 1e-5));
+      final bar = seconds(mix.start) + 0.5;
+      expect((bar - 157.1) % 2, anyOf(closeTo(0, 1e-5), closeTo(2, 1e-5)));
+      expect(seconds(mix.start + mix.duration), inInclusiveRange(178, 180));
+    });
+
+    test('one that counts twice as fast fits as well', () {
+      final mix = plan(outro(), intro(bpm: 62));
+      expect(mix.rate, closeTo(120 / 124, 1e-6));
+      expect(mix.barMatched, isTrue);
+      final lead = 60 / 62 / mix.rate;
+      final bar = (seconds(mix.start) + lead - 157.1) % 2;
+      expect(bar, anyOf(closeTo(0, 1e-4), closeTo(2, 1e-4)));
+    });
+
+    test('three beats do not go with four', () {
+      final mix = plan(outro(), intro(bar: 3));
+      expect(mix.beatMatched, isTrue);
+      expect(mix.barMatched, isFalse);
+      expect(plan(outro(bar: 0), intro()).barMatched, isFalse);
+    });
+
+    test('a length of the person stays', () {
+      final mix = plan(
+        outro(),
+        intro(),
+        options: const AutoMixOptions(durationSeconds: 12),
+      );
+      expect(seconds(mix.duration), 12);
+      expect(mix.barMatched, isTrue);
+    });
+
+    test('silence at the end is not mixed', () {
+      final mix = plan(outro(lastSound: 18), intro());
+      expect(seconds(mix.start + mix.duration), inInclusiveRange(172, 174));
+      // What is quiet for longer may be music.
+      final quiet = plan(outro(lastSound: 6), intro());
+      expect(seconds(quiet.start + quiet.duration), greaterThan(178));
+      final fade = AutoMixPlan.create(
+        outgoingDuration: minutes,
+        incomingDuration: minutes,
+        outro: outro(lastSound: 18),
+        outroOffset: 156,
+      )!;
+      expect(fade.beatMatched, isFalse);
+      expect(seconds(fade.start + fade.duration), 174);
+    });
+  });
+
   test('crossfade diagnostics distinguish each fallback condition', () {
     expect(
       plan(120, 160).fallbackReason,

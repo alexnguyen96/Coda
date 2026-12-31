@@ -22,6 +22,7 @@ claxon.workspace = true
 symphonia-codec-alac.workspace = true
 symphonia-core.workspace = true
 md-5.workspace = true
+ndarray.workspace = true
 roxmltree.workspace = true
 tempfile.workspace = true
 

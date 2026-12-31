@@ -105,10 +105,13 @@ fn execute(
             Ok(json!({"colors": colors}))
         }
         "automix" => {
-            let grid = mornye_core::native_audio_analysis::analyze_automix_pcm_file(
-                string(request, "path")?,
-                check,
-            )?;
+            use mornye_core::native_beat_grid::{MixedEnd, analyze_song_grid_file};
+            let end = match string(request, "end")? {
+                "start" => MixedEnd::Start,
+                "end" => MixedEnd::End,
+                other => return Err(format!("Unknown end of a song: {other}")),
+            };
+            let grid = analyze_song_grid_file(string(request, "path")?, end, check)?;
             serde_json::to_value(grid).map_err(|error| error.to_string())
         }
         "audio_features" => {

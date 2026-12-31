@@ -45,13 +45,6 @@ pub struct AutoMixBeatGrid {
     pub first_sound: f64,
 }
 
-pub fn analyze_automix_pcm_file(
-    path: &str,
-    check: &dyn Fn() -> Result<(), String>,
-) -> Result<AutoMixBeatGrid, String> {
-    analyze_automix_pcm(&read_bounded(path, MAX_PCM_BYTES, check)?, check)
-}
-
 /// Arithmetic order, thresholds and tie handling match analyzeAutoMixPcm.
 pub fn analyze_automix_pcm(
     pcm: &[u8],

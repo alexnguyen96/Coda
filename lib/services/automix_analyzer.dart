@@ -14,6 +14,9 @@ import 'package:mornye/utils/logger.dart';
 /// raw PCM is deleted immediately and is never added to the user's library.
 class AutoMixAnalyzer {
   static const windowSeconds = 24.0;
+
+  /// What the network that hears the beats was made for.
+  static const _sampleRate = 22050;
   final _log = AppLogger('AutoMixAnalyzer');
   final _cache = <String, AutoMixBeatGrid>{};
   final _jobs = AudioAnalysisJobs<bool>(
@@ -88,6 +91,9 @@ class AutoMixAnalyzer {
         phase: phase,
         confidence: candidate.confidence,
         firstSound: first.firstSound,
+        lastSound: first.lastSound,
+        bar: candidate.bar,
+        downbeat: candidate.downbeat + nearby - offset,
         confirmed: true,
       );
     }
@@ -118,7 +124,7 @@ class AutoMixAnalyzer {
         output.path,
         offset: offset.toStringAsFixed(6),
         seconds: windowSeconds,
-        sampleRate: 11025,
+        sampleRate: _sampleRate,
       );
       if (generation != _generation) return null;
       if (!success) {
@@ -130,7 +136,7 @@ class AutoMixAnalyzer {
         _log.w('AutoMix beat analysis unavailable: decoded window is missing');
         return null;
       }
-      if (window.size > 11025 * 2 * 25) {
+      if (window.size > _sampleRate * 2 * 25) {
         _log.w(
           'AutoMix beat analysis unavailable: decoded window exceeds limit',
         );
@@ -141,6 +147,8 @@ class AutoMixAnalyzer {
         final result = await _nativeRequests.run('automix-${work.path}', {
           'operation': 'automix',
           'path': output.path,
+          // The start of a song is mixed in, the end of one out.
+          'end': offset > 0 ? 'end' : 'start',
         });
         double field(String key) {
           final value = (result[key] as num).toDouble();
@@ -153,9 +161,12 @@ class AutoMixAnalyzer {
           phase: field('phase'),
           confidence: field('confidence'),
           firstSound: field('first_sound'),
+          lastSound: field('last_sound'),
+          bar: (result['bar'] as num).toInt(),
+          downbeat: field('downbeat'),
         );
       } on MissingPluginException {
-        grid = await compute(analyzeAutoMixPcm, await output.readAsBytes());
+        grid = await compute(analyzeAutoMixWindow, await output.readAsBytes());
       }
       if (generation != _generation) return null;
       _cache[key] = grid;

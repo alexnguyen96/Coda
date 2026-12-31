@@ -219,6 +219,12 @@ void main() {
           'Symphonia',
         ], await rootBundle.loadString('assets/licenses/spotify_songs.txt'));
         yield LicenseEntryWithLineBreaks(const [
+          'Beat This!',
+          'ndarray',
+          'matrixmultiply',
+          'rawpointer',
+        ], await rootBundle.loadString('assets/licenses/beat_this.txt'));
+        yield LicenseEntryWithLineBreaks(const [
           'ListenBrainz icon',
           'Simple Icons',
         ], await rootBundle.loadString('assets/licenses/logos.txt'));

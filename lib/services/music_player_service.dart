@@ -72,6 +72,7 @@ import 'package:mornye/services/autoplay_personalization.dart';
 import 'package:mornye/services/autoplay_history.dart';
 import 'package:mornye/services/autoplay_signal.dart';
 import 'package:mornye/services/automix_analyzer.dart';
+import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/automix_effect_renderer.dart';
 import 'package:mornye/services/automix_status.dart';
@@ -102,6 +103,7 @@ export 'playback_session_restore.dart';
 export 'song_tempo_store.dart' show SongTempo;
 
 part 'music_player_automix.dart';
+part 'music_player_automix_alignment.dart';
 part 'music_player_autoplay.dart';
 part 'music_player_covers.dart';
 part 'music_player_cast.dart';

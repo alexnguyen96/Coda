@@ -5,8 +5,10 @@ enum AutoMixEffect { auto, crossfade, muffled, echo, pitch, custom }
 /// One analysis window is trusted from a confidence of 0.55. Below that a
 /// second window of the song must repeat its tempo and beats; the levels
 /// differ in how uncertain that second window may be and in how far the
-/// incoming song's tempo may move. Measured over 64 songs in every order,
-/// [standard] mixed 0.8% of the pairs, [more] 3.7% and [most] 6.2%.
+/// incoming song's tempo may move. Measured over 64 songs in every order with
+/// the plain measure of a pulse, [standard] mixed 0.8% of the pairs, [more]
+/// 3.7% and [most] 6.2%. The network that hears beats is sure of most songs,
+/// so there it is the tempo that decides.
 enum AutoMixMatching {
   standard(confirmedConfidence: 0.55, maxTempoChange: 0.08),
   more(confirmedConfidence: 0.4, maxTempoChange: 0.1),

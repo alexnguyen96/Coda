@@ -23,11 +23,17 @@ AutoMixBeatGrid grid(
   double confidence, {
   double bpm = 120,
   double phase = 0.17,
+  double lastSound = 0,
+  int bar = 0,
+  double downbeat = 0,
 }) => AutoMixBeatGrid(
   bpm: bpm,
   phase: phase,
   confidence: confidence,
   firstSound: 0.1,
+  lastSound: lastSound,
+  bar: bar,
+  downbeat: downbeat,
 );
 
 void main() {
@@ -44,6 +50,21 @@ void main() {
       analyzer.dispose();
     },
   );
+
+  test('the bars of nearby evidence come along', () async {
+    final analyzer = WindowAnalyzer()
+      ..windows.addAll({
+        156: grid(0.4, lastSound: 21),
+        150: grid(0.9, lastSound: 24, bar: 4, downbeat: 1.17),
+      });
+    final result = await analyzer.analyzeTransition('track', offset: 156);
+    expect(result!.bar, 4);
+    // Bars of 2 s begin at 151.17 s of the song, so at 157.17 s as well.
+    expect(result.barAtOrAfter(0), closeTo(1.17, 0.00001));
+    // What was heard at the end of the window asked for stays.
+    expect(result.lastSound, 21);
+    analyzer.dispose();
+  });
 
   test(
     'outro recovery looks backward and retains the requested timeline',

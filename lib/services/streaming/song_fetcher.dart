@@ -68,6 +68,9 @@ class SongFetcher {
     );
   }
 
+  /// Whether the song of [source] is read now, or was.
+  bool reads(String source) => _fetches.containsKey(source);
+
   /// What was read of the song of [source], for an engine to go on from;
   /// null when that is nothing, or not of [stream].
   SongFetch? take(String source, SongStream stream) {

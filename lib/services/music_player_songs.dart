@@ -113,14 +113,23 @@ class _MusicSongs {
     return stream == null ? null : stream.duration ?? media.duration;
   }
 
+  /// The file with all of what plays from [path], which may be a stream;
+  /// null while there is none.
+  String? fileAt(String path) =>
+      _MusicFormats._isUrl(path) ? _songGateway?.fileAt(path) : path;
+
+  /// Whether all of [media] will be in a file soon.
+  bool arriving(PlayableMedia media) =>
+      media.isStreamed && (_songGateway?.arriving(media) ?? false);
+
   /// Ends the stream at [address], unless it is what plays.
   void close(String? address) {
     if (address == handler._failures._startedPath) return;
     if (_addresses.remove(address)) unawaited(_close(address!));
   }
 
-  /// Ends every stream but the one playing and the one prepared to follow
-  /// it, or [all] of them.
+  /// Ends every stream but the one playing, the one that fades out and the
+  /// one prepared to follow, or [all] of them.
   void release({bool all = false}) {
     if (all) {
       handler._failures.forgetStarted();
@@ -129,7 +138,12 @@ class _MusicSongs {
         ..prepareAhead(const []);
     }
     for (final address in _addresses.toList()) {
-      if (address != handler._gapless._nextPath) close(address);
+      if (!{
+        handler._gapless._nextPath,
+        ...handler._autoMix.addresses,
+      }.contains(address)) {
+        close(address);
+      }
     }
   }
 

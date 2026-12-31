@@ -8,7 +8,10 @@ rusqlite 0.44.0 and roxmltree 0.21.3 under their MIT licenses, packaged in
 `assets/licenses/native_data_jobs.txt`. `crates/spotify` follows the
 messages librespot documents (Paul Lietar, MIT) and uses shannon 0.2.0 (MIT),
 symphonia-format-ogg and symphonia-codec-vorbis 0.6.1 (MPL-2.0); see
-`assets/licenses/spotify_songs.txt`.
+`assets/licenses/spotify_songs.txt`. `crates/core/models/beat_this_small0.bin`
+holds the weights of Beat This! (JKU Linz, MIT), run by
+`crates/core/src/native_beat_model.rs` on ndarray 0.17 (MIT); see
+`assets/licenses/beat_this.txt`.
 
 The English title-casing control flow in
 `crates/core/src/metadata/musicbrainz/casing.rs` follows

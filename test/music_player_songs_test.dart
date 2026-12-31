@@ -9,78 +9,14 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/app_state_database.dart';
 import 'package:mornye/services/library_media_identity.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/streaming/song_stream.dart';
 import 'package:mornye/utils/stream_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/music_player_automix_harness.dart'
     show AudioNative, FakeAutoMixAnalyzer;
+import 'support/fake_song_gateway.dart';
 import 'support/virtual_time.dart';
-
-/// Opens every song at a new address, but for those in [failures] and the
-/// ones held back by [gates].
-class _Gateway implements SongStreamGateway {
-  final opened = <String>[];
-  final closed = <String>[];
-  final rejected = <String>[];
-  final ahead = <List<String>>[];
-  final kept = <String?>[];
-  final failures = <String, SongStreamFailure>{};
-  final gates = <String, Completer<void>>{};
-  final _songs = <String, SongStream>{};
-
-  @override
-  bool casting = false;
-
-  static String address(String title, [int time = 1]) =>
-      'http://127.0.0.1:9/$title-$time/file.m4a';
-
-  @override
-  Future<String> open(PlayableMedia media) async {
-    opened.add(media.title);
-    final time = opened.where((title) => title == media.title).length;
-    await gates[media.title]?.future;
-    if (failures[media.title] case final failure?) {
-      throw SongStreamException(failure);
-    }
-    final url = address(media.title, time);
-    _songs[url] = SongStream(
-      url: Uri.parse('https://media.example.invalid/secret-${media.title}'),
-      container: 'm4a',
-      codec: 'mp4a',
-      bitrate: 128000,
-      provider: 'fixture',
-      providerName: 'Fixture',
-    );
-    return url;
-  }
-
-  @override
-  Future<void> close(String mediaId) async => closed.add(mediaId);
-
-  @override
-  int get songsAhead => 2;
-
-  @override
-  void prepareAhead(List<PlayableMedia> songs) =>
-      ahead.add([for (final song in songs) song.title]);
-
-  @override
-  void abandon({String? keep}) => kept.add(keep);
-
-  @override
-  SongStream? songAt(String address) => _songs[address];
-
-  @override
-  void reject(String address) => rejected.add(address);
-
-  @override
-  Future<bool> lost(String address) async => false;
-
-  @override
-  final ValueListenable<LiveStreamInfo?> live = ValueNotifier(null);
-}
 
 /// Keeps every saved queue; nothing reaches a database.
 class _Sessions extends Fake implements AppStateDatabase {
@@ -137,7 +73,7 @@ void main() {
 
   late VirtualTime time;
   late AudioNative native;
-  late _Gateway gateway;
+  late FakeSongGateway gateway;
   late _Sessions sessions;
   late MusicPlayerRuntime runtime;
   late MusicPlayerHandler handler;
@@ -150,7 +86,7 @@ void main() {
     time = VirtualTime();
     autoMixStopwatch = time.stopwatch;
     addTearDown(() => autoMixStopwatch = Stopwatch.new);
-    gateway = _Gateway();
+    gateway = FakeSongGateway();
     sessions = _Sessions();
     downloads = {};
     failures = [];
@@ -207,7 +143,7 @@ void main() {
     () async {
       final song = _song('One');
       await handler.setQueueAndPlay([song]);
-      await until(() => plays(_Gateway.address('One')), 'the stream');
+      await until(() => plays(FakeSongGateway.address('One')), 'the stream');
       final item = handler.mediaItem.value!;
       expect(item.id, 'stream://track/fixture/id%2FOne%231');
       expect(item.extras!['source'], song.source);
@@ -227,22 +163,28 @@ void main() {
 
   playerTest('the stream of a song that is left ends', () async {
     await handler.setQueueAndPlay([_song('One'), _song('Two')]);
-    await until(() => plays(_Gateway.address('One')), 'the first song');
+    await until(() => plays(FakeSongGateway.address('One')), 'the first song');
     await handler.skipToNext();
-    await until(() => plays(_Gateway.address('Two')), 'the second song');
+    await until(() => plays(FakeSongGateway.address('Two')), 'the second song');
     await until(
-      () => gateway.closed.contains(_Gateway.address('One')),
+      () => gateway.closed.contains(FakeSongGateway.address('One')),
       'the end of the first stream',
     );
-    expect(gateway.closed, isNot(contains(_Gateway.address('Two'))));
+    expect(gateway.closed, isNot(contains(FakeSongGateway.address('Two'))));
   });
 
   playerTest('another source of a song goes on where it stands', () async {
     await handler.setQueueAndPlay([_song('One'), _song('Two')]);
-    await until(() => plays(_Gateway.address('One')), 'the first source');
+    await until(
+      () => plays(FakeSongGateway.address('One')),
+      'the first source',
+    );
     await handler.seek(const Duration(seconds: 20));
     await handler.reloadSong();
-    await until(() => plays(_Gateway.address('One', 2)), 'the second source');
+    await until(
+      () => plays(FakeSongGateway.address('One', 2)),
+      'the second source',
+    );
     expect(title(), 'One');
     expect(
       handler.playbackState.value.position,
@@ -255,7 +197,10 @@ void main() {
     await settle();
     expect(native.playing, isNot(contains('music-player')));
     await handler.play();
-    await until(() => plays(_Gateway.address('One', 3)), 'the third source');
+    await until(
+      () => plays(FakeSongGateway.address('One', 3)),
+      'the third source',
+    );
     expect(
       handler.playbackState.value.position,
       greaterThanOrEqualTo(const Duration(seconds: 20)),
@@ -264,12 +209,15 @@ void main() {
 
   playerTest('the same song twice in a row opens twice', () async {
     await handler.setQueueAndPlay([_song('One'), _song('One')]);
-    await until(() => plays(_Gateway.address('One')), 'the first time');
+    await until(() => plays(FakeSongGateway.address('One')), 'the first time');
     await handler.skipToNext();
-    await until(() => plays(_Gateway.address('One', 2)), 'the second time');
+    await until(
+      () => plays(FakeSongGateway.address('One', 2)),
+      'the second time',
+    );
     await settle();
-    expect(gateway.closed, contains(_Gateway.address('One')));
-    expect(gateway.closed, isNot(contains(_Gateway.address('One', 2))));
+    expect(gateway.closed, contains(FakeSongGateway.address('One')));
+    expect(gateway.closed, isNot(contains(FakeSongGateway.address('One', 2))));
   });
 
   playerTest('skipping while an address is looked for gives it up', () async {
@@ -279,11 +227,11 @@ void main() {
     unawaited(handler.skipToNext());
     await until(() => gateway.kept.last == _song('Two').id, 'giving it up');
     gate.complete();
-    await until(() => plays(_Gateway.address('Two')), 'the second song');
-    expect(native.resumedSources, [_Gateway.address('Two')]);
+    await until(() => plays(FakeSongGateway.address('Two')), 'the second song');
+    expect(native.resumedSources, [FakeSongGateway.address('Two')]);
     expect(failures, isEmpty);
     await until(
-      () => gateway.closed.contains(_Gateway.address('One')),
+      () => gateway.closed.contains(FakeSongGateway.address('One')),
       'the end of the late stream',
     );
   });
@@ -291,7 +239,7 @@ void main() {
   playerTest('a song no source has gives way to the next', () async {
     gateway.failures['One'] = SongStreamFailure.notFound;
     await handler.setQueueAndPlay([_song('One'), _song('Two')]);
-    await until(() => plays(_Gateway.address('Two')), 'the next song');
+    await until(() => plays(FakeSongGateway.address('Two')), 'the next song');
     expect(failures.single.song.title, 'One');
     expect(failures.single.error.failure, SongStreamFailure.notFound);
     expect(failures.single.skipped, isTrue);
@@ -344,20 +292,23 @@ void main() {
   });
 
   playerTest('an address the engine cannot play is looked for again', () async {
-    native.sourceFailures.add(_Gateway.address('One'));
+    native.sourceFailures.add(FakeSongGateway.address('One'));
     await handler.setQueueAndPlay([_song('One')]);
-    await until(() => plays(_Gateway.address('One', 2)), 'another address');
-    expect(gateway.rejected, [_Gateway.address('One')]);
+    await until(
+      () => plays(FakeSongGateway.address('One', 2)),
+      'another address',
+    );
+    expect(gateway.rejected, [FakeSongGateway.address('One')]);
     expect(failures, isEmpty);
   });
 
   playerTest('a song that keeps failing gives way after one retry', () async {
     native.sourceFailures.addAll([
-      _Gateway.address('One'),
-      _Gateway.address('One', 2),
+      FakeSongGateway.address('One'),
+      FakeSongGateway.address('One', 2),
     ]);
     await handler.setQueueAndPlay([_song('One'), _song('Two')]);
-    await until(() => plays(_Gateway.address('Two')), 'the next song');
+    await until(() => plays(FakeSongGateway.address('Two')), 'the next song');
     expect(gateway.opened.where((title) => title == 'One'), hasLength(2));
   });
 
@@ -365,7 +316,7 @@ void main() {
     await handler.setQueueAndPlay([
       for (final name in ['One', 'Two', 'Three', 'Four']) _song(name),
     ]);
-    await until(() => plays(_Gateway.address('One')), 'the first song');
+    await until(() => plays(FakeSongGateway.address('One')), 'the first song');
     expect(gateway.ahead.where((songs) => songs.isNotEmpty), isEmpty);
     // The engine's progress is what tells that it has played for a while.
     for (var second = 1; second < 20; second++) {
@@ -438,9 +389,9 @@ void main() {
     file.deleteSync();
     downloads.clear();
     await handler.skipToNext();
-    await until(() => plays(_Gateway.address('Two')), 'the second song');
+    await until(() => plays(FakeSongGateway.address('Two')), 'the second song');
     await handler.skipToQueueItem(0);
-    await until(() => plays(_Gateway.address('One')), 'the stream');
+    await until(() => plays(FakeSongGateway.address('One')), 'the stream');
     expect(handler.mediaItem.value!.extras!['source'], _song('One').source);
     expect(handler.mediaItem.value!.extras!['originSource'], isNull);
   });
@@ -466,7 +417,10 @@ void main() {
       expect(asked, ['One']);
       expect(queued(), ['One', 'Similar']);
       await handler.skipToNext();
-      await until(() => plays(_Gateway.address('Similar')), 'the next song');
+      await until(
+        () => plays(FakeSongGateway.address('Similar')),
+        'the next song',
+      );
     });
 
     for (final (name, similar) in [

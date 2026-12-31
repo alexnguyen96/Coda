@@ -9,6 +9,9 @@ class AutoMixBeatGrid {
     required this.phase,
     required this.confidence,
     required this.firstSound,
+    this.lastSound = 0,
+    this.bar = 0,
+    this.downbeat = 0,
     this.confirmed = false,
   });
 
@@ -16,6 +19,15 @@ class AutoMixBeatGrid {
   final double phase;
   final double confidence;
   final double firstSound;
+
+  /// Where the sound ends; 0 when that was not measured.
+  final double lastSound;
+
+  /// How many beats a bar has; 0 when that is not clear.
+  final int bar;
+
+  /// The first beat that begins a bar, where [bar] is known.
+  final double downbeat;
 
   /// A second window of the song repeated this tempo and these beats.
   final bool confirmed;
@@ -36,6 +48,12 @@ class AutoMixBeatGrid {
   double get period => 60 / bpm;
   double beatAtOrAfter(double seconds) =>
       phase + ((seconds - phase) / period).ceil() * period;
+
+  double get barLength => bar * period;
+
+  /// Needs a known [bar].
+  double barAtOrAfter(double seconds) =>
+      downbeat + ((seconds - downbeat) / barLength - 1e-6).ceil() * barLength;
 }
 
 /// Bounded, original onset/autocorrelation detector. Runs in an isolate on
@@ -232,6 +250,7 @@ class AutoMixPlan {
     required this.beatMatched,
     this.fallbackReason,
     this.assisted = false,
+    this.barMatched = false,
     this.beatPeriod = Duration.zero,
   });
 
@@ -242,6 +261,9 @@ class AutoMixPlan {
   final bool beatMatched;
   final AutoMixFallbackReason? fallbackReason;
   final bool assisted;
+
+  /// Whether the bars of both songs begin together too.
+  final bool barMatched;
   final Duration beatPeriod;
 
   AutoMixPlan withoutBeatMatching() => AutoMixPlan(
@@ -253,6 +275,10 @@ class AutoMixPlan {
     fallbackReason: AutoMixFallbackReason.alignmentUnverified,
   );
 
+  /// The most silence at the end of a song that is left out of a mix. What
+  /// is quieter for longer may be music.
+  static const _longestSilence = 12.0;
+
   static AutoMixPlan? create({
     required Duration outgoingDuration,
     required Duration incomingDuration,
@@ -261,9 +287,14 @@ class AutoMixPlan {
     double outroOffset = 0,
     AutoMixOptions options = const AutoMixOptions(),
   }) {
-    final end = outgoingDuration.inMicroseconds / 1e6;
+    final length = outgoingDuration.inMicroseconds / 1e6;
     final nextLength = incomingDuration.inMicroseconds / 1e6;
-    if (end < 20 || nextLength < 20) return null;
+    if (length < 20 || nextLength < 20) return null;
+    // Mixed into silence, the next song would only come in late.
+    final heard = outroOffset + (outro?.lastSound ?? 0);
+    final end = (outro?.lastSound ?? 0) > 0 && length - heard <= _longestSilence
+        ? math.min(length, heard)
+        : length;
     final manualDuration = options.safeDurationSeconds;
     final maximum = math.min(60.0, math.min(end / 2, nextLength / 2));
     var fade = (manualDuration == 0 ? 5.0 : manualDuration.toDouble()).clamp(
@@ -274,6 +305,7 @@ class AutoMixPlan {
     var incomingStart = 0.0;
     var rate = 1.0;
     var matched = false;
+    var barMatched = false;
     AutoMixFallbackReason? fallbackReason;
     if (options.effect == AutoMixEffect.crossfade) {
       fallbackReason = AutoMixFallbackReason.crossfadePreset;
@@ -287,14 +319,14 @@ class AutoMixPlan {
     } else {
       final outgoing = outro;
       final incoming = intro;
-      final candidates =
-          [
-              0.5,
-              1.0,
-              2.0,
-            ].map((factor) => outgoing.bpm / (incoming.bpm * factor)).toList()
-            ..sort((a, b) => (a - 1).abs().compareTo((b - 1).abs()));
-      final candidate = candidates.first;
+      final factor = [0.5, 1.0, 2.0].reduce(
+        (a, b) =>
+            (outgoing.bpm / (incoming.bpm * a) - 1).abs() <=
+                (outgoing.bpm / (incoming.bpm * b) - 1).abs()
+            ? a
+            : b,
+      );
+      final candidate = outgoing.bpm / (incoming.bpm * factor);
       final firstBeat = incoming.beatAtOrAfter(incoming.firstSound);
       // The detector measures leading silence, not the length of a musical
       // intro. A quiet lead-in should not disable an otherwise reliable mix.
@@ -314,6 +346,32 @@ class AutoMixPlan {
             ((end - fade - phase) / outgoing.period).floor() * outgoing.period;
         incomingStart = firstBeat;
         matched = true;
+        final bars = _barsTogether(outgoing, incoming, factor);
+        if (bars) {
+          if (manualDuration == 0) {
+            // Whole bars, as many as four, sound like a turn of the music.
+            fade = [4, 2, 1]
+                .map((count) => count * outgoing.barLength)
+                .firstWhere(
+                  (seconds) =>
+                      seconds >= 3 && seconds <= math.min(10.0, maximum),
+                  orElse: () => fade,
+                );
+          }
+          // The beats before the first bar of the next song play too, over
+          // the end of a bar of this one.
+          final lead = (incoming.barAtOrAfter(firstBeat) - firstBeat) / rate;
+          final latest = end - fade + lead - outroOffset;
+          final barStart =
+              outgoing.downbeat +
+              ((latest - outgoing.downbeat) / outgoing.barLength).floor() *
+                  outgoing.barLength;
+          final from = outroOffset + barStart - lead;
+          if (from > 0) {
+            start = from;
+            barMatched = true;
+          }
+        }
       }
     }
     return AutoMixPlan(
@@ -322,6 +380,7 @@ class AutoMixPlan {
       duration: Duration(microseconds: (fade * 1e6).round()),
       rate: rate,
       beatMatched: matched,
+      barMatched: barMatched,
       fallbackReason: fallbackReason,
       // A measured but uncertain pulse can support a tonal handoff without
       // authorizing a tempo change or claiming that the beats are aligned.
@@ -341,6 +400,30 @@ class AutoMixPlan {
           : Duration.zero,
     );
   }
+
+  /// Whether a bar of one song lasts as long as one, two or half of the
+  /// other's, once [incoming] counts [factor] beats for each of [outgoing].
+  static bool _barsTogether(
+    AutoMixBeatGrid outgoing,
+    AutoMixBeatGrid incoming,
+    double factor,
+  ) =>
+      outgoing.bar > 0 &&
+      incoming.bar > 0 &&
+      const [0.5, 1.0, 2.0].contains(incoming.bar * factor / outgoing.bar);
+}
+
+/// Halves the rate of mono 16-bit samples, for [analyzeAutoMixPcm].
+AutoMixBeatGrid analyzeAutoMixWindow(Uint8List pcm) {
+  final samples = ByteData.sublistView(pcm);
+  final half = ByteData(pcm.length ~/ 4 * 2);
+  for (var i = 0; i < half.lengthInBytes; i += 2) {
+    final sum =
+        samples.getInt16(2 * i, Endian.little) +
+        samples.getInt16(2 * i + 2, Endian.little);
+    half.setInt16(i, sum ~/ 2, Endian.little);
+  }
+  return analyzeAutoMixPcm(half.buffer.asUint8List());
 }
 
 /// Equal-power gain ramps; tempo returns gradually after the outgoing song ends.

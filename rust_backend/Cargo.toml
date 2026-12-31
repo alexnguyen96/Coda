@@ -41,6 +41,8 @@ curve25519-dalek = "4.1"
 # AirPlay 2 pairing. Both came with other crates before.
 ring = "0.17"
 num-bigint = "0.4"
+# The network that hears beats for AutoMix.
+ndarray = { version = "0.17", default-features = false, features = ["std"] }
 hkdf = "0.13"
 aes-gcm = "=0.11.1"
 aes = { version = "=0.9.4", features = ["zeroize"] }
@@ -126,6 +128,12 @@ codegen-units = 1
 opt-level = 3
 
 [profile.release.package.mornye-core]
+opt-level = 3
+
+[profile.release.package.matrixmultiply]
+opt-level = 3
+
+[profile.release.package.ndarray]
 opt-level = 3
 
 [profile.release.package.claxon]

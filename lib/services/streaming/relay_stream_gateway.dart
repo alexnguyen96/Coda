@@ -255,6 +255,13 @@ class RelayStreamGateway implements SongStreamGateway {
   SongStream? songAt(String address) => _relay.songAt(address);
 
   @override
+  String? fileAt(String address) => _relay.copyAt(address)?.file.path;
+
+  @override
+  bool arriving(PlayableMedia song) =>
+      !copies.holds(song.source) && _fetcher.reads(song.source);
+
+  @override
   void reject(String address) {
     if (_relay.copyAt(address) case final copy?) {
       unawaited(copies.remove(copy.source));

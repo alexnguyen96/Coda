@@ -60,6 +60,8 @@ Coda starts at 5.6.3. The sections before it are Mornye's, whose versions
 
 ### Changed
 
+- **AutoMix hears the beat**: a small neural network on your device now finds the beats and bars of a song, where the old measure was only sure of music with loud, even drums. Far more songs mix on the beat, the bars of both begin together, and a mix lasts whole bars. Silence at the end of a song no longer counts as part of it.
+- **AutoMix for streamed songs**: they mix as your files do. A song that has not loaded whole in time crossfades.
 - **Song lengths stand at the right** of every list, in one straight column before the "..." button.
 
 ### Removed

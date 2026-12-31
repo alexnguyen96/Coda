@@ -60,6 +60,12 @@ class _MusicAutoMix {
   PlayableMedia? _next;
   String? _nextPath;
   Duration? _nextDuration;
+
+  /// How long the current song plays, as its deck measured it.
+  Duration? _length;
+
+  /// What the song that fades out streams from.
+  String? _leftPath;
   String? _attempt;
   int _nextIndex = -1;
   int _queueRevision = -1;
@@ -107,6 +113,9 @@ class _MusicAutoMix {
     _ => 'other',
   };
 
+  /// The addresses that decks of a mix play from, besides the current song's.
+  List<String> get addresses => [?_nextPath, ?_leftPath];
+
   Set<String> get pinnedPaths => {
     ..._mixPins,
     for (final paths in _preparationPins.values) ...paths,
@@ -148,6 +157,36 @@ class _MusicAutoMix {
 
   static bool _isUrl(String path) =>
       const {'http', 'https'}.contains(Uri.tryParse(path)?.scheme);
+
+  /// Whether [media] plays from a server of the person's own.
+  static bool _isRemote(PlayableMedia media) =>
+      media.isNetwork && !media.isStreamed;
+
+  /// Waits for the whole files of the songs that stream, which a mix on the
+  /// beat needs. When they do not come in time, the songs still crossfade.
+  Future<void> _awaitFiles(
+    PlayableMedia current,
+    String currentPath,
+    PlayableMedia next,
+    Duration duration,
+    AutoMixOptions options,
+    int generation,
+  ) async {
+    if (!current.isStreamed && !next.isStreamed) return;
+    // The mix itself, and time to listen to both songs before it.
+    final needed = _songLead(
+      Duration(seconds: max(10, options.safeDurationSeconds) + 30),
+    );
+    while (_current(generation)) {
+      if (handler._songs.fileAt(currentPath) != null &&
+          !handler._songs.arriving(next)) {
+        return;
+      }
+      final position = await handler._player.getCurrentPosition();
+      if (position == null || duration - position <= needed) return;
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+  }
 
   bool _current(int generation) =>
       generation == _generation &&
@@ -232,12 +271,13 @@ class _MusicAutoMix {
     PlaybackDeck? deck;
     PlaybackDeck? effectDeck;
     RenderedMixTail? effectTail;
+    String? opened;
     final options = handler._settings.autoMixOptions;
     try {
       if (nextIndex < 0 || nextIndex == index || index < 0) return;
       final current = handler._media[index];
       final next = handler._media[nextIndex];
-      if (current.isNetwork || next.isNetwork) return;
+      if (_isRemote(current) || _isRemote(next)) return;
       if (isCueVirtualPath(next.source)) return;
       // Only songs mix: a station has no end, and an episode or audiobook
       // file is heard to its last word.
@@ -245,25 +285,59 @@ class _MusicAutoMix {
       // Both decks play at one speed and pitch; a song keeping another
       // starts on its own after the ordinary transition.
       if (!handler._sameTempo(current, next)) return;
-      final currentPath = await handler._formats.resolve(current);
+      final currentPath = current.isStreamed
+          ? handler._failures._startedPath
+          : await handler._formats.resolve(current);
       if (currentPath == null || !_current(generation)) return;
       pins.add(currentPath);
-      final nextPath = await handler._formats.resolve(next);
+      if (current.isStreamed) {
+        // A catalog may tell another length than what was found has.
+        final measured = await handler._player.getDuration();
+        if (!_current(generation)) return;
+        if (measured != null && measured > Duration.zero) duration = measured;
+      }
+      await _awaitFiles(
+        current,
+        currentPath,
+        next,
+        duration,
+        options,
+        generation,
+      );
+      if (!_current(generation)) return;
+      final nextPath = opened = await handler._formats.resolve(next);
       if (nextPath == null || !_current(generation)) return;
       // A song a paired phone is still sending (or sending again, its
       // received copy gone) streams from a URL, which neither the mix deck
       // nor the analysis opens.
-      if (_isUrl(currentPath) || _isUrl(nextPath)) return;
+      if (_isUrl(currentPath) && !current.isStreamed ||
+          _isUrl(nextPath) && !next.isStreamed) {
+        return;
+      }
       pins.add(nextPath);
+      final currentFile = handler._songs.fileAt(currentPath);
+      final nextFile = handler._songs.fileAt(nextPath);
       deck = handler._createDeck(
         'music-mix-$generation-${DateTime.now().microsecondsSinceEpoch}',
       );
+      if (deck case final ClipPlaybackDeck clipped when next.isStreamed) {
+        clipped.expected = handler._songs.lengthOf(next, nextPath);
+      }
       handler._listenToPlayer(deck);
-      _rememberSourceFormat(deck, nextPath, next);
+      _rememberSourceFormat(
+        deck,
+        nextPath,
+        next,
+        codec: handler._songs.codecOf(nextPath),
+      );
       await deck.configureOutput();
       await deck.setVolume(0);
       if (!_current(generation)) return;
-      await deck.setFileSource(nextPath);
+      if (_isUrl(nextPath)) {
+        await deck.setNetworkSource(nextPath);
+      } else {
+        await deck.setFileSource(nextPath);
+      }
       if (!_current(generation)) return;
       final nextDuration =
           await deck.getDuration() ?? next.duration ?? Duration.zero;
@@ -271,16 +345,20 @@ class _MusicAutoMix {
         duration,
         AutoMixAnalyzer.windowSeconds,
       );
-      final outro = await analyzer.analyzeTransition(
-        currentPath,
-        offset: offset,
-        matching: options.matching,
-      );
+      final outro = currentFile == null
+          ? null
+          : await analyzer.analyzeTransition(
+              currentFile,
+              offset: offset,
+              matching: options.matching,
+            );
       if (!_current(generation)) return;
-      final intro = await analyzer.analyzeTransition(
-        nextPath,
-        matching: options.matching,
-      );
+      final intro = nextFile == null
+          ? null
+          : await analyzer.analyzeTransition(
+              nextFile,
+              matching: options.matching,
+            );
       if (!_current(generation)) return;
       final plan = AutoMixPlan.create(
         outgoingDuration: duration,
@@ -301,9 +379,9 @@ class _MusicAutoMix {
         cacheKey: next.isContentUri ? next.source : null,
       );
       if (!_current(generation)) return;
-      if (options.hasEffects || plan.assisted) {
+      if (currentFile != null && (options.hasEffects || plan.assisted)) {
         effectTail = await renderer.render(
-          currentPath,
+          currentFile,
           start: plan.start,
           duration: plan.duration,
           options: options,
@@ -337,7 +415,9 @@ class _MusicAutoMix {
       deck = null;
       _nextIndex = nextIndex;
       _nextPath = nextPath;
+      opened = null;
       _nextDuration = nextDuration;
+      _length = duration;
       _incomingVolume = volume;
       _mixPins.addAll(pins);
       _plan = plan;
@@ -345,7 +425,7 @@ class _MusicAutoMix {
         'AutoMix prepared (${plan.beatMatched ? 'beat matched' : 'crossfade'}, '
         'rate=${plan.rate.toStringAsFixed(3)}, '
         'fallback=${plan.fallbackReason?.name ?? 'none'}, '
-        'assisted=${plan.assisted}, '
+        'assisted=${plan.assisted}, bars=${plan.barMatched}, '
         'outro=${_beatSummary(outro)}, intro=${_beatSummary(intro)}, '
         'formats=${current.format ?? 'unknown'}->${next.format ?? 'unknown'})',
       );
@@ -357,6 +437,7 @@ class _MusicAutoMix {
       if (deck != null) await handler._disposeDeck(deck);
       if (effectDeck != null) await handler._disposeDeck(effectDeck);
       if (effectTail != null) await effectTail.dispose();
+      handler._songs.close(opened);
       _preparationPins.remove(generation);
       if (generation == _generation) {
         if (_prepared == null) _next = null;
@@ -391,7 +472,9 @@ class _MusicAutoMix {
         return;
       }
       final outgoingEnd =
-          handler.mediaItem.value?.duration ?? plan.start + plan.duration;
+          _length ??
+          handler.mediaItem.value?.duration ??
+          plan.start + plan.duration;
       // Too late to start once the song ends within half a second.
       if (outgoingEnd - position <=
           _songTime(const Duration(milliseconds: 500))) {
@@ -506,6 +589,7 @@ class _MusicAutoMix {
           ? _nextPath
           : null;
       handler._pendingRestorePosition = null;
+      _leftPath = handler._failures._startedPath;
       handler._failures.started(next, _nextPath);
       rate = plan.rate;
       handler._runtime.personalization.begin(_learningTrack(next));
@@ -518,6 +602,7 @@ class _MusicAutoMix {
             )
             .copyWith(duration: _nextDuration),
       );
+      handler._songs.publishStream(next, _nextPath);
       handler._covers
         ..fetchFor(next)
         ..fetchAhead();
@@ -617,6 +702,8 @@ class _MusicAutoMix {
             if (elapsed >= fadeDuration && _outgoing != null) {
               _outgoing = null;
               await handler._disposeDeck(outgoing);
+              handler._songs.close(_leftPath);
+              _leftPath = null;
               final tail = _effectTail;
               _effectTail = null;
               await tail?.dispose();
@@ -654,158 +741,6 @@ class _MusicAutoMix {
     if (_generation == generation + 1) _attempt = attempt;
   }
 
-  /// Keeps the silent effect deck within [tolerance] of the live song. Two
-  /// players cannot share a clock, so a corrected seek is checked again.
-  Future<bool> _alignEffect(
-    PlaybackDeck effect,
-    PlaybackDeck live,
-    AutoMixPlan plan,
-    int generation, {
-    Duration tolerance = const Duration(milliseconds: 50),
-  }) async {
-    for (var attempt = 0; attempt < 3; attempt++) {
-      final readClock = autoMixStopwatch()..start();
-      final effectPosition = await effect.getCurrentPosition();
-      final livePosition = await live.getCurrentPosition();
-      if (!_current(generation)) return false;
-      if (effectPosition == null || livePosition == null) return false;
-      // Both decoders keep playing while their native position replies are
-      // in flight. Close readings can still refer to different instants.
-      final uncertainty = _songTime(readClock.elapsed);
-      if (uncertainty >= tolerance) return false;
-      final target = livePosition - plan.start;
-      if (target.isNegative) return false;
-      if ((target - effectPosition).abs() + uncertainty <= tolerance) {
-        return true;
-      }
-      await effect.seek(target);
-      if (!_current(generation)) return false;
-      if (await _waitForProgress(effect, target, generation) == null) {
-        return false;
-      }
-    }
-    return false;
-  }
-
-  /// Puts the silent incoming deck on the outgoing song's beat grid. It was
-  /// cued on its first beat, but the start timer, platform calls and decoder
-  /// startup delay it by an unknown amount, and at 150 BPM 100 ms is already
-  /// a quarter beat. A seek takes time as well, so each retry leads the target
-  /// by the lag the previous seek left behind. Returns null when the deck
-  /// stops advancing or the transition is no longer current.
-  Future<({Duration position, bool aligned})?> _alignIncoming(
-    PlaybackDeck incoming,
-    PlaybackDeck outgoing,
-    AutoMixPlan plan,
-    Duration position,
-    int generation, {
-    Duration tolerance = const Duration(milliseconds: 20),
-  }) async {
-    var current = position;
-    var lead = Duration.zero;
-    // Per try: the error, how long the three reads took and the seek's wait.
-    final errors = <int>[], reads = <int>[], seeks = <int>[];
-    String trace() =>
-        'tries=${errors.join('/')}ms, reads=${reads.join('/')}ms, '
-        'seeks=${seeks.join('/')}ms, '
-        'engines=${_engineName(outgoing)}->${_engineName(incoming)}';
-    for (var attempt = 0; attempt <= 3; attempt++) {
-      final before = await outgoing.getCurrentPosition();
-      final incomingPosition = await incoming.getCurrentPosition();
-      final after = await outgoing.getCurrentPosition();
-      if (!_current(generation)) return null;
-      if (before == null || incomingPosition == null || after == null) {
-        _log.w('AutoMix alignment got no position (${trace()})');
-        return (position: current, aligned: false);
-      }
-      reads.add((after - before).inMilliseconds);
-      if (after < before ||
-          after - before > _songTime(const Duration(milliseconds: 80))) {
-        _log.w('AutoMix alignment reads were too slow (${trace()})');
-        return (position: incomingPosition, aligned: false);
-      }
-      // The incoming reading falls between the two outgoing readings.
-      final elapsed = (before + after) ~/ 2 - plan.start;
-      final target = plan.incomingStart + elapsed * plan.rate;
-      final error = target - incomingPosition;
-      errors.add(error.inMilliseconds);
-      if (error.abs() <= tolerance) {
-        _log.d(
-          'AutoMix alignment verified: error=${error.inMilliseconds}ms '
-          '(${trace()})',
-        );
-        return (position: incomingPosition, aligned: true);
-      }
-      if (attempt == 3) {
-        _log.w(
-          'AutoMix alignment exceeded tolerance: '
-          'error=${error.inMilliseconds}ms (${trace()})',
-        );
-        return (position: incomingPosition, aligned: false);
-      }
-      // The first error is startup delay; later ones are what a seek lost.
-      if (attempt > 0) lead += error;
-      var destination = target + lead;
-      if (destination.isNegative) destination = Duration.zero;
-      final seekClock = autoMixStopwatch()..start();
-      await incoming.seek(destination);
-      if (!_current(generation)) return null;
-      final progressed = await _waitForProgress(
-        incoming,
-        destination,
-        generation,
-      );
-      if (progressed == null) return null;
-      seeks.add(seekClock.elapsedMilliseconds);
-      current = progressed;
-    }
-    return (position: current, aligned: false);
-  }
-
-  Future<double?> _phaseError(
-    PlaybackDeck incoming,
-    PlaybackDeck outgoing,
-    AutoMixPlan plan, {
-    Duration outgoingOffset = Duration.zero,
-  }) async {
-    try {
-      final before = await outgoing.getCurrentPosition();
-      final next = await incoming.getCurrentPosition();
-      final after = await outgoing.getCurrentPosition();
-      if (before == null ||
-          next == null ||
-          after == null ||
-          after < before ||
-          after - before > _songTime(const Duration(milliseconds: 80))) {
-        return null;
-      }
-      final expected =
-          plan.incomingStart +
-          ((before + after) ~/ 2 + outgoingOffset - plan.start) * plan.rate;
-      return (next - expected).inMicroseconds / 1e6;
-    } catch (_) {
-      // A missing position report must not interrupt either audible deck.
-      return null;
-    }
-  }
-
-  Future<Duration?> _waitForProgress(
-    PlaybackDeck deck,
-    Duration initialPosition,
-    int generation,
-  ) async {
-    final clock = autoMixStopwatch()..start();
-    while (_current(generation) && clock.elapsed < const Duration(seconds: 2)) {
-      final position = await deck.getCurrentPosition();
-      if (position != null &&
-          position - initialPosition >= const Duration(milliseconds: 20)) {
-        return position;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-    }
-    return null;
-  }
-
   Future<void> cancel() async {
     _generation++;
     _cancelling++;
@@ -821,6 +756,7 @@ class _MusicAutoMix {
     final effectDry = _effectDry;
     final effectPrepared = _effectPrepared;
     final effectTail = _effectTail;
+    final streams = addresses;
     final restore = outgoing != null || rate != 1;
     _prepared = null;
     _outgoing = null;
@@ -831,6 +767,8 @@ class _MusicAutoMix {
     _next = null;
     _nextPath = null;
     _nextDuration = null;
+    _length = null;
+    _leftPath = null;
     _setPreparing(false);
     _starting = false;
     _attempt = null;
@@ -841,6 +779,7 @@ class _MusicAutoMix {
       if (effectDry != null) await handler._disposeDeck(effectDry);
       if (effectPrepared != null) await handler._disposeDeck(effectPrepared);
       await effectTail?.dispose();
+      streams.forEach(handler._songs.close);
       if (restore && !handler._disposed) {
         await handler._player.setPlaybackRate(1);
         await handler._player.setVolume(handler._normalizationVolume);

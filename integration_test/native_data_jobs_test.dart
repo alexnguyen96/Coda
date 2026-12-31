@@ -11,7 +11,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_color_utilities/quantize/quantizer_celebi.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:mornye/models/download_history.dart';
-import 'package:mornye/services/automix_analysis.dart';
 import 'package:mornye/services/backup_service.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/id3v23_lyrics.dart';
@@ -71,7 +70,7 @@ Map<String, dynamic> _lyricsDto(ParsedLyrics lyrics) => {
 };
 
 Uint8List _drums(double bpm) {
-  const rate = 11025;
+  const rate = 22050;
   final data = ByteData(rate * 24 * 2);
   final random = math.Random(7);
   for (var i = 0; i < rate * 24; i++) {
@@ -238,25 +237,35 @@ void main() {
   );
 
   testWidgets(
-    'AutoMix f64 detector and spectrum classifier preserve production results',
+    'AutoMix hears beats and the spectrum classifier keeps its results',
     (tester) async {
-      final patterns = <String, Uint8List>{
-        for (final bpm in [90.0, 120.0, 124.0, 160.0]) '$bpm': _drums(bpm),
-        'silence': Uint8List(11025 * 24 * 2),
-        'short': Uint8List(11025 * 5 * 2),
-        'empty': Uint8List(0),
-        'odd_tail': Uint8List.fromList([..._drums(120), 255]),
-      };
-      for (final entry in patterns.entries) {
-        final file = await File(
-          '${root.path}/${entry.key}.pcm',
-        ).writeAsBytes(entry.value);
-        final expected = analyzeAutoMixPcm(entry.value);
-        final native = await _job('automix', {'path': file.path});
-        expect(native['bpm'], expected.bpm, reason: entry.key);
-        expect(native['phase'], closeTo(expected.phase, 1e-12));
-        expect(native['confidence'], closeTo(expected.confidence, 1e-12));
-        expect(native['first_sound'], closeTo(expected.firstSound, 1e-12));
+      Future<Map<String, dynamic>> hear(
+        String name,
+        Uint8List pcm,
+        String end,
+      ) async {
+        final file = await File('${root.path}/$name.pcm').writeAsBytes(pcm);
+        return _job('automix', {'path': file.path, 'end': end});
+      }
+
+      for (final bpm in [90.0, 120.0, 124.0, 160.0]) {
+        for (final end in ['start', 'end']) {
+          final heard = await hear('$bpm', _drums(bpm), end);
+          expect(heard['bpm'], closeTo(bpm, 0.5), reason: '$bpm $end');
+          expect(heard['confidence'], greaterThan(0.55), reason: '$bpm $end');
+          expect(heard['first_sound'], closeTo(0.17, 0.05));
+          expect(heard['last_sound'], greaterThan(23));
+          final off = ((heard['phase'] as num) - 0.17) % (60 / bpm);
+          expect(math.min(off, 60 / bpm - off), lessThan(0.04));
+        }
+      }
+      for (final (name, pcm) in [
+        ('silence', Uint8List(22050 * 24 * 2)),
+        ('short', Uint8List(22050 * 5 * 2)),
+        ('empty', Uint8List(0)),
+        ('odd_tail', Uint8List(22050 * 2 + 1)),
+      ]) {
+        expect((await hear(name, pcm, 'end'))['confidence'], 0, reason: name);
       }
       const width = 400;
       const height = 800;

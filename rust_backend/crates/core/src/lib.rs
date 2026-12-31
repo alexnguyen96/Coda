@@ -21,6 +21,8 @@ pub mod metadata;
 pub mod music_signature;
 pub mod native_audio_analysis;
 pub mod native_audio_features;
+pub mod native_beat_grid;
+pub mod native_beat_model;
 pub mod native_palette;
 pub mod native_soundtrack_map;
 pub mod progress;
