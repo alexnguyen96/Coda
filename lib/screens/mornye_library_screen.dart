@@ -1626,9 +1626,10 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                         widget.artist == null &&
                         (_artists || widget.page == MornyeLibraryPage.albums) &&
                         codaHeaders(context))
-                      for (final service in LibraryService.values)
+                      for (final service in LibraryService.preferred)
                         SliverToBoxAdapter(
                           child: ServiceShelf(
+                            distinct: true,
                             service: service,
                             section: _artists
                                 ? ServiceSection.artists

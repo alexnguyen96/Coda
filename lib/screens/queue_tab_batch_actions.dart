@@ -76,7 +76,7 @@ extension _QueueTabBatchActions on _QueueTabState {
           _syncSelectionOverlay(items: allItems, bottomPadding: bottomPadding);
         } else if (_isPlaylistSelectionMode) {
           _syncPlaylistSelectionOverlay(
-            playlists: ref.read(libraryCollectionsProvider).playlists,
+            playlists: ref.read(shownPlaylistsProvider),
             bottomPadding: bottomPadding,
           );
         }

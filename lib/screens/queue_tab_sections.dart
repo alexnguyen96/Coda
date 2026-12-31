@@ -413,9 +413,7 @@ extension _QueueTabSections on _QueueTabState {
   })?
   _playlistOrder(BuildContext context) {
     final l10n = context.l10n;
-    final playlists = ref.watch(
-      libraryCollectionsProvider.select((state) => state.playlists),
-    );
+    final playlists = ref.watch(shownPlaylistsProvider);
     if (playlists.length < 2) return null;
     final current = ref.watch(playlistSortProvider);
     String label(PlaylistSort sort) => switch (sort) {

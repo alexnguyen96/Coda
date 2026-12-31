@@ -12,6 +12,7 @@ import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/app_icon_variant.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/playing_playlist_provider.dart';
 import 'package:mornye/providers/playlist_order_provider.dart';
@@ -103,9 +104,7 @@ final desktopSidebarLink = ValueNotifier<String?>(null);
 final desktopSidebarPlaylistsProvider = Provider<List<UserPlaylistCollection>>((
   ref,
 ) {
-  final playlists = ref.watch(
-    libraryCollectionsProvider.select((s) => s.playlists),
-  );
+  final playlists = ref.watch(shownPlaylistsProvider);
   final order = ref.watch(playlistOrderProvider);
   return order.sort == PlaylistSort.custom
       ? order.arrange(playlists)

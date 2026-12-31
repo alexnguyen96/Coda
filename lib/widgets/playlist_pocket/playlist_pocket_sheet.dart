@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
@@ -316,10 +317,11 @@ class _PlaylistPocketSheetState extends ConsumerState<PlaylistPocketSheet>
     final rows = summaries.value;
     if (rows == null || (songs.isLoading && !songs.hasValue)) return;
     final newest = songs.value ?? const <String, PlaylistPocketSongs>{};
-    final order = lastUsedFirst(
-      rows,
-      (row) => newest[row.id]?.lastAdded ?? row.createdAt,
-    );
+    final hidden = ref.read(hiddenPlaylistsProvider);
+    final order = lastUsedFirst([
+      for (final row in rows)
+        if (!hidden.contains(row.id)) row,
+    ], (row) => newest[row.id]?.lastAdded ?? row.createdAt);
     apply(() {
       _failed = false;
       _pockets = [

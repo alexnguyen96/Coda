@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/playlist_order_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -27,7 +28,7 @@ class PlaylistOrderPage extends ConsumerStatefulWidget {
 class _PlaylistOrderPageState extends ConsumerState<PlaylistOrderPage> {
   late final List<UserPlaylistCollection> _playlists = ref
       .read(playlistOrderProvider)
-      .arrange(ref.read(libraryCollectionsProvider).playlists);
+      .arrange(ref.read(shownPlaylistsProvider));
   bool _hasChanges = false;
 
   @override

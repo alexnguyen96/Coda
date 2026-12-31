@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/playing_playlist_provider.dart';
 import 'package:mornye/providers/playlist_order_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
@@ -30,9 +31,7 @@ import 'package:mornye/widgets/playlist_pocket/songs_in_hand.dart';
 final tabletBarPlaylistsProvider = Provider<List<UserPlaylistCollection>>((
   ref,
 ) {
-  final playlists = ref.watch(
-    libraryCollectionsProvider.select((s) => s.playlists),
-  );
+  final playlists = ref.watch(shownPlaylistsProvider);
   if (playlists.isEmpty) return playlists;
   final sorted = sortPlaylists(
     playlists,

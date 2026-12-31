@@ -17,6 +17,7 @@ import 'package:mornye/widgets/desktop/track_table.dart' show TrackTableLayout;
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
+import 'package:mornye/widgets/playlist_source_switch.dart';
 import 'package:mornye/widgets/service_copy_action.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
@@ -107,7 +108,7 @@ export 'package:mornye/models/library_collections.dart'
 String? _resolveRawCoverUrl(Track track) =>
     LocalLibraryCoverRequest.of(track).cover;
 
-class LibraryTracksFolderScreen extends ConsumerStatefulWidget {
+class LibraryTracksFolderScreen extends StatefulWidget {
   final LibraryTracksFolderMode mode;
   final String? playlistId;
 
@@ -118,15 +119,51 @@ class LibraryTracksFolderScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<LibraryTracksFolderScreen> createState() =>
+  State<LibraryTracksFolderScreen> createState() =>
       _LibraryTracksFolderScreenState();
 }
 
-class _LibraryTracksFolderScreenState
-    extends ConsumerState<LibraryTracksFolderScreen>
+class _LibraryTracksFolderScreenState extends State<LibraryTracksFolderScreen> {
+  /// Another service's version of the playlist takes its place here.
+  late String? _playlistId = widget.playlistId;
+
+  @override
+  void didUpdateWidget(LibraryTracksFolderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.playlistId != oldWidget.playlistId) {
+      _playlistId = widget.playlistId;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _TracksFolderPage(
+    key: ValueKey(_playlistId),
+    mode: widget.mode,
+    playlistId: _playlistId,
+    onSwitch: (id) => setState(() => _playlistId = id),
+  );
+}
+
+class _TracksFolderPage extends ConsumerStatefulWidget {
+  const _TracksFolderPage({
+    super.key,
+    required this.mode,
+    required this.playlistId,
+    required this.onSwitch,
+  });
+
+  final LibraryTracksFolderMode mode;
+  final String? playlistId;
+  final ValueChanged<String> onSwitch;
+
+  @override
+  ConsumerState<_TracksFolderPage> createState() => _TracksFolderPageState();
+}
+
+class _TracksFolderPageState extends ConsumerState<_TracksFolderPage>
     with
-        SelectionModeMixin<LibraryTracksFolderScreen>,
-        CollapsingHeaderScrollMixin<LibraryTracksFolderScreen> {
+        SelectionModeMixin<_TracksFolderPage>,
+        CollapsingHeaderScrollMixin<_TracksFolderPage> {
   UserPlaylistCollection? playlist;
   late final _folderData = LibraryTracksFolderData(ref);
   final _backdrop = CollectionBackdrop();
@@ -664,6 +701,13 @@ class _LibraryTracksFolderScreenState
               ),
               child: Text(context.l10n.playlistEditOrderDescription),
             ),
+          )
+        else if (widget.playlistId case final id?)
+          // Its place stays while it is hidden, so the songs keep their state.
+          SliverToBoxAdapter(
+            child: _find.isOpen
+                ? null
+                : PlaylistSourceSwitch.of(id, onSwitch: widget.onSwitch),
           ),
         if (loadingPlaylist)
           LoadedSliverFadeIn(

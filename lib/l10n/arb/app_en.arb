@@ -22129,6 +22129,22 @@
       }
     }
   },
+  "serviceAlsoElsewhere": "{count, plural, =1{1 more is also in {service}} other{{count} more are also in {service}}}",
+  "@serviceAlsoElsewhere": {
+    "description": "Quiet line over the albums or artists from one music service. Those that another linked service has as well show with that service only; service is Spotify or Apple Music",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistSource": "Music service to show playlists from",
+  "@playlistSource": {
+    "description": "Read aloud for the switch between Apple Music and Spotify, shown for playlists that are in both"
+  },
   "serviceNotFollowed": "Not in the Library",
   "@serviceNotFollowed": {
     "description": "Subtitle of a service's playlist that the person deleted from the Library"

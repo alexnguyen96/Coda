@@ -307,9 +307,7 @@ extension _QueueTabSelectionActions on _QueueTabState {
 
   /// The selected playlists this page shows, the ones the actions reach.
   Set<String> get _shownSelectedPlaylistIds => {
-    for (final playlist in _shownPlaylists(
-      ref.read(libraryCollectionsProvider).playlists,
-    ))
+    for (final playlist in _shownPlaylists(ref.read(shownPlaylistsProvider)))
       if (_selectedPlaylistIds.contains(playlist.id)) playlist.id,
   };
 
@@ -514,7 +512,9 @@ extension _QueueTabSelectionActions on _QueueTabState {
     if (!confirmed || !context.mounted) return;
 
     final notifier = ref.read(libraryCollectionsProvider.notifier);
-    await notifier.deletePlaylists(selectedIds);
+    await notifier.deletePlaylists(
+      withHiddenVersions(selectedIds, ref.read(playlistTwinsProvider)),
+    );
 
     if (!context.mounted) return;
     _exitPlaylistSelectionMode();

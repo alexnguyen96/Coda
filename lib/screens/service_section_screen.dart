@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/service_library.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/service_view_provider.dart';
 import 'package:mornye/screens/service_library_entries.dart';
@@ -39,6 +40,32 @@ typedef _Rows = ({
   /// The one at an index, as a cover of a side or else as a line.
   Widget Function(int index, {double? side}) entry,
 });
+
+/// [library] without the albums and artists called [ids].
+ServiceLibrary _without(ServiceLibrary library, Set<String> ids) => ids.isEmpty
+    ? library
+    : library.copyWith(
+        albums: [
+          for (final album in library.albums)
+            if (!ids.contains(album.id)) album,
+        ],
+        artists: [
+          for (final artist in library.artists)
+            if (!ids.contains(artist.id)) artist,
+        ],
+      );
+
+/// What a [section] leaves out, as another service has it.
+Set<String> _watchRepeated(WidgetRef ref, ServiceSection section) => ref.watch(
+  repeatedRowsProvider.select(
+    (repeated) => switch (section) {
+      // Those are playlists of the Library, which leaves them out itself.
+      ServiceSection.playlists => const {},
+      ServiceSection.albums => repeated.albums,
+      ServiceSection.artists => repeated.artists,
+    },
+  ),
+);
 
 _Rows _rowsOf(
   LibraryService service,
@@ -95,6 +122,7 @@ class ServiceShelf extends ConsumerWidget {
     required this.service,
     required this.section,
     this.title,
+    this.distinct = false,
   });
 
   final LibraryService service;
@@ -103,10 +131,14 @@ class ServiceShelf extends ConsumerWidget {
   /// Null to name the service.
   final String? title;
 
+  /// Whether what another service has as well shows with that one alone.
+  final bool distinct;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final library = ref.watch(
-      serviceLibraryProvider(service).select((s) => s.library),
+    final library = _without(
+      ref.watch(serviceLibraryProvider(service).select((s) => s.library)),
+      distinct ? _watchRepeated(ref, section) : const {},
     );
     // Read here already, so the page opens in the view it was left in.
     ref.listen(serviceViewProvider((service, section)), (_, _) {});
@@ -119,7 +151,11 @@ class ServiceShelf extends ConsumerWidget {
           onOpen: () => unawaited(
             pushPage<void>(
               context,
-              (_) => ServiceSectionScreen(service: service, section: section),
+              (_) => ServiceSectionScreen(
+                service: service,
+                section: section,
+                distinct: distinct,
+              ),
             ),
           ),
         ),
@@ -141,10 +177,14 @@ class ServiceSectionScreen extends ConsumerStatefulWidget {
     super.key,
     required this.service,
     required this.section,
+    this.distinct = false,
   });
 
   final LibraryService service;
   final ServiceSection section;
+
+  /// Whether what another service has as well shows with that one alone.
+  final bool distinct;
 
   @override
   ConsumerState<ServiceSectionScreen> createState() =>
@@ -156,7 +196,7 @@ class _ServiceSectionScreenState extends ConsumerState<ServiceSectionScreen> {
 
   /// There can be thousands, so they are sorted once for each change.
   _Rows? _rows;
-  (ServiceLibrary, ServiceSort)? _rowsFor;
+  (ServiceLibrary, ServiceSort, Set<String>)? _rowsFor;
 
   @override
   void dispose() {
@@ -289,11 +329,27 @@ class _ServiceSectionScreenState extends ConsumerState<ServiceSectionScreen> {
       serviceLibraryProvider(widget.service).select((s) => s.library),
     );
     final view = ref.watch(serviceViewProvider((widget.service, section)));
-    if (_rowsFor != (library, view.sort)) {
-      _rowsFor = (library, view.sort);
-      _rows = _rowsOf(widget.service, section, library, view.sort);
+    final repeated = widget.distinct
+        ? _watchRepeated(ref, section)
+        : const <String>{};
+    if (_rowsFor != (library, view.sort, repeated)) {
+      _rowsFor = (library, view.sort, repeated);
+      _rows = _rowsOf(
+        widget.service,
+        section,
+        _without(library, repeated),
+        view.sort,
+      );
     }
     final rows = _rows!;
+    final elsewhere =
+        switch (section) {
+          ServiceSection.playlists => library.playlists.length,
+          ServiceSection.albums => library.albums.length,
+          ServiceSection.artists => library.artists.length,
+        } -
+        rows.count;
+    final theme = Theme.of(context);
     return Scaffold(
       body: CustomScrollView(
         controller: _scroll,
@@ -310,6 +366,26 @@ class _ServiceSectionScreenState extends ConsumerState<ServiceSectionScreen> {
               ),
             ],
           ),
+          if (elsewhere > 0)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  codaCoverGap,
+                  8,
+                  codaCoverGap,
+                  view.grid ? 12 : 8,
+                ),
+                child: Text(
+                  context.l10n.serviceAlsoElsewhere(
+                    elsewhere,
+                    LibraryService.preferred.first.label,
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           if (view.grid)
             SliverLayoutBuilder(
               builder: (context, constraints) {

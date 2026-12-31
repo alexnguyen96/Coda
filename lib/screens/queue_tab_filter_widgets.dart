@@ -708,6 +708,10 @@ extension _QueueTabFilterWidgets on _QueueTabState {
             !covers &&
             (filterMode == 'albums' || filterMode == 'singles'))
           SliverToBoxAdapter(child: _buildAlbumsModeToggle(context)),
+        if (filterMode == 'playlists' &&
+            _searchQuery.isEmpty &&
+            !_isPlaylistSelectionMode)
+          const SliverToBoxAdapter(child: PlaylistSourceSwitch()),
 
         // Rewind lives with the listening history it replays. Material folds
         // it away while songs are picked instead of dropping it in a frame.

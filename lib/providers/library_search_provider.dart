@@ -3,6 +3,7 @@ import 'package:mornye/models/library_source.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/library_database.dart';
@@ -49,9 +50,7 @@ final librarySearchProvider = FutureProvider.autoDispose
       final query = LibrarySearchQuery(request.query);
       if (query.terms.isEmpty) return const [];
       if (request.kind == LibrarySearchKind.playlists) {
-        final playlists = ref.watch(
-          libraryCollectionsProvider.select((state) => state.playlists),
-        );
+        final playlists = ref.watch(shownPlaylistsProvider);
         return searchLibraryPlaylists(
           playlists: playlists,
           query: request.query,

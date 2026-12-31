@@ -614,6 +614,12 @@ void main() {
       final queue = (await browser.queueFor(songs.last.id))!;
       expect([for (final media in queue.items) media.source], [first, third]);
       expect(queue.index, 1);
+
+      // The Library shows another version of it.
+      browser.hiddenPlaylists = () => {'Road trip'};
+      expect(_titles(await browser.children(MediaLibraryBrowser.playlistsId)), [
+        'Loved',
+      ]);
     },
   );
 

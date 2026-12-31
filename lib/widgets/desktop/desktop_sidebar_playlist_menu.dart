@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/home_pin.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/providers/library_twins_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -27,6 +28,9 @@ void showSidebarPlaylistMenu(
   final root = Navigator.of(context, rootNavigator: true).context;
   // The sidebar row can disappear while the dialog is open.
   final collections = ref.read(libraryCollectionsProvider.notifier);
+  final versions = withHiddenVersions([
+    playlist.id,
+  ], ref.read(playlistTwinsProvider));
   showDesktopPlaylistMenu(
     context,
     ref,
@@ -46,7 +50,7 @@ void showSidebarPlaylistMenu(
         errorConfirm: true,
       );
       if (!confirmed) return;
-      await collections.deletePlaylists([playlist.id]);
+      await collections.deletePlaylists(versions);
       onDeleted();
       if (!root.mounted) return;
       showAppSnackBar(root, content: Text(l10n.collectionPlaylistsDeleted(1)));
