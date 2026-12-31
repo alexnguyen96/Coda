@@ -106,7 +106,9 @@ Future<Map<String, dynamic>> exportHandoverAccounts(
   final store = read(serviceAccountStoreProvider);
   final services = <String, dynamic>{};
   for (final service in LibraryService.values) {
-    if (await store.readAccount(service) case final account?) {
+    if (await store.readAccount(service) case final account?
+        // One without a session is signed in on a page of this phone only.
+        when account.session.isNotEmpty) {
       services[service.name] = {
         'user': account.user,
         'session': account.session,

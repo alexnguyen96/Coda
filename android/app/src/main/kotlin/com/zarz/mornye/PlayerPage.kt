@@ -101,6 +101,11 @@ class PlayerPagePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                         hasCookie(cookies.getCookie(call.argument<String>("site")), call.argument<String>("name")!!),
                     )
                 }
+                // What the page itself would send to the site.
+                "cookies" -> {
+                    val cookies = cookies(call.argument<String>("account").orEmpty())
+                    result.success(cookies.getCookie(call.argument<String>("site")))
+                }
                 "forget" -> {
                     val account = call.argument<String>("account").orEmpty()
                     if (page?.account == account) close()

@@ -15,7 +15,8 @@ enum AccountLogo {
   /// Two colours of its own, which ask for a plain ground.
   listenBrainz(ground: Colors.white),
   spotify(ground: Color(0xFF1DB954)),
-  appleMusic(ground: Color(0xFFFA243C));
+  appleMusic(ground: Color(0xFFFA243C)),
+  youtubeMusic(ground: Color(0xFFFF0000));
 
   const AccountLogo({required this.ground});
 
@@ -127,6 +128,17 @@ enum AccountLogo {
       Offset(14, 29),
     ], true);
 
+  /// A ring around the sign for playing, on a disc that is the ground here.
+  static final Path _youtubeMusic = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addOval(const Rect.fromLTRB(0, 0, 24, 24))
+    ..addOval(const Rect.fromLTRB(1.8, 1.8, 22.2, 22.2))
+    ..addPolygon(const [
+      Offset(8.9, 6.6),
+      Offset(18.2, 12),
+      Offset(8.9, 17.4),
+    ], true);
+
   /// Paints the mark [size] wide or high around [center], all of it in [ink]
   /// where one is given. A mark of [words] paints nothing.
   void paint(Canvas canvas, Offset center, double size, {Color? ink}) {
@@ -155,6 +167,8 @@ enum AccountLogo {
         canvas.drawPath(_spotify, fill(Colors.white));
       case appleMusic:
         canvas.drawPath(_appleMusic, fill(Colors.white));
+      case youtubeMusic:
+        canvas.drawPath(_youtubeMusic, fill(Colors.white));
       case librefm:
         break;
     }

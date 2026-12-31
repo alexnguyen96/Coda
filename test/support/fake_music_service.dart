@@ -63,6 +63,7 @@ class FakeMusicService implements ServiceClient, ServiceWriter {
   String idOf(String name) => switch (service) {
     LibraryService.spotify => 'spotify:track:$name',
     LibraryService.appleMusic => 'apple-music:$name',
+    LibraryService.youtubeMusic => name,
   };
 
   Track own(Track track) => track.copyWith(id: idOf(track.name));

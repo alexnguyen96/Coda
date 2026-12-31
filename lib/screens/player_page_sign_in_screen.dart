@@ -18,6 +18,16 @@ class PlayerPageSignInScreen extends StatefulWidget {
     this.view,
   });
 
+  /// Shows it over everything else. True once [visit] is done.
+  static Future<bool> show(BuildContext context, PlayerVisit visit) async =>
+      await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => PlayerPageSignInScreen(visit: visit),
+        ),
+      ) ??
+      false;
+
   final PlayerVisit visit;
   final PlayerPage? page;
 

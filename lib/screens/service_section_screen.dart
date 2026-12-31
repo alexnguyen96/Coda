@@ -378,7 +378,17 @@ class _ServiceSectionScreenState extends ConsumerState<ServiceSectionScreen> {
                 child: Text(
                   context.l10n.serviceAlsoElsewhere(
                     elsewhere,
-                    LibraryService.preferred.first.label,
+                    [
+                      for (final other in LibraryService.preferred.takeWhile(
+                        (other) => other != widget.service,
+                      ))
+                        if (ref.watch(
+                          serviceLibraryProvider(
+                            other,
+                          ).select((state) => state.connected),
+                        ))
+                          other.label,
+                    ].join(', '),
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

@@ -1,7 +1,7 @@
 Service marks in Settings
 
-The marks of Apple Music, Discord, Last.fm, Libre.fm, ListenBrainz and Spotify
-show which service a row connects. They are trademarks of their owners, who do
+The marks of Apple Music, Discord, Last.fm, Libre.fm, ListenBrainz, Spotify and
+YouTube Music show which service a row connects. They are trademarks of their owners, who do
 not endorse this app.
 
 ListenBrainz icon: Copyright MetaBrainz Foundation, licensed under the Creative

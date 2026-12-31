@@ -66,6 +66,9 @@ class _ServiceGlyphPainter extends CustomPainter {
           12.2,
           ink: color,
         );
+      case LibraryService.youtubeMusic:
+        canvas.drawCircle(_center, 10.2, line);
+        AccountLogo.youtubeMusic.paint(canvas, _center, 13, ink: color);
     }
   }
 

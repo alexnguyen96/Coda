@@ -22571,7 +22571,7 @@
   "@accountsListenBrainz": {
     "description": "Under the row that connects ListenBrainz on the Accounts page"
   },
-  "accountsSubtitle": "ListenBrainz, Last.fm, Spotify and Apple Music",
+  "accountsSubtitle": "ListenBrainz, Last.fm and your music services",
   "@accountsSubtitle": {
     "description": "Under Accounts in Settings"
   },
@@ -22624,6 +22624,24 @@
   "serviceConnecting": "Connecting to {service}...",
   "@serviceConnecting": {
     "description": "Settings row while the sign-in at a music service is checked",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "servicePageDescription": "Your {service} playlists, albums and artists show up in the Library. You sign in on the page of {service}.",
+  "@servicePageDescription": {
+    "description": "Under the row that connects a music service whose own page takes the sign-in",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "servicePageSignIn": "Sign in to {service}. Coda then reads your library as its website does, which {service} does not document. The sign-in stays in this page and also counts for its player on this phone.",
+  "@servicePageSignIn": {
+    "description": "Above the page of a music service, on which people sign in to have their library shown",
     "placeholders": {
       "service": {
         "type": "String"
@@ -22836,7 +22854,7 @@
   },
   "serviceAlsoElsewhere": "{count, plural, =1{1 more is also in {service}} other{{count} more are also in {service}}}",
   "@serviceAlsoElsewhere": {
-    "description": "Quiet line over the albums or artists from one music service. Those that another linked service has as well show with that service only; service is Spotify or Apple Music",
+    "description": "Quiet line over the albums or artists from one music service. Those that another linked service has as well show with that service only; service is the name of a music service",
     "placeholders": {
       "count": {
         "type": "int"
@@ -23094,7 +23112,7 @@
   },
   "serviceSortOwn": "{service} order",
   "@serviceSortOwn": {
-    "description": "Sort order on the page of all playlists, albums or artists from a music service: as the service itself lists them; service is Spotify or Apple Music",
+    "description": "Sort order on the page of all playlists, albums or artists from a music service: as the service itself lists them; service is the name of a music service",
     "placeholders": {
       "service": {
         "type": "String"
@@ -23199,8 +23217,8 @@
   "@libraryCopy": {
     "description": "Settings row and page title: copies the library of one music service to another"
   },
-  "libraryCopySubtitle": "Between Spotify and Apple Music",
-  "@libraryCopySubtitle": {
+  "libraryCopyBetween": "Between your music services",
+  "@libraryCopyBetween": {
     "description": "Under the settings row that copies a library from one music service to another"
   },
   "libraryCopyDescription": "Bring what you keep at one service to the other. Coda only adds: nothing is changed or removed, and what is there already is not added twice.",
@@ -23210,6 +23228,10 @@
   "libraryCopyFrom": "Copy from",
   "@libraryCopyFrom": {
     "description": "Heading over the choice of the service a library is copied from"
+  },
+  "libraryCopyTo": "Copy to",
+  "@libraryCopyTo": {
+    "description": "Title over the switch that chooses which music service a library is copied to"
   },
   "libraryCopyWhat": "What to Copy",
   "@libraryCopyWhat": {
@@ -23394,8 +23416,8 @@
   "@libraryCopyLookAgain": {
     "description": "Button: looks for the missing songs once more"
   },
-  "libraryCopyNeedsBoth": "Connect Spotify and Apple Music under Accounts first.",
-  "@libraryCopyNeedsBoth": {
+  "libraryCopyNeedsTwo": "Connect two music services under Accounts first.",
+  "@libraryCopyNeedsTwo": {
     "description": "Shown on the page that copies a library when a service is not connected"
   }
 }

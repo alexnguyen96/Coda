@@ -8,10 +8,13 @@ import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_accounts_provider.dart';
+import 'package:mornye/screens/player_page_sign_in_screen.dart';
+import 'package:mornye/services/player_page/player_visit.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/spotify_songs.dart';
+import 'package:mornye/services/service_library/youtube_music_client.dart';
 import 'package:mornye/widgets/account_keys_sheet.dart';
 import 'package:mornye/widgets/account_logo.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -23,6 +26,7 @@ import 'package:mornye/widgets/spotify_connect_sheet.dart';
 AccountLogo serviceLogo(LibraryService service) => switch (service) {
   LibraryService.spotify => AccountLogo.spotify,
   LibraryService.appleMusic => AccountLogo.appleMusic,
+  LibraryService.youtubeMusic => AccountLogo.youtubeMusic,
 };
 
 /// What to tell a person when [service] has failed with [problem].
@@ -77,7 +81,33 @@ class ServiceLibrarySettings extends ConsumerWidget {
       switch (service) {
         LibraryService.spotify => connectSpotify(context, ref),
         LibraryService.appleMusic => _connectAppleMusic(context, ref),
+        LibraryService.youtubeMusic => _connectOnPage(context, ref),
       };
+
+  /// Shows the service's own page to sign in on, unless its player on this
+  /// phone has been signed in already.
+  Future<void> _connectOnPage(BuildContext context, WidgetRef ref) async {
+    final signIn = ref.read(youTubeMusicSignInProvider);
+    final account = ref.read(serviceLibraryProvider(service).notifier);
+    final old = ref.read(serviceLibraryProvider(service)).problem;
+    // What the page still has is no good any more.
+    if (old == ServiceProblem.signedOut) await signIn.forget();
+    if (!await signIn.done) {
+      if (!context.mounted) return;
+      final done = await PlayerPageSignInScreen.show(
+        context,
+        PlayerVisit(
+          address: YouTubeMusicSignIn.address,
+          rules: YouTubeMusicSignIn.rules,
+          about: context.l10n.servicePageSignIn(service.label),
+          done: () => signIn.done,
+        ),
+      );
+      await signIn.leave();
+      if (!done) return;
+    }
+    await account.usePage();
+  }
 
   Future<void> _connectAppleMusic(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
@@ -185,6 +215,8 @@ class ServiceLibrarySettings extends ConsumerWidget {
             ? name
             : state.connected
             ? null
+            : service == LibraryService.youtubeMusic
+            ? l10n.servicePageDescription(name)
             : l10n.serviceDescription(name),
         busy: state.connecting,
         onTap: !state.loaded || state.connected || state.waiting

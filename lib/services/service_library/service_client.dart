@@ -89,7 +89,7 @@ abstract interface class ServiceClient {
   void close();
 }
 
-/// The requests both services share: a pause between them, patience when
+/// The requests all services share: a pause between them, patience when
 /// asked to wait, and errors that say what to do.
 class ServiceHttp {
   ServiceHttp({

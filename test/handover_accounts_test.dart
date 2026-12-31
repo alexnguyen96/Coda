@@ -67,6 +67,11 @@ void main() {
       user: 'listener',
       session: {'refresh': 'token-a'},
     ));
+    // Signed in on a page that stays on this phone.
+    await store.writeAccount(LibraryService.youtubeMusic, (
+      user: 'listener',
+      session: {},
+    ));
     await store.writeSpotifyApp('app-of-mine');
     await store.writePending({'state': 'under way'});
     await const LastfmKeyStore().write(

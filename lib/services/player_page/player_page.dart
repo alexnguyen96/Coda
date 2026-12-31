@@ -98,6 +98,11 @@ class PlayerPage {
       }) ??
       false;
 
+  /// The cookies a page of [account] sends to [site], as `a=1; b=2`: whoever
+  /// has them is signed in there. Null when there are none.
+  Future<String?> cookies(String account, Uri site) => _channel
+      .invokeMethod<String>('cookies', {'account': account, 'site': '$site'});
+
   /// Closes a page of [account] and forgets who was signed in on its [sites].
   Future<void> forget(String account, List<Uri> sites) =>
       _channel.invokeMethod<void>('forget', {

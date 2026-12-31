@@ -9,6 +9,7 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/service_library_covers.dart';
 import 'package:mornye/providers/service_library_state.dart';
 import 'package:mornye/providers/service_library_sync.dart';
+import 'package:mornye/services/player_page/player_page.dart';
 import 'package:mornye/services/playlist_cover_art.dart';
 import 'package:mornye/services/service_library/apple_music_client.dart';
 import 'package:mornye/services/service_library/service_account_store.dart';
@@ -17,6 +18,7 @@ import 'package:mornye/services/service_library/spotify_client.dart';
 import 'package:mornye/services/service_library/spotify_library_client.dart';
 import 'package:mornye/services/service_library/spotify_session.dart';
 import 'package:mornye/services/service_library/spotify_sign_in.dart';
+import 'package:mornye/services/service_library/youtube_music_client.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:path/path.dart' as p;
@@ -41,6 +43,21 @@ final servicePlaylistCoverProvider = Provider<DrawPlaylistCover>(
   (_) => drawPlaylistCover,
 );
 
+/// The page people sign in to YouTube Music on.
+final youTubeMusicSignInProvider = Provider<YouTubeMusicSignIn>(
+  (_) => YouTubeMusicSignIn(PlayerPage.instance),
+);
+
+/// The services an account can be linked at on this device.
+final offeredServicesProvider = Provider<List<LibraryService>>(
+  (ref) => [
+    for (final service in LibraryService.values)
+      if (service != LibraryService.youtubeMusic ||
+          ref.watch(youTubeMusicSignInProvider).offered)
+        service,
+  ],
+);
+
 /// Opens Spotify's sign-in page.
 final serviceBrowserProvider = Provider<Future<bool> Function(Uri page)>(
   (_) =>
@@ -58,7 +75,7 @@ final serviceWaitProvider = Provider<Future<void> Function(Duration time)>(
   (_) => Future<void>.delayed,
 );
 
-/// What a person keeps at Spotify or Apple Music.
+/// What a person keeps at a music service.
 final serviceLibraryProvider =
     NotifierProvider.family<
       ServiceLibraryNotifier,
@@ -201,6 +218,10 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
         ),
         null => null,
       },
+      LibraryService.youtubeMusic => YouTubeMusicClient(
+        cookies: ref.read(youTubeMusicSignInProvider).cookies,
+        web: connection,
+      ),
     };
     if (client != null) return client;
     connection.close();
@@ -265,6 +286,13 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
       return Future.value(false);
     }
     return _connect((_) async => AppleMusicSession(user: token).toJson());
+  }
+
+  /// Signs in with what the page of the service knows. The page keeps it, so
+  /// there is nothing to store.
+  Future<bool> usePage() {
+    assert(service == LibraryService.youtubeMusic);
+    return _connect((_) async => const {});
   }
 
   /// The album called [id] as the service listed it. Asks for its songs when
@@ -724,6 +752,9 @@ class ServiceLibraryNotifier extends Notifier<ServiceLibraryState> {
     _pass = null;
     state = const ServiceLibraryState(loaded: true);
     await _store.writeAccount(service, null);
+    if (service == LibraryService.youtubeMusic) {
+      await ref.read(youTubeMusicSignInProvider).forget();
+    }
     await _saving;
     await _store.deleteLibrary(service);
     if (!removePlaylists || !ref.mounted) return;

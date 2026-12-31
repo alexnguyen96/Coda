@@ -75,7 +75,7 @@ class _Phone {
 
   /// Signed in, with a player that becomes a device once it is open.
   void ready({bool tells = true}) {
-    page.cookies.add(ConnectHere.pass);
+    page.known.add(ConnectHere.pass);
     page.opened = (_) {
       spotify.devices[_own] = (_browser, 0.3);
       if (tells) {
@@ -181,7 +181,7 @@ void main() {
 
   trial('a page that cannot be loaded is closed again', (phone) {
     phone.page
-      ..cookies.add(ConnectHere.pass)
+      ..known.add(ConnectHere.pass)
       ..opened = (_) =>
           Timer(const Duration(seconds: 2), () => phone.page.tell(.failed));
     expect(
@@ -189,11 +189,11 @@ void main() {
       _says(SpotifyConnect.unreachable),
     );
     expect(phone.page.done.last, 'close');
-    expect(phone.page.cookies, isNotEmpty);
+    expect(phone.page.known, isNotEmpty);
   });
 
   trial('the sign-in of another account is forgotten', (phone) {
-    phone.page.cookies.add(ConnectHere.pass);
+    phone.page.known.add(ConnectHere.pass);
     expect(phone.choose(), _says(SpotifyConnect.strange));
     expect(phone.page.done.last, 'forget');
     expect(phone.choose(), _says(SpotifyConnect.signIn));

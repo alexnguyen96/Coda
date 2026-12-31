@@ -6,7 +6,11 @@ import 'package:mornye/models/track.dart';
 /// the person turns that on (`AppSettings.streamingServices`).
 enum LibraryService {
   spotify('Spotify', 'spotify'),
-  appleMusic('Apple Music', 'apple-music');
+  appleMusic('Apple Music', 'apple-music'),
+
+  /// Its songs go by the ids they have in the extension of this name, which
+  /// plays them.
+  youtubeMusic('YouTube Music', 'youtube-music');
 
   const LibraryService(this.label, this.scheme);
 
@@ -21,6 +25,10 @@ enum LibraryService {
   /// Starts the ids of what came from here, as in `spotify:album:...`.
   final String scheme;
 
+  /// What Coda calls the song [id] of here.
+  String songId(String id) =>
+      this == youtubeMusic || id.startsWith('$scheme:') ? id : '$scheme:$id';
+
   /// The id of the Library's own playlist that follows playlist [id]. Always
   /// the same one, so a sync that broke off never makes a second.
   String localPlaylistId(String id) => 'pl_${name}_$id';
@@ -32,7 +40,7 @@ enum LibraryService {
       .firstOrNull;
 
   /// Whose version of a thing shows where several have it, the first first.
-  static const preferred = [appleMusic, spotify];
+  static const preferred = [appleMusic, spotify, youtubeMusic];
 }
 
 /// What a sync is reading.

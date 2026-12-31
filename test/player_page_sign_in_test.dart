@@ -29,7 +29,7 @@ void main() {
                     address: Uri.https('accounts.example.invalid', '/login'),
                     rules: const PageRules(account: 'example'),
                     about: 'Sign in here',
-                    done: () async => page.cookies.isNotEmpty,
+                    done: () async => page.known.isNotEmpty,
                     skip: skips ? () => page.done.add('skip') : null,
                   ),
                   page: page,
@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('id.example.invalid'), findsOneWidget);
 
-    page.cookies.add('pass');
+    page.known.add('pass');
     page.tell(PageEvent.address, 'https://play.example.invalid/');
     await tester.pumpAndSettle();
     expect(find.text('Go'), findsOneWidget);
@@ -76,7 +76,7 @@ void main() {
   testWidgets('a page can be done without going anywhere', (tester) async {
     await show(tester);
     expect(find.text('As a Guest'), findsNothing);
-    page.cookies.add('pass');
+    page.known.add('pass');
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(result, isTrue);

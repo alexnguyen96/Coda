@@ -30,6 +30,21 @@ final libraryCopyClockProvider = Provider<DateTime Function()>(
   (_) => DateTime.now,
 );
 
+/// The ways between services that both have an account linked.
+final openCopyRoutesProvider = Provider<List<LibraryCopyRoute>>((ref) {
+  final linked = {
+    for (final service in LibraryService.values)
+      if (ref.watch(
+        serviceLibraryProvider(service).select((state) => state.connected),
+      ))
+        service,
+  };
+  return [
+    for (final route in libraryCopyRoutes)
+      if (linked.contains(route.from) && linked.contains(route.to)) route,
+  ];
+});
+
 /// How the copy of a route stands, as [LibraryCopyRecord] has it.
 @immutable
 class LibraryCopyResult {
@@ -106,7 +121,7 @@ class LibraryCopyState {
   );
 }
 
-/// Copies what a person keeps at one music service to the other, once or as
+/// Copies what a person keeps at one music service to another, once or as
 /// new things come. The shell calls [LibraryCopyNotifier.check].
 final libraryCopyProvider =
     NotifierProvider<LibraryCopyNotifier, LibraryCopyState>(

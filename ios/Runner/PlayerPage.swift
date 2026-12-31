@@ -60,7 +60,15 @@ final class PlayerPagePlugin: NSObject, FlutterPlatformViewFactory {
             let given = call.arguments as? [String: String] ?? [:]
             let host = given["site"].flatMap(URL.init(string:))?.host ?? ""
             WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
-                result(hasCookie(cookies, name: given["name"] ?? "", host: host))
+                result(cookies.contains { $0.name == given["name"] && !$0.value.isEmpty && goes($0, to: host) })
+            }
+        case "cookies":
+            // What the page itself would send to the site.
+            let given = call.arguments as? [String: String] ?? [:]
+            let host = given["site"].flatMap(URL.init(string:))?.host ?? ""
+            WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+                let sent = cookies.filter { $0.path == "/" && goes($0, to: host) }
+                result(sent.isEmpty ? nil : sent.map { "\($0.name)=\($0.value)" }.joined(separator: "; "))
             }
         case "forget":
             let given = call.arguments as? [String: Any] ?? [:]
@@ -250,14 +258,9 @@ private func blockingRules(_ rules: [String]) -> String? {
     return (try? JSONSerialization.data(withJSONObject: list)).map { String(decoding: $0, as: UTF8.self) }
 }
 
-/// Whether one of the `cookies` called `name` goes to `host` with something
-/// in it.
-private func hasCookie(_ cookies: [HTTPCookie], name: String, host: String) -> Bool {
-    cookies.contains { cookie in
-        guard cookie.name == name, !cookie.value.isEmpty, (cookie.expiresDate ?? .distantFuture) > Date() else {
-            return false
-        }
-        let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
-        return host == domain || host.hasSuffix(".\(domain)")
-    }
+/// Whether the `cookie` still counts and is one that `host` gets. One whose
+/// domain begins with a dot is for the hosts below it as well.
+private func goes(_ cookie: HTTPCookie, to host: String) -> Bool {
+    guard (cookie.expiresDate ?? .distantFuture) > Date() else { return false }
+    return host == cookie.domain || cookie.domain.hasPrefix(".") && ".\(host)".hasSuffix(cookie.domain)
 }

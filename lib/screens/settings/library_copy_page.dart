@@ -16,7 +16,7 @@ import 'package:mornye/widgets/library_view_toggle.dart';
 import 'package:mornye/widgets/service_library_settings.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
-/// Copies the library a person keeps at one music service to the other.
+/// Copies the library a person keeps at one music service to another.
 class LibraryCopyPage extends ConsumerStatefulWidget {
   const LibraryCopyPage({super.key});
 
@@ -27,16 +27,22 @@ class LibraryCopyPage extends ConsumerStatefulWidget {
 class _LibraryCopyPageState extends ConsumerState<LibraryCopyPage> {
   LibraryCopyRoute? _chosen;
 
+  void _choose({required LibraryService from, required LibraryService to}) =>
+      setState(() => _chosen = (from: from, to: to));
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final copies = ref.watch(libraryCopyProvider);
-    final connected = LibraryService.values.every(
-      (service) => ref.watch(
-        serviceLibraryProvider(service).select((state) => state.connected),
-      ),
-    );
-    final route = _chosen ?? copies.running ?? libraryCopyRoutes.first;
+    final routes = ref.watch(openCopyRoutesProvider);
+    final route =
+        [_chosen, copies.running].where(routes.contains).firstOrNull ??
+        routes.firstOrNull;
+    final from = {for (final route in routes) route.from}.toList();
+    final to = [
+      for (final other in routes)
+        if (other.from == route?.from) other.to,
+    ];
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -44,32 +50,31 @@ class _LibraryCopyPageState extends ConsumerState<LibraryCopyPage> {
           SliverToBoxAdapter(
             child: SettingsInfoCard(
               icon: Icons.info_outline,
-              message: connected
+              message: route != null
                   ? l10n.libraryCopyDescription
-                  : l10n.libraryCopyNeedsBoth,
+                  : l10n.libraryCopyNeedsTwo,
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             ),
           ),
-          if (connected && copies.loaded) ...[
-            SliverToBoxAdapter(
-              child: SettingsSectionHeader(title: l10n.libraryCopyFrom),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: LibraryViewToggle(
-                    labels: [
-                      for (final route in libraryCopyRoutes) route.from.label,
-                    ],
-                    selected: libraryCopyRoutes.indexOf(route),
-                    onChanged: (index) =>
-                        setState(() => _chosen = libraryCopyRoutes[index]),
-                  ),
-                ),
+          if (route != null && copies.loaded) ...[
+            _Services(
+              title: l10n.libraryCopyFrom,
+              services: from,
+              selected: route.from,
+              // The other end stays where it can.
+              onChanged: (service) => _choose(
+                from: service,
+                to: route.to == service ? route.from : route.to,
               ),
             ),
+            // Between two services there is nothing else to choose.
+            if (to.length > 1)
+              _Services(
+                title: l10n.libraryCopyTo,
+                services: to,
+                selected: route.to,
+                onChanged: (service) => _choose(from: route.from, to: service),
+              ),
             SliverToBoxAdapter(
               child: _Copy(key: ValueKey(route), route: route),
             ),
@@ -80,6 +85,39 @@ class _LibraryCopyPageState extends ConsumerState<LibraryCopyPage> {
       ),
     );
   }
+}
+
+/// One end of a copy.
+class _Services extends StatelessWidget {
+  const _Services({
+    required this.title,
+    required this.services,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String title;
+  final List<LibraryService> services;
+  final LibraryService selected;
+  final ValueChanged<LibraryService> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingsSectionHeader(title: title),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: LibraryViewToggle(
+            labels: [for (final service in services) service.label],
+            selected: services.indexOf(selected),
+            onChanged: (index) => onChanged(services[index]),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Copy extends ConsumerWidget {

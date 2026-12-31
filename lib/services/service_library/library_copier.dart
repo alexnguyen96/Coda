@@ -7,6 +7,7 @@ import 'package:mornye/services/library_twins.dart';
 import 'package:mornye/services/service_library/service_client.dart';
 import 'package:mornye/services/service_library/service_writer.dart';
 import 'package:mornye/services/service_library/spotify_client.dart';
+import 'package:mornye/services/service_library/youtube_music_client.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('LibraryCopier');
@@ -252,7 +253,7 @@ class LibraryCopier {
       }
       if (adds.isNotEmpty) await add(adds);
       record.copied += adds.length;
-      back.addAll(found.nonNulls.map(_ownId));
+      back.addAll(found.nonNulls.map(route.to.songId));
       for (final (index, track) in part.indexed) {
         if (found[index] != null) {
           done.add(track.id);
@@ -271,12 +272,6 @@ class LibraryCopier {
       await save();
     }
     _tell(kind, finished, fresh.length, name);
-  }
-
-  /// A song found at the other service as Coda calls it.
-  String _ownId(String id) {
-    final scheme = '${route.to.scheme}:';
-    return id.startsWith(scheme) ? id : '$scheme$id';
   }
 
   Future<void> _albums() async {
@@ -408,11 +403,13 @@ class LibraryCopier {
     }
   }
 
+  static const _marked = {SpotifyClient.likedId, YouTubeMusicClient.likedId};
+
   /// The playlists there are to copy.
   static List<ServicePlaylist> playlistsOf(ServiceLibrary library) => [
     for (final playlist in library.playlists)
-      // The songs with a heart are favorites, no playlist.
-      if (playlist.id != SpotifyClient.likedId &&
+      // The songs with a heart or a thumb up are favorites, no playlist.
+      if (!_marked.contains(playlist.id) &&
           playlist.link != PlaylistLink.withheld &&
           playlist.link != PlaylistLink.removed)
         playlist,

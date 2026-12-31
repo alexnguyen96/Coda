@@ -274,7 +274,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
     }
   }
 
-  /// Shows an album of a Spotify or Apple Music library as it was read there,
+  /// Shows an album of the library at a music service as it was read there,
   /// which needs no catalog. False when it is not one.
   Future<bool> _showServiceAlbum() async {
     if (widget.extensionId != null) return false;

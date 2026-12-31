@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -92,7 +93,10 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  ProviderContainer open({String? appleUser = 'Bea'}) {
+  ProviderContainer open({
+    String? appleUser = 'Bea',
+    List<Override> more = const [],
+  }) {
     final container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
@@ -112,6 +116,7 @@ void main() {
         playlistTwinsProvider.overrideWithValue(const []),
         libraryCopyClockProvider.overrideWithValue(() => now),
         libraryCopyOnMobileProvider.overrideWithValue(() async => mobile),
+        ...more,
       ],
     );
     container.listen(libraryCopyProvider, (_, _) {});
@@ -263,6 +268,7 @@ void main() {
       WidgetTester tester,
       Widget page, {
       String? appleUser = 'Bea',
+      List<Override> more = const [],
     }) async {
       tester.view
         ..physicalSize = const Size(400, 1400)
@@ -270,7 +276,7 @@ void main() {
       addTearDown(tester.view.reset);
       // The files are read in real time, not in that of the test.
       await tester.runAsync(() async {
-        container = open(appleUser: appleUser);
+        container = open(appleUser: appleUser, more: more);
         await notifier(container);
       });
       addTearDown(container.dispose);
@@ -373,9 +379,39 @@ void main() {
       expect(find.text('Copy to Spotify'), findsOneWidget);
     });
 
-    testWidgets('needs both services', (tester) async {
+    testWidgets('goes from any service to any other', (tester) async {
+      final tube = FakeMusicService(LibraryService.youtubeMusic)
+        ..sells([worldSong('One'), worldSong('Two')]);
+      await show(
+        tester,
+        const LibraryCopyPage(),
+        more: [
+          serviceLibraryProvider(
+            LibraryService.youtubeMusic,
+          ).overrideWith(() => _Account(LibraryService.youtubeMusic, tube)),
+        ],
+      );
+      expect(find.text('Copy to'), findsOneWidget);
+      expect(find.text('Copy to Spotify'), findsOneWidget);
+      await tester.tap(find.text('YouTube Music').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Copy to YouTube Music'), findsOneWidget);
+      // The other end stays where it was.
+      await tester.tap(find.text('Spotify').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy to YouTube Music'));
+      await settle(tester);
+      expect(tube.namesIn('made-0'), ['One', 'Two']);
+      expect(apple.lists, isEmpty);
+      // One that is both gives up its other end.
+      await tester.tap(find.text('YouTube Music').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Copy to Spotify'), findsOneWidget);
+    });
+
+    testWidgets('needs two services', (tester) async {
       await show(tester, const LibraryCopyPage(), appleUser: null);
-      expect(find.textContaining('Connect Spotify and Apple'), findsOneWidget);
+      expect(find.textContaining('Connect two music services'), findsOneWidget);
       expect(find.text('Copy to Spotify'), findsNothing);
       await tester.pumpWidget(
         UncontrolledProviderScope(

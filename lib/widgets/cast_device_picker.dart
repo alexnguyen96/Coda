@@ -184,16 +184,6 @@ class _CastDeviceListState extends State<CastDeviceList>
     return coded ? (code: text, password: null) : (code: null, password: text);
   }
 
-  /// Shows the page of a player on this phone, for what it wants first.
-  Future<bool> _show(PlayerVisit visit) async =>
-      await Navigator.of(context, rootNavigator: true).push<bool>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => PlayerPageSignInScreen(visit: visit),
-        ),
-      ) ??
-      false;
-
   Future<void> _connect(
     CastDevice device, {
     String? code,
@@ -226,7 +216,7 @@ class _CastDeviceListState extends State<CastDeviceList>
       final l10n = context.l10n;
       final message = error is PlatformException ? error.message ?? '' : '';
       if (error case PlatformException(details: final PlayerVisit visit)) {
-        final done = await _show(visit);
+        final done = await PlayerPageSignInScreen.show(context, visit);
         if (!mounted) return;
         setState(() => _connecting = null);
         return done ? _connect(device) : null;

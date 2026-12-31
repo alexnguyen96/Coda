@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/service_library.dart';
 import 'package:mornye/providers/lastfm_home_provider.dart';
+import 'package:mornye/providers/library_copy_provider.dart';
 import 'package:mornye/providers/service_library_provider.dart';
 import 'package:mornye/screens/service_library_screen.dart';
 import 'package:mornye/screens/settings/library_copy_page.dart';
@@ -43,7 +43,7 @@ class AccountsPage extends ConsumerWidget {
           SliverToBoxAdapter(
             child: LastfmSettings(service: ref.watch(lastfmServiceProvider)),
           ),
-          for (final service in LibraryService.values) ...[
+          for (final service in ref.watch(offeredServicesProvider)) ...[
             SliverToBoxAdapter(
               child: SettingsSectionHeader(title: service.label),
             ),
@@ -59,11 +59,7 @@ class AccountsPage extends ConsumerWidget {
               ),
             ),
           ],
-          if (LibraryService.values.every(
-            (service) => ref.watch(
-              serviceLibraryProvider(service).select((s) => s.connected),
-            ),
-          )) ...[
+          if (ref.watch(openCopyRoutesProvider).isNotEmpty) ...[
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
             SliverToBoxAdapter(
               child: SettingsGroup(
@@ -71,7 +67,7 @@ class AccountsPage extends ConsumerWidget {
                   SettingsItem(
                     icon: Icons.sync,
                     title: l10n.libraryCopy,
-                    subtitle: l10n.libraryCopySubtitle,
+                    subtitle: l10n.libraryCopyBetween,
                     showDivider: false,
                     onTap: () => unawaited(
                       pushPage<void>(context, (_) => const LibraryCopyPage()),

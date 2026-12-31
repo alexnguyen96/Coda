@@ -257,6 +257,13 @@ void main() {
     });
   });
 
+  test('a song has one name at each service', () {
+    expect(LibraryService.appleMusic.songId('1'), 'apple-music:1');
+    expect(LibraryService.spotify.songId('spotify:track:1'), 'spotify:track:1');
+    // The extension of the service plays it by the same.
+    expect(LibraryService.youtubeMusic.songId('a-1'), 'a-1');
+  });
+
   test('a stopped copy keeps what it has done', () async {
     final many = [for (var i = 0; i < 60; i++) worldSong('Song $i')];
     spotify

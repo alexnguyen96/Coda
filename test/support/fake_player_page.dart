@@ -6,7 +6,9 @@ import 'package:mornye/services/player_page/player_page.dart';
 /// The page of a service, which does what a test says.
 class FakePlayerPage implements PlayerPage {
   final done = <String>[];
-  final cookies = <String>{};
+
+  /// The names of the cookies it has.
+  final known = <String>{};
   final _news = StreamController<PageNews>.broadcast(sync: true);
 
   /// Answers a script, and hears that a page was opened.
@@ -44,11 +46,15 @@ class FakePlayerPage implements PlayerPage {
 
   @override
   Future<bool> hasCookie(String account, Uri site, String name) async =>
-      cookies.contains(name);
+      known.contains(name);
+
+  @override
+  Future<String?> cookies(String account, Uri site) async =>
+      known.isEmpty ? null : known.map((name) => '$name=its value').join('; ');
 
   @override
   Future<void> forget(String account, List<Uri> sites) async {
-    cookies.clear();
+    known.clear();
     done.add('forget');
   }
 }
